@@ -10,7 +10,7 @@ import { StatusPill, type StatusTone } from '../../../components/StatusPill/Stat
 import { Select } from '../../../components/Select/Select';
 import { findProperty, portfolioProperties, type PortfolioProperty, type SpendPeriod } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
-import { removeProperty, revokeTenant, saveTenant, setDetails, tenantsOf, useAddedProperties, useDetails, useCompanyName, useTenants, withoutRemoved } from '../../prototype/portfolio';
+import { removeProperty, revokeTenant, saveTenant, setDetails, tenancyOf, tenantsOf, useAddedProperties, useDetails, useCompanyName, useTenants, withoutRemoved } from '../../prototype/portfolio';
 import { FormDialog } from '../../shells/EditDialog';
 import { TenantAccessForm } from './_tenants-access-dialog';
 import { PropertyDetailsEditor } from './_property-details';
@@ -179,7 +179,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
       </section>
       <section className="hc-c79-card">
         <p className="hc-small hc-muted">Tenancy</p>
-        <StatusPill label={p.tenancy[0]} tone={p.tenancy[1]} />
+        <StatusPill label={tenancyOf(p)[0]} tone={tenancyOf(p)[1]} />
       </section>
       <section className="hc-c79-card">
         <p className="hc-small hc-muted">Open</p>
@@ -695,7 +695,7 @@ function Dashboard() {
                       {p.address}
                     </span>
                     <span role="cell">
-                      <StatusPill label={p.tenancy[0]} tone={p.tenancy[1]} />
+                      <StatusPill label={tenancyOf(p)[0]} tone={tenancyOf(p)[1]} />
                     </span>
                     <span role="cell">
                       <IssueTag issue={buildingIssue(p)} />

@@ -390,6 +390,15 @@ export function revokeTenant(p: PortfolioProperty, id: string) {
   const c = getTenantChanges(p.id);
   setTenantChanges(p.id, { ...c, revoked: [...c.revoked, id] });
 }
+/**
+ * Review change: a one-tenant home's Tenancy follows its tenant (e.g. Invite pending → Active once the tenant accepts
+ * the invite, prototype/tenantInvite.ts); other properties keep their summary.
+ */
+export function tenancyOf(p: PortfolioProperty): PortfolioProperty['tenancy'] {
+  const list = tenantsOf(p);
+  if (p.tenants.length === 1 && list.length === 1 && !p.doors) return [list[0].status.replace(/^Moving out .*/, 'Moving out'), list[0].tone];
+  return p.tenancy;
+}
 /** A property's tenants (with changes); re-renders when they change */
 export function useTenants(p: PortfolioProperty): Tenant[] {
   useSyncExternalStore(

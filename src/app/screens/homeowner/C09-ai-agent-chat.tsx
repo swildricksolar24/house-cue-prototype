@@ -11,7 +11,11 @@ import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
-import { homeownerPaths, landlordPaths, NOT_BUILT, navDisabled } from '../../shells/navPaths';
+import { homeownerPaths, landlordPaths, NOT_BUILT, navDisabled, tenantPaths } from '../../shells/navPaths';
+import { getActiveUser } from '../../prototype/journeys';
+import { getCompanyName } from '../../prototype/portfolio';
+import { useTenantInvite } from '../../prototype/tenantInvite';
+import { tenantAnswer, tenantIntro } from './_tenant-agent';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { answerFor, type AgentAnswer } from './_agent-answer';
@@ -29,7 +33,7 @@ type C09State = 'default' | 'over-cap' | 'vendor-cancelled' | 'tenant-report' | 
 const C09_STATES: C09State[] = ['over-cap', 'vendor-cancelled', 'tenant-report', 'rental-emergency'];
 
 /** A chat message. Review change: an agent answer can carry an "Ask 5 pros" quotes card (answerFor in _agent-answer.ts) */
-type Message = { id: number; from: 'user' | 'agent'; text: string; quote?: AgentAnswer['quote']; rejected?: boolean };
+type Message = { id: number; from: 'user' | 'agent'; text: string; quote?: AgentAnswer['quote']; rejected?: boolean; report?: string };
 
 const ac = systems.find((s) => s.id === 'ac') ?? systems[0];
 
@@ -54,6 +58,9 @@ export default function AiAgentChat(_: ScreenProps) {
   const flow = useFlow();
   const state: C09State = C09_STATES.includes(screenState as C09State) ? (screenState as C09State) : 'default';
   const landlord = state === 'tenant-report' || state === 'rental-emergency';
+  // Review change: on the tenant journey the agent works for the tenant (status only, nothing booked or paid)
+  const tenantUser = !landlord && getActiveUser() === 'tenant';
+  const { persona } = useTenantInvite();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
@@ -80,6 +87,11 @@ export default function AiAgentChat(_: ScreenProps) {
     setDraft('');
     // Review change: the agent answers what you asked (topic from keywords, answer from the home's data)
     // Review change: on the landlord view the agent talks to Biff Tannen about Mesa Verde Holdings' rentals
+    if (tenantUser) {
+      const t = tenantAnswer(text, persona);
+      window.setTimeout(() => setMessages((m) => [...m, { id: Date.now() + 1, from: 'agent', text: t.text, report: t.report ? text : undefined }]), 600);
+      return;
+    }
     const answer = landlord
       ? answerFor(text, `${landlordPerson.company}’ rentals`, landlordPerson.firstName)
       : answerFor(text, home.address);
@@ -176,6 +188,8 @@ export default function AiAgentChat(_: ScreenProps) {
     }
   }
 
+  if (tenantUser) thread = <AgentCard>{tenantIntro(persona)}</AgentCard>;
+
   const rejectQuote = (id: number) => {
     setMessages((m) => m.map((x) => (x.id === id ? { ...x, rejected: true } : x)));
     addAgentReply('Okay, I won’t contact anyone. Tell me if you want to try something else first.');
@@ -191,6 +205,20 @@ export default function AiAgentChat(_: ScreenProps) {
           <Fragment key={m.id}>
             <AgentCard>{m.text}</AgentCard>
             {/* A repair answer offers to ask pros; Approve / Edit continue to the request (next journey step) */}
+            {/* Review change (tenant): send it to the landlord as a request (Report an issue, C13) */}
+            {m.report && !m.rejected && (
+              <ActionCard
+                meta="Agent · now"
+                title={`Send this to ${getCompanyName()}?`}
+                body="I’ll start the report with what you wrote. Your landlord decides who fixes it and pays for it."
+                approveLabel="Send"
+                editLabel="Add photos"
+                rejectLabel="Not now"
+                onApprove={() => flow.go('C13', `?describe=${encodeURIComponent(m.report!)}`)}
+                onEdit={() => flow.go('C13', `?describe=${encodeURIComponent(m.report!)}`)}
+                onReject={() => rejectQuote(m.id)}
+              />
+            )}
             {m.quote && !m.rejected && (
               <ActionCard
                 meta="Agent · now"
@@ -260,13 +288,15 @@ export default function AiAgentChat(_: ScreenProps) {
     return (
       <div className="hc-c09-mobile">
         <MobileShell
-          role={landlord ? 'landlord' : 'homeowner'}
+          role={landlord ? 'landlord' : tenantUser ? 'tenant' : 'homeowner'}
           header={{ title: 'Agent', showBack: false }}
           bottom={
             <>
               {composer}
               {landlord ? (
                 <TabBar role="landlord" active="portfolio" paths={landlordPaths} disabled={navDisabled.landlord} disabledTitle={NOT_BUILT} />
+              ) : tenantUser ? (
+                <TabBar role="tenant" active="agent" paths={tenantPaths} />
               ) : (
                 <TabBar role="homeowner" active="agent" paths={homeownerPaths} />
               )}
@@ -286,6 +316,10 @@ export default function AiAgentChat(_: ScreenProps) {
         <WebShell role="landlord" nav="portfolio">
           <WebLayout chat={chat} composer={composer} onLog={() => flow.go('C10')} side={null} />
         </WebShell>
+      ) : tenantUser ? (
+        <WebShell role="tenant" nav="agent">
+          <WebLayout chat={chat} composer={composer} side={null} />
+        </WebShell>
       ) : (
         <WebShell nav="agent">
           <WebLayout
@@ -302,14 +336,16 @@ export default function AiAgentChat(_: ScreenProps) {
   );
 }
 
-function WebLayout({ chat, composer, side, onLog }: { chat: ReactNode; composer: ReactNode; side: ReactNode; onLog: () => void }) {
+function WebLayout({ chat, composer, side, onLog }: { chat: ReactNode; composer: ReactNode; side: ReactNode; onLog?: () => void }) {
   return (
     <div className="hc-c09-web">
       <header className="hc-c09-web__head">
         <h1 className="hc-h2">Agent</h1>
-        <Button variant="secondary" onClick={onLog}>
-          Memory and activity log
-        </Button>
+        {onLog && (
+          <Button variant="secondary" onClick={onLog}>
+            Memory and activity log
+          </Button>
+        )}
       </header>
       <div className="hc-c09-web__cols">
         <section className="hc-c09-card hc-c09-card--chat">

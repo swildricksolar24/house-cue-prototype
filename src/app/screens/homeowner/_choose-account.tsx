@@ -6,6 +6,7 @@ import { accountHomes, expiredHouseholdHome, homeowner, landlord, sampleInvites,
 import { acceptInvite, clearNewAccount, declineInvite, setSignedInAs, useAccounts } from '../../prototype/accounts';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { screenPath } from '../../prototype/journeys';
+import { playTenantAs } from '../../prototype/tenantInvite';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -165,7 +166,14 @@ export function ChooseAccount() {
               id: `${a.id}-${p.address}`,
               address: `${p.address}, ${p.city}`,
               meta: p.meta,
-              open: screen ? () => go(screenPath(screen, a.role)) : undefined,
+              open: screen
+                ? () => {
+                    // Review change: the rental Marty joined as a tenant (1418 E Roosevelt St, Unit A); the tenant screens greet him
+                    if (a.role === 'tenant')
+                      playTenantAs({ propertyId: 'roosevelt', tenantId: 'marty', name: `${homeowner.firstName} ${homeowner.lastName}`, email: homeowner.email, unit: 'A', short: '1418 E Roosevelt St', city: 'Phoenix' });
+                    go(screenPath(screen, a.role));
+                  }
+                : undefined,
             };
           }),
         };

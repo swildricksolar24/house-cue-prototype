@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { Logo } from '../../../components/Logo/Logo';
 import { useFlow } from '../../prototype/flow';
+import { showReceivedInvite } from '../../prototype/receivedInvite';
 import { stepPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -118,7 +119,7 @@ export default function MarketingLanding(_: ScreenProps) {
   // (the same page as the top bar's "For Pros")
   // Review change: "Who uses HouseCue" (the six users from the prototype's old home page) as a section after the hero.
   // Customer cards link to their way in; tenants join by invite; support and admin are HouseCue staff (no button).
-  // Review change: only the Homeowners card is active; the other five are shown disabled (dimmed, not clickable).
+  // Review change: the Homeowners and Landlords cards are active; the other four are shown disabled (dimmed, not clickable).
   const users: { icon: IconName; name: string; body: string; action?: { label: string; onClick: () => void }; note?: string; enabled?: boolean }[] = [
     {
       icon: 'home',
@@ -132,12 +133,18 @@ export default function MarketingLanding(_: ScreenProps) {
       name: 'Landlords',
       body: 'Keep every rental maintained. Tenants report issues and you approve the work, across one home or a whole portfolio.',
       action: { label: 'Go', onClick: landlordJourney ? flow.goNext : startLandlord },
+      // Review change: the Landlords card is active too (opens the landlord sign-up)
+      enabled: true,
     },
     {
       icon: 'users',
       name: 'Tenants',
       body: 'Report an issue, choose when a pro can come in, and confirm when the job’s done.',
+      // Review change: the Tenants card is active: Go opens the invite a landlord sent (You’re invited → Sign in → the
+      // tenant's Home); tenants join by invite only
+      action: { label: 'Go', onClick: () => showReceivedInvite('tenant', true) },
       note: 'Your landlord sends you an invite.',
+      enabled: true,
     },
     {
       icon: 'service',
@@ -224,7 +231,8 @@ export default function MarketingLanding(_: ScreenProps) {
       <h3 className="hc-large-bold">Member · $4.99/mo or $49/yr per home</h3>
       {rows(memberRows)}
       {cta && (
-        <Button fullWidth onClick={flow.goNext}>
+        // Review change: See membership opens the Membership page (as the top bar's Membership does), not sign-up
+        <Button fullWidth onClick={() => flow.go('C28', '?visitor=1')}>
           See membership
         </Button>
       )}

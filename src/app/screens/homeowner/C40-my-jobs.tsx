@@ -9,6 +9,9 @@ import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
+import { getActiveUser } from '../../prototype/journeys';
+import { useTenantInvite } from '../../prototype/tenantInvite';
+import { tenantJobs } from './_tenant-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -156,7 +159,15 @@ export default function MyJobs(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const flow = useFlow();
   const [params] = useSearchParams();
-  const [tenant] = useState(params.get('state') === 'tenant');
+  // Review change: a tenant opening Jobs from their nav gets the tenant view (status only) too, not just ?state=tenant
+  const [tenant] = useState(params.get('state') === 'tenant' || getActiveUser() === 'tenant');
+  // Review change: the tenant who accepted the landlord's invite sees their own unit's jobs (status only); the sample
+  // tenant (Clara, Unit A) keeps the Figma list
+  const { persona } = useTenantInvite();
+  const tenantList =
+    persona.tenantId === 'clara'
+      ? TENANT_JOBS
+      : tenantJobs(persona).map((j) => ({ title: j.title, meta: `${j.status} · ${j.next}`, vendor: '—', when: j.next, status: j.status, tone: j.tone }));
   const [filter, setFilter] = useState<Filter>('upcoming');
   const [requesting, setRequesting] = useState(false);
 
@@ -240,7 +251,7 @@ export default function MyJobs(_: ScreenProps) {
         <MobileShell role="tenant" tab="jobs" header={{ title: 'Jobs', showBack: false }}>
           {pills}
           <div>
-            {TENANT_JOBS.map((j) => (
+            {tenantList.map((j) => (
               <ListRow key={j.title} title={j.title} description={j.meta} />
             ))}
           </div>
@@ -269,7 +280,7 @@ export default function MyJobs(_: ScreenProps) {
                 </tr>
               </thead>
               <tbody>
-                {TENANT_JOBS.map((j) => (
+                {tenantList.map((j) => (
                   <tr key={j.title}>
                     <th scope="row">{j.title}</th>
                     <td>{j.vendor}</td>

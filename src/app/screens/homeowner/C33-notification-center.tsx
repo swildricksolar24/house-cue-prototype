@@ -6,6 +6,10 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
+import { getActiveUser } from '../../prototype/journeys';
+import { getCompanyName } from '../../prototype/portfolio';
+import { firstName, rentalLabel, useTenantInvite, type TenantInvite } from '../../prototype/tenantInvite';
+import { tenantJobs } from './_tenant-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -50,6 +54,27 @@ const notices: Notice[] = [
   { id: 'export', group: 'Earlier', title: 'Your data export is ready', meta: 'Settings · Nov 1', icon: 'document', tag: 'Account', tone: 'neutral', webOnly: true, to: 'C34' },
 ];
 
+/**
+ * Review change: the tenant's notifications (tenant journey): entry notices for visits, updates on their requests and the
+ * welcome, from the landlord's jobs on their unit (status only). Built from tenantJobs (_tenant-jobs.ts).
+ */
+function tenantNotices(persona: TenantInvite): Notice[] {
+  const company = getCompanyName();
+  const jobs = tenantJobs(persona);
+  const list: Notice[] = jobs
+    .filter((j) => j.kind !== 'closed')
+    .map((j) =>
+      j.status === 'Pro needs access'
+        ? { id: j.id, group: 'Today', title: `A pro couldn’t get in: ${j.title}`, meta: `${j.next} · pick a time that works`, icon: 'calendar', tag: 'Action', tone: 'warning', needsAction: true, to: 'C85' }
+        : j.kind === 'visit'
+          ? { id: j.id, group: 'Today', title: `Entry notice: ${j.title}`, meta: `${j.next} · from ${company}`, icon: 'calendar', tag: 'Visit', tone: 'info', to: 'C85' }
+          : { id: j.id, group: 'Today', title: `${j.title}: ${j.status.toLowerCase()}`, meta: j.next, icon: 'tasks', tag: j.status === 'Waiting on you' ? 'Action' : 'Update', tone: j.status === 'Waiting on you' ? 'warning' : 'info', needsAction: j.status === 'Waiting on you', to: 'C18' },
+    );
+  for (const j of jobs.filter((x) => x.kind === 'closed')) list.push({ id: j.id, group: 'Earlier', title: `${j.title}: ${j.status.toLowerCase()}`, meta: j.next, icon: 'check', tag: 'Done', tone: 'success', to: 'C18' });
+  list.push({ id: 'welcome', group: 'Earlier', title: `Welcome to HouseCue, ${firstName(persona.name)}`, meta: `${company} invited you to ${rentalLabel(persona)}`, icon: 'home', tag: 'Account', tone: 'neutral', to: 'C34' });
+  return list;
+}
+
 /** C33 Notification center — Figma mobile 218:22046, web 218:22964 (J1 Settings & account step 2). States: Empty / Loading / Error (B2 110:6515…110:7068). */
 export default function NotificationCenter(_: ScreenProps) {
   const { device, screenState } = usePrototype();
@@ -60,6 +85,9 @@ export default function NotificationCenter(_: ScreenProps) {
   const [email, setEmail] = useState(true);
   const [sms, setSms] = useState(false);
   const web = device === 'web';
+  const tenantUser = getActiveUser() === 'tenant';
+  const { persona } = useTenantInvite();
+  const all = tenantUser ? tenantNotices(persona) : notices;
 
   const chips = (
     <div className="hc-c33-chips" role="radiogroup" aria-label="Filter notifications">
@@ -83,7 +111,7 @@ export default function NotificationCenter(_: ScreenProps) {
     </div>
   );
 
-  const visible = notices.filter((n) => (web || !n.webOnly) && (filter === 'all' || n.needsAction));
+  const visible = all.filter((n) => (web || !n.webOnly) && (filter === 'all' || n.needsAction));
 
   const group = (name: Notice['group']) => {
     const items = visible.filter((n) => n.group === name);
@@ -157,7 +185,7 @@ export default function NotificationCenter(_: ScreenProps) {
 
   if (!web) {
     return (
-      <MobileShell header={{ title: 'Notifications' }} tab="home">
+      <MobileShell header={{ title: 'Notifications' }} tab="home" role={tenantUser ? 'tenant' : 'homeowner'}>
         {chips}
         {list}
         {listReady && (
@@ -170,7 +198,7 @@ export default function NotificationCenter(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav="home" role={tenantUser ? 'tenant' : 'homeowner'}>
       <div className="hc-c33-web">
         <header className="hc-c33-web__head">
           <h1 className="hc-h2">Notifications</h1>
@@ -183,7 +211,7 @@ export default function NotificationCenter(_: ScreenProps) {
           <section className="hc-c33-card hc-c33-web__main">{list}</section>
           <aside className="hc-c33-card hc-c33-web__side">
             <h2 className="hc-large-bold">How we reach you</h2>
-            <SettingRow title="Push notifications" description="Quotes, approvals and job updates" checked={push} onCheckedChange={setPush} />
+            <SettingRow title="Push notifications" description={tenantUser ? 'Entry notices and repair updates' : 'Quotes, approvals and job updates'} checked={push} onCheckedChange={setPush} />
             <SettingRow
               title="Email"
               description="Receipts, summaries and anything you miss in the app"

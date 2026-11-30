@@ -5,6 +5,7 @@ import { sampleInvites, type InviteRole } from '../data/sample';
 import { setPendingInvite } from '../prototype/accounts';
 import { screenPath } from '../prototype/journeys';
 import { closeReceivedInvite, useReceivedInvite } from '../prototype/receivedInvite';
+import { tenantInviteDetails } from '../prototype/tenantInvite';
 import { FormDialog } from './EditDialog';
 import './ReceivedInvite.css';
 
@@ -25,7 +26,7 @@ export function ReceivedInvite() {
   const demo = useReceivedInvite();
   if (demo.kind === 'none') return null;
   if (demo.kind === 'expired') return <ExpiredInvite />;
-  return <InviteDialogs key={demo.role} role={demo.role} />;
+  return <InviteDialogs key={`${demo.role}-${!!demo.invitee}`} role={demo.role} invitee={!!demo.invitee} />;
 }
 
 function ExpiredInvite() {
@@ -45,10 +46,11 @@ function ExpiredInvite() {
   );
 }
 
-function InviteDialogs({ role }: { role: InviteRole }) {
+function InviteDialogs({ role, invitee }: { role: InviteRole; invitee: boolean }) {
   const navigate = useNavigate();
   const [declined, setDeclined] = useState(false);
-  const invite = sampleInvites[role];
+  // Review change: opened from the landlord's unit page, it's the invite the landlord just sent (prototype/tenantInvite.ts)
+  const invite = invitee ? tenantInviteDetails() : sampleInvites[role];
 
   if (declined) {
     return (
@@ -78,9 +80,10 @@ function InviteDialogs({ role }: { role: InviteRole }) {
       extraAction={{ label: 'Decline', variant: 'secondary', onClick: () => setDeclined(true) }}
       onSave={() => {
         // Accepting needs a sign-in first (you came from the invite email); the account is added after it
-        setPendingInvite(role);
+        setPendingInvite(role, invitee);
         closeReceivedInvite();
-        navigate(`${screenPath('C02', 'homeowner')}?state=signin`);
+        // The invited tenant signs in as themselves (a tenant); otherwise it's Marty signing in
+        navigate(`${screenPath('C02', invitee ? 'tenant' : 'homeowner')}?state=signin`);
       }}
       onCancel={closeReceivedInvite}
     >

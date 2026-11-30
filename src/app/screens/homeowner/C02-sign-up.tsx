@@ -5,9 +5,11 @@ import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { legalPdf } from '../../data/legal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { demoAccount, landlordDemoAccount, sampleInvites } from '../../data/sample';
-import { completePendingInvite, setSignedInAs, useAccounts } from '../../prototype/accounts';
-import { useDemoActions } from '../../prototype/DemoTools';
+import { demoAccount, landlordDemoAccount, sampleInvites, tenantDemoAccount } from '../../data/sample';
+import { clearPendingInvite, completePendingInvite, isPendingInvitee, setSignedInAs, useAccounts } from '../../prototype/accounts';
+import { getActiveUser, screenPath, stepPath } from '../../prototype/journeys';
+import { acceptTenantInvite, getTenantInvite, signInTenantDemo, tenantInviteDetails } from '../../prototype/tenantInvite';
+import { useDemoActions, VERIFY_CODE } from '../../prototype/DemoTools';
 import { useFlow } from '../../prototype/flow';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -50,7 +52,14 @@ type Mode = 'signup' | 'signin';
 const ACCOUNTS = {
   homeowner: { demo: demoAccount, newEmail: 'new.homeowner@example.com', label: 'Homeowner Demo' },
   landlord: { demo: landlordDemoAccount, newEmail: 'new.landlord@example.com', label: 'Landlord Demo' },
+  // Review change: Tenant Demo (Marvin Berry) signs in on the tenant's sign in (/tenant/…)
+  tenant: { demo: tenantDemoAccount, newEmail: 'new.tenant@example.com', label: 'Tenant Demo' },
 };
+type AccountKey = keyof typeof ACCOUNTS;
+const ACCOUNT_KEYS = Object.keys(ACCOUNTS) as AccountKey[];
+/** Review change: which demo account an email belongs to (Landlord, Homeowner or Tenant Demo), if any */
+const demoFor = (email: string) => ACCOUNT_KEYS.find((k) => ACCOUNTS[k].demo.email.toLowerCase() === email.trim().toLowerCase());
+
 export default function SignUp(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const flow = useFlow();
@@ -62,7 +71,9 @@ export default function SignUp(_: ScreenProps) {
   // Homeowner onboarding is 3 steps with the agreement line here; the landlord sign-up keeps its 6 steps and C41
   const shortFlow = flow.journey.slug === 'onboarding';
   const total = shortFlow ? 3 : 6;
-  const account = ACCOUNTS[flow.journey.slug === 'landlord-portfolio' ? 'landlord' : 'homeowner'];
+  const tenantSignIn = getActiveUser() === 'tenant';
+  const routeKey: AccountKey = flow.journey.slug === 'landlord-portfolio' ? 'landlord' : tenantSignIn ? 'tenant' : 'homeowner';
+  const account = ACCOUNTS[routeKey];
   const EXISTING_EMAIL = account.demo.email;
   const NEW_EMAIL = account.newEmail;
   const [stage, setStage] = useState<Stage>(wrongCode ? 'code' : 'email');
@@ -71,7 +82,10 @@ export default function SignUp(_: ScreenProps) {
   const [emailError, setEmailError] = useState<null | 'unknown' | 'taken'>(
     branch === 'no-account' ? 'unknown' : branch === 'email-taken' ? 'taken' : null,
   );
-  const [email, setEmail] = useState(branch === 'no-account' ? 'marty@exmaple.com' : branch === 'email-taken' ? EXISTING_EMAIL : '');
+  // Review change: the tenant the landlord invited (Open <name>’s invite) starts with the invite's email filled in
+  const [email, setEmail] = useState(
+    branch === 'no-account' ? 'marty@exmaple.com' : branch === 'email-taken' ? EXISTING_EMAIL : isPendingInvitee() ? getTenantInvite().email : '',
+  );
   // Review change: Homeowner / Landlord Demo on the shortcuts panel open this sign in with ?demo=1: that account's email
   // is filled in, and you go through Send code, the code and Verify yourself (also when switching between the two)
   const [params] = useSearchParams();
@@ -94,8 +108,8 @@ export default function SignUp(_: ScreenProps) {
   const canSend = emailOk && (signIn || phone.replace(/\D/g, '').length >= 10);
 
   // Review change: an invite accepted from the prototype shortcuts waits for this sign-in (prototype/accounts.ts)
-  const { pending } = useAccounts();
-  const invite = pending && signIn ? sampleInvites[pending] : null;
+  const { pending, invitee } = useAccounts();
+  const invite = pending && signIn ? (invitee ? tenantInviteDetails() : sampleInvites[pending]) : null;
   const { addHome } = useCurrentHome();
   const navigate = useNavigate();
 
@@ -104,6 +118,24 @@ export default function SignUp(_: ScreenProps) {
    * invite waiting, sign in adds its account and goes to Choose an account instead.
    */
   const done = () => {
+    // Review change: the tenant the landlord invited signed in: they're a tenant now (Active on the landlord's pages) and
+    // go on to the tenant welcome (C83), consents and their Home
+    if (invite && invitee) {
+      acceptTenantInvite();
+      clearPendingInvite();
+      return navigate(stepPath('tenant', 1));
+    }
+    // Review change: signing in goes to the home of the account whose email you used: the demo account picked on the
+    // prototype panel (Landlord → Portfolio, Homeowner → Home, Tenant → the tenant's Home), whichever sign in you're on
+    const who: AccountKey = (signIn && !invite && demoFor(email)) || routeKey;
+    if (signIn && !invite && who === 'tenant') {
+      signInTenantDemo();
+      return navigate(stepPath('tenant', 3));
+    }
+    if (signIn && !invite) {
+      setSignedInAs(who === 'landlord' ? 'landlord' : 'homeowner');
+      return navigate(screenPath(who === 'landlord' ? 'C79' : 'C08', who));
+    }
     // Review change: remember who signed in (Choose an account shows it at the top): Biff on the landlord journey,
     // Marty otherwise
     setSignedInAs(flow.journey.slug === 'landlord-portfolio' ? 'landlord' : 'homeowner');
@@ -127,32 +159,44 @@ export default function SignUp(_: ScreenProps) {
   };
   /** Send code: catch "no account" (sign in) and "already have an account" (sign up) before the code step */
   const sendCode = () => {
-    const known = email.trim().toLowerCase() === EXISTING_EMAIL;
-    if (signIn && !known) return setEmailError('unknown');
+    // Review change: every demo account's email is a known account (the panel can pick any of them)
+    const known = email.trim().toLowerCase() === EXISTING_EMAIL || !!demoFor(email);
+    // An invite creates the account, so any email works while one waits
+    if (signIn && !known && !invite) return setEmailError('unknown');
     if (!signIn && known) return setEmailError('taken');
     setStage('code');
   };
   const recover = () => flow.go('C52');
 
   // Prototype shortcuts (not in Figma), like hub360: fill in the demo account / demo code.
-  // Only the demo code verifies; any other 6 digits show "That code didn't match".
-  const verify = () => (code === account.demo.code ? done() : setCodeError(true));
+  // Review change (prototype): any 6 digits verify (was only the demo code 123456, which nobody could know). The
+  // "That code didn't match" state is still shown by ?state=error (the prototype bar's state menu).
+  const verify = () => (code.length === 6 ? done() : setCodeError(true));
+  // Review change: on the email step every demo account on the panel works (this sign in's own account fills in as
+  // before, sign up gets a new email; another account switches to signing in with its email). On the code step the
+  // panel has one button, Verify code: it fills in the code; the page's Verify then signs in as the account whose email
+  // you used.
   useDemoActions(
     stage === 'email'
-      ? [
-          {
-            label: account.label,
+      ? ACCOUNT_KEYS.map((k) => {
+          const a = ACCOUNTS[k];
+          return {
+            label: a.label,
             onClick: () => {
-              // Sign in: the existing demo account. Sign up: a new email (the demo account is already registered)
-              changeEmail(signIn ? EXISTING_EMAIL : NEW_EMAIL);
-              setPhone(account.demo.phone);
+              if (k === routeKey) changeEmail(signIn ? EXISTING_EMAIL : NEW_EMAIL);
+              else {
+                setMode('signin');
+                changeEmail(a.demo.email);
+              }
+              setPhone(a.demo.phone);
             },
-          },
-        ]
+          };
+        })
       : [
           {
-            label: account.label,
+            label: VERIFY_CODE,
             onClick: () => {
+              // Review change: only fills in the code; the page's Verify signs in
               setCode(account.demo.code);
               setCodeError(false);
             },
@@ -255,7 +299,8 @@ export default function SignUp(_: ScreenProps) {
 
   const inviteNote = invite && (
     <Banner tone="info" title={invite.signInTitle}>
-      After you sign in, you can choose which account to open.
+      {/* Review change: the invited tenant is new here; the code also creates their account */}
+      {invitee ? 'New to HouseCue? This creates your account with the email your landlord used.' : 'After you sign in, you can choose which account to open.'}
     </Banner>
   );
 

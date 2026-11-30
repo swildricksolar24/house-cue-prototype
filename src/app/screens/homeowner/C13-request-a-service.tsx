@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -157,8 +158,13 @@ function TenantReport() {
   const company = useCompanyName();
   const { device } = usePrototype();
   const flow = useFlow();
-  const [issue, setIssue] = useState('Water under the kitchen sink; cabinet floor is wet');
-  const [room, setRoom] = useState('Kitchen · sink');
+  // Review change: a report started from the tenant's agent chat (Send / Add photos) starts with what they wrote
+  const [params] = useSearchParams();
+  const described = params.get('describe');
+  const [issue, setIssue] = useState(described ?? 'Water under the kitchen sink; cabinet floor is wet');
+  // From the chat the room isn't known yet, and no photos are attached (Figma 5. Tenant, T7)
+  const [room, setRoom] = useState(described ? '' : 'Kitchen · sink');
+  const [files, setFiles] = useState<File[] | null>(null);
   const [category, setCategory] = useState('Plumbing');
 
   const issueField = <Input type="multiline" label="What’s wrong?" rows={3} value={issue} onValueChange={setIssue} />;
@@ -185,7 +191,18 @@ function TenantReport() {
     </div>
   );
 
-  const upload = <Upload state="done" fileName="sink-leak.jpg" meta="3 photos · 1 video" />;
+  // Review change (Figma 5. Tenant): an empty drop zone for photos or a video; the sample report keeps its attachments
+  const upload =
+    files || !described ? (
+      <Upload
+        state="done"
+        fileName={files ? files[0].name : 'sink-leak.jpg'}
+        meta={files ? `${files.length} ${files.length === 1 ? 'file' : 'files'}` : '3 photos · 1 video'}
+        onReplace={() => setFiles(null)}
+      />
+    ) : (
+      <Upload accept="image/*,video/*" multiple hint="Up to 10 photos and 1 video" onFiles={setFiles} />
+    );
 
   if (device === 'mobile') {
     return (
@@ -204,24 +221,21 @@ function TenantReport() {
 
   return (
     <WebShell role="tenant" nav="home">
+      {/* Review change (Figma 5. Tenant, T7): one card: what's wrong, room, category, photos, where it goes, Send */}
       <div className="hc-c13-web">
         <h1 className="hc-h2">Report an issue</h1>
-        <div className="hc-c13-web__cols">
-          <div className="hc-c13-web__main hc-c13-web__main--form">
-            {issueField}
-            <Input label="Room or item" value={room} onValueChange={setRoom} />
-            {categories('Category (allowed by your landlord)')}
+        <section className="hc-c13-card hc-c13-tenant-form">
+          {issueField}
+          <Input label="Room or item" placeholder="e.g. Kitchen · faucet" value={room} onValueChange={setRoom} />
+          {categories('Category (allowed by your landlord)')}
+          {upload}
+          <Banner title="Goes to your landlord">
+            The agent triages it and sends it to {company}. You won’t see quotes or prices.
+          </Banner>
+          <div className="hc-c13-tenant-form__actions">
+            <Button onClick={flow.goNext}>Send to {company}</Button>
           </div>
-          <aside className="hc-c13-web__side hc-c13-web__side--tenant">
-            {upload}
-            <Banner title="Goes to your landlord">
-              The agent triages it and sends it to {company}. You won’t see quotes or prices.
-            </Banner>
-            <Button fullWidth onClick={flow.goNext}>
-              Send to landlord
-            </Button>
-          </aside>
-        </div>
+        </section>
       </div>
     </WebShell>
   );

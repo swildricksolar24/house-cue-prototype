@@ -16,6 +16,7 @@ const NEW_KEY = 'hc-new-account';
 const JOINED_KEY = 'hc-joined-accounts';
 const DECLINED_KEY = 'hc-declined-invites';
 const SIGNED_IN_KEY = 'hc-signed-in-as';
+const INVITEE_KEY = 'hc-pending-invitee';
 
 /**
  * Review change: who is signed in, so Choose an account can show it at the top and list that person's accounts.
@@ -62,8 +63,25 @@ export function getPendingInvite(): InviteRole | null {
   return v === 'homeowner' || v === 'landlord' || v === 'tenant' ? v : null;
 }
 
-export function setPendingInvite(role: InviteRole) {
+export function setPendingInvite(role: InviteRole, invitee = false) {
   set(sessionStorage, PENDING_KEY, role);
+  set(sessionStorage, INVITEE_KEY, invitee ? '1' : null);
+  notify();
+}
+
+/**
+ * Review change: the pending invite was opened as the person the landlord invited (Open <name>’s invite on a unit
+ * page), not as Marty: signing in makes them a new tenant (prototype/tenantInvite.ts) instead of adding an account to
+ * Marty's Choose an account.
+ */
+export function isPendingInvitee(): boolean {
+  return get(sessionStorage, INVITEE_KEY) === '1';
+}
+
+/** The invitee signed in: their invite is used up */
+export function clearPendingInvite() {
+  set(sessionStorage, PENDING_KEY, null);
+  set(sessionStorage, INVITEE_KEY, null);
   notify();
 }
 
@@ -140,5 +158,5 @@ export function useAccounts() {
   // Switch account shows when there's another account to open or an invite waiting on Choose an account (review
   // change: the shortcuts panel's invite buttons are gone, so this is the way in)
   const hasOthers = joined.length > 0 || invites.length > 0;
-  return { joined, invites, pending: getPendingInvite(), newId: get(sessionStorage, NEW_KEY), hasOthers, signedInAs: getSignedInAs() };
+  return { joined, invites, pending: getPendingInvite(), invitee: isPendingInvitee(), newId: get(sessionStorage, NEW_KEY), hasOthers, signedInAs: getSignedInAs() };
 }

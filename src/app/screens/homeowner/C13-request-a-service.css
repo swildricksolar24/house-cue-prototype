@@ -82,3 +82,7 @@
 }
 .hc-c13-credits .hc-credits-meter__chip-label { flex-shrink: 0; white-space: nowrap; }
 .hc-c13-credits .hc-credits-meter__chip-balance { flex: 1 1 0; min-width: 0; }
+
+/* Review change (Figma 5. Tenant, T7): the tenant report is one card, Send on the right */
+.hc-c13-tenant-form { gap: var(--hc-space-4); max-width: 728px; }
+.hc-c13-tenant-form__actions { display: flex; justify-content: flex-end; }

@@ -6,6 +6,8 @@ import { Input } from '../../../components/Input/Input';
 import { Select } from '../../../components/Select/Select';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import type { PortfolioProperty, PropertyTenant } from '../../data/sample';
+import { showReceivedInvite } from '../../prototype/receivedInvite';
+import { firstName, setTenantInvite } from '../../prototype/tenantInvite';
 import { isEmail } from './_editable-row';
 import './_tenants-access-dialog.css';
 
@@ -30,6 +32,7 @@ const formatPhone = (v: string) => {
  * Prototype only: nothing is sent.
  */
 export function TenantAccessForm({
+  property,
   unit,
   tenant,
   onSave,
@@ -77,18 +80,18 @@ export function TenantAccessForm({
       mobileMeta: 'Invite pending · sent today · never expires',
     };
     const active = !!tenant && !pending;
-    onSave(
-      {
-        ...base,
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim() ? formatPhone(phone) : undefined,
-        windows,
-        // An active tenant's move-in date is their "since"
-        since: active && moveIn ? formatIsoDate(moveIn) : base.since,
-      },
-      !tenant,
-    );
+    const saved: PropertyTenant = {
+      ...base,
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim() ? formatPhone(phone) : undefined,
+      windows,
+      // An active tenant's move-in date is their "since"
+      since: active && moveIn ? formatIsoDate(moveIn) : base.since,
+    };
+    onSave(saved, !tenant);
+    // Review change: a new invite is the one the tenant gets (Open <name>’s invite)
+    if (saved.status === 'Invite pending') setTenantInvite(property, saved);
     setEditingName(false);
   };
 
@@ -121,6 +124,18 @@ export function TenantAccessForm({
         {pending && (
           <div className="hc-tenants-access__buttons">
             <span className="hc-small hc-muted">Invite pending · {resent ? 'sent again today' : tenant!.since.replace(/^Sent/, 'sent')} · never expires</span>
+            {/* Review change (prototype): see what the tenant gets, as them: You’re invited → Sign in → Welcome → Home.
+                Accepting it makes them Active here. */}
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => {
+                setTenantInvite(property, { ...tenant!, name, email: email.trim() || tenant!.email });
+                showReceivedInvite('tenant', true);
+              }}
+            >
+              Open {firstName(name)}’s invite
+            </Button>
             <Button size="small" variant="secondary" onClick={() => setResent(true)}>
               {resent ? 'Sent again' : 'Resend invite'}
             </Button>

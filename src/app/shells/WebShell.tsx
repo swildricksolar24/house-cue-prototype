@@ -24,12 +24,15 @@ import {
   topBarPaths,
   utilityPaths,
 } from './navPaths';
+import { SiteFooter } from './SiteFooter';
 import './shells.css';
 
 /** Review change: which kind of account you're signed in as, shown under Account in the side nav (no name) */
 const signedInNote: Partial<Record<AppRole, string>> = {
   homeowner: 'Homeowner',
   landlord: 'Landlord',
+  // Review change: the tenant journey's Account note too
+  tenant: 'Tenant',
 };
 
 const rolePaths = { homeowner: homeownerPaths, landlord: landlordPaths, tenant: tenantPaths };
@@ -214,6 +217,9 @@ export function WebShell<R extends AppRole = 'homeowner'>({
 
   return (
     <div className={classes}>
+      {/* Review change: the side nav sits in its own column cell, so when you scroll to the end it stops at the footer
+          (sticky inside this cell) instead of sliding over it */}
+      <div className="hc-web-shell__navcol">
       <WebSideNav
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         role={r as any}
@@ -240,6 +246,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         logoTo={logoPaths[r]}
         className="hc-web-shell__nav"
       />
+      </div>
       <div className="hc-web-shell__mbar">
         <Link to={logoPaths[r]} className="hc-web-shell__mbar-logo" aria-label="HouseCue home">
           <Logo />
@@ -278,6 +285,11 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         />
       )}
       {content}
+      {/* Review change: the landing page's footer across the bottom of every signed-in web page, under both the side nav
+          and the content; the side nav runs down into it */}
+      <footer className="hc-app-footer">
+        <SiteFooter />
+      </footer>
       {/* Review change: an invite from another home's owner (prototype shortcuts → Receive an invite) */}
       <ReceivedInvite />
       {picking && (

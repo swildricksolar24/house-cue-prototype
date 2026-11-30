@@ -55,3 +55,14 @@
   .hc-c83-web__head { flex-wrap: wrap; }
   .hc-c83-web__title { flex-basis: 100%; }
 }
+
+/* Review change: the welcome is centred on the page (1024px wide, as in Figma 5. Tenant, T3), its two columns sharing
+   the width equally */
+.hc-c83-web > * { width: 100%; max-width: 1024px; margin-inline: auto; }
+.hc-c83-web__col--left,
+.hc-c83-web__col--right { flex: 1 1 0; }
+@media (max-width: 900px) {
+  .hc-c83-web__cols { flex-direction: column; }
+  .hc-c83-web__col--left,
+  .hc-c83-web__col--right { width: 100%; }
+}

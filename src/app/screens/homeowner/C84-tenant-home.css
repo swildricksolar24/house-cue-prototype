@@ -103,3 +103,11 @@
 .hc-c84-table__row--link { cursor: pointer; }
 .hc-c84-table__row--link:hover { background: var(--hc-page); }
 .hc-c84-table__row--link:focus-visible { outline: 2px solid var(--hc-info); outline-offset: -2px; }
+
+/* Review change: the tenant Home uses the homeowner Home dashboard's layout (C08 cards); a bit more room inside cards */
+.hc-c84-card--gap { gap: var(--hc-space-3); }
+
+/* Review change (Figma 5. Tenant, T5): the side cards sit in a row of three under the tables */
+.hc-c84-web__stack { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-c84-web__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-4); align-items: start; }
+@media (max-width: 1100px) { .hc-c84-web__row { grid-template-columns: minmax(0, 1fr); } }

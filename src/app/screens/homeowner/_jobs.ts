@@ -136,7 +136,8 @@ export const STAGES: Record<Stage, { label: string; tone: StatusTone; section: S
   scheduled: { label: 'Scheduled', tone: 'info', section: 'motion', order: 2 },
   'in-progress': { label: 'In progress', tone: 'info', section: 'motion', order: 3 },
   overdue: { label: 'Overdue', tone: 'danger', section: 'planned', order: 0 },
-  planned: { label: 'Planned', tone: 'neutral', section: 'planned', order: 1 },
+  // Review change: planned DIY maintenance shows its status as DIY (was Planned)
+  planned: { label: 'DIY', tone: 'neutral', section: 'planned', order: 1 },
   done: { label: 'Done · paid', tone: 'success', section: 'closed', order: 0 },
   disputed: { label: 'Disputed', tone: 'danger', section: 'closed', order: 1 },
   declined: { label: 'Declined', tone: 'neutral', section: 'closed', order: 2 },

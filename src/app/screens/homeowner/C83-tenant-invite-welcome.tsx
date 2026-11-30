@@ -10,10 +10,15 @@ import { MobileShell } from '../../shells/MobileShell';
 import type { ScreenProps } from '../registry';
 import './C83-tenant-invite-welcome.css';
 import { useCompanyName } from '../../prototype/portfolio';
+import { firstName, rentalLabel, useTenantInvite } from '../../prototype/tenantInvite';
 
 /** C83 Tenant invite accept and welcome — Figma mobile 272:33818, web 272:34637 (J1 Tenant step 1). The web frame has no side nav or top bar. */
 export default function TenantInviteWelcome(_: ScreenProps) {
   const company = useCompanyName();
+  // Review change: the tenant who accepted the landlord's invite (Clara Clayton, Unit A, until someone has)
+  const { persona } = useTenantInvite();
+  const first = firstName(persona.name);
+  const rental = rentalLabel(persona);
   const { device } = usePrototype();
   const flow = useFlow();
   // Leaving the invite: back to the public landing page (C39, which now includes the C01 welcome)
@@ -25,7 +30,7 @@ export default function TenantInviteWelcome(_: ScreenProps) {
         header={{ title: 'Welcome', showBack: false }}
         bottom={<BottomActions primaryLabel="Accept and continue" onPrimary={flow.goNext} secondaryLabel="This isn’t my home" onSecondary={notMine} />}
       >
-        <AgentCard>Hi Clara. {company} invited you to HouseCue for 1418 E Roosevelt St, Unit A, Phoenix.</AgentCard>
+        <AgentCard>Hi {first}. {company} invited you to HouseCue for {rental}, {persona.city}.</AgentCard>
         <h2 className="hc-large-bold">What you can do here</h2>
         <div>
           <ListRow title="Report an issue" description="Photos, video or voice. I send it to your landlord." />
@@ -43,7 +48,7 @@ export default function TenantInviteWelcome(_: ScreenProps) {
         <div className="hc-c83-web__title">
           <h1 className="hc-h2">Welcome to HouseCue</h1>
           <p className="hc-medium hc-muted">
-            Invited by {company} · 1418 E Roosevelt St, Unit A, Phoenix · works in your browser, no app needed
+            Invited by {company} · {rental}, {persona.city} · works in your browser, no app needed
           </p>
         </div>
         <Button variant="secondary" onClick={notMine}>
@@ -53,7 +58,7 @@ export default function TenantInviteWelcome(_: ScreenProps) {
       </header>
       <div className="hc-c83-web__cols">
         <div className="hc-c83-web__col hc-c83-web__col--left">
-          <AgentCard>Hi Clara. {company} invited you to HouseCue for 1418 E Roosevelt St, Unit A. It takes about a minute.</AgentCard>
+          <AgentCard>Hi {first}. {company} invited you to HouseCue for {rental}. It takes about a minute.</AgentCard>
           <section className="hc-c83-card">
             <h2 className="hc-large-bold">What you can do</h2>
             <ListRow title="Report an issue" description="Photos, video or voice. The agent triages it and sends it to your landlord." />
@@ -64,17 +69,17 @@ export default function TenantInviteWelcome(_: ScreenProps) {
         <div className="hc-c83-web__col hc-c83-web__col--right">
           <section className="hc-c83-card">
             <h2 className="hc-large-bold">Your tenancy</h2>
-            <DetailRow label="Property" value="1418 E Roosevelt St, Unit A" />
+            <DetailRow label="Property" value={rental} />
             <DetailRow label="Landlord" value={company} />
-            <DetailRow label="Move-in" value="Mar 1, 2026" />
+            <DetailRow label="Move-in" value={persona.moveIn ?? 'Not set yet'} />
             <DetailRow label="Your costs" value="None. Your landlord pays for repairs." />
           </section>
           <section className="hc-c83-card">
             <h2 className="hc-large-bold">Three quick steps</h2>
-            <p className="hc-medium hc-muted">Next: sign in with a code (no password), agree to tenant terms, then set your access windows.</p>
+            <p className="hc-medium hc-muted">You’re signed in. Next: agree to the tenant terms, then set when pros can visit.</p>
             <ol className="hc-c83-steps">
-              <TimelineStep state="current" title="Sign in" meta="Passwordless, full account (#183)" />
-              <TimelineStep state="upcoming" title="Tenant consents" meta="Terms, vendor contact for access, entry notices" />
+              <TimelineStep state="done" title="Sign in" meta="Passwordless, full account (#183)" />
+              <TimelineStep state="current" title="Tenant consents" meta="Terms, vendor contact for access, entry notices" />
               <TimelineStep state="upcoming" title="Access windows" meta="Optional, asked again at first visit" />
             </ol>
           </section>

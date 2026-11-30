@@ -5,6 +5,8 @@ import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { currentHome, demoAccount, homeowner, landlord, landlordDemoAccount } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { getActiveUser } from '../../prototype/journeys';
+import { firstName, rentalLabel, useTenantInvite } from '../../prototype/tenantInvite';
+import { personaTenant } from './_tenant-jobs';
 import { setCompanyName, useCompanyName } from '../../prototype/portfolio';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -33,13 +35,38 @@ function SettingsPage(_: ScreenProps) {
   const { device, setTheme } = usePrototype();
   const flow = useFlow();
   const isLandlord = getActiveUser() === 'landlord';
-  const me = isLandlord ? { ...landlord, phone: landlordDemoAccount.phone } : { ...homeowner, phone: demoAccount.phone };
-  // Editable profile (prototype state only)
-  const [name, setName] = useState(me.firstName);
   // Review change: the landlord's business name, saved for the visit and shown everywhere the business is named
   const company = useCompanyName();
+  // Review change: the tenant's Account (tenant journey): the tenant who accepted the landlord's invite, their rental and
+  // access, no billing, agent outreach or home data rows (B2 C34 in tenant mode)
+  const isTenant = getActiveUser() === 'tenant';
+  const { persona } = useTenantInvite();
+  const tenantMe = { firstName: firstName(persona.name), email: persona.email, phone: personaTenant(persona)?.phone ?? '' };
+  const me = isLandlord ? { ...landlord, phone: landlordDemoAccount.phone } : isTenant ? tenantMe : { ...homeowner, phone: demoAccount.phone };
+  const role = isLandlord ? 'landlord' : isTenant ? 'tenant' : 'homeowner';
+  const [pros, setPros] = useState(true);
+  const tenantPrivacy = (
+    <>
+      <SettingRow title="Let pros contact me to arrange access" description="Needed for visits. Your landlord’s consent covers everything else." checked={pros} onCheckedChange={setPros} />
+      <SettingRow title="Share anonymized home data" description="Optional. Never your name, email or address." checked={false} onCheckedChange={() => undefined} />
+    </>
+  );
+  const rentalRows = (
+    <>
+      <DetailRow label="Rental" value={`${rentalLabel(persona)}, ${persona.city}`} />
+      <DetailRow label="Landlord" value={company} />
+      <DetailRow label="Access windows" value={personaTenant(persona)?.windows ?? 'Not set yet'} actionLabel="Edit" onAction={() => flow.go('C85')} />
+      <DetailRow label="Entry notices" value="Text and email, 24 h before a visit" />
+    </>
+  );
+  // Editable profile (prototype state only)
+  const [name, setName] = useState(me.firstName);
   // Review change: Manage on the Sign-in card opens the Sign-in & security dialog; its changes update the card
-  const [signIn, setSignIn] = useState(() => defaultSignIn(isLandlord));
+  // A tenant who just joined has one sign-in (the email code, this browser)
+  const [signIn, setSignIn] = useState(() => {
+    const d = defaultSignIn(isLandlord);
+    return isTenant ? { ...d, apple: false, sessions: d.sessions.slice(0, 1) } : d;
+  });
   const [managingSignIn, setManagingSignIn] = useState(false);
   const [email, setEmail] = useState(me.email);
   const [phone, setPhone] = useState(me.phone);
@@ -125,14 +152,14 @@ function SettingsPage(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Settings', showBack: false }} tab="account" role={isLandlord ? 'landlord' : 'homeowner'}>
-        <h2 className="hc-large-bold">Billing</h2>
-        {billingRow}
+      <MobileShell header={{ title: 'Settings', showBack: false }} tab="account" role={role}>
+        <h2 className="hc-large-bold">{isTenant ? 'Your rental' : 'Billing'}</h2>
+        {isTenant ? rentalRows : billingRow}
         <h2 className="hc-large-bold">Privacy</h2>
-        {privacyRows}
+        {isTenant ? tenantPrivacy : privacyRows}
         <h2 className="hc-large-bold">Your data</h2>
         {exportRow}
-        {!isLandlord && deactivateHomeRow}
+        {!isLandlord && !isTenant && deactivateHomeRow}
         {deleteLink}
         {logOut}
       </MobileShell>
@@ -140,10 +167,11 @@ function SettingsPage(_: ScreenProps) {
   }
 
   return (
-    <WebShell role={isLandlord ? 'landlord' : 'homeowner'} nav="account">
+    <WebShell role={role} nav="account">
       <div className="hc-c34-web">
         <h1 className="hc-h2">Settings</h1>
-        <div className="hc-c34-web__cols">
+        {/* Review change (Figma 5. Tenant, T10): the tenant's Account is one column of cards */}
+        <div className={isTenant ? 'hc-c34-web__cols hc-c34-web__cols--single' : 'hc-c34-web__cols'}>
           <div className="hc-c34-web__col">
             <section className="hc-c34-card">
               <h2 className="hc-large-bold">Profile</h2>
@@ -152,7 +180,7 @@ function SettingsPage(_: ScreenProps) {
               {/* Review change: landlord only, the business name (shown on Portfolio, billing, tenants' screens, invites) */}
               {isLandlord && <EditableRow kind="text" label="Business name" display={company} value={company} onSave={setCompanyName} />}
               <EditableRow kind="email" label="Email" display={maskEmail(email)} value={email} validate={isEmail} onSave={setEmail} />
-              <EditableRow kind="phone" label="Phone" display={maskPhone(phone)} value={phone} validate={isPhone} onSave={setPhone} />
+              <EditableRow kind="phone" label="Phone" display={phone ? maskPhone(phone) : 'Not added'} value={phone} validate={isPhone} onSave={setPhone} />
               <EditableRow
                 kind="select"
                 label="Language"
@@ -179,27 +207,37 @@ function SettingsPage(_: ScreenProps) {
               <p className="hc-small hc-muted">HouseCue doesn’t use passwords.</p>
             </section>
             {/* Review change: Connected accounts after Sign-in, above Billing and Privacy */}
-            <section className="hc-c34-card">
-              <h2 className="hc-large-bold">Connected accounts</h2>
-              <DetailRow label="Email import" value="Gmail · syncing" actionLabel="Disconnect" onAction={() => flow.go('C44')} />
-              <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43')} />
-              {!isLandlord && <DetailRow label="Smart home" value="Google Home" actionLabel="Disconnect" onAction={() => flow.go('C46')} />}
-            </section>
+            {!isTenant && (
+              <section className="hc-c34-card">
+                <h2 className="hc-large-bold">Connected accounts</h2>
+                <DetailRow label="Email import" value="Gmail · syncing" actionLabel="Disconnect" onAction={() => flow.go('C44')} />
+                <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43')} />
+                {!isLandlord && <DetailRow label="Smart home" value="Google Home" actionLabel="Disconnect" onAction={() => flow.go('C46')} />}
+              </section>
+            )}
             {/* Review change: landlord only, a summary of the portfolio's billing; Edit opens the Billing page */}
             {/* Review change: both accounts have the Billing card (was landlord only) */}
-            <section className="hc-c34-card">
-              <h2 className="hc-large-bold">Billing</h2>
-              {billingRow}
-              <p className="hc-small hc-muted">
-                {isLandlord ? 'Plan, doors, invoices and payment method.' : 'Plan per home, payment methods, history and credits.'} Billing is managed on the web.
-              </p>
-            </section>
+            {isTenant ? (
+              <section className="hc-c34-card">
+                <h2 className="hc-large-bold">Your rental</h2>
+                {rentalRows}
+                <p className="hc-small hc-muted">Your landlord pays for repairs. You never pay in HouseCue.</p>
+              </section>
+            ) : (
+              <section className="hc-c34-card">
+                <h2 className="hc-large-bold">Billing</h2>
+                {billingRow}
+                <p className="hc-small hc-muted">
+                  {isLandlord ? 'Plan, doors, invoices and payment method.' : 'Plan per home, payment methods, history and credits.'} Billing is managed on the web.
+                </p>
+              </section>
+            )}
           </div>
           <div className="hc-c34-web__col">
             <section className="hc-c34-card">
               <h2 className="hc-large-bold">Privacy</h2>
-              {privacyRows}
-              {!isLandlord && (
+              {isTenant ? tenantPrivacy : privacyRows}
+              {!isLandlord && !isTenant && (
                 <EditableRow
                   kind="select"
                   label="Who can see valuables"
@@ -215,7 +253,7 @@ function SettingsPage(_: ScreenProps) {
             <section className="hc-c34-card">
               <h2 className="hc-large-bold">Your data</h2>
               {exportRow}
-              {!isLandlord && deactivateHomeRow}
+              {!isLandlord && !isTenant && deactivateHomeRow}
               <DetailRow
                 label="Deactivate account"
                 value="You can reactivate any time"

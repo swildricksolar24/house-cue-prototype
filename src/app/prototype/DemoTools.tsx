@@ -23,10 +23,18 @@ import { usePrototype } from './PrototypeContext';
 
 /** Review change: the demo accounts on the shortcuts panel, always listed in this order (Landlord first, review change);
  *  each opens its own sign in */
-const DEMO_ACCOUNTS: { label: string; who: SignedInAs }[] = [
+const DEMO_ACCOUNTS: { label: string; who: SignedInAs | 'tenant' }[] = [
   { label: 'Landlord Demo', who: 'landlord' },
   { label: 'Homeowner Demo', who: 'homeowner' },
+  // Review change: the tenant demo (Marvin Berry, 812 S 4th Ave); its sign in opens the tenant's Home
+  { label: 'Tenant Demo', who: 'tenant' },
 ];
+
+/**
+ * Review change: the one shortcut on a code step (sign in's "Enter the 6-digit code"): fills in the code (the page's Verify signs in). While
+ * a screen offers it, the demo account buttons are shown disabled, so this is the one button to use.
+ */
+export const VERIFY_CODE = 'Verify code';
 
 /** Review change: every button on the shortcuts panel looks like Homeowner Demo (primary, default size, full width) */
 const PANEL_BUTTON = { fullWidth: true } as const;
@@ -140,6 +148,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
   // request (X10)
   const code = useOptionalFlow()?.step.code;
   const { search } = useLocation();
+  const codeStep = labels.includes(VERIFY_CODE);
   const signedOut =
     code === 'C39' ||
     code === 'C02' ||
@@ -280,6 +289,13 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
                 (this button again) and Verify, which lands on Home (Marty) or Portfolio (Biff)
               - otherwise (you're signed in) it's disabled: sign out first to switch accounts */}
           {DEMO_ACCOUNTS.map((account) => {
+            // Review change: on a code step the demo accounts stay listed but disabled; Verify code is the one to use
+            if (codeStep)
+              return (
+                <Button key={account.label} {...PANEL_BUTTON} disabled title="Verify the code first">
+                  {account.label}
+                </Button>
+              );
             const i = labels.indexOf(account.label);
             if (i >= 0)
               return (

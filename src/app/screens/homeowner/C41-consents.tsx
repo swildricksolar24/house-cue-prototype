@@ -11,7 +11,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Dialog, WebCard, WebStepHeader } from './_onboarding';
-import { withCompany } from '../../prototype/portfolio';
+import { getCompanyName, withCompany } from '../../prototype/portfolio';
+import { getTenantPersona, rentalLabel } from '../../prototype/tenantInvite';
 
 type Consent = { id: string; text: string; link: string; required: boolean };
 
@@ -41,7 +42,8 @@ const tenantConsents: Consent[] = [
 ];
 
 const INTRO = 'Required items can’t be skipped: your agent needs them to ask pros for quotes. Optional ones stay off unless you turn them on.';
-const TENANT_INTRO = 'Mesa Verde Holdings invited you as the tenant of 1418 E Roosevelt St, Unit A.';
+/** Review change: names the rental the tenant was invited to (prototype/tenantInvite.ts) */
+const tenantIntro = () => { const p = getTenantPersona(); return `${getCompanyName()} invited you as the tenant of ${rentalLabel(p)}, ${p.city}.`; };
 
 /**
  * C41 Consents — Figma onboarding mobile 215:11846 / web 215:14269; tenant mobile 272:33916 / web 272:34801.
@@ -148,7 +150,7 @@ export default function Consents({ variant }: ScreenProps) {
         bottom={<BottomActions primaryLabel={signUp ? 'Agree and continue' : 'Save'} onPrimary={submit} primaryDisabled={dialog || missing > 0} />}
       >
         {tenant ? (
-          <p className="hc-medium hc-muted">{withCompany(TENANT_INTRO)}</p>
+          <p className="hc-medium hc-muted">{tenantIntro()}</p>
         ) : (
           <>
             <h1 className="hc-h3">A few agreements</h1>
@@ -166,9 +168,10 @@ export default function Consents({ variant }: ScreenProps) {
   return (
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
-        {signUp && <WebStepHeader step={3} />}
+        {/* Review change: the tenant's three steps (C83): sign in, agreements, access windows */}
+        {signUp && (tenant ? <WebStepHeader step={2} total={3} /> : <WebStepHeader step={3} />)}
         <h1 className="hc-h2">{tenant ? 'Tenant agreements' : 'A few agreements'}</h1>
-        {tenant && <p className="hc-medium hc-muted">{withCompany(TENANT_INTRO)}</p>}
+        {tenant && <p className="hc-medium hc-muted">{tenantIntro()}</p>}
         {errorBanner}
         {rows}
         {tenantNote}

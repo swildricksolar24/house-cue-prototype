@@ -127,6 +127,9 @@ body {
   font-size: 14px;
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
+  /* Review change: the whole prototype is at least 375px wide (a small phone); narrower windows scroll sideways
+     instead of squeezing the layout */
+  min-width: 375px;
 }
 
 /* Text-style buttons (links, "Change", "See all") with nothing to do are disabled (review decision): muted and inert.
