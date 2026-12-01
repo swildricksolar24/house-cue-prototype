@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../../components/AgentFab/AgentFab';
+import { AgentFab } from '../../shells/AgentFab';
 import { Button } from '../../../components/Button/Button';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
@@ -491,7 +491,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
         <PageBackButton label="Back to portfolio" onClick={back} />
         <header className="hc-c79-web__head">
           <div className="hc-c79-web__title">
-            <ConsoleBreadcrumb homeTo={screenPath('C79')} homeLabel="Portfolio" parent="Portfolio" onParentClick={back} current={p.short} />
+            <ConsoleBreadcrumb parent="Portfolio" onParentClick={back} current={p.short} />
             <h1 className="hc-h2">{p.address}</h1>
             <p className="hc-medium hc-muted">{p.mobileMeta}</p>
           </div>

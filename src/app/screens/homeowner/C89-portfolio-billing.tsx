@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../../components/AgentFab/AgentFab';
+import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { CreditsMeter } from '../../../components/CreditsMeter/CreditsMeter';

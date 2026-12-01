@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { screenPath } from '../../prototype/journeys';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -86,6 +88,8 @@ function Task() {
   const [params] = useSearchParams();
   const id = params.get('task') && planTaskDetails[params.get('task')!] ? params.get('task')! : 'hvac-filter';
   const t = planTaskDetails[id];
+  // Review change: opened from the Home's Due soon list (?from=home): Home / <task> breadcrumb and Home in the nav
+  const fromHome = params.get('from') === 'home';
   // Review change: the DIY coach walks through this task
   const doItMyself = () => flow.go('C26', `?task=${id}`);
   const hirePro = () => flow.go('C13');
@@ -154,8 +158,9 @@ function Task() {
   }
 
   return (
-    <WebShell nav="plan">
+    <WebShell nav={fromHome ? 'home' : 'plan'}>
       <div className="hc-c12-web">
+        {fromHome && <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} current={t.title} />}
         <div className="hc-c12-web__title">
           <h1 className="hc-h2">{t.title}</h1>
           {pills}

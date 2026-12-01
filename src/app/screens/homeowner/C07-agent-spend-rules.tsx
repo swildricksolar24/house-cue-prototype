@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { screenPath } from '../../prototype/journeys';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -27,6 +30,12 @@ export default function AgentSpendRules(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const mobile = device === 'mobile';
+  // Review change: opened from the Home's Agent spending row (?from=home): a signed-in page with Home / Agent spending,
+  // and Save or Back return to Home (it went to the journey's previous step, Suspended or deleted account)
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const fromHome = params.get('from') === 'home';
+  const done = fromHome ? () => navigate(screenPath('C08')) : flow.goBack;
 
   const [limit, setLimit] = useState(mobile ? 0 : 300);
   const [autoBook, setAutoBook] = useState(!mobile);
@@ -92,8 +101,8 @@ export default function AgentSpendRules(_: ScreenProps) {
     return (
       <MobileShell
         className="hc-onb-mobile"
-        header={{ title: 'Spending' }}
-        bottom={<BottomActions primaryLabel="Save" onPrimary={flow.goBack} />}
+        header={{ title: 'Spending', onBack: fromHome ? done : undefined }}
+        bottom={<BottomActions primaryLabel="Save" onPrimary={done} />}
       >
         <h1 className="hc-h3">{title}</h1>
         <SpendLimit value={limit} onChange={setLimit} />
@@ -104,6 +113,29 @@ export default function AgentSpendRules(_: ScreenProps) {
         {rules}
         {vendorCancels}
       </MobileShell>
+    );
+  }
+
+  if (fromHome) {
+    return (
+      <WebShell nav="home">
+        <div className="hc-c07-home">
+          <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} current="Agent spending" />
+          <h1 className="hc-h2">{title}</h1>
+          <section className="hc-c07-home__card">
+            <SpendLimit value={limit} onChange={setLimit} />
+            {rules}
+            <Banner>
+              Your limit is a ceiling on total out-of-pocket, including surcharges, trip and estimate fees. Category
+              preferences can only lower it.
+            </Banner>
+            {vendorCancels}
+            <div>
+              <Button onClick={done}>Save</Button>
+            </div>
+          </section>
+        </div>
+      </WebShell>
     );
   }
 

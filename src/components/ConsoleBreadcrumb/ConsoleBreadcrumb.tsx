@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../Icon/Icon';
 import './ConsoleBreadcrumb.css';
@@ -16,6 +17,11 @@ export type ConsoleBreadcrumbProps = {
    */
   homeTo?: string;
   homeLabel?: string;
+  /**
+   * Review change: places between the parent and this page, each a link (`to` or `onClick`), e.g.
+   * Portfolio / 1418 E Roosevelt St / Unit A
+   */
+  trail?: { label: string; to?: string; onClick?: () => void }[];
   className?: string;
 };
 
@@ -27,6 +33,7 @@ export function ConsoleBreadcrumb({
   current = 'Ticket detail',
   homeTo,
   homeLabel = 'Home',
+  trail = [],
   className,
 }: ConsoleBreadcrumbProps) {
   return (
@@ -57,6 +64,24 @@ export function ConsoleBreadcrumb({
             <span className="hc-console-breadcrumb__parent">{parent}</span>
           )}
         </li>
+        {trail.map((t) => (
+          <Fragment key={t.label}>
+            <li className="hc-console-breadcrumb__sep" aria-hidden>
+              /
+            </li>
+            <li>
+              {t.to ? (
+                <Link to={t.to} className="hc-console-breadcrumb__parent" onClick={t.onClick}>
+                  {t.label}
+                </Link>
+              ) : (
+                <button type="button" className="hc-console-breadcrumb__parent" onClick={t.onClick}>
+                  {t.label}
+                </button>
+              )}
+            </li>
+          </Fragment>
+        ))}
         <li className="hc-console-breadcrumb__sep" aria-hidden>
           /
         </li>

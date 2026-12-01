@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -7,10 +6,13 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { QuoteRow } from '../../../components/QuoteRow/QuoteRow';
 import { useFlow } from '../../prototype/flow';
+import { useAgentPausedState } from '../../prototype/agentPaused';
+import { getActiveUser } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { TenantEmergencyScreen } from './_tenant-emergency';
 import './C22-emergency-request.css';
 
 const KINDS = [
@@ -53,11 +55,17 @@ const DIRECT_PROS = [
 
 /** C22 Emergency request — Figma mobile 218:15991, web 218:16363 (J1 Emergency step 1).
  *  State ?state=paused = "Agent paused (kill switch)" (mobile 230:40090; web is a matching layout, no Figma frame). */
-export default function EmergencyRequest(_: ScreenProps) {
+export default function EmergencyRequest(props: ScreenProps) {
+  // Review change: a tenant alerts their landlord instead of picking and booking a pro (_tenant-emergency.tsx)
+  if (getActiveUser() === 'tenant') return <TenantEmergencyScreen />;
+  return <HomeownerEmergency {...props} />;
+}
+
+function HomeownerEmergency(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  const [params] = useSearchParams();
-  const [paused] = useState(params.get('state') === 'paused');
+  // Review change: ?state=paused and the shortcuts panel's Agent paused switch stay in step (agentPaused.ts)
+  const paused = useAgentPausedState();
   const [kind, setKind] = useState('water');
   const [showSteps, setShowSteps] = useState(false);
 

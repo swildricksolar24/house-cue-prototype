@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { screenPath } from '../../prototype/journeys';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -14,6 +16,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { useTenantBack } from './_tenant-back';
 import './C13-request-a-service.css';
 import { useCompanyName } from '../../prototype/portfolio';
 
@@ -166,6 +169,11 @@ function TenantReport() {
   const [room, setRoom] = useState(described ? '' : 'Kitchen · sink');
   const [files, setFiles] = useState<File[] | null>(null);
   const [category, setCategory] = useState('Plumbing');
+  // Review change: Back returns to where the report started (Home, the agent chat). Send goes on to Access windows in
+  // place of the form, so Save or Back there returns to that same page, not to a sent form
+  const back = useTenantBack();
+  const navigate = useNavigate();
+  const send = () => (flow.nextPath ? navigate(flow.nextPath, { replace: true }) : flow.goNext());
 
   const issueField = <Input type="multiline" label="What’s wrong?" rows={3} value={issue} onValueChange={setIssue} />;
 
@@ -208,8 +216,8 @@ function TenantReport() {
     return (
       <MobileShell
         role="tenant"
-        header={{ title: 'Report an issue' }}
-        bottom={<BottomActions primaryLabel="Send to landlord" onPrimary={flow.goNext} />}
+        header={{ title: 'Report an issue', onBack: back }}
+        bottom={<BottomActions primaryLabel="Send to landlord" onPrimary={send} />}
       >
         {issueField}
         {categories('Category')}
@@ -223,6 +231,8 @@ function TenantReport() {
     <WebShell role="tenant" nav="home">
       {/* Review change (Figma 5. Tenant, T7): one card: what's wrong, room, category, photos, where it goes, Send */}
       <div className="hc-c13-web">
+        {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
+        <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Report an issue" />
         <h1 className="hc-h2">Report an issue</h1>
         <section className="hc-c13-card hc-c13-tenant-form">
           {issueField}
@@ -233,7 +243,7 @@ function TenantReport() {
             The agent triages it and sends it to {company}. You won’t see quotes or prices.
           </Banner>
           <div className="hc-c13-tenant-form__actions">
-            <Button onClick={flow.goNext}>Send to {company}</Button>
+            <Button onClick={send}>Send to {company}</Button>
           </div>
         </section>
       </div>

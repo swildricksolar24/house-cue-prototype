@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { DemoProvider } from './prototype/DemoTools';
 import { DeviceFrame } from './prototype/DeviceFrame';
 import { HomeProvider } from './prototype/HomeContext';
@@ -15,10 +16,24 @@ function ToLanding() {
   return <Navigate to={{ pathname: stepPath('onboarding', 1, 'homeowner'), search }} replace />;
 }
 
+/**
+ * Review change: a new page opens at the top. The window kept its scroll between pages, so a link low on one page (e.g.
+ * Set on the tenant Home's access row) opened the next page part-way down. Browser back/forward (POP) keeps its scroll.
+ */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+  useEffect(() => {
+    if (type !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, type]);
+  return null;
+}
+
 export function App() {
   return (
     <PrototypeProvider>
       <HomeProvider>
+      <ScrollToTop />
       <Routes>
         {/* Review change: the site starts on the landing page (C39, homeowner onboarding step 1). The six-users page
             ("Who uses HouseCue") moved to /journeys, reached from the prototype bar's ☰ button. */}

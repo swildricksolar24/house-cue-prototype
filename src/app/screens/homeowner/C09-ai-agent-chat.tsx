@@ -33,7 +33,7 @@ type C09State = 'default' | 'over-cap' | 'vendor-cancelled' | 'tenant-report' | 
 const C09_STATES: C09State[] = ['over-cap', 'vendor-cancelled', 'tenant-report', 'rental-emergency'];
 
 /** A chat message. Review change: an agent answer can carry an "Ask 5 pros" quotes card (answerFor in _agent-answer.ts) */
-type Message = { id: number; from: 'user' | 'agent'; text: string; quote?: AgentAnswer['quote']; rejected?: boolean; report?: string };
+type Message = { id: number; from: 'user' | 'agent'; text: string; quote?: AgentAnswer['quote']; rejected?: boolean; report?: string; emergency?: boolean };
 
 const ac = systems.find((s) => s.id === 'ac') ?? systems[0];
 
@@ -89,7 +89,7 @@ export default function AiAgentChat(_: ScreenProps) {
     // Review change: on the landlord view the agent talks to Biff Tannen about Mesa Verde Holdings' rentals
     if (tenantUser) {
       const t = tenantAnswer(text, persona);
-      window.setTimeout(() => setMessages((m) => [...m, { id: Date.now() + 1, from: 'agent', text: t.text, report: t.report ? text : undefined }]), 600);
+      window.setTimeout(() => setMessages((m) => [...m, { id: Date.now() + 1, from: 'agent', text: t.text, report: t.report ? text : undefined, emergency: t.emergency }]), 600);
       return;
     }
     const answer = landlord
@@ -205,6 +205,23 @@ export default function AiAgentChat(_: ScreenProps) {
           <Fragment key={m.id}>
             <AgentCard>{m.text}</AgentCard>
             {/* A repair answer offers to ask pros; Approve / Edit continue to the request (next journey step) */}
+            {/* Review change (tenant): an emergency opens the tenant Emergency (C22) to alert the landlord */}
+            {m.emergency && !m.rejected && (
+              <ActionCard
+                meta="Agent · now"
+                status="Urgent"
+                title={`Alert ${getCompanyName()} now?`}
+                body="They get a call and a text. If they don’t answer in 15 minutes, I book a 24/7 pro under their emergency rules. You won’t be charged."
+                approveLabel="Alert now"
+                editLabel="Call 911"
+                rejectLabel="Not now"
+                onApprove={() => flow.go('C22')}
+                onEdit={() => {
+                  window.location.href = 'tel:911';
+                }}
+                onReject={() => rejectQuote(m.id)}
+              />
+            )}
             {/* Review change (tenant): send it to the landlord as a request (Report an issue, C13) */}
             {m.report && !m.rejected && (
               <ActionCard

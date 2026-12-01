@@ -8,7 +8,7 @@ import { tenantJobs } from './_tenant-jobs';
  * offers to send anything else to the landlord as a request (the tenant Report an issue form, C13).
  * report: show a "Send this to your landlord" card under the answer.
  */
-export type TenantAnswer = { text: string; report?: boolean };
+export type TenantAnswer = { text: string; report?: boolean; emergency?: boolean };
 
 export const tenantIntro = (p: TenantInvite) =>
   `Hi ${firstName(p.name)}. I’m your HouseCue agent for ${rentalLabel(p)}. Tell me what’s wrong and I’ll check if it’s urgent, ask for a photo and send it to ${getCompanyName()}. Your landlord approves and pays for repairs.`;
@@ -18,7 +18,9 @@ export function tenantAnswer(text: string, p: TenantInvite): TenantAnswer {
   const company = getCompanyName();
   if (/\b(gas|smell|spark|sparks|smoke|fire|flood|flooding|burst|carbon|no (heat|water|power|cooling|ac)|sewage)\b/.test(q)) {
     return {
-      text: `That sounds urgent. If you smell gas or see fire or smoke, leave now and call 911 first. Otherwise I’m alerting ${company} as an emergency; they can send a pro right away under their emergency rules. I’ll keep you posted here.`,
+      // Review change: the reply offers "Alert <landlord> now", which opens the tenant Emergency (C22)
+      text: `That sounds urgent. If you smell gas or see fire or smoke, leave now and call 911 first. Otherwise alert ${company} as an emergency: they get a call and a text, and if they don’t answer in 15 minutes I book a 24/7 pro under their emergency rules.`,
+      emergency: true,
     };
   }
   if (/\b(visit|when|schedule|scheduled|coming|come|appointment|entry)\b/.test(q)) {

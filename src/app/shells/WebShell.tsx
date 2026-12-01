@@ -6,6 +6,7 @@ import { Radio } from '../../components/Radio/Radio';
 import { roleNavItems, type AppRole, type RoleNavKey } from '../../components/TabBar/TabBar';
 import { WebSideNav } from '../../components/WebSideNav/WebSideNav';
 import { WebTopBar, type WebTopBarType } from '../../components/WebTopBar/WebTopBar';
+import { AGENT_PAUSED, useAgentPaused } from '../prototype/agentPaused';
 import { useAccounts } from '../prototype/accounts';
 import { useOptionalFlow } from '../prototype/flow';
 import { useCurrentHome } from '../prototype/HomeContext';
@@ -123,6 +124,8 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   className,
 }: WebShellProps<R>) {
   const navigate = useNavigate();
+  // Review change: the agent is paused (the shortcuts panel's switch; Emergency ?state=paused turns it on)
+  const agentPaused = useAgentPaused();
   const { home } = useCurrentHome();
   // Review change: with more than one account (joined by invite), Switch account opens Choose an account
   const { hasOthers } = useAccounts();
@@ -206,11 +209,14 @@ export function WebShell<R extends AppRole = 'homeowner'>({
 
   // Review change: nav items whose flow isn't built for this role (navDisabled, e.g. the landlord's Home and Plan) and a
   // landlord's Emergency are greyed out and can't be clicked, here and in the ☰ menu
-  const disabledNav = navDisabled[r] as string[];
+  // Review change: while the agent is paused, Agent is disabled too (tooltip says the agent is paused)
+  const disabledNav = [...(navDisabled[r] as string[]), ...(agentPaused ? ['agent'] : [])];
+  const disabledTitle = agentPaused ? AGENT_PAUSED : NOT_BUILT;
   const appLinks: SiteMenuLink[] = (roleNavItems[r] as { key: string; label: string }[]).map((item) => ({
     label: item.label,
     current: item.key === activeNav,
     disabled: disabledNav.includes(item.key),
+    disabledTitle: agentPaused && item.key === 'agent' ? AGENT_PAUSED : undefined,
     onClick: () => navigate((rolePaths[r] as Record<string, string>)[item.key]),
   }));
   if (hasOthers) appLinks.push({ label: 'Switch account', onClick: () => navigate('/accounts') });
@@ -229,7 +235,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         paths={rolePaths[r] as any}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         disabled={disabledNav as any}
-        disabledTitle={NOT_BUILT}
+        disabledTitle={disabledTitle}
         emergencyDisabled={emergencyDisabled[r]}
         switcherValue={r === 'homeowner' ? `${home.address}, ${home.city}` : undefined}
         // Homeowner: pick from the account's homes (dropdown under the card; the card toggles it); landlord / tenant

@@ -16,6 +16,7 @@ import { Button } from '../../components/Button/Button';
 import { Icon } from '../../components/Icon/Icon';
 import { Switch } from '../../components/Switch/Switch';
 import { setSignedInAs, type SignedInAs } from './accounts';
+import { setAgentPaused, useAgentPaused } from './agentPaused';
 import { setConnectFail, useConnectFailSwitch } from './connectFail';
 import { useOptionalFlow } from './flow';
 import { screenPath } from './journeys';
@@ -155,6 +156,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
     code === 'X10' ||
     ((code === 'C28' || code === 'C32') && new URLSearchParams(search).get('visitor') === '1');
   const failSwitch = useConnectFailSwitch();
+  const agentPaused = useAgentPaused();
   const [open, setOpenState] = useState<boolean>(() => read('hc-proto-demo-open', true));
   const [pos, setPos] = useState<Pos | null>(() => read<Pos | null>('hc-proto-demo-pos', null));
   const panel = useRef<HTMLElement>(null);
@@ -262,6 +264,23 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
           onCheckedChange={(on) => setTheme(on ? 'dark' : 'light')}
           className="hc-proto-demo__theme"
         />
+        {/* Review change: pause the agent everywhere (kill switch, agentPaused.ts); signed-in pages only */}
+        {!signedOut && (
+          <Switch
+            label={
+              <span className="hc-proto-demo__fail-label">
+                <span className="hc-proto-demo__icon" aria-hidden>
+                  <Icon name="chat" size={20} />
+                </span>
+                <span className="hc-small">Agent paused</span>
+              </span>
+            }
+            switchPosition="end"
+            checked={agentPaused}
+            onCheckedChange={setAgentPaused}
+            className="hc-proto-demo__fail"
+          />
+        )}
         {/* Review change: on screens that connect something (Calendar, Email, Devices), make connecting fail */}
         {failSwitch.visible && (
           <Switch

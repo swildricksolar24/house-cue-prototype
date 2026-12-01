@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SpendPeriod } from '../../data/sample';
-import { AgentFab } from '../../../components/AgentFab/AgentFab';
+import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
@@ -178,7 +178,7 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
         <PageBackButton label={`Back to ${p.short}`} onClick={back} />
         <header className="hc-c79-web__head">
           <div className="hc-c79-web__title">
-            <ConsoleBreadcrumb homeTo={screenPath('C79')} homeLabel="Portfolio" parent={p.short} onParentClick={back} current={name} />
+            <ConsoleBreadcrumb parent="Portfolio" parentTo={screenPath('C79')} trail={[{ label: p.short, onClick: back }]} current={name} />
             {/* Review change: the title is just the unit ("Unit 3"); the address is in the breadcrumb. A one-unit home keeps its address. */}
             <h1 className="hc-h2">{unit === '—' ? p.address : `Unit ${unit}`}</h1>
             <p className="hc-medium hc-muted">{tenant ? `${tenant.name} · ${tenancy[0]}` : 'Vacant'}</p>

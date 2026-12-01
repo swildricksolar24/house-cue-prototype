@@ -5,6 +5,7 @@ import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlac
 import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
+import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -30,6 +31,8 @@ const upcoming = [
 export default function SystemDetail(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
+  // Review change: Ask the agent is greyed out while the agent is paused (shortcuts panel switch)
+  const agentPaused = useAgentPaused();
   const [tab, setTab] = useState<Tab>('History');
   const [editing, setEditing] = useState<string | null>(null);
   const [facts, setFacts] = useState({
@@ -116,7 +119,7 @@ export default function SystemDetail(_: ScreenProps) {
           <Button variant="secondary" onClick={() => setWebEdit((e) => !e)}>
             {webEdit ? 'Done' : 'Edit'}
           </Button>
-          <Button onClick={() => flow.go('C09')}>Ask the agent</Button>
+          <Button onClick={() => flow.go('C09')} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>Ask the agent</Button>
         </div>
         <div className="hc-c23-web__cols">
           <section className="hc-c23-card hc-c23-web__facts">

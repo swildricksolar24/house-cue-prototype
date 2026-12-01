@@ -3,3 +3,20 @@
   flex-direction: column;
   gap: var(--hc-space-2);
 }
+
+/* Review change: opened from Home, the spending rules are a signed-in page: breadcrumb, title, then one card */
+.hc-c07-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  max-width: 720px;
+}
+.hc-c07-home__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  padding: var(--hc-space-5);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}

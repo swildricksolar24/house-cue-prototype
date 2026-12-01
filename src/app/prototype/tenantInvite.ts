@@ -23,6 +23,8 @@ export type TenantInvite = {
   /** Street address without the city, e.g. 812 S 4th Ave */
   short: string;
   city: string;
+  /** ZIP code (review change: full mailing address); missing on invites saved before it was added */
+  zip?: string;
   /** Move-in date when the landlord set one (an invite's "Sent …" isn't one) */
   moveIn?: string;
 };
@@ -65,6 +67,7 @@ const fromTenant = (p: PortfolioProperty, t: PropertyTenant): TenantInvite => ({
   unit: t.unit,
   short: p.short,
   city: p.city,
+  zip: p.zip,
   moveIn: /^[A-Z][a-z]{2} \d/.test(t.since) ? t.since : undefined,
 });
 
@@ -121,6 +124,9 @@ export function signInTenantDemo() {
 export function playTenantAs(p: TenantInvite) {
   write(PERSONA_KEY, p);
 }
+
+/** Review change: the second line of a US mailing address, e.g. "Phoenix, AZ 85006" (all sample rentals are in Arizona) */
+export const cityLine = (i: TenantInvite) => `${i.city}, AZ${i.zip ? ` ${i.zip}` : ''}`;
 
 /** "Marvin Berry" → "Marvin" */
 export const firstName = (name: string) => name.split(' ')[0];

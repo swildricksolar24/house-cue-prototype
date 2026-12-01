@@ -5,6 +5,7 @@ import { SetupChecklist } from '../../../components/SetupChecklist/SetupChecklis
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { agent, dueSoon, homeowner, money, setupChecklist } from '../../data/sample';
 import { useCurrentHome } from '../../prototype/HomeContext';
+import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -20,6 +21,8 @@ export default function HomeDashboard(_: ScreenProps) {
   const { device } = usePrototype();
   const { home } = useCurrentHome();
   const flow = useFlow();
+  // Review change: Ask the agent is greyed out while the agent is paused (shortcuts panel switch)
+  const agentPaused = useAgentPaused();
   // Review change: steps saved in the setup flow count as done (sample data + saved steps)
   const { items: setupItems, completed: done } = useSetupProgress();
   // Review change: the card lists all 9 items, numbered (no "See all" link); each item's Edit opens its setup screen as
@@ -48,7 +51,7 @@ export default function HomeDashboard(_: ScreenProps) {
 
   const tasks = (items: typeof dueSoon) =>
     items.map((t) => (
-      <TaskRow key={t.id} title={t.title} meta={`${t.system} · Due ${t.due}`} icon="tasks" tag={t.kind} onClick={() => flow.go('C12')} />
+      <TaskRow key={t.id} title={t.title} meta={`${t.system} · Due ${t.due}`} icon="tasks" tag={t.kind} onClick={() => flow.go('C12', `?from=home&task=${t.id}`)} />
     ));
 
   const tip = <AgentCard>{AGENT_TIP}</AgentCard>;
@@ -81,7 +84,7 @@ export default function HomeDashboard(_: ScreenProps) {
               {home.meta}
             </p>
           </div>
-          <Button onClick={() => flow.go('C09')}>Ask the agent</Button>
+          <Button onClick={() => flow.go('C09')} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>Ask the agent</Button>
         </header>
         <div className="hc-c08-web__cols">
           <div className="hc-c08-web__main">
@@ -104,7 +107,7 @@ export default function HomeDashboard(_: ScreenProps) {
                 label="Agent spending this month"
                 value={`${money(agent.spentThisMonth)} of ${money(agent.spendCap)} cap`}
                 actionLabel="Edit"
-                onAction={() => flow.go('C07')}
+                onAction={() => flow.go('C07', '?from=home')}
               />
             </section>
           </aside>

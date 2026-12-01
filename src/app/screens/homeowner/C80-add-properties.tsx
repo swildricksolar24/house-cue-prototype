@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../../components/AgentFab/AgentFab';
+import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -589,7 +589,7 @@ export default function AddProperties(_: ScreenProps) {
         {/* Review change: a Back to portfolio button always at the top, like Back to plan on the Plan sub-pages */}
         <PageBackButton label="Back to portfolio" onClick={toPortfolio} />
         <header className="hc-c80-web__head">
-          <ConsoleBreadcrumb homeTo={screenPath('C79')} homeLabel="Portfolio" parent="Portfolio" parentTo={screenPath('C79')} current="Add property" />
+          <ConsoleBreadcrumb parent="Portfolio" parentTo={screenPath('C79')} current="Add property" />
           <h1 className="hc-h2">Add property</h1>
           <p className="hc-medium hc-muted">
             One at a time, or paste a list / upload a CSV with address and unit count. Each address gets a short confirm step.

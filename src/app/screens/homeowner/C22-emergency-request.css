@@ -45,3 +45,32 @@
   min-width: 0;
   gap: var(--hc-space-3);
 }
+
+/* Review change: tenant Emergency (alert the landlord, then follow the status) */
+.hc-c22-tenant__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+}
+.hc-c22-tenant__send { gap: var(--hc-space-4); }
+.hc-c22-tenant__status {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+}
+.hc-c22-tenant__status > h2 { flex: 1; }
+.hc-c22-tenant__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-3);
+}
+.hc-c22-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Signed-in pages stack the columns (shells.css); the header buttons wrap under the title when needed */
+.hc-c22-tenant .hc-c22-web__head { flex-wrap: wrap; }

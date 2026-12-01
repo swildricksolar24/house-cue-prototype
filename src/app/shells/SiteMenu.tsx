@@ -12,7 +12,15 @@ import './SiteMenu.css';
  * Not a screen and not an HC component (there's no HC menu yet).
  */
 /** `disabled`: greyed out and not clickable (a destination that isn't in the prototype yet) */
-export type SiteMenuLink = { label: string; onClick: () => void; current?: boolean; icon?: ReactNode; disabled?: boolean };
+export type SiteMenuLink = {
+  label: string;
+  onClick: () => void;
+  current?: boolean;
+  icon?: ReactNode;
+  disabled?: boolean;
+  /** Tooltip when disabled. Default "Not in the prototype yet" (review change: e.g. "Your agent is paused right now") */
+  disabledTitle?: string;
+};
 
 export function SiteMenu({
   id,
@@ -70,7 +78,7 @@ export function SiteMenu({
             className={l.current ? 'is-current' : undefined}
             aria-current={l.current ? 'page' : undefined}
             disabled={l.disabled}
-            title={l.disabled ? 'Not in the prototype yet' : undefined}
+            title={l.disabled ? l.disabledTitle ?? 'Not in the prototype yet' : undefined}
             onClick={() => {
               onClose();
               l.onClick();

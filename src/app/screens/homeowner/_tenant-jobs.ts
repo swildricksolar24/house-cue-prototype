@@ -1,6 +1,6 @@
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { portfolioProperties, type PropertyTenant } from '../../data/sample';
-import { getAddedProperties, tenantsOf } from '../../prototype/portfolio';
+import { getAddedProperties, saveTenant, tenantsOf } from '../../prototype/portfolio';
 import type { TenantInvite } from '../../prototype/tenantInvite';
 import { jobPlace, portfolioJobs, type Stage } from './_jobs';
 
@@ -50,8 +50,17 @@ export function tenantJobs(persona: TenantInvite): TenantJob[] {
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || urgent(a.status) - urgent(b.status));
 }
 
+const personaProperty = (persona: TenantInvite) => [...portfolioProperties, ...getAddedProperties()].find((x) => x.id === persona.propertyId);
+
 /** The tenant's own record on the landlord's side (access windows, move-in), with this visit's changes */
 export function personaTenant(persona: TenantInvite): PropertyTenant | undefined {
-  const p = [...portfolioProperties, ...getAddedProperties()].find((x) => x.id === persona.propertyId);
+  const p = personaProperty(persona);
   return p ? tenantsOf(p).find((t) => t.id === persona.tenantId) : undefined;
+}
+
+/** Review change: the tenant saved Access windows (C85): their Home, Account and the landlord's unit page show it */
+export function savePersonaTenant(persona: TenantInvite, changes: Partial<PropertyTenant>) {
+  const p = personaProperty(persona);
+  const t = personaTenant(persona);
+  if (p && t) saveTenant(p, { ...t, ...changes }, false);
 }

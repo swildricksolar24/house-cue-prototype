@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type SyntheticEvent } from 'react';
+import { ConsoleBreadcrumb } from '../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { setupChecklist } from '../data/sample';
@@ -212,9 +213,17 @@ export function useSetupTitle(): { className?: string; style?: CSSProperties } {
 
 /** Web: "Back to dashboard" at the top of a setup step */
 export function SetupBackButton() {
-  const { fromSetup, backToDashboard } = useSetupFlow();
+  const { fromSetup, backToDashboard, step } = useSetupFlow();
   if (!fromSetup) return null;
-  return <PageBackButton label="Back to dashboard" onClick={backToDashboard} />;
+  // Review change: a breadcrumb, Home / <this step> (was a "Back to dashboard" button); Home goes back to the dashboard
+  return (
+    <ConsoleBreadcrumb
+      className="hc-web-shell__crumb"
+      parent="Home"
+      onParentClick={backToDashboard}
+      current={setupChecklist[step - 1]?.label ?? 'Set up your home'}
+    />
+  );
 }
 
 /**

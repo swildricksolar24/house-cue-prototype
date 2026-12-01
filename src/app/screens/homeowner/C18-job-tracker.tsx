@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { screenPath } from '../../prototype/journeys';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -13,6 +15,7 @@ import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { useTenantBack } from './_tenant-back';
 import './C18-job-tracker.css';
 import { useCompanyName } from '../../prototype/portfolio';
 
@@ -236,10 +239,12 @@ function TenantJobTracker() {
   const { device } = usePrototype();
   const [branch] = useBranch();
   const costs = branch === 'costs';
+  // Review change: Back returns to where the job was opened (Home, Notifications), not Access windows (the journey step before)
+  const back = useTenantBack();
 
   if (device === 'mobile') {
     return (
-      <MobileShell role="tenant" tab="jobs" header={{ title: 'Bedroom AC not cooling' }}>
+      <MobileShell role="tenant" tab="jobs" header={{ title: 'Bedroom AC not cooling', onBack: back }}>
         <div className="hc-c18-stack">
           <Timeline steps={costs ? tenantSteps(company).filter((s) => s.title !== 'In progress') : tenantSteps(company)} />
           {costs ? (
@@ -283,8 +288,10 @@ function TenantJobTracker() {
   }
 
   return (
-    <WebShell role="tenant" nav="jobs">
+    <WebShell role="tenant" nav="home">
       <div className="hc-c18-web">
+        {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
+        <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="AC repair" />
         <header className="hc-c18-web__head">
           <h1 className="hc-h2">AC repair</h1>
           <StatusPill label="In progress" tone="warning" />

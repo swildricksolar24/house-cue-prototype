@@ -582,6 +582,8 @@ export type PropertyTenant = {
   status: string;
   tone: PillTone;
   windows: string;
+  /** Review change: entry when the tenant is out, as the tenant set it on Access windows (C85), e.g. Allowed · lockbox */
+  entry?: string;
   since: string;
   /** Mobile list line under the name */
   mobileMeta: string;
@@ -591,6 +593,8 @@ export type PortfolioProperty = {
   id: string;
   address: string;
   short: string;
+  /** Review change: ZIP code (Arizona), for the full mailing address, e.g. on the tenant Home */
+  zip?: string;
   city: string;
   units: string;
   /** Units and tenants in one line (mobile list, detail page) */
@@ -616,6 +620,7 @@ export const portfolioProperties: PortfolioProperty[] = [
     address: '1418 E Roosevelt St, Phoenix',
     short: '1418 E Roosevelt St',
     city: 'Phoenix',
+    zip: '85006',
     units: '2 units',
     mobileMeta: '2 units · 2 tenants · 2 open',
     tenancy: ['2 active', 'success'],
@@ -633,6 +638,7 @@ export const portfolioProperties: PortfolioProperty[] = [
     address: '5602 E Pima St, Tucson',
     short: '5602 E Pima St',
     city: 'Tucson',
+    zip: '85716',
     units: '4 units',
     mobileMeta: '4 units · 3 tenants · 1 vacant',
     tenancy: ['3 active', 'success'],
@@ -652,6 +658,7 @@ export const portfolioProperties: PortfolioProperty[] = [
     address: '2207 N 9th Ave, Phoenix',
     short: '2207 N 9th Ave',
     city: 'Phoenix',
+    zip: '85007',
     units: '1 unit',
     mobileMeta: '1 unit · Goldie W. · 1 open',
     tenancy: ['Active', 'success'],
@@ -668,6 +675,7 @@ export const portfolioProperties: PortfolioProperty[] = [
     address: '812 S 4th Ave, Tucson',
     short: '812 S 4th Ave',
     city: 'Tucson',
+    zip: '85701',
     units: '1 unit',
     mobileMeta: '1 unit · Marvin B. · nothing open',
     tenancy: ['Invite pending', 'warning'],
@@ -685,6 +693,7 @@ export const portfolioProperties: PortfolioProperty[] = [
     address: '3315 E Fairmount Ave, Phoenix',
     short: '3315 E Fairmount Ave',
     city: 'Phoenix',
+    zip: '85016',
     units: '1 unit',
     mobileMeta: 'Vacant · turnover 2 of 5 done',
     tenancy: ['Vacant · turnover', 'neutral'],

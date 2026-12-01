@@ -32,3 +32,12 @@
   font: 600 14px/20px var(--hc-font);
   white-space: nowrap;
 }
+
+/* Disabled (review change: the agent is paused): same fill and label as a disabled HC/Button, laid over the card colour
+   so the page doesn't show through the floating button */
+.hc-agent-fab--disabled,
+.hc-agent-fab--disabled:hover {
+  background: linear-gradient(var(--hc-fill-10), var(--hc-fill-10)), var(--hc-card);
+  color: var(--hc-text-muted);
+  cursor: not-allowed;
+}

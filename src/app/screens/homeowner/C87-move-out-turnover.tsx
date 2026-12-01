@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AgentFab } from '../../../components/AgentFab/AgentFab';
+import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -85,7 +85,15 @@ export default function MoveOutTurnover(_: ScreenProps) {
       <div className="hc-c87-web">
         <header className="hc-c87-web__head">
           <div className="hc-c87-web__title">
-            <ConsoleBreadcrumb homeTo={screenPath('C79')} homeLabel="Portfolio" parent="Tenants & access" parentTo={screenPath('C82')} current="Move-out" />
+            <ConsoleBreadcrumb
+              parent="Portfolio"
+              parentTo={screenPath('C79')}
+              trail={[
+                { label: '1418 E Roosevelt St', onClick: () => flow.go('C79', '?property=roosevelt') },
+                { label: 'Tenants & access', onClick: () => flow.go('C82', '?property=roosevelt') },
+              ]}
+              current="Move-out"
+            />
             <h1 className="hc-h2">Move-out and turnover</h1>
             <p className="hc-medium hc-muted">1418 E Roosevelt St, Unit B · Sam Baines</p>
           </div>

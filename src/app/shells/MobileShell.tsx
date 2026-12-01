@@ -3,6 +3,7 @@ import { AppBar, type AppBarProps } from '../../components/AppBar/AppBar';
 import { HomeHeader } from '../../components/HomeHeader/HomeHeader';
 import { StatusBar } from '../../components/StatusBar/StatusBar';
 import { TabBar, type AppRole, type RoleNavKey } from '../../components/TabBar/TabBar';
+import { AGENT_PAUSED, useAgentPaused } from '../prototype/agentPaused';
 import { useOptionalFlow } from '../prototype/flow';
 import { useCurrentHome } from '../prototype/HomeContext';
 import { HomePicker } from './HomePicker';
@@ -57,6 +58,8 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
   const setupTitle = useSetupTitle();
   const { home } = useCurrentHome();
   const [picking, setPicking] = useState(false);
+  // Review change: the shortcuts panel's Agent paused switch greys out the Agent tab
+  const agentPaused = useAgentPaused();
   const r = (role ?? 'homeowner') as AppRole;
 
   let top: ReactNode = null;
@@ -91,7 +94,7 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
       {fromSetup ? <SetupActions variant="mobile" edited={setupEdits.edited} /> : bottom}
       {!fromSetup && !bottom && tab && (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        <TabBar role={r as any} active={tab as any} paths={rolePaths[r] as any} disabled={navDisabled[r] as any} disabledTitle={NOT_BUILT} />
+        <TabBar role={r as any} active={tab as any} paths={rolePaths[r] as any} disabled={(agentPaused ? [...(navDisabled[r] as string[]), 'agent'] : navDisabled[r]) as any} disabledTitle={agentPaused ? AGENT_PAUSED : NOT_BUILT} />
       )}
       {picking && <HomePicker variant="sheet" onClose={() => setPicking(false)} />}
       {/* Review change: an invite from another home's owner (prototype shortcuts → Receive an invite) */}

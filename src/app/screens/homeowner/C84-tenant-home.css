@@ -107,7 +107,62 @@
 /* Review change: the tenant Home uses the homeowner Home dashboard's layout (C08 cards); a bit more room inside cards */
 .hc-c84-card--gap { gap: var(--hc-space-3); }
 
-/* Review change (Figma 5. Tenant, T5): the side cards sit in a row of three under the tables */
+/* Review change: inside the Your rental card, the rental and access details sit in two columns (one column under 900px) */
 .hc-c84-web__stack { display: flex; flex-direction: column; gap: var(--hc-space-4); }
-.hc-c84-web__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-4); align-items: start; }
-@media (max-width: 1100px) { .hc-c84-web__row { grid-template-columns: minmax(0, 1fr); } }
+.hc-c84-web__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--hc-space-6); align-items: start; }
+@media (max-width: 900px) { .hc-c84-web__row { grid-template-columns: minmax(0, 1fr); } }
+
+/* Review change: filter chips on the Requests and visits card (same look as the Jobs page chips, C40; no shared Chip yet) */
+.hc-c84-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-2);
+}
+.hc-c84-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-2) var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: 600 14px/20px var(--hc-font);
+  cursor: pointer;
+}
+.hc-c84-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-c84-chip--selected {
+  border-color: var(--hc-link);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+.hc-c84-chip__count { font-weight: 400; color: var(--hc-text-muted); }
+.hc-c84-chip--selected .hc-c84-chip__count { color: inherit; }
+
+
+
+/* Review change: the name and the Tenant label stay on one line; when the window is too narrow for them and the two
+   buttons, the buttons move under the greeting instead */
+.hc-c84-web__head { flex-wrap: wrap; row-gap: var(--hc-space-3); }
+/* Review change: no space between the greeting and the address */
+.hc-c08-web__head > .hc-c84-web__title { flex: 1 0 auto; min-width: 0; gap: 0; }
+/* Review change: the Tenant label beside the name */
+.hc-c84-web__hello {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+}
+.hc-c84-web__hello > .hc-status-pill { flex-shrink: 0; }
+/* A mailing address, not italic; review change: a little space under the greeting */
+.hc-c84-web__address {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  font-style: normal;
+  margin-top: var(--hc-space-2);
+}
+.hc-c84-web__address > svg, .hc-c84-web__address > .hc-icon { flex-shrink: 0; }
+/* Review change: Managed by and the address are a step below Small (12px), the smallest type style; 11px is a one-off,
+   not a token */
+.hc-c84-web__managed,
+.hc-c84-web__address { font-size: 11px; line-height: 16px; }

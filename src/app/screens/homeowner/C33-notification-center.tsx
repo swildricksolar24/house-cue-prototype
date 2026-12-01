@@ -9,6 +9,7 @@ import { useFlow } from '../../prototype/flow';
 import { getActiveUser } from '../../prototype/journeys';
 import { getCompanyName } from '../../prototype/portfolio';
 import { firstName, rentalLabel, useTenantInvite, type TenantInvite } from '../../prototype/tenantInvite';
+import { useTenantBack } from './_tenant-back';
 import { tenantJobs } from './_tenant-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -86,6 +87,7 @@ export default function NotificationCenter(_: ScreenProps) {
   const [sms, setSms] = useState(false);
   const web = device === 'web';
   const tenantUser = getActiveUser() === 'tenant';
+  const tenantBack = useTenantBack();
   const { persona } = useTenantInvite();
   const all = tenantUser ? tenantNotices(persona) : notices;
 
@@ -185,7 +187,8 @@ export default function NotificationCenter(_: ScreenProps) {
 
   if (!web) {
     return (
-      <MobileShell header={{ title: 'Notifications' }} tab="home" role={tenantUser ? 'tenant' : 'homeowner'}>
+      // Review change: a tenant's Back returns to where they opened Notifications (their Home), not a homeowner journey step
+      <MobileShell header={{ title: 'Notifications', onBack: tenantUser ? tenantBack : undefined }} tab="home" role={tenantUser ? 'tenant' : 'homeowner'}>
         {chips}
         {list}
         {listReady && (

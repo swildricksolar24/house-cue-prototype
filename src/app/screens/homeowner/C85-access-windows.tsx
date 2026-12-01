@@ -10,9 +10,12 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useTenantInvite } from '../../prototype/tenantInvite';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { useTenantBack } from './_tenant-back';
+import { personaTenant, savePersonaTenant } from './_tenant-jobs';
 import './C85-access-windows.css';
 
 const WINDOWS = ['Weekdays 7–9 AM', 'Weekdays after 5 PM', 'Sat 9 AM–1 PM'];
@@ -24,13 +27,37 @@ const notices = [
   { notice: 'Oct 28, 1–3 PM · bath fan', vendor: 'Copperwick Pipe', sent: 'Oct 26' },
 ];
 
-/** C85 Access windows and entry notice — Figma mobile 272:34311, web 272:35329 (J1 Tenant step 5) */
+const ENTRY_ALLOWED = 'Allowed · lockbox';
+const ENTRY_ASK = 'Ask me first';
+
+/**
+ * C85 Access windows and entry notice — Figma mobile 272:34311, web 272:35329 (J1 Tenant step 5).
+ * Review change: opens with what the tenant you're playing has set (a tenant who just joined has nothing set), Save
+ * access stores it (their Home, Account and the landlord's unit page show it), and Back, Skip, Save and the Home
+ * breadcrumb return to the page you came from (usually Home), not the previous or next journey step.
+ */
 export default function AccessWindows(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  const [windows, setWindows] = useState(WINDOWS);
-  const [selected, setSelected] = useState<string[]>(WINDOWS);
-  const [entryWhenOut, setEntryWhenOut] = useState(true);
+  const back = useTenantBack();
+  const { persona } = useTenantInvite();
+  const me = personaTenant(persona);
+  const isSample = persona.tenantId === 'clara';
+  const [windows, setWindows] = useState(() => {
+    const extra = me?.windows && me.windows !== 'Not set yet' ? me.windows.split(', ').filter((w) => !WINDOWS.includes(w)) : [];
+    return [...WINDOWS, ...extra];
+  });
+  const [selected, setSelected] = useState<string[]>(() =>
+    me?.windows && me.windows !== 'Not set yet' ? me.windows.split(', ') : [],
+  );
+  const [entryWhenOut, setEntryWhenOut] = useState(() => (me?.entry ?? (isSample ? ENTRY_ALLOWED : ENTRY_ASK)) === ENTRY_ALLOWED);
+  const save = () => {
+    savePersonaTenant(persona, {
+      windows: selected.length ? windows.filter((w) => selected.includes(w)).join(', ') : 'Not set yet',
+      entry: entryWhenOut ? ENTRY_ALLOWED : ENTRY_ASK,
+    });
+    back();
+  };
   const [entryDetails, setEntryDetails] = useState('Lockbox on side gate · code 4 digits');
   const [waive, setWaive] = useState(false);
   const [slot, setSlot] = useState<'proposed' | 'confirmed'>('proposed');
@@ -78,8 +105,9 @@ export default function AccessWindows(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell
-        header={{ title: 'Access & entry' }}
-        bottom={<BottomActions primaryLabel="Save access" onPrimary={flow.goNext} secondaryLabel="Skip for now" onSecondary={flow.goNext} />}
+        role="tenant"
+        header={{ title: 'Access & entry', onBack: back }}
+        bottom={<BottomActions primaryLabel="Save access" onPrimary={save} secondaryLabel="Skip for now" onSecondary={back} />}
       >
         {visit}
         <h2 className="hc-c85-label">Usual times you’re home</h2>
@@ -99,13 +127,14 @@ export default function AccessWindows(_: ScreenProps) {
       <div className="hc-c85-web">
         <header className="hc-c85-web__head">
           <div className="hc-c85-web__title">
-            <ConsoleBreadcrumb homeTo={screenPath('C84')} homeLabel="Home" parent="Your home" onParentClick={flow.goBack} current="Access & entry" />
+            {/* Review change: Home / Access & entry ("Your home" went back a journey step, to Report an issue) */}
+            <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Access & entry" />
             <h1 className="hc-h2">Access windows and entry notice</h1>
             <p className="hc-medium hc-muted">
               Pros visit inside these windows. Entry needs 2 days’ notice in Arizona unless you waive it or it is an emergency.
             </p>
           </div>
-          <Button onClick={flow.goNext}>Save access</Button>
+          <Button onClick={save}>Save access</Button>
         </header>
         <div className="hc-c85-web__cols">
           <div className="hc-c85-web__main">
