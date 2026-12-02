@@ -62,12 +62,12 @@ export const homes: Home[] = [
 export const currentHome = homes[0];
 
 /** The homes on Marty's account, as in C38 Multi-home switcher (Figma 26:3187 … 26:3220). Picked from the header / side nav home picker. */
-export type AccountHome = { id: string; address: string; city: string; meta: string; label: string };
+export type AccountHome = { id: string; address: string; city: string; zip: string; meta: string; label: string };
 export const accountHomes: AccountHome[] = [
-  { id: 'palm', address: '2218 W Palm Ln', city: 'Phoenix', meta: 'Owner · Member · 14 items', label: 'Member home' },
-  { id: 'saguaro', address: '5530 E Saguaro Dr', city: 'Tucson', meta: 'Owner · Free plan · 6 of 10 items', label: 'Free plan' },
-  { id: 'mesa-vista', address: '81 N Mesa Vista', city: 'Tucson', meta: 'Caregiver · Member', label: 'Caregiver' },
-  { id: 'pine-ridge', address: '4410 Pine Ridge Rd', city: 'Flagstaff', meta: 'Owner · Free plan · Booking not available here yet', label: 'Free plan' },
+  { id: 'palm', address: '2218 W Palm Ln', city: 'Phoenix', zip: '85015', meta: 'Owner · Member · 14 items', label: 'Member home' },
+  { id: 'saguaro', address: '5530 E Saguaro Dr', city: 'Tucson', zip: '85712', meta: 'Owner · Free plan · 6 of 10 items', label: 'Free plan' },
+  { id: 'mesa-vista', address: '81 N Mesa Vista', city: 'Tucson', zip: '85745', meta: 'Caregiver · Member', label: 'Caregiver' },
+  { id: 'pine-ridge', address: '4410 Pine Ridge Rd', city: 'Flagstaff', zip: '86001', meta: 'Owner · Free plan · Booking not available here yet', label: 'Free plan' },
 ];
 
 export type HomeSystem = { id: string; name: string; model: string; age: string };
@@ -204,7 +204,7 @@ export const sampleInvites: Record<InviteRole, SampleInvite> = {
     signInTitle: 'Sign in to join Emmett Brown’s home',
     account: { id: 'camelback', title: 'Emmett Brown’s home', meta: 'Household member · 4710 E Camelback Rd, Phoenix' },
     properties: [{ address: '4710 E Camelback Rd', city: 'Phoenix', meta: 'Household member · Emmett Brown’s home' }],
-    home: { id: 'camelback', address: '4710 E Camelback Rd', city: 'Phoenix', meta: 'Household member · Emmett Brown’s home', label: 'Invited home' },
+    home: { id: 'camelback', address: '4710 E Camelback Rd', city: 'Phoenix', zip: '85018', meta: 'Household member · Emmett Brown’s home', label: 'Invited home' },
   },
   landlord: {
     role: 'landlord',

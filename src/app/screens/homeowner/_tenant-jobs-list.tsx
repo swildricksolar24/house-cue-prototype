@@ -11,6 +11,7 @@ import { useTenantRequests } from '../../prototype/tenantRequests';
 import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { emergencyRow } from './_tenant-emergency';
+import { jobIconKind, TaskIcon } from './_task-icon';
 import { groupTone, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
 import './C40-my-jobs.css';
 
@@ -29,7 +30,9 @@ export const TENANT_JOBS_NOTE =
  * - phone: the same filters (no counts) and rows with the date, vendor and status.
  * `from` sets where the job page's breadcrumb and Report an issue lead back to. `newRequest={false}` leaves New request
  * out (the Jobs page shows it above its card). `groups` limits the list to some groups (the Jobs page lists Past jobs in
- * a card of their own); `filters={false}` hides the filter buttons.
+ * a card of their own); `filters={false}` hides the filter buttons. `whenInJob` (web, Home's Requests and visits) puts the
+ * When under the job's name instead of in a column of its own. `jobIcons` shows an icon for each job, to the left of its
+ * name (_task-icon.tsx jobIconKind).
  */
 export function TenantJobsList({
   device,
@@ -38,6 +41,8 @@ export function TenantJobsList({
   showNote = true,
   groups = TENANT_GROUPS.map((g) => g.key),
   filters = true,
+  whenInJob = false,
+  jobIcons = false,
 }: {
   device: 'mobile' | 'web';
   from: 'jobs' | 'home';
@@ -48,6 +53,10 @@ export function TenantJobsList({
   groups?: TenantGroup[];
   /** Show the filter buttons (default true) */
   filters?: boolean;
+  /** Web: the When line under the job's name, no When column (Home's Requests and visits) */
+  whenInJob?: boolean;
+  /** An icon for each job, left of its name (Home's Requests and visits) */
+  jobIcons?: boolean;
 }) {
   const navigate = useNavigate();
   const { persona } = useTenantInvite();
@@ -71,6 +80,13 @@ export function TenantJobsList({
   };
   const open = (j: TenantJob) => () =>
     j.id === 'emergency' ? navigate(utilityPaths.emergency) : navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${from}`);
+  // Review change: the job's icon in a tile, left of its name
+  const jobIcon = (j: TenantJob) =>
+    jobIcons ? (
+      <span className="hc-c40-job-icon" aria-hidden>
+        <TaskIcon kind={jobIconKind(j.title)} />
+      </span>
+    ) : null;
   const rowClass = (j: TenantJob, base: string) => [base, j.kind === 'closed' && 'hc-c40-row--done'].filter(Boolean).join(' ');
 
   const chips = (counts: boolean) => (
@@ -102,6 +118,7 @@ export function TenantJobsList({
           {shown.length
             ? shown.map((j) => (
                 <div key={j.id} className={rowClass(j, 'hc-c40-tenant-row hc-c40-tenant-row--link')} onClick={open(j)} role="button" tabIndex={0}>
+                  {jobIcon(j)}
                   <div className="hc-c40-tenant-row__text">
                     <p className="hc-medium-semibold">{j.title}</p>
                     <p className="hc-small hc-muted">
@@ -132,19 +149,37 @@ export function TenantJobsList({
       {shown.length ? (
         // No inner border: the table runs edge to edge across its card (Jobs and Home)
         <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
-          <table className="hc-c40-table hc-c40-table--tenant">
+          <table className={['hc-c40-table', 'hc-c40-table--tenant', whenInJob && 'hc-c40-table--when-in-job'].filter(Boolean).join(' ')}>
             <thead>
               <tr>
                 <th scope="col">Job</th>
                 <th scope="col">Vendor</th>
-                <th scope="col">When</th>
+                {!whenInJob && <th scope="col">When</th>}
                 <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
               {shown.map((j) => (
                 <tr key={j.id} className={rowClass(j, 'hc-c40-row--link')} onClick={open(j)} tabIndex={0}>
-                  <th scope="row">{j.title}</th>
+                  <th scope="row">
+                    {whenInJob || jobIcons ? (
+                      // Review change: on Home's Requests and visits the job's icon is on the left and the When sits under
+                      // the job's name
+                      <div className="hc-c40-job-cell">
+                        {jobIcon(j)}
+                        {whenInJob ? (
+                          <div className="hc-c40-job">
+                            <span>{j.title}</span>
+                            <span className="hc-small hc-muted">{when(j)}</span>
+                          </div>
+                        ) : (
+                          <span>{j.title}</span>
+                        )}
+                      </div>
+                    ) : (
+                      j.title
+                    )}
+                  </th>
                   <td>
                     {j.vendor ? (
                       <div className="hc-c40-vendor">
@@ -155,7 +190,7 @@ export function TenantJobsList({
                       <span className="hc-muted hc-c40-unbooked">Not booked yet</span>
                     )}
                   </td>
-                  <td>{when(j)}</td>
+                  {!whenInJob && <td>{when(j)}</td>}
                   <td>
                     <StatusPill label={j.status} tone={groupTone(j)} />
                   </td>

@@ -187,3 +187,23 @@
 .hc-c40-table-wrap--flush .hc-c40-table tr > :first-child { padding-left: var(--hc-space-5); }
 .hc-c40-table-wrap--flush .hc-c40-table tr > :last-child { padding-right: var(--hc-space-5); }
 .hc-c40-table-wrap--flush .hc-c40-table thead th { border-top: 1px solid var(--hc-border); }
+
+/* Review change: Home's Requests and visits: the When under the job's name (no When column) */
+.hc-c40-job { display: flex; flex-direction: column; gap: 2px; }
+.hc-c40-job > .hc-small { font-weight: 400; }
+.hc-c40-table--when-in-job th:nth-child(3), .hc-c40-table--when-in-job td:nth-child(3) { min-width: 0; }
+
+/* Review change: Home's Requests and visits: an icon for each job in a 40px tile, left of its name (like TaskRow's tile) */
+.hc-c40-job-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+  color: var(--hc-text);
+}
+.hc-c40-job-icon > svg { width: 24px; height: 24px; }
+.hc-c40-job-cell { display: flex; align-items: center; gap: var(--hc-space-3); }

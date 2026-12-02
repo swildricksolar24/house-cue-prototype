@@ -38,13 +38,6 @@
   align-items: center;
   gap: var(--hc-space-3);
 }
-.hc-c84-web__title {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-}
 .hc-c84-web__cols {
   display: flex;
   align-items: flex-start;
@@ -141,31 +134,8 @@
 
 
 
-/* Review change: the name and the Tenant label stay on one line; when the window is too narrow for them and the two
-   buttons, the buttons move under the greeting instead */
-.hc-c84-web__head { flex-wrap: wrap; row-gap: var(--hc-space-3); }
-/* Review change: no space between the greeting and the address */
-.hc-c08-web__head > .hc-c84-web__title { flex: 1 0 auto; min-width: 0; gap: 0; }
-/* Review change: the Tenant label beside the name */
-.hc-c84-web__hello {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-3);
-}
-.hc-c84-web__hello > .hc-status-pill { flex-shrink: 0; }
-/* A mailing address, not italic; review change: a little space under the greeting */
-.hc-c84-web__address {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-1);
-  font-style: normal;
-  margin-top: var(--hc-space-2);
-}
-.hc-c84-web__address > svg, .hc-c84-web__address > .hc-icon { flex-shrink: 0; }
-/* Review change: Managed by and the address are a step below Small (12px), the smallest type style; 11px is a one-off,
-   not a token */
-.hc-c84-web__managed,
-.hc-c84-web__address { font-size: 11px; line-height: 16px; }
+/* Review change: the header layout (label beside the name, small lines) is shared with the homeowner Home: see
+   C08-home-dashboard.css (hc-c08-web__title, __hello, __small, __subline) */
 
 /* Review change: a completed job (History) is faded to 40% across the whole row */
 .hc-c84-row--done { opacity: 0.4; }

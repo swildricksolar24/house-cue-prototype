@@ -130,10 +130,15 @@ export default function AgentSpendRules(_: ScreenProps) {
               preferences can only lower it.
             </Banner>
             {vendorCancels}
-            <div>
-              <Button onClick={done}>Save</Button>
-            </div>
           </section>
+          {/* Review change: Save sits outside the card at the right, with Cancel before it (both return to Home; Cancel
+              keeps nothing) */}
+          <div className="hc-c07-home__actions">
+            <Button variant="secondary" onClick={done}>
+              Cancel
+            </Button>
+            <Button onClick={done}>Save</Button>
+          </div>
         </div>
       </WebShell>
     );

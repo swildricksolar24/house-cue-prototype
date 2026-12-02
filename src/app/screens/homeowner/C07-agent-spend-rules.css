@@ -20,3 +20,6 @@
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
+
+/* Review change: Cancel and Save below the card, at the right */
+.hc-c07-home__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-3); }

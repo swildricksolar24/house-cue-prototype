@@ -22,11 +22,11 @@ import { useOptionalFlow } from './flow';
 import { screenPath } from './journeys';
 import { usePrototype } from './PrototypeContext';
 
-/** Review change: the demo accounts on the shortcuts panel, always listed in this order (Landlord first, review change);
- *  each opens its own sign in */
+/** Review change: the demo accounts on the shortcuts panel, always listed in this order (Homeowner first, then Landlord
+ *  and Tenant; review change); each opens its own sign in */
 const DEMO_ACCOUNTS: { label: string; who: SignedInAs | 'tenant' }[] = [
-  { label: 'Landlord Demo', who: 'landlord' },
   { label: 'Homeowner Demo', who: 'homeowner' },
+  { label: 'Landlord Demo', who: 'landlord' },
   // Review change: the tenant demo (Marvin Berry, 812 S 4th Ave); its sign in opens the tenant's Home
   { label: 'Tenant Demo', who: 'tenant' },
 ];

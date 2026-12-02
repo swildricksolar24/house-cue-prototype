@@ -56,3 +56,29 @@
   background: var(--hc-card);
 }
 
+
+/* Review change: the Home header layout shared by the homeowner (C08) and tenant (C84) Home: an optional small line
+   above, the greeting with a label beside it, then a small line with a house icon under it */
+.hc-c08-web__head { flex-wrap: wrap; row-gap: var(--hc-space-3); }
+.hc-c08-web__head > .hc-c08-web__title { flex: 1 0 auto; min-width: 0; gap: 0; }
+.hc-c08-web__hello { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-c08-web__hello > .hc-status-pill { flex-shrink: 0; }
+.hc-c08-web__subline {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  font-style: normal;
+  margin-top: var(--hc-space-2);
+}
+.hc-c08-web__subline > svg, .hc-c08-web__subline > .hc-icon { flex-shrink: 0; }
+/* A step below Small (12px), the smallest type style; 11px is a one-off, not a token */
+.hc-c08-web__small, .hc-c08-web__subline { font-size: 11px; line-height: 16px; }
+
+/* Review change: the expanded Agent budget card: title and Edit, a meter, then three stat tiles */
+.hc-c08-budget { gap: var(--hc-space-4); }
+.hc-c08-budget__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--hc-space-4); }
+.hc-c08-budget__title { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
+.hc-c08-budget__track { height: 8px; border-radius: var(--hc-radius-sm); background: var(--hc-fill-20); overflow: hidden; }
+.hc-c08-budget__fill { display: block; height: 100%; border-radius: var(--hc-radius-sm); background: var(--hc-primary); }
+.hc-c08-budget__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3); }
+@media (max-width: 700px) { .hc-c08-budget__stats { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,88 @@
+import { useNavigate } from 'react-router-dom';
+import { DetailRow } from '../../../components/DetailRow/DetailRow';
+import { portfolioProperties } from '../../data/sample';
+import { useFlow } from '../../prototype/flow';
+import { stepPath } from '../../prototype/journeys';
+import { useCompanyName, useTenants } from '../../prototype/portfolio';
+import { useTenantInvite } from '../../prototype/tenantInvite';
+import { personaTenant } from './_tenant-jobs';
+import { TenantJobsList } from './_tenant-jobs-list';
+import './C08-home-dashboard.css';
+import './C84-tenant-home.css';
+
+/**
+ * Review change: the tenant Home's two cards (C84), shared with the homeowner Home (C08) so both show the same data and
+ * the same UI: Requests and visits (the Jobs page's list: Upcoming and Active, no New request or status-only note, the
+ * When under each job's name, an icon for each job on the left) and
+ * Rental info and access (the rental on the left, when pros can come on the right). The data is the current tenant's
+ * (prototype/tenantInvite.ts), or the sample tenant Clara Clayton.
+ */
+export function RequestsVisitsCard({ device }: { device: 'mobile' | 'web' }) {
+  const list = <TenantJobsList device={device} from="home" newRequest={false} showNote={false} groups={['upcoming', 'active']} whenInJob jobIcons />;
+  if (device === 'mobile') {
+    return (
+      <>
+        {/* Review change: no All jobs link (Jobs is in the tab bar) */}
+        <h2 className="hc-large-bold">Requests and visits</h2>
+        {list}
+      </>
+    );
+  }
+  return (
+    <section className="hc-c08-card hc-c84-card--gap">
+      {/* Review change: no All jobs link (Jobs is in the side menu) */}
+      <h2 className="hc-large-bold">Requests and visits</h2>
+      {list}
+    </section>
+  );
+}
+
+/** Jump to a step of the current journey when it has it (so C85 opens in the tenant journey), else open the screen */
+export function useGoInJourney() {
+  const flow = useFlow();
+  const navigate = useNavigate();
+  return (code: string) => {
+    const i = flow.journey.steps.findIndex((s) => s.code === code);
+    if (i >= 0) navigate(stepPath(flow.journey.slug, i + 1));
+    else flow.go(code);
+  };
+}
+
+/** The tenant's access details: usual times and entry when out (both open Access & entry, C85) */
+export function useTenantAccess() {
+  const { persona } = useTenantInvite();
+  // Re-render when the landlord side changes the tenant (access windows, move-in)
+  const rentalProperty = portfolioProperties.find((p) => p.id === persona.propertyId);
+  useTenants(rentalProperty ?? portfolioProperties[0]);
+  const me = personaTenant(persona);
+  const goInJourney = useGoInJourney();
+  const isSample = persona.tenantId === 'clara';
+  const windows = me?.windows && me.windows !== 'Not set yet' ? me.windows : 'Not set yet';
+  const access = (
+    <>
+      <DetailRow label="Usual times" value={windows} actionLabel={windows === 'Not set yet' ? 'Set' : 'Edit'} onAction={() => goInJourney('C85')} />
+      {/* Review change: no Next visit row (visits are on the Requests and visits card) */}
+      <DetailRow label="Entry when out" value={me?.entry ?? (isSample ? 'Allowed · lockbox' : 'Ask me first')} actionLabel="Edit" onAction={() => goInJourney('C85')} />
+    </>
+  );
+  return { persona, rentalProperty, me, access };
+}
+
+export function RentalAccessCard() {
+  const company = useCompanyName();
+  const { persona, me, access } = useTenantAccess();
+  return (
+    // Review change: Your rental and Access are one card: the rental on the left, when pros can come on the right
+    <section className="hc-c08-card hc-c84-card--gap">
+      <h2 className="hc-large-bold">Rental info and access</h2>
+      <div className="hc-c84-web__row">
+        <div>
+          <DetailRow label="Landlord" value={company} />
+          <DetailRow label="Move-in" value={me && /^[A-Z][a-z]{2} \d/.test(me.since) ? me.since : persona.moveIn ?? 'Not set yet'} />
+          <DetailRow label="Your costs" value="None. Your landlord pays for repairs." />
+        </div>
+        <div>{access}</div>
+      </div>
+    </section>
+  );
+}
