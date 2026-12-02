@@ -55,7 +55,7 @@ function SettingsPage(_: ScreenProps) {
     <>
       <DetailRow label="Rental" value={`${rentalLabel(persona)}, ${persona.city}`} />
       <DetailRow label="Landlord" value={company} />
-      <DetailRow label="Access windows" value={personaTenant(persona)?.windows ?? 'Not set yet'} actionLabel="Edit" onAction={() => flow.go('C85')} />
+      <DetailRow label="Access times" value={personaTenant(persona)?.windows ?? 'Not set yet'} actionLabel="Edit" onAction={() => flow.go('C85', '?from=settings')} />
       <DetailRow label="Entry notices" value="Text and email, 24 h before a visit" />
     </>
   );
@@ -108,10 +108,10 @@ function SettingsPage(_: ScreenProps) {
 
   // The export arrives as a notification ("Your data export is ready", C33)
   const exportRow = (
-    <DetailRow label="Export my data" value="ZIP with PDF and CSV files" actionLabel="Export" onAction={() => flow.go('C33')} />
+    <DetailRow label="Export my data" value="ZIP with PDF and CSV files" actionLabel="Export" onAction={() => flow.go('C33', '?from=settings')} />
   );
   const deactivateHomeRow = (
-    <DetailRow label="Deactivate this home" value={currentHome.address} actionLabel="Deactivate" onAction={() => flow.go('C76')} />
+    <DetailRow label="Deactivate this home" value={currentHome.address} actionLabel="Deactivate" onAction={() => flow.go('C76', '?from=settings')} />
   );
   // Review change: the landlord's billing lives on its own page (C89); Settings shows a summary and opens it
   // Review change: the homeowner gets the same Billing card; Edit opens their combined Billing page (C29)
@@ -157,8 +157,9 @@ function SettingsPage(_: ScreenProps) {
         {isTenant ? rentalRows : billingRow}
         <h2 className="hc-large-bold">Privacy</h2>
         {isTenant ? tenantPrivacy : privacyRows}
-        <h2 className="hc-large-bold">Your data</h2>
-        {exportRow}
+        <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
+        {/* Review change: no Export my data for tenants */}
+        {!isTenant && exportRow}
         {!isLandlord && !isTenant && deactivateHomeRow}
         {deleteLink}
         {logOut}
@@ -166,107 +167,130 @@ function SettingsPage(_: ScreenProps) {
     );
   }
 
+  // Review change: the web cards as pieces, so the tenant's single column can list them in its own order
+  const profileCard = (
+    <section className="hc-c34-card">
+      <h2 className="hc-large-bold">Profile</h2>
+      {/* Review change: every Edit opens an inline editor (prototype only; nothing is sent) */}
+      <EditableRow kind="text" label="Name" display={name} value={name} onSave={setName} />
+      {/* Review change: landlord only, the business name (shown on Portfolio, billing, tenants' screens, invites) */}
+      {isLandlord && <EditableRow kind="text" label="Business name" display={company} value={company} onSave={setCompanyName} />}
+      <EditableRow kind="email" label="Email" display={maskEmail(email)} value={email} validate={isEmail} onSave={setEmail} />
+      <EditableRow kind="phone" label="Phone" display={phone ? maskPhone(phone) : 'Not added'} value={phone} validate={isPhone} onSave={setPhone} />
+      <EditableRow
+        kind="select"
+        label="Language"
+        display={language}
+        value={language}
+        options={[
+          { value: 'English', label: 'English' },
+          { value: 'Español', label: 'Español' },
+        ]}
+        onSave={setLanguage}
+      />
+      <EditableRow
+        kind="select"
+        label="Theme"
+        display={themeLabels[themePref]}
+        value={themePref}
+        options={Object.entries(themeLabels).map(([v, l]) => ({ value: v, label: l }))}
+        onSave={(v) => applyTheme(v as ThemePref)}
+      />
+    </section>
+  );
+  const signInCard = (
+    <section className="hc-c34-card">
+      <h2 className="hc-large-bold">Sign-in</h2>
+      <DetailRow label="Sign-in methods" value={signInSummary(signIn)} actionLabel="Manage" onAction={() => setManagingSignIn(true)} />
+      <p className="hc-small hc-muted">HouseCue doesn’t use passwords.</p>
+    </section>
+  );
+  const rentalCard = (
+    <section className="hc-c34-card">
+      <h2 className="hc-large-bold">Your rental</h2>
+      {rentalRows}
+      <p className="hc-small hc-muted">Your landlord pays for repairs. You never pay in HouseCue.</p>
+    </section>
+  );
+  const billingCard = (
+    <section className="hc-c34-card">
+      <h2 className="hc-large-bold">Billing</h2>
+      {billingRow}
+      <p className="hc-small hc-muted">
+        {isLandlord ? 'Plan, doors, invoices and payment method.' : 'Plan per home, payment methods, history and credits.'} Billing is managed on the web.
+      </p>
+    </section>
+  );
+  const privacyCard = (
+    <section className="hc-c34-card">
+      <h2 className="hc-large-bold">Privacy</h2>
+      {isTenant ? tenantPrivacy : privacyRows}
+      {!isLandlord && !isTenant && (
+        <EditableRow
+          kind="select"
+          label="Who can see valuables"
+          display={valuables}
+          value={valuables}
+          options={['Owners only', 'Owners and household', 'Everyone with access to the home'].map((v) => ({ value: v, label: v }))}
+          onSave={setValuables}
+        />
+      )}
+    </section>
+  );
+  const accountCard = (
+    <section className="hc-c34-card">
+      <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
+      {/* Review change: no Export my data for tenants */}
+      {!isTenant && exportRow}
+      {!isLandlord && !isTenant && deactivateHomeRow}
+      <DetailRow
+        label="Deactivate account"
+        value="You can reactivate any time"
+        actionLabel="Deactivate"
+        onAction={() => flow.go('C76', '?from=settings')}
+      />
+      {deleteLink}
+      <p className="hc-small hc-muted">
+        Deleting erases your personal data. Job, payment and dispute records are kept for legal, fraud and tax reasons.
+      </p>
+    </section>
+  );
+
   return (
     <WebShell role={role} nav="account">
       <div className="hc-c34-web">
         <h1 className="hc-h2">Settings</h1>
         {/* Review change (Figma 5. Tenant, T10): the tenant's Account is one column of cards */}
-        <div className={isTenant ? 'hc-c34-web__cols hc-c34-web__cols--single' : 'hc-c34-web__cols'}>
-          <div className="hc-c34-web__col">
-            <section className="hc-c34-card">
-              <h2 className="hc-large-bold">Profile</h2>
-              {/* Review change: every Edit opens an inline editor (prototype only; nothing is sent) */}
-              <EditableRow kind="text" label="Name" display={name} value={name} onSave={setName} />
-              {/* Review change: landlord only, the business name (shown on Portfolio, billing, tenants' screens, invites) */}
-              {isLandlord && <EditableRow kind="text" label="Business name" display={company} value={company} onSave={setCompanyName} />}
-              <EditableRow kind="email" label="Email" display={maskEmail(email)} value={email} validate={isEmail} onSave={setEmail} />
-              <EditableRow kind="phone" label="Phone" display={phone ? maskPhone(phone) : 'Not added'} value={phone} validate={isPhone} onSave={setPhone} />
-              <EditableRow
-                kind="select"
-                label="Language"
-                display={language}
-                value={language}
-                options={[
-                  { value: 'English', label: 'English' },
-                  { value: 'Español', label: 'Español' },
-                ]}
-                onSave={setLanguage}
-              />
-              <EditableRow
-                kind="select"
-                label="Theme"
-                display={themeLabels[themePref]}
-                value={themePref}
-                options={Object.entries(themeLabels).map(([v, l]) => ({ value: v, label: l }))}
-                onSave={(v) => applyTheme(v as ThemePref)}
-              />
-            </section>
-            <section className="hc-c34-card">
-              <h2 className="hc-large-bold">Sign-in</h2>
-              <DetailRow label="Sign-in methods" value={signInSummary(signIn)} actionLabel="Manage" onAction={() => setManagingSignIn(true)} />
-              <p className="hc-small hc-muted">HouseCue doesn’t use passwords.</p>
-            </section>
-            {/* Review change: Connected accounts after Sign-in, above Billing and Privacy */}
-            {!isTenant && (
+        {isTenant ? (
+          // Review change: the tenant's Account in one column: Profile, Your rental, Privacy, Sign-in, Your account
+          <div className="hc-c34-web__cols hc-c34-web__cols--single">
+            <div className="hc-c34-web__col">
+              {profileCard}
+              {rentalCard}
+              {privacyCard}
+              {signInCard}
+              {accountCard}
+            </div>
+          </div>
+        ) : (
+          <div className="hc-c34-web__cols">
+            <div className="hc-c34-web__col">
+              {profileCard}
+              {signInCard}
+              {/* Review change: Connected accounts after Sign-in, above Billing and Privacy */}
               <section className="hc-c34-card">
                 <h2 className="hc-large-bold">Connected accounts</h2>
-                <DetailRow label="Email import" value="Gmail · syncing" actionLabel="Disconnect" onAction={() => flow.go('C44')} />
-                <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43')} />
-                {!isLandlord && <DetailRow label="Smart home" value="Google Home" actionLabel="Disconnect" onAction={() => flow.go('C46')} />}
+                <DetailRow label="Email import" value="Gmail · syncing" actionLabel="Disconnect" onAction={() => flow.go('C44', '?from=settings')} />
+                <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43', '?from=settings')} />
+                {!isLandlord && <DetailRow label="Smart home" value="Google Home" actionLabel="Disconnect" onAction={() => flow.go('C46', '?from=settings')} />}
               </section>
-            )}
-            {/* Review change: landlord only, a summary of the portfolio's billing; Edit opens the Billing page */}
-            {/* Review change: both accounts have the Billing card (was landlord only) */}
-            {isTenant ? (
-              <section className="hc-c34-card">
-                <h2 className="hc-large-bold">Your rental</h2>
-                {rentalRows}
-                <p className="hc-small hc-muted">Your landlord pays for repairs. You never pay in HouseCue.</p>
-              </section>
-            ) : (
-              <section className="hc-c34-card">
-                <h2 className="hc-large-bold">Billing</h2>
-                {billingRow}
-                <p className="hc-small hc-muted">
-                  {isLandlord ? 'Plan, doors, invoices and payment method.' : 'Plan per home, payment methods, history and credits.'} Billing is managed on the web.
-                </p>
-              </section>
-            )}
+              {/* Review change: both accounts have the Billing card (was landlord only) */}
+              {billingCard}
+            </div>
+            <div className="hc-c34-web__col">{privacyCard}</div>
+            <div className="hc-c34-web__col">{accountCard}</div>
           </div>
-          <div className="hc-c34-web__col">
-            <section className="hc-c34-card">
-              <h2 className="hc-large-bold">Privacy</h2>
-              {isTenant ? tenantPrivacy : privacyRows}
-              {!isLandlord && !isTenant && (
-                <EditableRow
-                  kind="select"
-                  label="Who can see valuables"
-                  display={valuables}
-                  value={valuables}
-                  options={['Owners only', 'Owners and household', 'Everyone with access to the home'].map((v) => ({ value: v, label: v }))}
-                  onSave={setValuables}
-                />
-              )}
-            </section>
-          </div>
-          <div className="hc-c34-web__col">
-            <section className="hc-c34-card">
-              <h2 className="hc-large-bold">Your data</h2>
-              {exportRow}
-              {!isLandlord && !isTenant && deactivateHomeRow}
-              <DetailRow
-                label="Deactivate account"
-                value="You can reactivate any time"
-                actionLabel="Deactivate"
-                onAction={() => flow.go('C76')}
-              />
-              {deleteLink}
-              <p className="hc-small hc-muted">
-                Deleting erases your personal data. Job, payment and dispute records are kept for legal, fraud and tax reasons.
-              </p>
-            </section>
-          </div>
-        </div>
+        )}
         {logOut}
       </div>
       {managingSignIn && (

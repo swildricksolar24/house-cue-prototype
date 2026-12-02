@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Logo } from '../../components/Logo/Logo';
 import { Radio } from '../../components/Radio/Radio';
@@ -8,11 +8,11 @@ import { WebSideNav } from '../../components/WebSideNav/WebSideNav';
 import { WebTopBar, type WebTopBarType } from '../../components/WebTopBar/WebTopBar';
 import { AGENT_PAUSED, useAgentPaused } from '../prototype/agentPaused';
 import { useAccounts } from '../prototype/accounts';
-import { useOptionalFlow } from '../prototype/flow';
 import { useCurrentHome } from '../prototype/HomeContext';
+import { AutoBreadcrumb } from './AutoBreadcrumb';
 import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
-import { PageBackButton, SetupActions, SetupBackButton, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
+import { SetupActions, SetupBackButton, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
 import { MenuButton, SiteMenu, type SiteMenuLink } from './SiteMenu';
 import {
   emergencyDisabled,
@@ -137,14 +137,16 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: setup steps opened from the C08 checklist keep Home highlighted in the menu, whichever section the
   // screen belongs to (Agent preferences, Payments, …)
   const { fromSetup } = useSetupFlow();
-  // A page under the Plan tab other than Plan itself (C11)
-  const flow = useOptionalFlow();
-  const planSubPage = layout === 'app' && nav === 'plan' && !fromSetup && !!flow && flow.step.code !== 'C11';
-  const activeNav = fromSetup && r === 'homeowner' ? 'home' : nav;
+  // Review change: a page opened from Settings (?from=settings) sits under Account (menu and breadcrumb), e.g. a connection
+  // page that is also a setup step
+  const fromSettings = new URLSearchParams(useLocation().search).get('from') === 'settings';
+  const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromSettings ? ('account' as RoleNavKey[R]) : nav;
   // Setup steps: Save turns on once something on the page is edited
   const setupEdits = useSetupEdits();
   // …and the page title gets the step number in a circle
   const setupTitle = useSetupTitle();
+  const section = activeNav ?? (r === 'landlord' ? 'portfolio' : 'home');
+  const sectionPath = (rolePaths[r] as Record<string, string>)[section];
   const classes = ['hc-web-shell', `hc-web-shell--${layout}`, `hc-web-shell--${background}`, className].filter(Boolean).join(' ');
   const content = (
     <main
@@ -154,9 +156,11 @@ export function WebShell<R extends AppRole = 'homeowner'>({
     >
       {/* Review change: setup screens opened from the C08 checklist (signed-in pages only) get "Back to dashboard" and
           the step tracker on top, Cancel / Save at the bottom (SetupFlow.tsx) */}
+      {/* Review change: a breadcrumb on every signed-in page (AutoBreadcrumb.tsx): a main menu page shows its name, any
+          other page <section> / <title>; pages with their own breadcrumb keep it. Plan sub pages show Plan / <title>
+          (was a Back to plan button) */}
+      {layout === 'app' && <AutoBreadcrumb role={r} section={section} sectionPath={sectionPath} />}
       {layout === 'app' && <SetupBackButton />}
-      {/* Review change: every Plan sub page starts with the same back button as the Home tab's pages, back to Plan */}
-      {planSubPage && <PageBackButton label="Back to plan" onClick={() => navigate(homeownerPaths.plan)} />}
       {layout === 'app' && <SetupTracker variant="web" />}
       {children}
       {layout === 'app' && <SetupActions variant="web" edited={setupEdits.edited} />}

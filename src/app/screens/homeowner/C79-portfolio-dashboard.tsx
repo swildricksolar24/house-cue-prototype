@@ -238,8 +238,8 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
       <div className="hc-c79-tenants__table" role="table" aria-label="Tenants">
         <div className="hc-c79-tenants__row hc-c79-tenants__row--head" role="row">
           <span role="columnheader">Property</span>
-          {/* Review change: an Access windows column (when pros can come in) */}
-          <span role="columnheader">Access windows</span>
+          {/* Review change: an Access times column (when pros can come in) */}
+          <span role="columnheader">Access times</span>
           <span role="columnheader">Tenancy</span>
         </div>
         {/* Review change: with only one tenant (or one empty unit) there's no row under the address: the tenant's name
@@ -427,7 +427,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
   const people = allTenants.filter((t) => t.name !== 'No tenant').length;
   /**
    * Review change: a home with no units (one door) shows its tenant's form right in the first tab, filled in (name,
-   * email, phone, access windows, move-in date, Save; Send invite when empty; Resend / Revoke for a pending invite),
+   * email, phone, access times, move-in date, Save; Send invite when empty; Resend / Revoke for a pending invite),
    * instead of a table and a separate unit page. Saves are kept for the visit like a unit page's.
    */
   const oneDoor = (p.doors ? p.doors.length : parseInt(p.units, 10) || 1) === 1;
@@ -440,7 +440,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
           {tenantSaved.body}
         </Banner>
       )}
-      {!soleTenant && <p className="hc-medium hc-muted">No one lives at {p.short} right now. Invite the tenant so they can report issues and set access windows.</p>}
+      {!soleTenant && <p className="hc-medium hc-muted">No one lives at {p.short} right now. Invite the tenant so they can report issues and set access times.</p>}
       <TenantAccessForm
         key={soleTenant?.id ?? 'new'}
         property={p}
@@ -448,7 +448,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
         tenant={soleTenant}
         onSave={(t, isNew) => {
           saveTenant(p, t, isNew);
-          setTenantSaved(isNew ? { title: `Invite sent to ${t.name}`, body: `We emailed ${t.email}.` } : { title: `Saved ${t.name}’s details`, body: `Access windows: ${t.windows}.` });
+          setTenantSaved(isNew ? { title: `Invite sent to ${t.name}`, body: `We emailed ${t.email}.` } : { title: `Saved ${t.name}’s details`, body: `Access times: ${t.windows}.` });
         }}
         onRevoke={(id) => {
           revokeTenant(p, id);

@@ -82,7 +82,7 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
   const tenantCard = (
     <section className="hc-c79-card hc-c79-unit__tenant hc-c79-tabcard" aria-label="Tenant">
       {/* Review change: the tenant's Tenants & access form right here (was read-only details and an Edit dialog) */}
-      {!tenant && <p className="hc-medium hc-muted">No one lives in {name} right now. Invite the tenant so they can report issues and set access windows.</p>}
+      {!tenant && <p className="hc-medium hc-muted">No one lives in {name} right now. Invite the tenant so they can report issues and set access times.</p>}
       <TenantAccessForm
         key={tenant?.id ?? 'new'}
         property={p}
@@ -90,7 +90,7 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
         tenant={tenant}
         onSave={(t, isNew) => {
           saveTenant(p, t, isNew);
-          setNotice(isNew ? { title: `Invite sent to ${t.name}`, body: `We emailed ${t.email}.` } : { title: `Saved ${t.name}’s details`, body: `Access windows: ${t.windows}.` });
+          setNotice(isNew ? { title: `Invite sent to ${t.name}`, body: `We emailed ${t.email}.` } : { title: `Saved ${t.name}’s details`, body: `Access times: ${t.windows}.` });
         }}
         onRevoke={(id) => {
           revokeTenant(p, id);

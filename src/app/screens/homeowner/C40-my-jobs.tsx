@@ -1,17 +1,13 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import type { IconName } from '../../../components/Icon/Icon';
-import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
 import { getActiveUser } from '../../prototype/journeys';
-import { useTenantInvite } from '../../prototype/tenantInvite';
-import { tenantJobs } from './_tenant-jobs';
+import { TenantJobsList } from './_tenant-jobs-list';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -123,35 +119,6 @@ const GROUPS: { name: string; ids: string[] }[] = [
   { name: 'Complete', ids: ['pool', 'dryer'] },
 ];
 
-/** Tenant view, status only (Figma 269:15512 / 321:75712) */
-const TENANT_JOBS: { title: string; meta: string; vendor: string; when: string; status: string; tone: StatusTone }[] = [
-  {
-    title: 'Bedroom AC not cooling',
-    meta: 'Scheduled · Thu Nov 13, 8–10 AM · Bluequail Air',
-    vendor: 'Bluequail Air Service',
-    when: 'Thu Nov 13, 8–10 AM',
-    status: 'Scheduled',
-    tone: 'info',
-  },
-  {
-    title: 'Kitchen sink leaking',
-    meta: 'Awaiting landlord · reported Nov 8',
-    vendor: '—',
-    when: 'Reported Nov 8',
-    status: 'Awaiting landlord',
-    tone: 'warning',
-  },
-  {
-    title: 'Bathroom fan noisy',
-    meta: 'Done · Oct 28 · Copperwick Pipe Co.',
-    vendor: 'Copperwick Pipe Co.',
-    when: 'Oct 28',
-    status: 'Done',
-    tone: 'success',
-  },
-];
-
-const TENANT_NOTE = 'Your landlord shows job status only. Prices and invoices aren’t shown.';
 
 /** C40 My jobs — Figma mobile 211:11348, web 211:11349 (J1 Review & book step 5, Job in progress step 1).
  *  States: ?state=empty|loading|error (109:4106…109:4617), ?state=tenant (tenant view, status only, 272:35989 / 321:75712). */
@@ -161,13 +128,6 @@ export default function MyJobs(_: ScreenProps) {
   const [params] = useSearchParams();
   // Review change: a tenant opening Jobs from their nav gets the tenant view (status only) too, not just ?state=tenant
   const [tenant] = useState(params.get('state') === 'tenant' || getActiveUser() === 'tenant');
-  // Review change: the tenant who accepted the landlord's invite sees their own unit's jobs (status only); the sample
-  // tenant (Clara, Unit A) keeps the Figma list
-  const { persona } = useTenantInvite();
-  const tenantList =
-    persona.tenantId === 'clara'
-      ? TENANT_JOBS
-      : tenantJobs(persona).map((j) => ({ title: j.title, meta: `${j.status} · ${j.next}`, vendor: '—', when: j.next, status: j.status, tone: j.tone }));
   const [filter, setFilter] = useState<Filter>('upcoming');
   const [requesting, setRequesting] = useState(false);
 
@@ -237,63 +197,38 @@ export default function MyJobs(_: ScreenProps) {
   const stateContent = screenState === 'empty' ? empty : screenState === 'error' ? error : screenState === 'loading' ? loading : null;
 
   /* ---------------- Tenant view (status only) ---------------- */
+  // Review change: the list is shared with Home's Requests and visits card (_tenant-jobs-list.tsx), so they always match
   if (tenant) {
-    const pills = (
-      <div className="hc-c40-pills">
-        <StatusPill label="Upcoming" tone="info" />
-        <StatusPill label="Active" tone="success" />
-        <StatusPill label="Past" tone="neutral" />
-      </div>
-    );
-
     if (device === 'mobile') {
       return (
         <MobileShell role="tenant" tab="jobs" header={{ title: 'Jobs', showBack: false }}>
-          {pills}
-          <div>
-            {tenantList.map((j) => (
-              <ListRow key={j.title} title={j.title} description={j.meta} />
-            ))}
-          </div>
-          <Banner tone="info">{TENANT_NOTE}</Banner>
+          {/* Review change: current jobs (Upcoming, Active), then Past jobs on their own */}
+          <TenantJobsList device="mobile" from="jobs" groups={['upcoming', 'active']} />
+          <h2 className="hc-large-bold">Past jobs</h2>
+          <TenantJobsList device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} />
         </MobileShell>
       );
     }
-
     return (
       <WebShell role="tenant" nav="jobs">
         <div className="hc-c40-web">
+          {/* Review change: New request sits above the card, at the right of the page title */}
           <header className="hc-c40-web__head">
             <h1 className="hc-h2">Jobs</h1>
-            <div className="hc-c40-web__chips">{chips}</div>
-            <Button onClick={() => flow.go('C13')}>New request</Button>
+            <Button onClick={() => flow.go('C13', '?from=jobs')}>New request</Button>
           </header>
-          {pills}
-          <div className="hc-c40-table-wrap">
-            <table className="hc-c40-table">
-              <thead>
-                <tr>
-                  <th scope="col">Job</th>
-                  <th scope="col">Vendor</th>
-                  <th scope="col">When</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tenantList.map((j) => (
-                  <tr key={j.title}>
-                    <th scope="row">{j.title}</th>
-                    <td>{j.vendor}</td>
-                    <td>{j.when}</td>
-                    <td>
-                      <StatusPill label={j.status} tone={j.tone} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Banner tone="info">{TENANT_NOTE}</Banner>
+          {/* Review change: the filters, table and note sit in one card, like Home's Requests and visits: current jobs
+              (Upcoming, Active); Past jobs have a card of their own below */}
+          <section className="hc-c40-jobs-card" aria-label="Current jobs">
+            <TenantJobsList device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} />
+          </section>
+          {/* Review change: done and not-covered jobs in their own card below the current ones */}
+          <section className="hc-c40-jobs-card" aria-labelledby="hc-c40-past-title">
+            <h2 id="hc-c40-past-title" className="hc-large-bold">
+              Past jobs
+            </h2>
+            <TenantJobsList device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
+          </section>
         </div>
       </WebShell>
     );

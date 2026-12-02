@@ -2,14 +2,70 @@ import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { portfolioProperties, type PropertyTenant } from '../../data/sample';
 import { getAddedProperties, saveTenant, tenantsOf } from '../../prototype/portfolio';
 import type { TenantInvite } from '../../prototype/tenantInvite';
-import { jobPlace, portfolioJobs, type Stage } from './_jobs';
+import { getTenantRequests, REQUEST_BOOKING, type TenantRequest } from '../../prototype/tenantRequests';
+import { getRepairAnswer } from '../../prototype/tenantConfirmations';
+import { jobPlace, OTHER_JOBS, portfolioJobs, type Stage } from './_jobs';
 
 /**
  * Review change: what a tenant sees of the landlord's jobs on their unit (tenant Home, C84). The same jobs as the
  * landlord's Jobs page and property pages, filtered to the tenant's rental (their unit, plus building-wide upkeep),
  * with a tenant's wording for each status. Status only: no costs, quotes or invoices (#189).
  */
-export type TenantJob = { id: string; title: string; status: string; tone: StatusTone; next: string; kind: 'open' | 'visit' | 'closed' };
+export type TenantJob = {
+  id: string;
+  title: string;
+  status: string;
+  tone: StatusTone;
+  next: string;
+  kind: 'open' | 'visit' | 'closed';
+  /** Review change: the pro on the job, when one is booked (Jobs page Vendor column) */
+  vendor?: string;
+  /** Review change: the date on its own (Jobs page When column); defaults to `next` */
+  when?: string;
+  /** Review change: the landlord's stage, for the job details page's status steps */
+  stage?: Stage;
+  /** Review change: the tenant's answer at "Confirm it's fixed" (tenantConfirmations.ts) and their note */
+  answer?: 'fixed' | 'problem';
+  answerNote?: string;
+};
+
+/**
+ * Review change: the tenant Jobs page's three groups and their colours. A job's status pill takes its group's colour, so
+ * it matches the Upcoming / Active / Past labels: Upcoming = visits booked or due (blue), Active = requests being handled
+ * (green), Past = closed (grey).
+ */
+export type TenantGroup = 'upcoming' | 'active' | 'past';
+export const TENANT_GROUPS: { key: TenantGroup; label: string; tone: StatusTone }[] = [
+  { key: 'upcoming', label: 'Upcoming', tone: 'info' },
+  { key: 'active', label: 'Active', tone: 'success' },
+  { key: 'past', label: 'Past', tone: 'neutral' },
+];
+export const tenantGroup = (j: TenantJob): TenantGroup => (j.kind === 'visit' ? 'upcoming' : j.kind === 'open' ? 'active' : 'past');
+export const groupTone = (j: TenantJob): StatusTone => TENANT_GROUPS.find((g) => g.key === tenantGroup(j))!.tone;
+
+/** Prior maintenance the sample tenant (Clara, Unit A) can see; a tenant who just joined sees only their closed jobs */
+const SAMPLE_HISTORY: TenantJob[] = [
+  { id: 'history-water-heater', title: 'Water heater flushed', status: 'Done', tone: 'success', next: 'Jun 2026 · Copperwick Pipe Co.', when: 'Jun 2026', vendor: 'Copperwick Pipe Co.', kind: 'closed', stage: 'done' },
+  { id: 'history-hvac-filter', title: 'HVAC filter replaced', status: 'Done', tone: 'success', next: 'Apr 2026 · Bluequail Air Service', when: 'Apr 2026', vendor: 'Bluequail Air Service', kind: 'closed', stage: 'done' },
+];
+
+/** Review change: a request the tenant sent with Report an issue, as a job: "With your landlord" until it's booked */
+export const requestJob = (r: TenantRequest): TenantJob =>
+  r.stage === 'booked'
+    ? { id: r.id, title: r.title, status: 'Visit booked', tone: 'info', next: REQUEST_BOOKING.visit, kind: 'visit', vendor: REQUEST_BOOKING.pro, stage: 'scheduled' }
+    : { id: r.id, title: r.title, status: 'With your landlord', tone: 'warning', next: 'Reported just now', kind: 'open', stage: 'approval' };
+/** A sent request's id (it opens its status page, C18 ?request=) */
+export const isRequest = (j: TenantJob) => j.id.startsWith('req-');
+
+/**
+ * Review change: the tenant's full list, shared by Home (Requests and visits) and Jobs: the requests they sent this
+ * visit (newest first), their jobs, then prior history. Screens call useTenantRequests to re-render when it changes.
+ */
+export const tenantJobList = (persona: TenantInvite): TenantJob[] => [
+  ...getTenantRequests(persona.tenantId).map(requestJob),
+  ...tenantJobs(persona),
+  ...(persona.tenantId === 'clara' ? SAMPLE_HISTORY : []),
+];
 
 const TENANT_STATUS: Record<Stage, { label: string; tone: StatusTone; kind: TenantJob['kind'] }> = {
   approval: { label: 'With your landlord', tone: 'warning', kind: 'open' },
@@ -45,7 +101,19 @@ export function tenantJobs(persona: TenantInvite): TenantJob[] {
     })
     .map((j) => {
       const s = TENANT_STATUS[j.stage];
-      return { id: j.id, title: j.title, status: s.label, tone: s.tone, next: nextLine(j.stage, j.when), kind: s.kind };
+      const vendor = OTHER_JOBS.find((o) => o.id === j.id)?.facts.find(([label]) => label === 'Pro')?.[1];
+      const job: TenantJob = { id: j.id, title: j.title, status: s.label, tone: s.tone, next: nextLine(j.stage, j.when), kind: s.kind, vendor, stage: j.stage };
+      // Review change: the tenant answered "Is it fixed?": done, or still a problem (back with the landlord)
+      const answer = j.stage === 'sign-off' ? getRepairAnswer(j.id) : undefined;
+      if (answer?.result === 'fixed') {
+        const done: TenantJob = { ...job, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: 'Confirmed by you today', answer: 'fixed', answerNote: answer.note };
+        return done;
+      }
+      if (answer?.result === 'problem') {
+        const reopened: TenantJob = { ...job, status: 'Still a problem', tone: 'warning', next: 'Pro asked to come back', answer: 'problem', answerNote: answer.note };
+        return reopened;
+      }
+      return job;
     })
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || urgent(a.status) - urgent(b.status));
 }

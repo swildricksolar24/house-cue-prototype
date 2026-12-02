@@ -37,3 +37,8 @@
   .hc-site-footer__copyright,
   .hc-site-footer__links { grid-column: auto; grid-row: auto; justify-self: start; text-align: left; }
 }
+/* Review change: Terms and Privacy in the brand link colour (were the browser's default blue, purple once visited) */
+.hc-site-footer__links a,
+.hc-site-footer__links a:visited { color: var(--hc-link); text-decoration: none; }
+.hc-site-footer__links a:hover { text-decoration: underline; }
+.hc-site-footer__links a:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: 2px; }

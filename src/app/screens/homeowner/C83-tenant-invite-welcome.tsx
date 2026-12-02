@@ -34,7 +34,7 @@ export default function TenantInviteWelcome(_: ScreenProps) {
         <h2 className="hc-large-bold">What you can do here</h2>
         <div>
           <ListRow title="Report an issue" description="Photos, video or voice. I send it to your landlord." />
-          <ListRow title="Set access windows" description="When a pro can visit, and if they may enter when you’re out" />
+          <ListRow title="Set access times" description="When a pro can visit, and if they may enter when you’re out" />
           <ListRow title="Track repairs" description="Status and visit times, in one place" />
         </div>
         <p className="hc-medium hc-muted">Your landlord approves and pays for repairs. You never pay in HouseCue.</p>
@@ -62,7 +62,7 @@ export default function TenantInviteWelcome(_: ScreenProps) {
           <section className="hc-c83-card">
             <h2 className="hc-large-bold">What you can do</h2>
             <ListRow title="Report an issue" description="Photos, video or voice. The agent triages it and sends it to your landlord." />
-            <ListRow title="Set access windows" description="When a pro can visit, and whether they may enter when you’re out" />
+            <ListRow title="Set access times" description="When a pro can visit, and whether they may enter when you’re out" />
             <ListRow title="Track repairs" description="Status, vendor and visit times" />
           </section>
         </div>
@@ -80,7 +80,7 @@ export default function TenantInviteWelcome(_: ScreenProps) {
             <ol className="hc-c83-steps">
               <TimelineStep state="done" title="Sign in" meta="Passwordless, full account (#183)" />
               <TimelineStep state="current" title="Tenant consents" meta="Terms, vendor contact for access, entry notices" />
-              <TimelineStep state="upcoming" title="Access windows" meta="Optional, asked again at first visit" />
+              <TimelineStep state="upcoming" title="Access times" meta="Optional, asked again at first visit" />
             </ol>
           </section>
         </div>

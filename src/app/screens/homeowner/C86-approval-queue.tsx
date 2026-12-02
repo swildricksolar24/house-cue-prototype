@@ -10,6 +10,7 @@ import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { portfolioTasks } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
+import { useRepairAnswers } from '../../prototype/tenantConfirmations';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
@@ -110,7 +111,24 @@ export function JobsBoard({
     ...Object.fromEntries(portfolioTasks.map((t) => [t.id, 'planned'])),
     ...Object.fromEntries(OTHER_JOBS.map((j) => [j.id, j.stage])),
   }));
+  /**
+   * Review change: the Jobs page lists one job per status (the first of each, in list order: tenant reports, maintenance,
+   * other jobs), picked once when the page opens, so a job moved by its buttons stays listed. A property's Jobs tab
+   * (match) lists all of that property's jobs.
+   */
+  const [onePerStatus] = useState(() => {
+    const seen = new Set<Stage>();
+    const ids = new Set<string>();
+    for (const [id, stage] of Object.entries(stages)) {
+      if (seen.has(stage)) continue;
+      seen.add(stage);
+      ids.add(id);
+    }
+    return ids;
+  });
   const [whenNotes, setWhenNotes] = useState<Record<string, string>>({ fan: 'Asked 1 day ago' });
+  // Review change: tenants' answers when a job is at Awaiting sign-off (Confirm it's fixed on their side)
+  const answers = useRepairAnswers();
   const move = (id: string, stage: Stage, when?: string) => {
     setStages((s) => ({ ...s, [id]: stage }));
     if (when) setWhenNotes((w) => ({ ...w, [id]: when }));
@@ -379,9 +397,10 @@ export function JobsBoard({
       tag: { tone: 'neutral', title: STAGES[j.stage].label },
       stage: stages[j.id],
       estimate: j.cost,
-      when: whenNotes[j.id] ?? j.when,
+      // Review change: the tenant's answer to "Is it fixed?" on their job page
+      when: answers[j.id] ? (answers[j.id].result === 'fixed' ? 'Tenant confirmed today' : 'Tenant says not fixed') : whenNotes[j.id] ?? j.when,
       tenant: j.tenant,
-      facts: j.facts,
+      facts: answers[j.id]?.note ? [...j.facts, [answers[j.id].result === 'fixed' ? 'Tenant note' : 'Tenant says', answers[j.id].note] as [string, string]] : j.facts,
       actions: stageActions(
         j.id,
         j.title,
@@ -394,7 +413,7 @@ export function JobsBoard({
   /** Rows in a section: by status order, then the reports waiting longest first */
   const rowsIn = (section: Section) =>
     jobRows
-      .filter((r) => !match || match(r.property))
+      .filter((r) => (match ? match(r.property) : onePerStatus.has(r.id)))
       .filter((r) => STAGES[r.stage].section === section)
       .sort((a, b) => STAGES[a.stage].order - STAGES[b.stage].order || (parseFloat(b.when) || 0) - (parseFloat(a.when) || 0));
   const selected = open.find((r) => r.id === selectedId) ?? open[0] ?? reports[0];

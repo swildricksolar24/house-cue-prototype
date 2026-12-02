@@ -166,3 +166,6 @@
    not a token */
 .hc-c84-web__managed,
 .hc-c84-web__address { font-size: 11px; line-height: 16px; }
+
+/* Review change: a completed job (History) is faded to 40% across the whole row */
+.hc-c84-row--done { opacity: 0.4; }

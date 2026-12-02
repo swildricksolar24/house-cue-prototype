@@ -14,7 +14,7 @@ import './_tenants-access-dialog.css';
 /** What tenants can see (same copy as C82 Tenants & access) */
 export const TENANTS_SEE = 'Report categories you allow, status only (costs hidden), and prior maintenance jobs. Never earlier tenants’ requests (#189).';
 
-/** The Access windows drop-down (the windows tenants use in the sample data) */
+/** The Access times drop-down (the windows tenants use in the sample data) */
 export const ACCESS_WINDOWS = ['Not set yet', 'Any weekday', 'Weekdays 7–9 AM', 'Weekdays 9 AM–noon', 'Weekdays after 5 PM', 'Evenings', 'Weekends'];
 
 /** A 10-digit US phone as (602) 555-0142 */
@@ -26,7 +26,7 @@ const formatPhone = (v: string) => {
 /**
  * Review change: one unit's tenant and access, as a form on the unit's page (was a dialog opened by Edit in the
  * property page's Tenants table). The tenant's name is shown filled in with an Edit pill that turns it into a field;
- * then Email (filled in), Phone (optional), Access windows (a drop-down) and Move-in date (the HC/Date Picker
+ * then Email (filled in), Phone (optional), Access times (a drop-down) and Move-in date (the HC/Date Picker
  * calendar). A pending invite shows "Invite pending · sent …" with Resend / Revoke. An empty unit starts with a Tenant
  * name field; Send invite there invites them (Invite pending). Move out a tenant opens C87 where it's built.
  * Prototype only: nothing is sent.
@@ -167,7 +167,7 @@ export function TenantAccessForm({
           }}
           error={errors.phone}
         />
-        <Select label="Access windows" placeholder="" options={ACCESS_WINDOWS.map((w) => ({ value: w, label: w }))} value={windows} onValueChange={setWindows} />
+        <Select label="Access times" placeholder="" options={ACCESS_WINDOWS.map((w) => ({ value: w, label: w }))} value={windows} onValueChange={setWindows} />
         <DatePicker label="Move-in date (optional)" value={moveIn} onValueChange={setMoveIn} />
       </div>
       <p className="hc-small hc-muted">They will see: Plumbing, HVAC, Electrical, Appliances, Pests, Locks · status only · prior maintenance history.</p>

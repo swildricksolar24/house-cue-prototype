@@ -96,3 +96,24 @@
 }
 /* Labels are longer than equal-width Action Card buttons allow: size to content, share the rest */
 .hc-c85-visit .hc-action-card__button { flex: 1 0 auto; }
+/* Review change: Notices received: the Sent date stays on one line */
+.hc-c85-nowrap { white-space: nowrap; }
+/* Review change: Save access under the cards, at the right */
+.hc-c85-web__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-3); }
+/* Review change: Add an access time dialog: quick picks, then Mon–Sun toggles (same pill style as the Jobs filters) */
+.hc-c85-days { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-c85-days__presets,
+.hc-c85-days__list { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-c85-day {
+  padding: var(--hc-space-2) var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: 600 14px/20px var(--hc-font);
+  cursor: pointer;
+}
+.hc-c85-day--preset { background: var(--hc-tint); border-color: transparent; color: var(--hc-text-muted); }
+.hc-c85-day[aria-pressed='true'] { border-color: var(--hc-link); background: var(--hc-selected); color: var(--hc-link); }
+.hc-c85-day:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-c85-days__error { color: var(--hc-danger); }

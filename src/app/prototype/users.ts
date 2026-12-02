@@ -41,7 +41,7 @@ export const userTypes: UserType[] = [
     id: 'tenant',
     name: 'Tenant',
     icon: 'users',
-    summary: 'Reports issues, sets access windows for pros and confirms finished work. Costs stay hidden unless the landlord shows them.',
+    summary: 'Reports issues, sets access times for pros and confirms finished work. Costs stay hidden unless the landlord shows them.',
     start: stepPath('tenant', 1),
     figma: { label: 'J1 · Tenant', node: '213:2' },
     surfaces: 'Mobile app + web',

@@ -16,6 +16,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { addTenantRequest, requestTitle } from '../../prototype/tenantRequests';
+import { useTenantInvite } from '../../prototype/tenantInvite';
 import { useTenantBack } from './_tenant-back';
 import './C13-request-a-service.css';
 import { useCompanyName } from '../../prototype/portfolio';
@@ -164,16 +166,28 @@ function TenantReport() {
   // Review change: a report started from the tenant's agent chat (Send / Add photos) starts with what they wrote
   const [params] = useSearchParams();
   const described = params.get('describe');
+  // Review change: opened from Jobs (New request, ?from=jobs) it sits under Jobs in the breadcrumb and the nav
+  const fromJobs = params.get('from') === 'jobs';
+  // Review change: opened from the agent chat's Send card (?from=agent) it sits under Agent instead
+  const fromAgent = params.get('from') === 'agent';
+  const crumbParent = fromJobs ? { label: 'Jobs', code: 'C40', nav: 'jobs' as const } : fromAgent ? { label: 'Agent', code: 'C09', nav: 'agent' as const } : { label: 'Home', code: 'C84', nav: 'home' as const };
   const [issue, setIssue] = useState(described ?? 'Water under the kitchen sink; cabinet floor is wet');
   // From the chat the room isn't known yet, and no photos are attached (Figma 5. Tenant, T7)
   const [room, setRoom] = useState(described ? '' : 'Kitchen · sink');
   const [files, setFiles] = useState<File[] | null>(null);
   const [category, setCategory] = useState('Plumbing');
-  // Review change: Back returns to where the report started (Home, the agent chat). Send goes on to Access windows in
-  // place of the form, so Save or Back there returns to that same page, not to a sent form
+  // Review change: Back returns to where the report started (Home, Jobs, the agent chat)
   const back = useTenantBack();
   const navigate = useNavigate();
-  const send = () => (flow.nextPath ? navigate(flow.nextPath, { replace: true }) : flow.goNext());
+  const { persona } = useTenantInvite();
+  // Review change: Send saves the request (it goes into Jobs as "With your landlord") and opens its status page, in place
+  // of the form, so Back from there doesn't return to a form already sent (tenantRequests.ts, C18 ?request=)
+  const send = () => {
+    const from = fromJobs ? 'jobs' : fromAgent ? 'agent' : 'home';
+    const attachments = files ? `${files.length} ${files.length === 1 ? 'file' : 'files'}` : described ? 'None' : '3 photos · 1 video';
+    const r = addTenantRequest({ tenantId: persona.tenantId, title: requestTitle(issue, room), description: issue.trim(), room: room.trim(), category, attachments, from });
+    navigate(`${screenPath('C18')}?request=${r.id}&from=${from}`, { replace: true });
+  };
 
   const issueField = <Input type="multiline" label="What’s wrong?" rows={3} value={issue} onValueChange={setIssue} />;
 
@@ -228,11 +242,15 @@ function TenantReport() {
   }
 
   return (
-    <WebShell role="tenant" nav="home">
+    <WebShell role="tenant" nav={crumbParent.nav}>
       {/* Review change (Figma 5. Tenant, T7): one card: what's wrong, room, category, photos, where it goes, Send */}
       <div className="hc-c13-web">
         {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
-        <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Report an issue" />
+        <ConsoleBreadcrumb
+          parent={crumbParent.label}
+          parentTo={screenPath(crumbParent.code)}
+          current="Report an issue"
+        />
         <h1 className="hc-h2">Report an issue</h1>
         <section className="hc-c13-card hc-c13-tenant-form">
           {issueField}

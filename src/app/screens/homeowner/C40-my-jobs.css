@@ -125,3 +125,65 @@
 }
 /* No divider under the last job in a card */
 .hc-c40-group .hc-task-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* Review change: tenant Jobs — counts on the filter chips, vendor details under the vendor's name, and the phone's rows
+   (title, date and vendor, vendor details, status pill on the right) */
+.hc-c40-chip__count { margin-left: var(--hc-space-2); font-weight: 400; color: var(--hc-text-muted); }
+.hc-c40-chip--selected .hc-c40-chip__count { color: inherit; }
+.hc-c40-vendor { display: flex; flex-direction: column; gap: 2px; min-width: 230px; }
+.hc-c40-vendor > .hc-small { white-space: nowrap; }
+.hc-c40-tenant-list { display: flex; flex-direction: column; }
+.hc-c40-tenant-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) 0;
+  border-bottom: 1px solid var(--hc-border);
+}
+.hc-c40-tenant-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hc-c40-table--tenant th:nth-child(3), .hc-c40-table--tenant td:nth-child(3) { min-width: 130px; }
+
+/* Review change: tenant Jobs filter buttons colour-coded like their status pills (Upcoming info, Active success, Past
+   neutral); the selected one gets a border in its own colour */
+.hc-c40-chip--upcoming { background: var(--hc-info-bg); color: var(--hc-info); border-color: transparent; }
+.hc-c40-chip--active { background: var(--hc-success-bg); color: var(--hc-success); border-color: transparent; }
+.hc-c40-chip--past { background: var(--hc-tint); color: var(--hc-text-muted); }
+.hc-c40-chip--upcoming.hc-c40-chip--selected { border-color: var(--hc-info); background: var(--hc-info-bg); color: var(--hc-info); }
+.hc-c40-chip--active.hc-c40-chip--selected { border-color: var(--hc-success); background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-c40-chip--past.hc-c40-chip--selected { border-color: var(--hc-text-muted); background: var(--hc-tint); color: var(--hc-text); }
+.hc-c40-chip--upcoming .hc-c40-chip__count,
+.hc-c40-chip--active .hc-c40-chip__count { color: inherit; opacity: 0.8; }
+.hc-c40-unbooked { white-space: nowrap; }
+/* Review change: tenant Jobs filter buttons and New request on one line */
+.hc-c40-tenant-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+/* Review change: a sent request opens its status page */
+.hc-c40-row--link, .hc-c40-tenant-row--link { cursor: pointer; }
+.hc-c40-row--link:hover { background: var(--hc-page); }
+/* Review change: a completed job (Past: done, not covered) is faded to 40% across the whole row */
+.hc-c40-row--done { opacity: 0.4; }
+/* Review change: the Job column keeps room for a title (the list also sits in a card on the tenant Home) */
+.hc-c40-table--tenant tbody th, .hc-c40-table--tenant thead th:first-child { min-width: 140px; }
+.hc-c40-table--tenant .hc-c40-vendor { min-width: 200px; }
+/* Review change: in a narrow space (the tenant Home card) the tenant table scrolls sideways instead of clipping */
+.hc-c40-table-wrap:has(.hc-c40-table--tenant) { overflow-x: auto; }
+/* Review change: the tenant Jobs list sits in a card, the same as Home's Requests and visits card (hc-c08-card hc-c84-card--gap) */
+.hc-c40-jobs-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-5);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+/* Review change: in the tenant Jobs and Home cards the table has no border of its own and runs edge to edge across
+   the card (the card's 20px padding); first and last columns keep that inset so text lines up with the filters */
+.hc-c40-table-wrap--flush {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin-inline: calc(-1 * var(--hc-space-5));
+}
+.hc-c40-table-wrap--flush .hc-c40-table tr > :first-child { padding-left: var(--hc-space-5); }
+.hc-c40-table-wrap--flush .hc-c40-table tr > :last-child { padding-right: var(--hc-space-5); }
+.hc-c40-table-wrap--flush .hc-c40-table thead th { border-top: 1px solid var(--hc-border); }

@@ -9,8 +9,11 @@ export type ConsoleBreadcrumbProps = {
   /** Route for the parent link; when omitted, onParentClick (or plain text) */
   parentTo?: string;
   onParentClick?: () => void;
-  /** This screen (muted). Default "Ticket detail" */
-  current?: string;
+  /**
+   * This screen (muted). Default "Ticket detail". Review change: null for a one-level breadcrumb (a main menu page,
+   * e.g. "Jobs"): the parent is then shown as this page, not as a link.
+   */
+  current?: string | null;
   /**
    * Route for a home icon link before the parent (review change), e.g. the landlord Portfolio; no icon when omitted.
    * `homeLabel` is its accessible name (default "Home").
@@ -51,6 +54,11 @@ export function ConsoleBreadcrumb({
             </li>
           </>
         )}
+        {current === null ? (
+          <li className="hc-console-breadcrumb__current hc-console-breadcrumb__current--only" aria-current="page">
+            {parent}
+          </li>
+        ) : (
         <li>
           {parentTo ? (
             <Link to={parentTo} className="hc-console-breadcrumb__parent" onClick={onParentClick}>
@@ -64,6 +72,7 @@ export function ConsoleBreadcrumb({
             <span className="hc-console-breadcrumb__parent">{parent}</span>
           )}
         </li>
+        )}
         {trail.map((t) => (
           <Fragment key={t.label}>
             <li className="hc-console-breadcrumb__sep" aria-hidden>
@@ -82,12 +91,16 @@ export function ConsoleBreadcrumb({
             </li>
           </Fragment>
         ))}
-        <li className="hc-console-breadcrumb__sep" aria-hidden>
-          /
-        </li>
-        <li className="hc-console-breadcrumb__current" aria-current="page">
-          {current}
-        </li>
+        {current !== null && (
+          <>
+            <li className="hc-console-breadcrumb__sep" aria-hidden>
+              /
+            </li>
+            <li className="hc-console-breadcrumb__current" aria-current="page">
+              {current}
+            </li>
+          </>
+        )}
       </ol>
     </nav>
   );

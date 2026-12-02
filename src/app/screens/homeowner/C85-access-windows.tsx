@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { ActionCard } from '../../../components/ActionCard/ActionCard';
+import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
-import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { Input } from '../../../components/Input/Input';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
@@ -11,21 +10,16 @@ import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useTenantInvite } from '../../prototype/tenantInvite';
+import { useCompanyName } from '../../prototype/portfolio';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { AddAccessTimeDialog } from './_add-access-time';
 import { useTenantBack } from './_tenant-back';
 import { personaTenant, savePersonaTenant } from './_tenant-jobs';
 import './C85-access-windows.css';
 
 const WINDOWS = ['Weekdays 7–9 AM', 'Weekdays after 5 PM', 'Sat 9 AM–1 PM'];
-/** Prototype fill-in for "+ Add a window" */
-const EXTRA_WINDOW = 'Sun 10 AM–2 PM';
-
-const notices = [
-  { notice: 'Thu Nov 13, 8–10 AM · AC repair', vendor: 'Bluequail Air', sent: 'Nov 10' },
-  { notice: 'Oct 28, 1–3 PM · bath fan', vendor: 'Copperwick Pipe', sent: 'Oct 26' },
-];
 
 const ENTRY_ALLOWED = 'Allowed · lockbox';
 const ENTRY_ASK = 'Ask me first';
@@ -40,6 +34,8 @@ export default function AccessWindows(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const back = useTenantBack();
+  // Review change: opened from Account (Settings, ?from=settings) it sits under Account
+  const fromSettings = useSearchParams()[0].get('from') === 'settings';
   const { persona } = useTenantInvite();
   const me = personaTenant(persona);
   const isSample = persona.tenantId === 'clara';
@@ -51,40 +47,32 @@ export default function AccessWindows(_: ScreenProps) {
     me?.windows && me.windows !== 'Not set yet' ? me.windows.split(', ') : [],
   );
   const [entryWhenOut, setEntryWhenOut] = useState(() => (me?.entry ?? (isSample ? ENTRY_ALLOWED : ENTRY_ASK)) === ENTRY_ALLOWED);
+  // Review change: a note for every pro booked for a job at the home (shown with their visit details and on each job page)
+  const [proNote, setProNote] = useState(me?.proNote ?? '');
+  const company = useCompanyName();
   const save = () => {
     savePersonaTenant(persona, {
       windows: selected.length ? windows.filter((w) => selected.includes(w)).join(', ') : 'Not set yet',
       entry: entryWhenOut ? ENTRY_ALLOWED : ENTRY_ASK,
+      proNote: proNote.trim() || undefined,
     });
     back();
   };
   const [entryDetails, setEntryDetails] = useState('Lockbox on side gate · code 4 digits');
-  const [waive, setWaive] = useState(false);
-  const [slot, setSlot] = useState<'proposed' | 'confirmed'>('proposed');
 
   const toggle = (w: string) => setSelected((s) => (s.includes(w) ? s.filter((x) => x !== w) : [...s, w]));
-  const addWindow = () => {
-    if (windows.includes(EXTRA_WINDOW)) return;
-    setWindows((w) => [...w, EXTRA_WINDOW]);
-    setSelected((s) => [...s, EXTRA_WINDOW]);
+  // Review change: "+ Add a time" opens a dialog asking which days and times (it was a fixed "Sun 10 AM–2 PM")
+  const [adding, setAdding] = useState(false);
+  const addWindow = (w: string) => {
+    setWindows((all) => (all.includes(w) ? all : [...all, w]));
+    setSelected((s) => (s.includes(w) ? s : [...s, w]));
+    setAdding(false);
   };
+  const addDialog = adding && <AddAccessTimeDialog onAdd={addWindow} onCancel={() => setAdding(false)} />;
 
-  // HC/Action Card always renders three buttons; Figma shows two, so the third is hidden in CSS
-  const visit = (
-    <ActionCard
-      className="hc-c85-visit"
-      status={slot === 'confirmed' ? 'Confirmed' : 'Proposed'}
-      meta="Visit proposed · Bluequail Air Service"
-      title="Thu Nov 13, 8–10 AM"
-      body="Bedroom AC check. Entry notice sent Nov 10 (Arizona: 2 days)."
-      approveLabel="Confirm slot"
-      editLabel="Offer another time"
-      onApprove={() => setSlot('confirmed')}
-      onEdit={() => flow.go('C09')}
-    />
-  );
+  // Review change: no proposed-visit card (visits are on each job's page)
 
-  const chips = (withAdd: boolean) => (
+  const chips = () => (
     <div className="hc-c85-chips" role="group" aria-label="Usual times you’re home">
       {windows.map((w) => {
         const on = selected.includes(w);
@@ -94,11 +82,9 @@ export default function AccessWindows(_: ScreenProps) {
           </button>
         );
       })}
-      {withAdd && (
-        <button type="button" className="hc-c85-chip" onClick={addWindow}>
-          <StatusPill label="+ Add a window" tone="neutral" />
-        </button>
-      )}
+      <button type="button" className="hc-c85-chip" onClick={() => setAdding(true)}>
+        <StatusPill label="+ Add a time" tone="neutral" />
+      </button>
     </div>
   );
 
@@ -109,15 +95,30 @@ export default function AccessWindows(_: ScreenProps) {
         header={{ title: 'Access & entry', onBack: back }}
         bottom={<BottomActions primaryLabel="Save access" onPrimary={save} secondaryLabel="Skip for now" onSecondary={back} />}
       >
-        {visit}
         <h2 className="hc-c85-label">Usual times you’re home</h2>
-        {chips(false)}
+        {chips()}
         <SettingRow
           title="Allow entry when I’m out"
           description="Code shared with the pro on the visit day only"
           checked={entryWhenOut}
           onCheckedChange={setEntryWhenOut}
         />
+        <section className="hc-c85-card">
+          <h2 className="hc-large-bold">Note for pros</h2>
+          <p className="hc-small hc-muted">
+            Shared with every pro {company} books for a job at your home, with the visit details. Don’t include door codes
+            here: put those in Entry details.
+          </p>
+          <Input
+            type="multiline"
+            rows={3}
+            label="Your note"
+            placeholder="e.g. Dog in the backyard, please knock first. Park on the street, not the driveway."
+            value={proNote}
+            onValueChange={setProNote}
+          />
+        </section>
+        {addDialog}
       </MobileShell>
     );
   }
@@ -128,20 +129,23 @@ export default function AccessWindows(_: ScreenProps) {
         <header className="hc-c85-web__head">
           <div className="hc-c85-web__title">
             {/* Review change: Home / Access & entry ("Your home" went back a journey step, to Report an issue) */}
-            <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Access & entry" />
-            <h1 className="hc-h2">Access windows and entry notice</h1>
+            <ConsoleBreadcrumb
+              parent={fromSettings ? 'Account' : 'Home'}
+              parentTo={screenPath(fromSettings ? 'C34' : 'C84')}
+              current="Access & entry"
+            />
+            {/* Review change: "time", not "windows" (could be read as the home's windows) */}
+            <h1 className="hc-h2">Access time and entry notice</h1>
             <p className="hc-medium hc-muted">
-              Pros visit inside these windows. Entry needs 2 days’ notice in Arizona unless you waive it or it is an emergency.
+              Pros visit during these times. Entry needs 2 days’ notice in Arizona unless you waive it or it is an emergency.
             </p>
           </div>
-          <Button onClick={save}>Save access</Button>
         </header>
         <div className="hc-c85-web__cols">
           <div className="hc-c85-web__main">
-            {visit}
             <section className="hc-c85-card">
               <h2 className="hc-large-bold">Usual times you’re home</h2>
-              {chips(true)}
+              {chips()}
             </section>
             <section className="hc-c85-card">
               <h2 className="hc-large-bold">Entry permission</h2>
@@ -153,30 +157,34 @@ export default function AccessWindows(_: ScreenProps) {
               />
               {entryWhenOut && <Input label="Entry details (encrypted)" value={entryDetails} onValueChange={setEntryDetails} />}
             </section>
-          </div>
-          <aside className="hc-c85-web__side">
+            {/* Review change: a note that goes to every pro approved for a job at the home */}
             <section className="hc-c85-card">
-              <h2 className="hc-large-bold">Notices received</h2>
-              <div className="hc-c85-table" role="table" aria-label="Notices received">
-                <div className="hc-c85-table__row hc-c85-table__row--head" role="row">
-                  <span role="columnheader">Notice</span>
-                  <span role="columnheader">Vendor</span>
-                  <span role="columnheader">Sent</span>
-                </div>
-                {notices.map((n) => (
-                  <div key={n.notice} className="hc-c85-table__row" role="row">
-                    <span role="cell" className="hc-medium-semibold">
-                      {n.notice}
-                    </span>
-                    <span role="cell">{n.vendor}</span>
-                    <span role="cell">{n.sent}</span>
-                  </div>
-                ))}
-              </div>
-              <Checkbox label="Waive the 2-day notice for this visit" checked={waive} onChange={(e) => setWaive(e.target.checked)} />
+              <h2 className="hc-large-bold">Note for pros</h2>
+              <p className="hc-small hc-muted">
+                Shared with every pro {company} books for a job at your home, with the visit details. Don’t include door codes
+                here: put those in Entry details.
+              </p>
+              <Input
+                type="multiline"
+                rows={3}
+                label="Your note"
+                placeholder="e.g. Dog in the backyard, please knock first. Park on the street, not the driveway."
+                value={proNote}
+                onValueChange={setProNote}
+              />
             </section>
-          </aside>
+          </div>
+          {/* Review change: no Notices received card */}
         </div>
+        {/* Review change: Cancel and Save access at the bottom of the page, at the right (were at the top right) */}
+        <div className="hc-c85-web__actions">
+          {/* Review change: Cancel next to Save access (leaves without saving, back to where you came from) */}
+          <Button variant="secondary" onClick={back}>
+            Cancel
+          </Button>
+          <Button onClick={save}>Save access</Button>
+        </div>
+        {addDialog}
       </div>
     </WebShell>
   );

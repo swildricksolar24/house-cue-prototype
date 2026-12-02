@@ -20,6 +20,9 @@ export const WithHome: Story = {
   args: { homeTo: '/landlord/portfolio', homeLabel: 'Portfolio', parent: '5602 E Pima St', parentTo: '/landlord/portfolio', current: 'Property rules' },
 };
 
+/** Review change: one level, on a main menu page */
+export const SingleLevel: Story = { args: { parent: 'Jobs', current: null } };
+
 /** Review change: more than two levels (landlord unit page) */
 export const WithTrail: Story = {
   args: { parent: 'Portfolio', parentTo: '/landlord/portfolio', trail: [{ label: '1418 E Roosevelt St', to: '/landlord/portfolio' }], current: 'Unit A' },

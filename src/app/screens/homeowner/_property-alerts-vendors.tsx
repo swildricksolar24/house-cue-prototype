@@ -97,7 +97,8 @@ export function NoticesList({ property: p, unit }: { property: PortfolioProperty
 }
 
 /** Trades and phones for the pros in the sample jobs (invented) */
-const PRO_INFO: Record<string, { trade: string; rating?: number; phone: string }> = {
+/** Review change: exported, so the tenant Jobs page shows the same vendor details (trade, rating, phone) */
+export const PRO_INFO: Record<string, { trade: string; rating?: number; phone: string }> = {
   'Sonoran Plumbing Co.': { trade: 'Plumbing', rating: 4.8, phone: '(602) 555-0118' },
   'Roadrunner Rooter': { trade: 'Plumbing', rating: 4.6, phone: '(602) 555-0163' },
   'Camelback Electric': { trade: 'Electrical', rating: 4.9, phone: '(602) 555-0177' },
@@ -107,6 +108,18 @@ const PRO_INFO: Record<string, { trade: string; rating?: number; phone: string }
   'Bluequail Air': { trade: 'HVAC', rating: 4.8, phone: '(602) 555-0152' },
   'Desert Roof Co.': { trade: 'Roofing', rating: 4.8, phone: '(520) 555-0104' },
   'Desert Air Co.': { trade: 'HVAC', rating: 4.6, phone: '(602) 555-0136' },
+  // Review change: the pros on Clara Clayton's unit jobs (tenant Jobs page)
+  'Bluequail Air Service': { trade: 'HVAC', rating: 4.8, phone: '(602) 555-0152' },
+  'Copperwick Pipe Co.': { trade: 'Plumbing', rating: 4.7, phone: '(602) 555-0181' },
+  'Desert Shield Pest Control': { trade: 'Pest control', rating: 4.6, phone: '(602) 555-0124' },
+  // Review change: pros who bid on Clara's and Marvin's jobs (tenant job details page)
+  'Copper State Locksmith': { trade: 'Locksmith', rating: 4.7, phone: '(602) 555-0138' },
+  'Saguaro Lock & Key': { trade: 'Locksmith', rating: 4.5, phone: '(602) 555-0171' },
+  'Valley Lock Co.': { trade: 'Locksmith', rating: 4.4, phone: '(602) 555-0109' },
+  'Zephyrline HVAC': { trade: 'HVAC', rating: 4.5, phone: '(602) 555-0166' },
+  'Saguaro Electric': { trade: 'Electrical', rating: 4.6, phone: '(520) 555-0157' },
+  'Desert Door & Glass': { trade: 'Doors and windows', rating: 4.5, phone: '(602) 555-0147' },
+  'Saguaro Fence Co.': { trade: 'Fencing', rating: 4.6, phone: '(520) 555-0133' },
 };
 
 type VendorRow = { name: string; trade: string; rating?: number; phone: string; note: string; group: 'worked' | 'usual' };

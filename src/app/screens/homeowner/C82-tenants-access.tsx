@@ -83,7 +83,7 @@ export default function TenantsAccess(_: ScreenProps) {
       return (
         <StateBlock
           title="No tenants yet"
-          body="Invite the tenant so they can report issues and set access windows."
+          body="Invite the tenant so they can report issues and set access times."
           actionLabel="Get started"
           onAction={() => setInviting(true)}
         />
@@ -179,7 +179,7 @@ export default function TenantsAccess(_: ScreenProps) {
                     <span role="columnheader">Tenant</span>
                     <span role="columnheader">Unit</span>
                     <span role="columnheader">Status</span>
-                    <span role="columnheader">Access windows</span>
+                    <span role="columnheader">Access times</span>
                     <span role="columnheader">Since</span>
                   </div>
                   {shown.map((t) => (

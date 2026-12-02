@@ -231,8 +231,8 @@ export default function AiAgentChat(_: ScreenProps) {
                 approveLabel="Send"
                 editLabel="Add photos"
                 rejectLabel="Not now"
-                onApprove={() => flow.go('C13', `?describe=${encodeURIComponent(m.report!)}`)}
-                onEdit={() => flow.go('C13', `?describe=${encodeURIComponent(m.report!)}`)}
+                onApprove={() => flow.go('C13', `?from=agent&describe=${encodeURIComponent(m.report!)}`)}
+                onEdit={() => flow.go('C13', `?from=agent&describe=${encodeURIComponent(m.report!)}`)}
                 onReject={() => rejectQuote(m.id)}
               />
             )}
