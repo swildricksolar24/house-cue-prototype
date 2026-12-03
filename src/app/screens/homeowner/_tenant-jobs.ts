@@ -27,6 +27,11 @@ export type TenantJob = {
   /** Review change: the tenant's answer at "Confirm it's fixed" (tenantConfirmations.ts) and their note */
   answer?: 'fixed' | 'problem';
   answerNote?: string;
+  /**
+   * Review change: a homeowner's own DIY job (OWNER_DIY_JOBS, homeowner only). `task` is the Plan task page it opens
+   * (C12 ?task=); a finished one has what was done, where, and what it cost.
+   */
+  diy?: { task?: string; due: string; room?: string; category?: string; cost?: string; work?: string };
 };
 
 /**
@@ -54,6 +59,43 @@ export const requestJob = (r: TenantRequest): TenantJob =>
   r.stage === 'booked'
     ? { id: r.id, title: r.title, status: 'Visit booked', tone: 'info', next: REQUEST_BOOKING.visit, kind: 'visit', vendor: REQUEST_BOOKING.pro, stage: 'scheduled' }
     : { id: r.id, title: r.title, status: 'With your landlord', tone: 'warning', next: 'Reported just now', kind: 'open', stage: 'approval' };
+/**
+ * Review change: a homeowner has no landlord. Their Home and Jobs reuse this list, so the statuses that name the landlord
+ * are reworded for them: a request waiting for approval is waiting on the homeowner ("Needs your OK"), and a request
+ * nobody is paying for is "Declined" (was "Not covered").
+ */
+export const ownerWording = (j: TenantJob): TenantJob =>
+  j.stage === 'approval' ? { ...j, status: 'Needs your OK' } : j.stage === 'declined' ? { ...j, status: 'Declined' } : j;
+/**
+ * Review change: DIY jobs on the homeowner's My jobs and Home (the tenant's lists never show them): two coming up (the
+ * Plan's DIY tasks, opening their task page) and two the homeowner already did. Vendor reads "You".
+ */
+export const OWNER_DIY_JOBS: TenantJob[] = [
+  { id: 'diy-hvac-filter', title: 'Replace HVAC filter', status: 'DIY', tone: 'info', next: 'Due Nov 28', kind: 'visit', vendor: 'You', stage: 'planned', diy: { task: 'hvac-filter', due: 'Nov 28' } },
+  { id: 'diy-pool-basket', title: 'Clean pool pump basket', status: 'DIY', tone: 'info', next: 'Due Nov 30', kind: 'visit', vendor: 'You', stage: 'planned', diy: { task: 'pool-basket', due: 'Nov 30' } },
+  {
+    id: 'diy-smoke-batteries',
+    title: 'Replaced smoke alarm batteries',
+    status: 'Done by you',
+    tone: 'success',
+    next: 'Done Oct 12',
+    kind: 'closed',
+    vendor: 'You',
+    stage: 'done',
+    diy: { due: 'Oct 12', room: 'Hallway and bedrooms · smoke alarms', category: 'Electrical', cost: '$14 · four 9-volt batteries', work: 'New batteries in all four alarms, then tested each one' },
+  },
+  {
+    id: 'diy-disposal-clean',
+    title: 'Cleaned the garbage disposal',
+    status: 'Done by you',
+    tone: 'success',
+    next: 'Done Sep 20',
+    kind: 'closed',
+    vendor: 'You',
+    stage: 'done',
+    diy: { due: 'Sep 20', room: 'Kitchen · disposal', category: 'Appliances', cost: '$0', work: 'Ground ice and baking soda, then flushed it with cold water' },
+  },
+];
 /** A sent request's id (it opens its status page, C18 ?request=) */
 export const isRequest = (j: TenantJob) => j.id.startsWith('req-');
 

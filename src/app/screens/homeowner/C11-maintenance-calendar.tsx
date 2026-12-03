@@ -4,13 +4,15 @@ import { Banner } from '../../../components/Banner/Banner';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { TaskIcon, type TaskIconKind } from './_task-icon';
+import './C40-my-jobs.css';
 import './C11-maintenance-calendar.css';
 
 type PlanTask = {
@@ -74,10 +76,70 @@ export default function MaintenanceCalendar(_: ScreenProps) {
     </div>
   );
 
-  const rows = (month: PlanTask['month']) =>
-    visible
-      .filter((t) => t.month === month)
-      .map((t) => <TaskRow key={t.id} customIcon={<TaskIcon kind={t.icon} />} title={t.title} meta={t.meta} tag={t.tag} tagTone={t.tone} onClick={() => open(t)} />);
+  // Review change: the planned jobs use the Jobs / Home row format (_tenant-jobs-list.tsx): the job's icon in a tile on
+  // the left, the due date under the job's name, then the system and a status pill. Web: a Job · System · Status table
+  // per month, edge to edge across the card; phone: the Jobs rows (due date · system under the name, pill on the right).
+  const split = (t: PlanTask) => {
+    const [system, when] = t.meta.split(' · ');
+    return { system, when };
+  };
+  const icon = (t: PlanTask) => (
+    <span className="hc-c40-job-icon" aria-hidden>
+      <TaskIcon kind={t.icon} />
+    </span>
+  );
+  const pill = (t: PlanTask) => <StatusPill label={t.tag} tone={t.tone ?? 'info'} />;
+  const rows = (month: PlanTask['month']) => {
+    const list = visible.filter((t) => t.month === month);
+    if (device === 'mobile') {
+      return (
+        <div className="hc-c40-tenant-list">
+          {list.map((t) => (
+            <div key={t.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => open(t)} role="button" tabIndex={0}>
+              {icon(t)}
+              <div className="hc-c40-tenant-row__text">
+                <p className="hc-medium-semibold">{t.title}</p>
+                <p className="hc-small hc-muted">
+                  {split(t).when} · {split(t).system}
+                </p>
+              </div>
+              {pill(t)}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return (
+      <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
+        <table className="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job">
+          <thead>
+            <tr>
+              <th scope="col">Job</th>
+              <th scope="col">System</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((t) => (
+              <tr key={t.id} className="hc-c40-row--link" onClick={() => open(t)} tabIndex={0}>
+                <th scope="row">
+                  <div className="hc-c40-job-cell">
+                    {icon(t)}
+                    <div className="hc-c40-job">
+                      <span>{t.title}</span>
+                      <span className="hc-small hc-muted">{split(t).when}</span>
+                    </div>
+                  </div>
+                </th>
+                <td>{split(t).system}</td>
+                <td>{pill(t)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
 
   const monthView = (month: PlanTask['month']) => {
     const { first, days } = monthGrid[month];
@@ -206,7 +268,9 @@ export default function MaintenanceCalendar(_: ScreenProps) {
           </div>
         </section>
         <div className="hc-c11-web__cols">
-          <section className="hc-c11-web__main hc-c11-card">{sections()}</section>
+          <section className={['hc-c11-web__main hc-c11-card', view === 'list' && screenState === 'default' && 'hc-c11-card--table'].filter(Boolean).join(' ')}>
+            {sections()}
+          </section>
           <aside className="hc-c11-web__side">
             <Banner title="Bundle 2 HVAC tasks?">
               Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.

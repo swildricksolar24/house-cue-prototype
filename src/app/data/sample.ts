@@ -1,4 +1,5 @@
 import { getAddedProperties, getCompanyName } from '../prototype/portfolio';
+import type { TaskIconKind } from '../screens/homeowner/_task-icon';
 
 /**
  * Shared placeholder data for the prototype, taken from the Figma screens (Phoenix/Tucson addresses, invented
@@ -78,6 +79,52 @@ export const systems: HomeSystem[] = [
   { id: 'pool-pump', name: 'Pool pump', model: 'Pentair', age: '3 years' },
 ];
 
+/**
+ * Review change: the home's 14 systems and appliances (the same 14 as C54 Choose active items), listed on C05's
+ * "Systems and appliances" view (opened from Home's Your home card) and shown one at a time on C23 System detail
+ * (?item=<id>). Status follows the Plan (C11) and Jobs: a task due, overdue, or an open job. Ages count from 2025, like
+ * the AC's "14 years old" elsewhere.
+ */
+export type HomeItem = {
+  id: string;
+  name: string;
+  /** Brand and model, e.g. "Trane XR14" */
+  model: string;
+  /** Room or place in the home */
+  where: string;
+  installed: number;
+  life: string;
+  status: string;
+  tone: 'info' | 'success' | 'warning' | 'danger' | 'neutral';
+  icon: TaskIconKind;
+  /** Upcoming tasks for this item (Plan, C11) */
+  tasks?: { title: string; meta: string; tag: string }[];
+};
+export const homeItems: HomeItem[] = [
+  { id: 'ac', name: 'AC / heat pump', model: 'Trane XR14', where: 'Side yard', installed: 2011, life: '15–20 years', status: 'Task due', tone: 'info', icon: 'ac-unit',
+    tasks: [{ title: 'Replace HVAC filter', meta: 'Due Nov 28', tag: 'DIY' }, { title: 'Clean condenser coils', meta: 'Due Dec 10', tag: 'Pro' }] },
+  { id: 'water-heater', name: 'Water heater', model: 'Rheem Performance 50', where: 'Garage', installed: 2019, life: '8–12 years', status: 'Task due', tone: 'info', icon: 'water-heater',
+    tasks: [{ title: 'Flush water heater', meta: 'Due Dec 3', tag: 'Pro' }] },
+  { id: 'dryer', name: 'Dryer', model: 'Maytag MED6230', where: 'Garage', installed: 2018, life: '10–13 years', status: 'Overdue', tone: 'danger', icon: 'dryer',
+    tasks: [{ title: 'Clean dryer vent', meta: 'Overdue since Nov 1', tag: 'Overdue' }] },
+  { id: 'garbage-disposal', name: 'Garbage disposal', model: 'InSinkErator Evolution', where: 'Kitchen', installed: 2017, life: '8–15 years', status: 'Pro on site', tone: 'info', icon: 'wrench' },
+  { id: 'pool-pump', name: 'Pool pump', model: 'Pentair SuperFlo', where: 'Backyard', installed: 2022, life: '8–12 years', status: 'Task due', tone: 'info', icon: 'pool',
+    tasks: [{ title: 'Clean pool pump basket', meta: 'Due Nov 30', tag: 'DIY' }] },
+  { id: 'roof', name: 'Roof', model: 'Concrete tile', where: 'Roof', installed: 2009, life: '40–50 years', status: 'Task due', tone: 'info', icon: 'roof',
+    tasks: [{ title: 'Roof line photo check-up', meta: 'Due Dec 12', tag: 'Check-up' }] },
+  { id: 'smoke-alarms', name: 'Smoke alarms', model: 'First Alert × 4', where: 'Whole home', installed: 2022, life: '10 years', status: 'Good', tone: 'success', icon: 'smoke-alarm' },
+  { id: 'dishwasher', name: 'Dishwasher', model: 'Bosch 300 Series', where: 'Kitchen', installed: 2021, life: '9–12 years', status: 'Good', tone: 'success', icon: 'dishwasher' },
+  { id: 'refrigerator', name: 'Refrigerator', model: 'LG LRMVS3006S', where: 'Kitchen', installed: 2020, life: '10–15 years', status: 'Good', tone: 'success', icon: 'fridge' },
+  { id: 'washer', name: 'Washer', model: 'Maytag MHW6630', where: 'Garage', installed: 2018, life: '10–14 years', status: 'Good', tone: 'success', icon: 'dryer' },
+  { id: 'garage-door', name: 'Garage door opener', model: 'LiftMaster 87504', where: 'Garage', installed: 2016, life: '10–15 years', status: 'Good', tone: 'success', icon: 'garage' },
+  { id: 'water-softener', name: 'Water softener', model: 'Culligan HE 1.5', where: 'Garage', installed: 2020, life: '10–15 years', status: 'Good', tone: 'success', icon: 'faucet' },
+  { id: 'ceiling-fans', name: 'Ceiling fans', model: 'Hunter × 3', where: 'Bedrooms, living room', installed: 2015, life: '10–20 years', status: 'Good', tone: 'success', icon: 'fan' },
+  { id: 'irrigation', name: 'Irrigation', model: 'Hunter Pro-C', where: 'Front and back yard', installed: 2019, life: '15–20 years', status: 'Good', tone: 'success', icon: 'sprinkler' },
+];
+export const findHomeItem = (id: string | null | undefined) => homeItems.find((i) => i.id === id) ?? homeItems[0];
+/** "2011 · 14 years old" */
+export const itemAge = (i: HomeItem) => `${i.installed} · ${2025 - i.installed} years old`;
+
 export type MaintenanceTask = { id: string; title: string; system: string; due: string; kind: 'DIY' | 'Pro' };
 
 export const dueSoon: MaintenanceTask[] = [
@@ -136,6 +183,20 @@ export const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFract
  */
 /** The home's rooms in display order (C63 Rooms and materials): used to group devices on C46 and C42 */
 export const roomOrder = ['Kitchen', 'Living room', 'Primary bedroom', 'Hall bath', 'Garage'];
+
+/**
+ * Review change: the places home items are grouped by on Systems and appliances (C05 ?view=items), one card each: the home's rooms
+ * (as on C63), then Outside (yards, roof) and Whole home. An item in more than one room ("Bedrooms, living room") is in
+ * each of them.
+ */
+export const itemPlaces = [...roomOrder, 'Outside', 'Whole home'];
+export const itemRooms = (i: HomeItem): string[] => {
+  const where = i.where.toLowerCase();
+  if (where === 'whole home') return ['Whole home'];
+  const rooms = roomOrder.filter((r) => where.includes(r.toLowerCase()) || (r === 'Primary bedroom' && where.includes('bedroom')));
+  if (/yard|roof|outside/.test(where)) rooms.push('Outside');
+  return rooms;
+};
 
 export type HomeDevice = { id: string; name: string; room: string; platform: string; reading: string };
 export const homeDevices: HomeDevice[] = [

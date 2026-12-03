@@ -19,14 +19,14 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Input } from '../../../components/Input/Input';
 import { Upload } from '../../../components/Upload/Upload';
 import { clearRepairAnswer, setRepairAnswer, useRepairAnswers } from '../../prototype/tenantConfirmations';
-import { OTHER_JOBS } from './_jobs';
+import { OTHER_JOBS, reports } from './_jobs';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { cancelTenantRequest, getTenantRequest, REQUEST_BOOKING, updateTenantRequest, useTenantRequests, type RequestFrom } from '../../prototype/tenantRequests';
 import { useTenantBack } from './_tenant-back';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { TENANT_JOB_DETAILS, type BidStatus, type TenantJobDetails } from './_tenant-job-details';
-import { groupTone, isRequest, personaTenant, tenantJobList, type TenantJob } from './_tenant-jobs';
+import { groupTone, isRequest, OWNER_DIY_JOBS, ownerWording, personaTenant, tenantJobList, type TenantJob } from './_tenant-jobs';
 import './C18-job-tracker.css';
 import { useCompanyName } from '../../prototype/portfolio';
 
@@ -86,6 +86,20 @@ function useBranch(): [Branch, (b: Branch) => void] {
 
 export default function JobTracker({ variant }: ScreenProps) {
   if (variant === 'Job tracker (tenant, status only)') return <TenantJobTracker />;
+  return <HomeownerJobRoute />;
+}
+
+/**
+ * Review change: a homeowner opening a job from Home or My jobs (?job=<id>) gets that job's details page
+ * (OwnerJobDetailsPage, below); without ?job it's the sample AC repair page (J1 Job in progress step 2, its states).
+ */
+function HomeownerJobRoute() {
+  const [params] = useSearchParams();
+  const { persona } = useTenantInvite();
+  const id = params.get('job');
+  // Review change: the homeowner's own DIY jobs too (a finished one opens here)
+  const job = id ? [...tenantJobList(persona), ...OWNER_DIY_JOBS].find((j) => j.id === id) : undefined;
+  if (job) return <OwnerJobDetailsPage key={job.id} job={ownerWording(job)} openedFrom={params.get('from') === 'home' ? 'home' : 'jobs'} />;
   return <HomeownerJobTracker />;
 }
 
@@ -686,6 +700,352 @@ function TenantSampleTracker() {
             <Timeline steps={tenantSteps(company)} />
           </div>
           <aside className="hc-c18-web__side hc-c18-web__side--fill">{side}</aside>
+        </div>
+      </div>
+    </WebShell>
+  );
+}
+
+/* ---------------------------------------------------------------- homeowner job details */
+
+/**
+ * Review change: the price each pro quoted, for the homeowner's job details page (the tenant's page never shows prices).
+ * Invented sample prices for the jobs that have bids (_tenant-job-details.ts); a bid still waiting has none.
+ */
+const OWNER_QUOTES: Record<string, Record<string, string>> = {
+  ac: { 'Bluequail Air': '$189', 'Desert Air Co.': '$225', 'Zephyrline HVAC': '$249' },
+  'window-lock': { 'Copper State Locksmith': '$145' },
+  'ra-patio-door': { 'Valley Fix-It': '$180', 'Copper State Locksmith': '$215' },
+  'ra-faucet': { 'Sonoran Plumbing Co.': '$125', 'Roadrunner Rooter': '$160' },
+  'ra-disposal': { 'Saguaro Appliance Repair': '$120', 'Roadrunner Rooter': '$145' },
+  'bath-fan': { 'Copperwick Pipe Co.': '$120', 'Camelback Electric': '$150' },
+  '4th-patio-light': { 'Camelback Electric': '$140', 'Mesa Spark Electrical': '$165' },
+  '4th-fence': { 'Valley Fix-It': '$240' },
+};
+
+/** The homeowner has no landlord: words in the shared job details that name one are reworded for them */
+const ownerText = (s: string) =>
+  s
+    .replace(/ \(set by your landlord\)/, '')
+    .replace(/your landlord asked for a photo/, 'your agent asked for a photo')
+    .replace(/^Planned by your landlord$/, 'Your care plan');
+
+/** The job's cost lines (estimate, approved, held, paid) from the job's facts, or a report's estimate */
+function ownerCosts(job: TenantJob): [string, string][] {
+  const other = OTHER_JOBS.find((o) => o.id === job.id);
+  if (other) {
+    const rows = other.facts.filter(([label]) => ['Estimate', 'Approved up to', 'Approved', 'Cost', 'Paid', 'Payment'].includes(label));
+    return rows.length ? rows : other.cost && other.cost !== '—' ? [['Price', other.cost]] : [];
+  }
+  const report = reports.find((r) => r.id === job.id);
+  return report ? [['Estimate', report.estimate]] : [];
+}
+
+/** The agent's read on the job ("Loose mount; not urgent; handyman"), when there is one */
+const ownerTriage = (job: TenantJob) =>
+  OTHER_JOBS.find((o) => o.id === job.id)?.facts.find(([label]) => label === 'Agent triage')?.[1] ?? reports.find((r) => r.id === job.id)?.triage;
+
+/** The price held or paid ("$125"), for Sign off and pay */
+const ownerPrice = (job: TenantJob) => OTHER_JOBS.find((o) => o.id === job.id)?.cost.match(/^\$[\d,]+/)?.[0];
+
+/** Where the job is, in the homeowner's words: they approve, pick the pro and sign off (no landlord) */
+function ownerSteps(job: TenantJob, d: TenantJobDetails): Step[] {
+  const stage = job.stage ?? 'approval';
+  const pro = job.vendor ? `${job.vendor} · ${job.next}` : undefined;
+  const at = (i: number, current: number): TimelineStepState => (i < current ? 'done' : i === current ? 'current' : 'upcoming');
+  // Review change: a DIY job: in the care plan, then done by you
+  if (job.diy) {
+    const done = job.kind === 'closed';
+    return [
+      { state: 'done', title: 'In your care plan', meta: `Due ${job.diy.due}` },
+      { state: done ? 'done' : 'current', title: 'Done by you', meta: done ? job.next : undefined },
+    ];
+  }
+  if (stage === 'declined') {
+    return [
+      { state: 'done', title: 'Reported', meta: d.reported },
+      { state: 'done', title: 'Declined by you', meta: job.next },
+    ];
+  }
+  if (isUpkeep(job, d)) {
+    const current = stage === 'planned' || stage === 'overdue' ? 0 : stage === 'scheduled' ? 1 : stage === 'in-progress' || stage === 'needs-access' ? 2 : 3;
+    return [
+      { state: at(0, current), title: 'In your care plan', meta: stage === 'planned' || stage === 'overdue' ? job.next : 'Routine upkeep' },
+      { state: at(1, current), title: 'Pro booked', meta: pro },
+      { state: at(2, current), title: 'Visit', meta: stage === 'needs-access' ? 'Visit missed: the pro couldn’t get in' : undefined },
+      { state: current >= 3 ? 'done' : 'upcoming', title: 'Done', meta: current >= 3 ? job.next : undefined },
+    ];
+  }
+  const current =
+    stage === 'approval' || stage === 'waiting-tenant'
+      ? 1
+      : stage === 'quoting' || stage === 'quotes-ready'
+        ? 2
+        : stage === 'scheduled'
+          ? 3
+          : stage === 'in-progress' || stage === 'needs-access'
+            ? 4
+            : stage === 'sign-off' || stage === 'disputed'
+              ? 5
+              : 7;
+  const steps: Step[] = [
+    { state: 'done', title: 'Reported', meta: d.reported },
+    stage === 'waiting-tenant'
+      ? { state: 'current', title: 'Waiting on you', meta: 'Your agent asked for a photo' }
+      : { state: at(1, current), title: current === 1 ? 'Needs your OK' : 'Approved by you', meta: current === 1 ? 'Approve it and your agent asks pros for quotes' : undefined },
+    { state: at(2, current), title: 'Getting quotes', meta: d.bidsDue ? `Quotes due ${d.bidsDue}` : undefined },
+    { state: at(3, current), title: 'Pro booked', meta: pro },
+    { state: at(4, current), title: 'Visit', meta: stage === 'needs-access' ? 'Visit missed: the pro couldn’t get in' : stage === 'in-progress' ? job.next : undefined },
+    {
+      state: at(5, current),
+      title: stage === 'disputed' ? 'Being sorted out' : 'Check the work',
+      meta: current === 5 && stage === 'sign-off' ? 'Sign off to pay the pro' : current === 5 ? job.next : undefined,
+    },
+    { state: current >= 6 ? 'done' : 'upcoming', title: 'Paid', meta: current >= 6 ? job.next : undefined },
+  ];
+  return steps;
+}
+
+const OWNER_FROM = {
+  home: { label: 'Home', code: 'C08', nav: 'home' },
+  jobs: { label: 'My jobs', code: 'C40', nav: 'jobs' },
+} as const;
+
+/** What the homeowner did on this page this visit: approve or decline, sign off or report a problem */
+type OwnerAction = 'approved' | 'declined' | 'signed-off' | 'problem';
+
+/**
+ * Review change: a job's details page for the homeowner (C18 ?job=<id>, from Home's Requests and visits or My jobs), in
+ * place of the sample AC repair page every row used to open. The same jobs and layout as the tenant's job page, in the
+ * homeowner's words: no landlord, prices shown (they pay), and the homeowner approves the job, picks the pro and signs
+ * off. Approve / Decline and Sign off / Something's wrong only change this page until you leave it. No "Getting in"
+ * card (that's the tenant's access times).
+ */
+function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; openedFrom: keyof typeof OWNER_FROM }) {
+  const { device } = usePrototype();
+  const flow = useFlow();
+  const [action, setAction] = useState<OwnerAction | null>(null);
+  const from = OWNER_FROM[openedFrom];
+  const backTo = () => flow.go(from.code);
+
+  const job: TenantJob =
+    action === 'approved'
+      ? { ...base, status: 'Getting quotes', stage: 'quoting', kind: 'open', next: 'Approved by you just now' }
+      : action === 'declined'
+        ? { ...base, status: 'Declined', stage: 'declined', kind: 'closed', next: 'Declined by you just now' }
+        : action === 'signed-off'
+          ? { ...base, status: 'Done', stage: 'done', kind: 'closed', next: 'Signed off and paid today' }
+          : action === 'problem'
+            ? { ...base, status: 'Still a problem', next: 'Pro asked to come back' }
+            : base;
+  const stage = job.stage ?? 'approval';
+  const diy = job.diy;
+  const raw: TenantJobDetails = diy
+    ? { description: diy.work ?? job.title, room: diy.room ?? '—', category: diy.category ?? 'DIY', attachments: 'None', reported: '—' }
+    : TENANT_JOB_DETAILS[job.id] ?? {
+    description: job.title,
+    room: '—',
+    category: (job.vendor && PRO_INFO[job.vendor]?.trade) || 'General',
+    attachments: 'None',
+    reported: '—',
+  };
+  const d: TenantJobDetails = { ...raw, description: ownerText(raw.description), attachments: ownerText(raw.attachments), reported: ownerText(raw.reported) };
+  const closed = job.kind === 'closed';
+  const upkeep = isUpkeep(job, d);
+  const price = ownerPrice(job);
+  const triage = ownerTriage(job);
+
+  const pill = <StatusPill label={job.status} tone={groupTone(job)} />;
+
+  // What needs the homeowner now: approve the job, or sign off the work
+  const needsOk = stage === 'approval' && !action;
+  const needsSignOff = stage === 'sign-off' && !action;
+  const approve = () => setAction('approved');
+  const decline = () => setAction('declined');
+  const signOff = () => setAction('signed-off');
+  const problem = () => setAction('problem');
+  const undo = (
+    <button type="button" className="hc-c18-undo" onClick={() => setAction(null)}>
+      Undo
+    </button>
+  );
+  const done =
+    action === 'approved' ? (
+      <Banner tone="success" title="Approved">
+        Your agent is asking pros near you for quotes. You pick the pro. {undo}
+      </Banner>
+    ) : action === 'declined' ? (
+      <Banner tone="info" title="Declined">
+        Nothing is booked and you won’t be charged. {undo}
+      </Banner>
+    ) : action === 'signed-off' ? (
+      <Banner tone="success" title="Signed off">
+        {price ? `${price} is paid to ${(job.vendor ?? 'the pro').replace(/\.$/, '')}.` : 'The pro is paid.'} {undo}
+      </Banner>
+    ) : action === 'problem' ? (
+      <Banner tone="warning" title="Sent to the pro">
+        The payment stays on hold, and your agent asks the pro to come back. {undo}
+      </Banner>
+    ) : null;
+
+  // Review change: a DIY job shows what you did, where, and its category
+  const reported = diy ? (
+    <section className="hc-c18-card hc-c18-card--compact">
+      <h2 className="hc-large-bold">What you did</h2>
+      <DetailRow label="Work" value={d.description} />
+      {d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
+      <DetailRow label="Category" value={d.category} />
+      <DetailRow label="Done by" value="You (DIY)" />
+    </section>
+  ) : (
+    <section className="hc-c18-card hc-c18-card--compact">
+      <h2 className="hc-large-bold">{upkeep ? 'About this job' : 'What was reported'}</h2>
+      <DetailRow label={upkeep ? 'Job' : 'What’s wrong'} value={d.description || '—'} />
+      {d.room && d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
+      <DetailRow label="Category" value={d.category} />
+      {!upkeep && <DetailRow label="Photos and video" value={d.attachments} />}
+      {triage && <DetailRow label="Agent’s read" value={triage} />}
+      <DetailRow label={upkeep ? 'From' : 'Reported'} value={d.reported} />
+    </section>
+  );
+
+  // Cost: what it's expected to cost, what's approved or held, what was paid
+  const costs: [string, string][] = diy ? (diy.cost ? [['Cost', diy.cost]] : []) : stage === 'declined' ? [] : ownerCosts(job);
+  const costCard = costs.length > 0 && (
+    <section className="hc-c18-card hc-c18-card--compact">
+      <h2 className="hc-large-bold">Cost</h2>
+      {costs.map(([label, value]) => (
+        <DetailRow key={label} label={label} value={value} />
+      ))}
+    </section>
+  );
+
+  // Quotes: every pro with their price (the homeowner pays), and Compare quotes while they're coming in
+  const quoting = stage === 'quoting' || stage === 'quotes-ready';
+  const bids = d.bids ?? (job.vendor && !quoting ? [{ pro: job.vendor, status: 'chosen' as const, opening: job.next }] : []);
+  const bidsIn = bids.filter((b) => b.status === 'in').length;
+  const quoteNote =
+    stage === 'approval' || stage === 'waiting-tenant'
+      ? 'No quotes yet. Approve the job and your agent asks pros near you.'
+      : action === 'approved'
+        ? 'Your agent is asking pros near you. Quotes usually come in within a day.'
+        : upkeep && !d.bids
+          ? 'Routine upkeep, booked with your usual pro.'
+          : quoting
+            ? `${bidsIn} of ${bids.length} quotes in${d.bidsDue ? ` · due ${d.bidsDue}` : ''}. You pick the pro.`
+            : bids.length
+              ? 'You picked the pro.'
+              : 'No quotes yet.';
+  const quotePrice = (pro: string, status: BidStatus) => OWNER_QUOTES[job.id]?.[pro] ?? (status === 'chosen' ? price : undefined);
+  const quotesCard = stage !== 'declined' && !diy && (
+    <section className="hc-c18-card hc-c18-card--compact">
+      <h2 className="hc-large-bold">Quotes</h2>
+      <p className="hc-medium hc-muted">{quoteNote}</p>
+      {bids.length > 0 && action !== 'approved' && (
+        <div className="hc-c18-bids">
+          {bids.map((b) => (
+            <div key={b.pro} className="hc-c18-bid">
+              <div className="hc-c18-bid__text">
+                <span className="hc-medium-semibold">{b.pro}</span>
+                <span className="hc-small hc-muted">{proLine(b.pro, b.opening ? (b.status === 'chosen' ? b.opening : `Can come ${b.opening}`) : undefined)}</span>
+              </div>
+              {quotePrice(b.pro, b.status) && <span className="hc-medium-semibold">{quotePrice(b.pro, b.status)}</span>}
+              <StatusPill label={BID_STATUS[b.status].label} tone={BID_STATUS[b.status].tone} />
+            </div>
+          ))}
+        </div>
+      )}
+      {quoting && bidsIn > 0 && (
+        <Button variant="secondary" onClick={() => flow.go('C14')}>
+          Compare quotes
+        </Button>
+      )}
+    </section>
+  );
+
+  const showVisit = !diy && !!job.vendor && ['scheduled', 'in-progress', 'needs-access', 'sign-off', 'done', 'disputed'].includes(stage);
+  const visit = showVisit && job.vendor && (
+    <section className="hc-c18-card hc-c18-card--compact">
+      <h2 className="hc-large-bold">{closed ? 'Who did the work' : 'Visit'}</h2>
+      <DetailRow label="Pro" value={job.vendor} />
+      <DetailRow label="Contact" value={proLine(job.vendor, PRO_INFO[job.vendor]?.phone) || '—'} />
+      <DetailRow label={closed ? 'When' : 'Visit'} value={job.when ?? job.next} />
+    </section>
+  );
+
+  const steps = ownerSteps(job, d);
+  const signOffLabel = price ? `Sign off and pay ${price}` : 'Sign off and pay';
+
+  if (device === 'mobile') {
+    const bottom = needsOk ? (
+      <BottomActions primaryLabel="Approve" onPrimary={approve} secondaryLabel="Decline" onSecondary={decline} />
+    ) : needsSignOff ? (
+      <BottomActions primaryLabel={signOffLabel} onPrimary={signOff} secondaryLabel="Something’s wrong" onSecondary={problem} />
+    ) : (
+      <BottomActions primaryLabel={`Back to ${from.label}`} onPrimary={backTo} />
+    );
+    return (
+      <MobileShell tab={from.nav} header={{ title: job.title, onBack: backTo }} bottom={bottom}>
+        <div className="hc-c18-request__status">
+          {pill}
+          <span className="hc-small hc-muted">{job.next}</span>
+        </div>
+        {done}
+        <Timeline steps={steps} />
+        {reported}
+        {costCard}
+        {quotesCard}
+        {visit}
+      </MobileShell>
+    );
+  }
+
+  return (
+    <WebShell nav={from.nav}>
+      <div className="hc-c18-web">
+        <ConsoleBreadcrumb parent={from.label} parentTo={screenPath(from.code)} current={job.title} />
+        <header className="hc-c18-web__head">
+          <div className="hc-c18-request__title">
+            <h1 className="hc-h2">{job.title}</h1>
+            <div className="hc-c18-request__status">
+              {pill}
+              <span className="hc-medium hc-muted">{job.next}</span>
+            </div>
+          </div>
+          {needsOk ? (
+            <>
+              <Button variant="secondary" onClick={decline}>
+                Decline
+              </Button>
+              <Button onClick={approve}>Approve</Button>
+            </>
+          ) : needsSignOff ? (
+            <>
+              <Button variant="secondary" onClick={problem}>
+                Something’s wrong
+              </Button>
+              <Button onClick={signOff}>{signOffLabel}</Button>
+            </>
+          ) : (
+            <Button variant="secondary" onClick={backTo}>
+              Back to {from.label}
+            </Button>
+          )}
+        </header>
+        {done}
+        <div className="hc-c18-web__cols">
+          <div className="hc-c18-web__tenant-main">
+            <section className="hc-c18-card hc-c18-card--compact">
+              <h2 className="hc-large-bold">Status</h2>
+              <Timeline steps={steps} />
+            </section>
+            {quotesCard}
+          </div>
+          <aside className="hc-c18-web__side hc-c18-web__side--fill">
+            {reported}
+            {costCard}
+            {visit}
+          </aside>
         </div>
       </div>
     </WebShell>

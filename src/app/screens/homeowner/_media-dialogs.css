@@ -1,0 +1,176 @@
+/* Review change: New job media dialogs (Add photos, Add a video, Record a sound) and the list of what was added */
+.hc-media__error { margin: 0; }
+
+/* Photo thumbnails, 4 across (3 on the phone), each with a round Remove at the top right */
+.hc-media__thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-edit-dialog--mobile .hc-media__thumbs { grid-template-columns: repeat(3, 1fr); }
+.hc-media__thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--hc-radius-sm);
+  overflow: hidden;
+  background: var(--hc-tint);
+}
+.hc-media__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hc-media__thumb .hc-image-placeholder { border-radius: 0; }
+.hc-media__remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-scrim-strong);
+  color: var(--hc-on-primary);
+  font: 600 16px/24px var(--hc-font);
+  cursor: pointer;
+}
+.hc-media__remove:focus-visible {
+  outline: 2px solid var(--hc-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Record a sound: time, level bars, hint, then Record / Stop (or Play / Record again) */
+.hc-media-sound {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-5) var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  text-align: center;
+}
+.hc-media-sound__time {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.hc-media-sound__bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+}
+.hc-media-sound__bars span {
+  width: 6px;
+  height: 8px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-border-strong);
+}
+.hc-media-sound--recorded .hc-media-sound__bars span:nth-child(odd) { height: 20px; }
+.hc-media-sound--recorded .hc-media-sound__bars span:nth-child(3n) { height: 32px; }
+.hc-media-sound__bars--live span {
+  background: var(--hc-primary);
+  animation: hc-media-level 0.6s ease-in-out infinite alternate;
+}
+.hc-media-sound--recording .hc-media-sound__bars--live span { background: var(--hc-danger); }
+@keyframes hc-media-level {
+  from { height: 8px; }
+  to { height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-media-sound__bars--live span { animation: none; height: 24px; }
+}
+.hc-media-sound__record {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hc-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-text);
+  cursor: pointer;
+}
+.hc-media-sound__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--hc-danger);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+}
+.hc-media-sound__dot::after {
+  content: '';
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-danger);
+  transition: all 0.15s ease;
+}
+.hc-media-sound__record--stop .hc-media-sound__dot::after {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+.hc-media-sound__record:focus-visible .hc-media-sound__dot {
+  outline: 2px solid var(--hc-focus-ring);
+  outline-offset: 3px;
+}
+.hc-media-sound__actions {
+  display: flex;
+  gap: var(--hc-space-2);
+}
+
+/* What was added, under the card's buttons */
+.hc-media-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-media-list__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-2) var(--hc-space-3);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-md);
+}
+.hc-media-list__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+  overflow: hidden;
+}
+.hc-media-list__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hc-media-list__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.hc-media-list__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hc-media-sound__label { font-weight: 600; }

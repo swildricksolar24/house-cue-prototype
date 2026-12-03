@@ -58,12 +58,20 @@
   gap: var(--hc-space-2);
 }
 .hc-c49-actions--fill > * { flex: 1 1 0; }
+/* Review change: web card buttons at the right */
+.hc-c49-actions--end { flex-wrap: wrap; justify-content: flex-end; }
 
 /* Web 1440: request card + 420px side column */
 .hc-c49-web {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-5);
+}
+/* Review change: the breadcrumb sits right above the title */
+.hc-c49-web__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
 }
 .hc-c49-web__cols {
   display: flex;
@@ -77,4 +85,10 @@
   gap: var(--hc-space-4);
   width: 420px;
   flex-shrink: 0;
+}
+
+/* Review change: Who will be home and Access are dropdowns, spaced and ruled like the detail rows around it */
+.hc-c49-who {
+  padding: var(--hc-space-3) 0;
+  border-bottom: 1px solid var(--hc-border);
 }

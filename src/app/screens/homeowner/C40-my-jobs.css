@@ -192,6 +192,9 @@
 .hc-c40-job { display: flex; flex-direction: column; gap: 2px; }
 .hc-c40-job > .hc-small { font-weight: 400; }
 .hc-c40-table--when-in-job th:nth-child(3), .hc-c40-table--when-in-job td:nth-child(3) { min-width: 0; }
+/* Review change: with the When under the job, the Vendor column has a set width, so stacked cards (Jobs: current and
+   Past jobs) line up their Status columns */
+.hc-c40-table--when-in-job thead th:nth-child(2) { width: 32%; }
 
 /* Review change: Home's Requests and visits: an icon for each job in a 40px tile, left of its name (like TaskRow's tile) */
 .hc-c40-job-icon {

@@ -10,7 +10,6 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { NewRequestDialog } from './_new-request-dialog';
 import './C40-my-jobs.css';
 
 /** C40 My jobs — Figma mobile 211:11348, web 211:11349 (J1 Review & book step 5, Job in progress step 1).
@@ -21,7 +20,6 @@ export default function MyJobs(_: ScreenProps) {
   const [params] = useSearchParams();
   // Review change: a tenant opening Jobs from their nav gets the tenant view (status only) too, not just ?state=tenant
   const [tenant] = useState(params.get('state') === 'tenant' || getActiveUser() === 'tenant');
-  const [requesting, setRequesting] = useState(false);
 
   const empty = (
     <StateBlock
@@ -51,7 +49,8 @@ export default function MyJobs(_: ScreenProps) {
 
   /* ---------------- Tenant view (status only) ---------------- */
   // Review change: the list is shared with Home's Requests and visits card (_tenant-jobs-list.tsx), so they always match;
-  // every row has the job's icon on the left (homeowner and tenant)
+  // every row has the job's icon on the left (homeowner and tenant). Review change: on web the When sits under the job's
+  // name, like Home's rows (whenInJob), in both cards: Job · Vendor · Status
   if (tenant) {
     if (device === 'mobile') {
       return (
@@ -66,22 +65,22 @@ export default function MyJobs(_: ScreenProps) {
     return (
       <WebShell role="tenant" nav="jobs">
         <div className="hc-c40-web">
-          {/* Review change: New request sits above the card, at the right of the page title */}
+          {/* Review change: New job (was New request) sits above the card, at the right of the page title */}
           <header className="hc-c40-web__head">
             <h1 className="hc-h2">Jobs</h1>
-            <Button onClick={() => flow.go('C13', '?from=jobs')}>New request</Button>
+            <Button onClick={() => flow.go('C13', '?from=jobs')}>New job</Button>
           </header>
           {/* Review change: the filters, table and note sit in one card, like Home's Requests and visits: current jobs
               (Upcoming, Active); Past jobs have a card of their own below */}
           <section className="hc-c40-jobs-card" aria-label="Current jobs">
-            <TenantJobsList jobIcons device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} />
+            <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} />
           </section>
           {/* Review change: done and not-covered jobs in their own card below the current ones */}
           <section className="hc-c40-jobs-card" aria-labelledby="hc-c40-past-title">
             <h2 id="hc-c40-past-title" className="hc-large-bold">
               Past jobs
             </h2>
-            <TenantJobsList jobIcons device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
+            <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
           </section>
         </div>
       </WebShell>
@@ -90,17 +89,17 @@ export default function MyJobs(_: ScreenProps) {
 
   /* ---------------- Homeowner ---------------- */
   // Review change: the homeowner's Jobs page looks like the tenant's, with the same data (_tenant-jobs-list.tsx): current
-  // jobs (All / Upcoming / Active filters, then Job · Vendor · When · Status) in one card, Past jobs in a card of their
-  // own. No status-only note (it's written for tenants). The title, New Job and the empty / loading / error states stay.
+  // jobs (All / Upcoming / Active filters, then Job · Vendor · Status, the When under the job) in one card, Past jobs in a card of their
+  // own. No status-only note (it's written for tenants). The title, New job and the empty / loading / error states stay.
   // It was one card per status (Quotes, In progress, Estimate, Booked, Done, Complete) of task rows.
   if (device === 'mobile') {
     return (
       <MobileShell tab="jobs" header={{ title: 'My jobs', showBack: false }} background={stateContent ? 'card' : 'page'}>
         {stateContent ?? (
           <>
-            <TenantJobsList jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} />
+            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} />
             <h2 className="hc-large-bold">Past jobs</h2>
-            <TenantJobsList jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} />
+            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} />
           </>
         )}
       </MobileShell>
@@ -112,10 +111,9 @@ export default function MyJobs(_: ScreenProps) {
       <div className="hc-c40-web">
         <header className="hc-c40-web__head">
           <h1 className="hc-h2">My jobs</h1>
-          {/* Review change: "New Job" (was New request) opens the New request dialog over My jobs instead of going to C13 */}
-          <Button onClick={() => setRequesting(true)}>New Job</Button>
+          {/* Review change: "New job" (was New request, then New Job) opens the New job page (C13 ?from=jobs; was a dialog over My jobs) */}
+          <Button onClick={() => flow.go('C13', '?from=jobs')}>New job</Button>
         </header>
-        {requesting && <NewRequestDialog onContinue={() => flow.go('C48')} onCancel={() => setRequesting(false)} />}
         {stateContent ? (
           <section className="hc-c40-card">
             <div className="hc-c40-stack">{stateContent}</div>
@@ -123,13 +121,13 @@ export default function MyJobs(_: ScreenProps) {
         ) : (
           <>
             <section className="hc-c40-jobs-card" aria-label="Current jobs">
-              <TenantJobsList jobIcons device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} showNote={false} />
+              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} showNote={false} />
             </section>
             <section className="hc-c40-jobs-card" aria-labelledby="hc-c40-past-title">
               <h2 id="hc-c40-past-title" className="hc-large-bold">
                 Past jobs
               </h2>
-              <TenantJobsList jobIcons device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
+              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
             </section>
           </>
         )}

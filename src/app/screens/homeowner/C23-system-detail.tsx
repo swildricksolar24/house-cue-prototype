@@ -1,10 +1,14 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { screenPath } from '../../prototype/journeys';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
+import { findHomeItem, itemAge } from '../../data/sample';
 import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -22,26 +26,34 @@ const history = [
   { title: 'Refrigerant top-up', web: 'Jul 20, 2023 · Zephyrline HVAC · $260 · Job' },
 ];
 
-const upcoming = [
-  { title: 'Replace HVAC filter', meta: 'Due Nov 28', tag: 'DIY' },
-  { title: 'Clean condenser coils', meta: 'Due Dec 10', tag: 'Pro' },
-];
-
-/** C23 System detail (AC / heat pump) — Figma mobile 216:15205, web 216:16933 (J1 Home record step 3). No state frames on B2. */
+/**
+ * C23 System detail (AC / heat pump) — Figma mobile 216:15205, web 216:16933 (J1 Home record step 3). No state frames on B2.
+ * Review change: shows the item from ?item=<id> (data/sample.ts homeItems, opened from the Systems and appliances list,
+ * C05 ?view=items); with no item it's the AC as before. Only the AC has logged history; the others say nothing's logged.
+ * Opened from the list (&from=items) the back link returns to it, otherwise to Home.
+ */
 export default function SystemDetail(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
+  const [params] = useSearchParams();
+  const item = findHomeItem(params.get('item'));
+  const isAc = item.id === 'ac';
+  const fromList = params.get('from') === 'items';
+  const back = fromList
+    ? { label: 'Systems and appliances', go: () => flow.go('C05', '?view=items') }
+    : { label: 'Home', go: () => flow.go('C08') };
+  const upcoming = item.tasks ?? [];
   // Review change: Ask the agent is greyed out while the agent is paused (shortcuts panel switch)
   const agentPaused = useAgentPaused();
   const [tab, setTab] = useState<Tab>('History');
   const [editing, setEditing] = useState<string | null>(null);
   const [facts, setFacts] = useState({
-    model: 'Trane XR14',
-    age: '14 years · expected life 15–20',
-    serial: 'XR14-•••-2291',
-    installed: '2011 · 14 years old',
-    life: '15–20 years (Care Library)',
-    location: 'Side yard',
+    model: item.model,
+    age: `${2025 - item.installed} years · expected life ${item.life.replace(' years', '')}`,
+    serial: isAc ? 'XR14-•••-2291' : 'Not added',
+    installed: itemAge(item),
+    life: `${item.life} (Care Library)`,
+    location: item.where,
   });
   const [webEdit, setWebEdit] = useState(false);
 
@@ -65,11 +77,19 @@ export default function SystemDetail(_: ScreenProps) {
     </div>
   );
 
-  const historyRows = history
-    .filter((h) => device === 'web' || h.mobile)
-    .map((h) => <ListRow key={h.title} title={h.title} description={device === 'mobile' ? h.mobile : h.web} />);
+  const historyRows = isAc ? (
+    history
+      .filter((h) => device === 'web' || h.mobile)
+      .map((h) => <ListRow key={h.title} title={h.title} description={device === 'mobile' ? h.mobile : h.web} />)
+  ) : (
+    <p className="hc-medium hc-muted">Nothing logged yet. Jobs, tasks and check-ups for this item show up here.</p>
+  );
 
-  const taskRows = upcoming.map((t) => <TaskRow key={t.title} title={t.title} meta={t.meta} tag={t.tag} onClick={() => flow.go('C12')} />);
+  const taskRows = upcoming.length ? (
+    upcoming.map((t) => <TaskRow key={t.title} title={t.title} meta={t.meta} tag={t.tag} onClick={() => flow.go('C12')} />)
+  ) : (
+    <p className="hc-medium hc-muted">No tasks scheduled.</p>
+  );
 
   const field = (key: keyof typeof facts, label: string) =>
     editing === key ? (
@@ -89,7 +109,7 @@ export default function SystemDetail(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'AC / heat pump' }} tab="home">
+      <MobileShell header={fromList ? { title: item.name, onBack: back.go } : { title: item.name }} tab="home">
         <ImagePlaceholder label="Photo of the unit" height={120} />
         {field('model', 'Model')}
         {field('age', 'Age')}
@@ -111,11 +131,14 @@ export default function SystemDetail(_: ScreenProps) {
   return (
     <WebShell nav="home">
       <div className="hc-c23-web">
-        <button type="button" className="hc-c23-back" onClick={() => flow.go('C08')}>
-          ‹ Home
+        {/* Review change: opened from Systems and appliances the breadcrumb goes through it (Home / Systems and
+            appliances / <item>); otherwise it's the automatic Home / <item> */}
+        {fromList && <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} trail={[{ label: 'Systems and appliances', onClick: back.go }]} current={item.name} />}
+        <button type="button" className="hc-c23-back" onClick={back.go}>
+          ‹ {back.label}
         </button>
         <div className="hc-c23-web__head">
-          <h1 className="hc-h2">AC / heat pump</h1>
+          <h1 className="hc-h2">{item.name}</h1>
           <Button variant="secondary" onClick={() => setWebEdit((e) => !e)}>
             {webEdit ? 'Done' : 'Edit'}
           </Button>
@@ -129,7 +152,7 @@ export default function SystemDetail(_: ScreenProps) {
             {webField('installed', 'Installed')}
             {webField('life', 'Expected life')}
             {webField('location', 'Location')}
-            <DetailRow label="Warranty" value="Expired Mar 2021" />
+            <DetailRow label="Warranty" value={isAc ? 'Expired Mar 2021' : 'Not added'} />
           </section>
           <div className="hc-c23-web__main">
             {chips}

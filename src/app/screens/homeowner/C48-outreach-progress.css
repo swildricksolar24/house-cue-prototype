@@ -61,3 +61,147 @@
 }
 .hc-c48-card--list { gap: var(--hc-space-1); }
 .hc-c48-card--actions { gap: var(--hc-space-3); }
+
+/* Review change: each pro contacted is its own card, on web and the phone (the web list is no longer inside one card) */
+.hc-c48-pros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+.hc-c48-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+/* Review change: a pro's card: name and status, then the quote (price, Lowest, vs the median, earliest visit, what it
+   covers) or what's happening, trust and reviews, then View quote / Message */
+.hc-c48-pro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-c48-pro p,
+.hc-c48-pro h3,
+.hc-c48-pro dl,
+.hc-c48-pro dd { margin: 0; }
+.hc-c48-pro__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hc-space-3);
+}
+.hc-c48-pro__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+  color: var(--hc-text);
+}
+.hc-c48-pro__name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hc-c48-pro__quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-c48-pro__price {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+}
+.hc-c48-pro__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--hc-space-4);
+  margin-top: var(--hc-space-2);
+}
+.hc-c48-pro__facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hc-c48-pro__next {
+  padding: var(--hc-space-3);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-c48-pro__trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hc-space-1) var(--hc-space-3);
+}
+/* Review change: the card buttons hug their labels and sit at the right (on the phone too; they filled the row) */
+.hc-c48-pro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--hc-space-2);
+}
+/* On the phone the three buttons only fit on one row with a little less side padding (12px, was 16px) */
+.hc-mobile-shell .hc-c48-pro__actions .hc-button--small { padding-inline: var(--hc-space-3); }
+.hc-mobile-shell .hc-c48-pro__facts { grid-template-columns: 1fr; gap: var(--hc-space-2); }
+.hc-c48-pro__facts dd { font-weight: 600; }
+
+/* Review change: quoted pros ranked best to worst (a numbered badge and why), the best one outlined; star ratings */
+.hc-c48-list { margin: 0; padding: 0; list-style: none; }
+.hc-c48-ranked { margin: calc(-1 * var(--hc-space-2)) 0 0; }
+.hc-c48-pro--best { border: 2px solid var(--hc-success); }
+.hc-c48-pro__rank {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+}
+.hc-c48-pro__place {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-text);
+  color: var(--hc-card);
+  font: 700 12px/1 var(--hc-font);
+}
+.hc-c48-pro--best .hc-c48-pro__place { background: var(--hc-success); color: var(--hc-on-primary); }
+.hc-c48-pro--best .hc-c48-pro__rank .hc-small { font-weight: 600; }
+.hc-c48-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hc-space-2);
+}
+.hc-c48-rating__stars {
+  position: relative;
+  display: inline-block;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 2px;
+}
+.hc-c48-rating__empty { color: var(--hc-border-strong); }
+.hc-c48-rating__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--hc-yellow);
+}
+
+/* Review change: Get more quotes and Cancel request hug their labels and sit side by side at the right, Cancel request first (wrap if there's no room) */
+.hc-c48-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--hc-space-3); }

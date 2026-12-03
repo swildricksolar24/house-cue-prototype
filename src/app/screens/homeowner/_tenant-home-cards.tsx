@@ -17,8 +17,9 @@ import './C84-tenant-home.css';
  * Rental info and access (the rental on the left, when pros can come on the right). The data is the current tenant's
  * (prototype/tenantInvite.ts), or the sample tenant Clara Clayton.
  */
-export function RequestsVisitsCard({ device }: { device: 'mobile' | 'web' }) {
-  const list = <TenantJobsList device={device} from="home" newRequest={false} showNote={false} groups={['upcoming', 'active']} whenInJob jobIcons />;
+export function RequestsVisitsCard({ device, owner = false }: { device: 'mobile' | 'web'; owner?: boolean }) {
+  // Review change: `owner` (homeowner Home, C08) words the statuses for someone with no landlord
+  const list = <TenantJobsList owner={owner} device={device} from="home" newRequest={false} showNote={false} groups={['upcoming', 'active']} whenInJob jobIcons />;
   if (device === 'mobile') {
     return (
       <>

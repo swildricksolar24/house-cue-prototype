@@ -156,3 +156,8 @@
   border-color: var(--hc-yellow);
   background: var(--hc-yellow-bg);
 }
+
+/* Review change: the planned jobs are Jobs-style tables (C40-my-jobs.css), one per month, edge to edge across the card;
+   12px between a month's title and its table, and space above the next month */
+.hc-c11-card--table { gap: var(--hc-space-3); }
+.hc-c11-card--table .hc-c40-table-wrap + h2 { margin-top: var(--hc-space-3); }

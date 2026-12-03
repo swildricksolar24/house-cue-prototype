@@ -12,7 +12,7 @@ import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { emergencyRow } from './_tenant-emergency';
 import { jobIconKind, TaskIcon } from './_task-icon';
-import { groupTone, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
+import { groupTone, OWNER_DIY_JOBS, ownerWording, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
 import './C40-my-jobs.css';
 
 /** Status only: shown under the list on Jobs and Home */
@@ -32,7 +32,8 @@ export const TENANT_JOBS_NOTE =
  * out (the Jobs page shows it above its card). `groups` limits the list to some groups (the Jobs page lists Past jobs in
  * a card of their own); `filters={false}` hides the filter buttons. `whenInJob` (web, Home's Requests and visits) puts the
  * When under the job's name instead of in a column of its own. `jobIcons` shows an icon for each job, to the left of its
- * name (_task-icon.tsx jobIconKind).
+ * name (_task-icon.tsx jobIconKind). `owner` (the homeowner's Home and Jobs) words the statuses for someone with no
+ * landlord (ownerWording).
  */
 export function TenantJobsList({
   device,
@@ -43,6 +44,7 @@ export function TenantJobsList({
   filters = true,
   whenInJob = false,
   jobIcons = false,
+  owner = false,
 }: {
   device: 'mobile' | 'web';
   from: 'jobs' | 'home';
@@ -57,6 +59,8 @@ export function TenantJobsList({
   whenInJob?: boolean;
   /** An icon for each job, left of its name (Home's Requests and visits) */
   jobIcons?: boolean;
+  /** The homeowner's view: no "With your landlord" statuses */
+  owner?: boolean;
 }) {
   const navigate = useNavigate();
   const { persona } = useTenantInvite();
@@ -66,7 +70,9 @@ export function TenantJobsList({
   const emergency = useTenantEmergency();
   const [filter, setFilter] = useState<'all' | TenantGroup>('all');
 
-  const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...tenantJobList(persona)];
+  const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...tenantJobList(persona)].map((j) => (owner ? ownerWording(j) : j));
+  // Review change: the homeowner's own DIY jobs (never on the tenant's lists)
+  if (owner) list.push(...OWNER_DIY_JOBS);
   const order = TENANT_GROUPS.map((g) => g.key);
   // Review change: two jobs per status (the first two of each), so each status has a second example
   const perStatus = list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2);
@@ -79,7 +85,12 @@ export function TenantJobsList({
     return info ? [info.trade, info.rating ? `★ ${info.rating}` : null, info.phone].filter(Boolean).join(' · ') : null;
   };
   const open = (j: TenantJob) => () =>
-    j.id === 'emergency' ? navigate(utilityPaths.emergency) : navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${from}`);
+    j.id === 'emergency'
+      ? navigate(utilityPaths.emergency)
+      : // Review change: a DIY job still to do opens its Plan task page (C12), with Mark done and the DIY coach
+        j.diy?.task
+        ? navigate(`${screenPath('C12')}?task=${j.diy.task}&from=${from}`)
+        : navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${from}`);
   // Review change: the job's icon in a tile, left of its name
   const jobIcon = (j: TenantJob) =>
     jobIcons ? (
@@ -143,7 +154,7 @@ export function TenantJobsList({
       {(filters || newRequest) && (
       <div className="hc-c40-tenant-bar">
         {filters && chips(true)}
-        {newRequest && <Button onClick={() => navigate(`${screenPath('C13')}?from=${from}`)}>New request</Button>}
+        {newRequest && <Button onClick={() => navigate(`${screenPath('C13')}?from=${from}`)}>New job</Button>}
       </div>
       )}
       {shown.length ? (

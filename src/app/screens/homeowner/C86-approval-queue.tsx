@@ -606,7 +606,7 @@ export function JobsBoard({
             <DeclineDialog
               job={declining.title}
               property={declining.property}
-              tenant={/^Units?/.test(declining.tenant) ? 'the tenant' : tenantName(declining.tenant).split(' ')[0]}
+              tenant={/^Units?\b/.test(declining.tenant) ? 'the tenant' : tenantName(declining.tenant).split(' ')[0]}
               onDecline={({ reason, tellTenant }) => {
                 const r = declining;
                 decline(r.id);
@@ -628,7 +628,7 @@ export function JobsBoard({
               trade={quoting.trade}
               estimate={quoting.estimate}
               photos={quoting.photos}
-              tenant={/^Units?/.test(quoting.tenant) ? 'the tenant' : tenantName(quoting.tenant).split(' ')[0]}
+              tenant={/^Units?\b/.test(quoting.tenant) ? 'the tenant' : tenantName(quoting.tenant).split(' ')[0]}
               onApprove={({ pros, deadline, limit, sharePhotos, tellTenant }) => {
                 const r = quoting;
                 // Review change: moves to Active · Getting quotes (was taken off the page)
@@ -650,7 +650,7 @@ export function JobsBoard({
               property={approving.property}
               trade={approving.trade}
               estimate={approving.estimate}
-              tenant={/^Units?/.test(approving.tenant) ? 'the tenant' : tenantName(approving.tenant).split(' ')[0]}
+              tenant={/^Units?\b/.test(approving.tenant) ? 'the tenant' : tenantName(approving.tenant).split(' ')[0]}
               onApprove={({ vendor, limit, visit, tellTenant }) => {
                 const r = approving;
                 // Review change: moves to Active · Scheduled for the pro's visit (was taken off the page)

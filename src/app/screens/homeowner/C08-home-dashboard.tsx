@@ -4,7 +4,7 @@ import { Icon } from '../../../components/Icon/Icon';
 import { SetupChecklist } from '../../../components/SetupChecklist/SetupChecklist';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { agent, homeowner, money, setupChecklist } from '../../data/sample';
+import { agent, homeItems, homeowner, money, roomOrder, setupChecklist } from '../../data/sample';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -12,7 +12,9 @@ import { MobileShell } from '../../shells/MobileShell';
 import { setupScreens, setupSearch, useSetupProgress } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { RentalAccessCard, RequestsVisitsCard } from './_tenant-home-cards';
+import { RoomIcon } from './_c63-room-icon';
+import { TaskIcon } from './_task-icon';
+import { RequestsVisitsCard } from './_tenant-home-cards';
 import './C08-home-dashboard.css';
 
 /** "Jan 1": the first of next month, when the agent's monthly budget resets */
@@ -59,12 +61,72 @@ export default function HomeDashboard(_: ScreenProps) {
 
   const tip = <AgentCard>{AGENT_TIP}</AgentCard>;
 
+  // Review change: a homeowner has no landlord, so Home doesn't show the tenant's Rental info and access card. In its
+  // place, Your home: the permanent way in to the home's rooms (C63 Rooms and materials) and its systems and appliances
+  // (C05 ?view=items, the list; each item opens C23), outside the setup checklist.
+  // Review change (redesign): two tiles instead of two detail rows. Each tile is one button: an icon, the label, the count
+  // large ("5 rooms", "14 items"), Edit at the top right, and a strip along the bottom: the rooms' icons, or the icons of
+  // the items that need attention (the "6 need attention" pill sits next to the count). Side by side on web, stacked on the phone.
+  const attentionItems = homeItems.filter((i) => i.tone !== 'success');
+  const homeTiles = (
+    <div className="hc-c08-home">
+      <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C63')} aria-label={`Edit rooms and materials: ${roomOrder.length} rooms`}>
+        <span className="hc-c08-home__icon" aria-hidden>
+          <Icon name="home" size={24} />
+        </span>
+        <span className="hc-c08-home__text">
+          <span className="hc-medium-semibold">Rooms and materials</span>
+          <span className="hc-c08-home__count">
+            <span className="hc-h3">{roomOrder.length}</span>
+            <span className="hc-medium hc-muted">rooms</span>
+          </span>
+        </span>
+        <span className="hc-c08-home__edit hc-medium-semibold">Edit</span>
+        <span className="hc-c08-home__strip" aria-hidden>
+          {roomOrder.map((r) => (
+            <span key={r} title={r}>
+              <RoomIcon name={r} />
+            </span>
+          ))}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="hc-c08-home__tile"
+        onClick={() => flow.go('C05', '?view=items')}
+        aria-label={`Edit systems and appliances: ${homeItems.length} items, ${attentionItems.length} need attention`}
+      >
+        <span className="hc-c08-home__icon" aria-hidden>
+          <TaskIcon kind="ac-unit" />
+        </span>
+        <span className="hc-c08-home__text">
+          <span className="hc-medium-semibold">Systems and appliances</span>
+          <span className="hc-c08-home__count">
+            <span className="hc-h3">{homeItems.length}</span>
+            <span className="hc-medium hc-muted">items</span>
+            <StatusPill label={`${attentionItems.length} need attention`} tone="warning" />
+          </span>
+        </span>
+        <span className="hc-c08-home__edit hc-medium-semibold">Edit</span>
+        <span className="hc-c08-home__strip" aria-hidden>
+          {attentionItems.map((i) => (
+            <span key={i.id} className="hc-c08-home__item" title={`${i.name}: ${i.status}`}>
+              <TaskIcon kind={i.icon} />
+            </span>
+          ))}
+        </span>
+      </button>
+    </div>
+  );
+
   if (device === 'mobile') {
     return (
       <MobileShell header="home" tab="home">
         {/* Review change: the tenant Home's Requests and visits (same data, same UI; was Due soon, no See plan link),
             above the setup checklist */}
-        <RequestsVisitsCard device="mobile" />
+        <RequestsVisitsCard owner device="mobile" />
+        <h2 className="hc-large-bold">Your home</h2>
+        {homeTiles}
         {checklist}
         {tip}
       </MobileShell>
@@ -130,10 +192,14 @@ export default function HomeDashboard(_: ScreenProps) {
               </div>
             </section>
             {/* Review change: no Open plan link (Plan is in the side nav) */}
-            {/* Review change: the tenant Home's two cards, Requests and visits (was Due soon) and Rental info and access:
-                same data, same UI (_tenant-home-cards.tsx). Both sit above the setup checklist. */}
-            <RequestsVisitsCard device="web" />
-            <RentalAccessCard />
+            {/* Review change: Your home (rooms, systems and appliances) is second, under the budget card; then the tenant
+                Home's Requests and visits card (was Due soon), same data, same UI (_tenant-home-cards.tsx), above the
+                setup checklist */}
+            <section className="hc-c08-card hc-c84-card--gap">
+              <h2 className="hc-large-bold">Your home</h2>
+              {homeTiles}
+            </section>
+            <RequestsVisitsCard owner device="web" />
             {checklist}
           </div>
         </div>

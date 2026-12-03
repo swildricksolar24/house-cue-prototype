@@ -10,7 +10,9 @@ export type TaskIconKind =
   | 'dryer' | 'hvac-filter' | 'ac-unit' | 'pool' | 'outlet' | 'water-heater' | 'roof'
   // Review change: more kinds for the jobs in Requests and visits (see jobIconKind)
   | 'smoke-alarm' | 'gate' | 'cabinet' | 'garage' | 'light' | 'tile' | 'faucet' | 'sprinkler' | 'bathtub' | 'gutter'
-  | 'alert' | 'wrench';
+  | 'alert' | 'wrench'
+  // Review change: kinds for the home's appliances (Systems and appliances list, data/sample.ts homeItems)
+  | 'fridge' | 'dishwasher' | 'fan';
 
 const PATHS: Record<TaskIconKind, ReactNode> = {
   // Dryer: front-loading drum with controls on top
@@ -138,6 +140,28 @@ const PATHS: Record<TaskIconKind, ReactNode> = {
       <path d="M14.7 6.3a4 4 0 0 0 5 5L21 10a5.5 5.5 0 0 1-7.6 6.2L7 22.6a2 2 0 0 1-2.8-2.8l6.4-6.4A5.5 5.5 0 0 1 16.8 5.6Z" />
     </>
   ),
+  // Refrigerator: a tall box with the freezer door on top
+  fridge: (
+    <>
+      <rect x="6" y="2.5" width="12" height="19" rx="2" />
+      <path d="M6 9.5h12M9 5.5v1.5M9 12.5v3" />
+    </>
+  ),
+  // Dishwasher: a box with a control strip and racks
+  dishwasher: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M4 7h16M8 5h.01M16 5h4M7 12h10M7 16h10" />
+    </>
+  ),
+  // Ceiling fan: a hub with three blades
+  fan: (
+    <>
+      <path d="M12 3v3" />
+      <circle cx="12" cy="9" r="1.5" />
+      <path d="M10.5 9H4a1.5 1.5 0 0 0 0 3h6M13.5 9H20a1.5 1.5 0 0 1 0 3h-6M12 10.5V19a1.5 1.5 0 0 0 3 0v-7" />
+    </>
+  ),
   // Roof: a roof line over the house
   roof: (
     <>
@@ -164,7 +188,7 @@ const JOB_ICON_WORDS: [RegExp, TaskIconKind][] = [
   [/water heater/i, 'water-heater'],
   [/smoke|alarm|detector/i, 'smoke-alarm'],
   [/filter/i, 'hvac-filter'],
-  [/hvac|ac|air|furnace|condenser/i, 'ac-unit'],
+  [/hvac|\bac\b|\bair\b|furnace|condenser/i, 'ac-unit'],
   [/dryer/i, 'dryer'],
   [/garage/i, 'garage'],
   [/gate|fence|latch/i, 'gate'],

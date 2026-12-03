@@ -1,5 +1,11 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { screenPath } from '../../prototype/journeys';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { homeItems, itemAge, itemPlaces, itemRooms, type HomeItem } from '../../data/sample';
+import { TaskIcon } from './_task-icon';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
@@ -12,6 +18,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { requestSetupSave, useSetupFlow } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import './C40-my-jobs.css';
 import './C05-add-systems.css';
 
 const CATEGORIES = ['Water heater', 'AC / heat pump', 'Pool pump', 'Other'];
@@ -84,16 +91,131 @@ export default function AddSystems(_: ScreenProps) {
   const { fromSetup } = useSetupFlow();
   const { device } = usePrototype();
   const flow = useFlow();
+  const [params] = useSearchParams();
   const [stage, setStage] = useState<'scan' | 'review'>('scan');
   const [category, setCategory] = useState('Water heater');
   const [room, setRoom] = useState('Garage');
+  // Review change: opened from Home's Your home card (?view=items) this screen is "Systems and appliances": the home's
+  // items first (each opens C23 System detail), and Add an item opens the form below; Save item or Cancel come back to
+  // the list. In the setup flow and the onboarding journey it stays the add form.
+  const listView = !fromSetup && params.get('view') === 'items';
+  const [adding, setAdding] = useState(false);
+  const backToList = () => {
+    setAdding(false);
+    setStage('scan');
+  };
+  const saveItem = fromSetup ? requestSetupSave : adding ? backToList : flow.goNext;
+  // Review change: the items are grouped by room, one card each (the rooms from Rooms and materials that have items, then
+  // Outside and Whole home); was one list with room filter buttons. An item in more than one room (the ceiling fans) is
+  // in each room's card.
+  const groups = itemPlaces
+    .map((place) => ({ place, items: homeItems.filter((i) => itemRooms(i).includes(place)) }))
+    .filter((g) => g.items.length > 0)
+    // Review change: rooms in alphabetical order
+    .sort((x, y) => x.place.localeCompare(y.place));
+  const openItem = (id: string) => flow.go('C23', `?item=${id}&from=items`);
+  const icon = (i: HomeItem) => (
+    <span className="hc-c40-job-icon" aria-hidden>
+      <TaskIcon kind={i.icon} />
+    </span>
+  );
+  const groupHead = (g: (typeof groups)[number]) => (
+    <header className="hc-c05-room__head">
+      <h2 className="hc-large-bold">{g.place}</h2>
+      <span className="hc-small hc-muted">
+        {g.items.length} {g.items.length === 1 ? 'item' : 'items'}
+      </span>
+    </header>
+  );
+
+  if (listView && !adding) {
+    if (device === 'mobile') {
+      return (
+        <MobileShell
+          header={{ title: 'Systems and appliances' }}
+          tab="home"
+          bottom={<BottomActions primaryLabel="Add an item" onPrimary={() => setAdding(true)} />}
+        >
+          {groups.map((g) => (
+            <section key={g.place} className="hc-c05-room hc-c05-room--mobile">
+              {groupHead(g)}
+              {/* The Jobs rows: icon, name, place and year under it, status pill on the right */}
+              <div className="hc-c40-tenant-list">
+                {g.items.map((i) => (
+                  <div key={i.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => openItem(i.id)} role="button" tabIndex={0}>
+                    {icon(i)}
+                    <div className="hc-c40-tenant-row__text">
+                      <p className="hc-medium-semibold">{i.name}</p>
+                      <p className="hc-small hc-muted">
+                        {i.where} · {i.installed}
+                      </p>
+                    </div>
+                    <StatusPill label={i.status} tone={i.tone} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </MobileShell>
+      );
+    }
+    return (
+      <WebShell nav="home">
+        <div className="hc-c05-web">
+          <header className="hc-c05-web__head">
+            <h1 className="hc-h2">Systems and appliances</h1>
+            <Button onClick={() => setAdding(true)}>Add an item</Button>
+          </header>
+          {/* One card per room, each with the Jobs table format (C40-my-jobs.css): Item (icon, name, model under it) ·
+              Where · Installed · Status; fixed column widths so the columns line up from card to card */}
+          {groups.map((g) => (
+            <section key={g.place} className="hc-c40-jobs-card hc-c05-room">
+              {groupHead(g)}
+              <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
+                <table className="hc-c40-table hc-c40-table--tenant hc-c05-items-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Item</th>
+                      <th scope="col">Where</th>
+                      <th scope="col">Installed</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.items.map((i) => (
+                      <tr key={i.id} className="hc-c40-row--link" onClick={() => openItem(i.id)} tabIndex={0}>
+                        <th scope="row">
+                          <div className="hc-c40-job-cell">
+                            {icon(i)}
+                            <div className="hc-c40-job">
+                              <span>{i.name}</span>
+                              <span className="hc-small hc-muted">{i.model}</span>
+                            </div>
+                          </div>
+                        </th>
+                        <td>{i.where}</td>
+                        <td>{itemAge(i)}</td>
+                        <td>
+                          <StatusPill label={i.status} tone={i.tone} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+        </div>
+      </WebShell>
+    );
+  }
 
   if (device === 'mobile') {
     if (stage === 'review') {
       return (
         <MobileShell
           header={{ title: 'Check the details', onBack: () => setStage('scan') }}
-          bottom={<BottomActions primaryLabel="Save item" onPrimary={flow.goNext} secondaryLabel="Retake photo" onSecondary={() => setStage('scan')} />}
+          bottom={<BottomActions primaryLabel="Save item" onPrimary={saveItem} secondaryLabel="Retake photo" onSecondary={() => setStage('scan')} />}
         >
           <Banner tone="success" title="Label read">
             Matched to a 50-gallon gas water heater in the Care Library.
@@ -123,7 +245,7 @@ export default function AddSystems(_: ScreenProps) {
 
     return (
       <MobileShell
-        header={{ title: 'Add an item' }}
+        header={adding ? { title: 'Add an item', onBack: backToList } : { title: 'Add an item' }}
         bottom={
           <BottomActions
             primaryLabel="Take photo"
@@ -169,39 +291,52 @@ export default function AddSystems(_: ScreenProps) {
   return (
     <WebShell nav="home">
       <div className="hc-c05-web">
-        <h1 className="hc-h2">Add an item</h1>
-        <div className="hc-c05-web__cols">
-          <section className="hc-c05-card">
-            <h2 className="hc-large-bold">Upload a label photo</h2>
-            <ImagePlaceholder label="Drop a photo of the rating plate here, or browse" height={240} />
-            <p className="hc-small hc-muted">JPG, PNG or HEIC, up to 20 MB. We read brand, model and serial.</p>
-          </section>
-          <section className="hc-c05-card">
-            <h2 className="hc-large-bold">Or pick from the Care Library</h2>
-            {/* Review change: Room comes first; every dropdown in this form shows its label (Room, Category, Brand) */}
-            <Select label="Room" placeholder="" options={roomOptions} value={room} onValueChange={setRoom} />
-            <Select
-              label="Category"
-              placeholder=""
-              // Review change: options show just the category ("Water heater"), no "Category:" prefix
-              options={LIBRARY_CATEGORIES.map((c) => ({ value: c, label: c }))}
-              value={category}
-              onValueChange={setCategory}
-            />
-            <Select
-              label="Brand"
-              placeholder=""
-              // Review change: options show just the brand, no "Brand:" prefix, and cover more appliance makers
-              options={BRANDS.map((b) => ({ value: b, label: b }))}
-              defaultValue="Northline"
-            />
-            <Input label="Model number" defaultValue="NL-50G-T2" />
-            <Input label="Serial number (optional)" defaultValue="Q1018 4512 3" />
-            {/* Review change: in the setup flow Save item does the step's Save (checks the fields, marks it done, next step) */}
-            <Button fullWidth onClick={fromSetup ? requestSetupSave : flow.goNext}>
-              Save item
+        {/* Review change: opened from Systems and appliances the breadcrumb shows the way back through it
+            (Home / Systems and appliances / Add an item); elsewhere it's the automatic Home / Add an item */}
+        <div className="hc-c05-web__title">
+          {adding && (
+            <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} trail={[{ label: 'Systems and appliances', onClick: backToList }]} current="Add an item" />
+          )}
+          <h1 className="hc-h2">Add an item</h1>
+        </div>
+        {/* Review change: one column. The Care Library form first, the label photo upload under it (so the "Or" moved to
+            the upload card's title), then the actions outside the cards at the right: Save item (and Cancel when opened
+            from Systems and appliances). In the setup flow Save item does the step's Save (checks the fields, marks it
+            done, next step); from the list it goes back to the list. */}
+        <section className="hc-c05-card">
+          <h2 className="hc-large-bold">Pick from the Care Library</h2>
+          {/* Review change: Room comes first; every dropdown in this form shows its label (Room, Category, Brand) */}
+          <Select label="Room" placeholder="" options={roomOptions} value={room} onValueChange={setRoom} />
+          <Select
+            label="Category"
+            placeholder=""
+            // Review change: options show just the category ("Water heater"), no "Category:" prefix
+            options={LIBRARY_CATEGORIES.map((c) => ({ value: c, label: c }))}
+            value={category}
+            onValueChange={setCategory}
+          />
+          <Select
+            label="Brand"
+            placeholder=""
+            // Review change: options show just the brand, no "Brand:" prefix, and cover more appliance makers
+            options={BRANDS.map((b) => ({ value: b, label: b }))}
+            defaultValue="Northline"
+          />
+          <Input label="Model number" defaultValue="NL-50G-T2" />
+          <Input label="Serial number (optional)" defaultValue="Q1018 4512 3" />
+        </section>
+        <section className="hc-c05-card">
+          <h2 className="hc-large-bold">Or upload a label photo</h2>
+          <ImagePlaceholder label="Drop a photo of the rating plate here, or browse" height={240} />
+          <p className="hc-small hc-muted">JPG, PNG or HEIC, up to 20 MB. We read brand, model and serial.</p>
+        </section>
+        <div className="hc-c05-web__actions">
+          {adding && (
+            <Button variant="secondary" onClick={backToList}>
+              Cancel
             </Button>
-          </section>
+          )}
+          <Button onClick={saveItem}>Save item</Button>
         </div>
         <p className="hc-small hc-muted">{PLAN_NOTE}</p>
       </div>

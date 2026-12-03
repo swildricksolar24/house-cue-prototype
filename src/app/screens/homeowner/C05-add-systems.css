@@ -22,7 +22,7 @@
 }
 .hc-c05-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 
-/* Web: title, two equal card columns, plan note */
+/* Web: title, the Care Library card, the upload card, actions, plan note (one column) */
 .hc-c05-web {
   display: flex;
   flex-direction: column;
@@ -47,3 +47,26 @@
 
 /* Mobile, setup flow (review change): the screen's own actions inside the content (the setup bar takes the bottom) */
 .hc-c05-inline-actions { display: flex; flex-direction: column; gap: var(--hc-space-2); flex-shrink: 0; }
+
+/* Review change: Systems and appliances (?view=items): title with Add an item at the right; from the list, the form's
+   Cancel / Save item sit at the right */
+.hc-c05-web__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-4); }
+.hc-c05-web__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-3); }
+/* The items table: Item takes the room, Installed ("2011 · 14 years old") stays on one line */
+.hc-c05-items-table thead th:first-child { width: 40%; }
+.hc-c05-items-table td:nth-child(3) { white-space: nowrap; }
+/* Review change: one card per room. Fixed column widths so the columns line up from card to card. */
+.hc-c05-items-table { table-layout: fixed; }
+.hc-c05-items-table thead th:nth-child(2) { width: 20%; }
+.hc-c05-items-table thead th:nth-child(3) { width: 22%; }
+.hc-c05-room__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-c05-room--mobile {
+  display: flex;
+  flex-direction: column;
+  padding: var(--hc-space-4) var(--hc-space-4) var(--hc-space-1);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-c05-room--mobile .hc-c40-tenant-row:last-child { border-bottom: 0; }
+.hc-c05-web__title { display: flex; flex-direction: column; gap: var(--hc-space-2); }
