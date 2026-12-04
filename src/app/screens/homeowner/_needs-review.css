@@ -1,0 +1,5 @@
+/* Review change: Review documents under the banner's text */
+.hc-needs-review__action {
+  display: block;
+  margin-top: var(--hc-space-2);
+}

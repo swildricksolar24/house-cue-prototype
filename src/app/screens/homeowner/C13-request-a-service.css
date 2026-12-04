@@ -235,3 +235,39 @@
 @media (prefers-reduced-motion: reduce) {
   .hc-c13-preload__spinner { animation: none; border-top-color: var(--hc-fill-10); border-right-color: var(--hc-link); }
 }
+/* Review change: the text filled in from a Plan task shows in full (the box grows to fit it) */
+.hc-c13-autosize textarea { field-sizing: content; }
+/* Review change: New job's Cancel and Continue with the agent at the bottom right */
+.hc-c13-web__actions { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); }
+
+/* Review change: the New job page's Timing step from Plan (three-month calendar, When you're home chips, summary) */
+.hc-c13-timing { gap: var(--hc-space-4); }
+.hc-c13-timing__group { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-c13-optional { margin-left: var(--hc-space-1); font-weight: 400; color: var(--hc-text-muted); }
+.hc-c13-chips { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-c13-chip {
+  padding: var(--hc-space-2) var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: 600 14px/20px var(--hc-font);
+  cursor: pointer;
+}
+.hc-c13-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-c13-chip--selected { border-color: var(--hc-link); background: var(--hc-selected); color: var(--hc-link); }
+.hc-c13-timing__summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding: var(--hc-space-3);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+}
+.hc-c13-timing__summary > svg { flex-shrink: 0; margin-top: 1px; color: var(--hc-link); }
+/* The credits line at the left of Cancel / Continue on web, under the Timing step on mobile */
+.hc-c13-web__actions { align-items: center; }
+.hc-c13-web__actions > .hc-c13-credits-line { margin: 0 auto 0 0; }
+.hc-c13-credits-line { margin: 0; }

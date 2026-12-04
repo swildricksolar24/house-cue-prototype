@@ -1,4 +1,5 @@
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
+import type { TaskIconKind } from './_task-icon';
 import { portfolioProperties, type PropertyTenant } from '../../data/sample';
 import { getAddedProperties, saveTenant, tenantsOf } from '../../prototype/portfolio';
 import type { TenantInvite } from '../../prototype/tenantInvite';
@@ -32,6 +33,10 @@ export type TenantJob = {
    * (C12 ?task=); a finished one has what was done, where, and what it cost.
    */
   diy?: { task?: string; due: string; room?: string; category?: string; cost?: string; work?: string };
+  /** Review change: a homeowner's saved job (_owner-jobs.ts) opens this page instead of the job details page */
+  href?: string;
+  /** Review change: the job's own icon (saved homeowner jobs: the item's icon); else it's picked from the title */
+  icon?: TaskIconKind;
 };
 
 /**

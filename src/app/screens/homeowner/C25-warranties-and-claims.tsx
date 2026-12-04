@@ -9,23 +9,26 @@ import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { homeItems } from '../../data/sample';
 import type { ScreenProps } from '../registry';
+import { itemDetails } from './_item-details';
 import './C25-warranties-and-claims.css';
 
 type Coverage = { id: string; title: string; mobile?: string; web: string; status: 'Active' | 'Expired' };
 
-const coverage: Coverage[] = [
-  { id: 'wh', title: 'Water heater', mobile: 'Rheem · maker · ends Jun 2026', web: 'Rheem · manufacturer · ends Jun 2026', status: 'Active' },
-  {
-    id: 'pool',
-    title: 'Pool pump repair',
-    mobile: 'Fernhollow Pool Care · workmanship · ends Feb 2027',
-    web: 'Fernhollow Pool Care · workmanship · ends Feb 2027',
-    status: 'Active',
-  },
-  { id: 'garage', title: 'Garage door opener', web: 'Chamberlain · manufacturer · ends Aug 2026', status: 'Active' },
-  { id: 'ac', title: 'AC / heat pump', mobile: 'Trane · ended Mar 2021', web: 'Trane · manufacturer · ended Mar 2021', status: 'Expired' },
-];
+/**
+ * Review change: every item on Systems and appliances with its warranty (_item-details.ts, also on the item's page), active
+ * first (was 4 invented rows: water heater, pool pump repair, garage door opener, AC)
+ */
+const coverage: Coverage[] = homeItems
+  .filter((i) => itemDetails[i.id])
+  .map((i) => {
+    const w = itemDetails[i.id].warranty;
+    const [kind, ends] = w.meta.split(' · ');
+    const line = `${w.title} · ${kind.toLowerCase()} · ${ends}`;
+    return { id: i.id, title: i.name, mobile: line, web: line, status: w.tag as Coverage['status'] };
+  })
+  .sort((x, y) => (x.status === y.status ? 0 : x.status === 'Active' ? -1 : 1));
 
 const tone: Record<Coverage['status'], TaskRowTagTone> = { Active: 'success', Expired: 'info' };
 

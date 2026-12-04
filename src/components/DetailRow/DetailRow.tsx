@@ -13,13 +13,20 @@ export type DetailRowProps = {
   actionTo?: string;
   /** Show the action, greyed out, when the design draws it but it has nothing to do yet */
   actionDisabled?: boolean;
+  /** Optional icon at the left, in a 40px tile (e.g. <Icon name="calendar" size={20} />); not in the Figma spec */
+  icon?: ReactNode;
   className?: string;
 };
 
 /** HC/Detail Row (Figma 6:128) — read-and-confirm row: label, value, Edit (C04 home details). */
-export function DetailRow({ label, value, actionLabel = 'Edit', onAction, actionTo, actionDisabled, className }: DetailRowProps) {
+export function DetailRow({ label, value, actionLabel = 'Edit', onAction, actionTo, actionDisabled, icon, className }: DetailRowProps) {
   return (
     <div className={['hc-detail-row', className].filter(Boolean).join(' ')}>
+      {icon && (
+        <span className="hc-detail-row__icon" aria-hidden>
+          {icon}
+        </span>
+      )}
       <div className="hc-detail-row__text">
         <span className="hc-detail-row__label">{label}</span>
         <span className="hc-detail-row__value">{value}</span>

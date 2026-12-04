@@ -8,6 +8,8 @@ import { useRepairAnswers } from '../../prototype/tenantConfirmations';
 import { useTenantEmergency } from '../../prototype/tenantEmergency';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { useTenantRequests } from '../../prototype/tenantRequests';
+import { useOwnerJobs } from '../../prototype/ownerJobs';
+import { ownerJobRow } from './_owner-jobs';
 import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { emergencyRow } from './_tenant-emergency';
@@ -68,15 +70,28 @@ export function TenantJobsList({
   useTenantRequests(persona.tenantId);
   useRepairAnswers();
   const emergency = useTenantEmergency();
+  // Review change: the homeowner's saved jobs (New job: drafts, finding pros, visit booked) come first, all of them
+  const { jobs: ownerJobs, done: doneTasks } = useOwnerJobs();
+  const savedRows = owner ? ownerJobs.map((j) => ownerJobRow(j, from)) : [];
   const [filter, setFilter] = useState<'all' | TenantGroup>('all');
 
   const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...tenantJobList(persona)].map((j) => (owner ? ownerWording(j) : j));
   // Review change: the homeowner's own DIY jobs (never on the tenant's lists)
-  if (owner) list.push(...OWNER_DIY_JOBS);
+  // Review change: a DIY job whose Plan task was marked done this visit is listed as done
+  if (owner)
+    list.push(
+      ...OWNER_DIY_JOBS.map((j): TenantJob =>
+        j.diy?.task && doneTasks.includes(j.diy.task) ? { ...j, status: 'Done by you', tone: 'success', kind: 'closed', next: 'Done today', when: 'Today' } : j,
+      ),
+    );
   const order = TENANT_GROUPS.map((g) => g.key);
   // Review change: two jobs per status (the first two of each), so each status has a second example
-  const perStatus = list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2);
-  const sorted = perStatus.filter((j) => groups.includes(tenantGroup(j))).sort((a, b) => order.indexOf(tenantGroup(a)) - order.indexOf(tenantGroup(b)));
+  const perStatus = [...savedRows, ...list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2)];
+  // Review change: the homeowner's saved jobs sit at the top, newest first, then the rest by group
+  const saved = (j: TenantJob) => (savedRows.includes(j) ? 0 : 1);
+  const sorted = perStatus
+    .filter((j) => groups.includes(tenantGroup(j)))
+    .sort((a, b) => saved(a) - saved(b) || order.indexOf(tenantGroup(a)) - order.indexOf(tenantGroup(b)));
   const shown = filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
   const count = (f: 'all' | TenantGroup) => (f === 'all' ? sorted.length : sorted.filter((j) => tenantGroup(j) === f).length);
   const when = (j: TenantJob) => j.when ?? j.next;
@@ -85,7 +100,9 @@ export function TenantJobsList({
     return info ? [info.trade, info.rating ? `★ ${info.rating}` : null, info.phone].filter(Boolean).join(' · ') : null;
   };
   const open = (j: TenantJob) => () =>
-    j.id === 'emergency'
+    j.href
+      ? navigate(j.href)
+      : j.id === 'emergency'
       ? navigate(utilityPaths.emergency)
       : // Review change: a DIY job still to do opens its Plan task page (C12), with Mark done and the DIY coach
         j.diy?.task
@@ -95,7 +112,7 @@ export function TenantJobsList({
   const jobIcon = (j: TenantJob) =>
     jobIcons ? (
       <span className="hc-c40-job-icon" aria-hidden>
-        <TaskIcon kind={jobIconKind(j.title)} />
+        <TaskIcon kind={j.icon ?? jobIconKind(j.title)} />
       </span>
     ) : null;
   const rowClass = (j: TenantJob, base: string) => [base, j.kind === 'closed' && 'hc-c40-row--done'].filter(Boolean).join(' ');

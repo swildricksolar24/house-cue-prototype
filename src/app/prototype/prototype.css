@@ -294,3 +294,90 @@
 .hc-proto-map__card li.is-todo { color: var(--hc-text-muted); }
 
 /* Receive an invite (review change) */
+
+/* Review change: "New" message on screens not reviewed yet (newScreens.tsx), bottom centre, prototype only */
+.hc-proto-new {
+  position: fixed;
+  /* Review change: bottom right, beside the phone frame / clear of the page's bottom actions */
+  right: var(--hc-space-4);
+  bottom: var(--hc-space-4);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding: var(--hc-space-2) var(--hc-space-4) var(--hc-space-2) var(--hc-space-2);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Above a fixed "Ask your agent" button, which sits in the same corner on web pages */
+@media (min-width: 761px) {
+  body:has(.hc-agent-fab) .hc-proto-new {
+    bottom: 88px;
+  }
+}
+/* A narrow window has no room beside the phone: top centre, over the status bar */
+@media (max-width: 760px) {
+  .hc-proto-new {
+    top: var(--hc-space-2);
+    bottom: auto;
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+.hc-proto-new__tag {
+  padding: 2px var(--hc-space-2);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-link);
+  color: var(--hc-card);
+  font-weight: 700;
+}
+
+/* Review change: New pages on the shortcuts card (homeowner, signed in) */
+.hc-proto-demo__new {
+  border-top: 1px solid var(--hc-border);
+  padding-top: var(--hc-space-2);
+}
+.hc-proto-demo__new summary {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  cursor: pointer;
+  color: var(--hc-text);
+  font-weight: 600;
+}
+.hc-proto-demo__new ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--hc-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-proto-demo__new a {
+  display: block;
+  padding: var(--hc-space-1) var(--hc-space-2);
+  border-radius: var(--hc-radius-sm, 6px);
+  color: var(--hc-link);
+  text-decoration: none;
+}
+.hc-proto-demo__new a:hover {
+  background: var(--hc-surface-muted, var(--hc-bg));
+  text-decoration: underline;
+}
+.hc-proto-demo__new a[aria-current='page'] {
+  background: var(--hc-selected, var(--hc-bg));
+  color: var(--hc-text);
+  font-weight: 600;
+}
+.hc-proto-demo__new-code {
+  display: inline-block;
+  min-width: 2.25em;
+  color: var(--hc-text-muted, var(--hc-text));
+  font-variant-numeric: tabular-nums;
+}

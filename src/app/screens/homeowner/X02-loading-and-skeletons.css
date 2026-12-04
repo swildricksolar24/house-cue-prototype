@@ -1,0 +1,128 @@
+/* X02 Loading and skeletons — Figma 210:3877 (mobile), 210:3878 (web) */
+
+.hc-x02-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Mobile: the pull-to-refresh area fills the body so you can drag anywhere on it */
+.hc-x02-pull {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  touch-action: pan-x;
+  user-select: none;
+  transition: transform 0.2s ease-out;
+}
+.hc-x02-pull__hint {
+  position: absolute;
+  top: calc(-1 * var(--hc-space-6));
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+.hc-x02-stack,
+.hc-x02-web__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hc-space-4);
+}
+.hc-x02-web__body {
+  gap: var(--hc-space-5);
+}
+
+.hc-x02-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  width: 100%;
+}
+.hc-x02-card {
+  width: 100%;
+}
+
+/* Title / subtitle skeleton lines (Figma "skeleton line", fill-weak, radius 6), shimmer like HC/Skeleton Card */
+.hc-x02-line {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  border-radius: 6px;
+  background: var(--hc-fill-weak);
+}
+.hc-x02-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--hc-card), transparent);
+  opacity: 0.35;
+  transform: translateX(-100%);
+  animation: hc-x02-shimmer 1.4s ease-in-out infinite;
+}
+.hc-x02-line--title {
+  width: 180px;
+  height: 28px;
+}
+.hc-x02-line--sub {
+  width: 260px;
+  height: 14px;
+}
+.hc-x02-line--web-title {
+  width: 320px;
+  height: 36px;
+}
+
+@keyframes hc-x02-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-x02-line::after {
+    display: none;
+  }
+  .hc-x02-pull {
+    transition: none;
+  }
+}
+
+/* Web: two columns of skeleton cards (small cards stay side by side in the 800px column) */
+.hc-x02-web {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+}
+.hc-x02-cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  width: 100%;
+}
+.hc-x02-cols > .hc-x02-cards {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .hc-x02-cols {
+    flex-direction: column;
+    gap: var(--hc-space-3);
+  }
+}
+
+/* Still loading… with Retry */
+.hc-x02-slow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hc-space-3);
+}

@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { NeedsReviewBanner } from './_needs-review';
 import './C45-email-import-review.css';
 
 type Doc = {
@@ -81,6 +82,7 @@ export default function EmailImportReview(_: ScreenProps) {
               </button>
             ))}
           </div>
+          {!state && <NeedsReviewBanner fromEmail />}
           {state ??
             cards.map((d) => (
               <article key={d.id} className="hc-c45-card">
@@ -125,6 +127,7 @@ export default function EmailImportReview(_: ScreenProps) {
           </Button>
           <Button onClick={flow.goNext}>Done</Button>
         </header>
+        {!state && <NeedsReviewBanner fromEmail />}
         <div className="hc-c45-table" role="table" aria-label="Documents found">
           <div className="hc-c45-table__head" role="row">
             {['Document', 'Type', 'From', 'Date', 'Amount', 'Suggested item', 'Action'].map((h) => (

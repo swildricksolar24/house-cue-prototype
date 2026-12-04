@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router-dom';
 import { fn } from 'storybook/test';
 import { DetailRow } from './DetailRow';
+import { Icon } from '../Icon/Icon';
 import { figma } from '../../storybook/figma';
 
 const meta = {
@@ -25,6 +26,18 @@ export const AllVariants: Story = {
       <DetailRow label="Year built · from county records" value="1998" onAction={() => {}} />
       <DetailRow label="Square feet" value="1,840" actionTo="/home/details/size" />
       <DetailRow label="Home type" value="Single-family" />
+    </div>
+  ),
+};
+
+/** With an icon tile at the left (task details card, C12) */
+export const WithIcons: Story = {
+  render: () => (
+    <div>
+      <DetailRow icon={<Icon name="devices" size={20} />} label="Item" value="Refrigerator · LG LRMVS3006S" />
+      <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value="Feb 3 · every 6 months" />
+      <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value="About 10 minutes" />
+      <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value="$40–$50 for the filter" />
     </div>
   ),
 };

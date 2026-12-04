@@ -1,0 +1,45 @@
+/* X03 Errors and offline — Figma 210:3879 (mobile), 210:3880 (web) */
+
+/* Server error: illustration + title + sentence with code + Try again + Contact support, centred in a card */
+.hc-x03-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-5);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+  text-align: center;
+}
+.hc-x03-card > .hc-image-placeholder {
+  width: 100%;
+}
+.hc-x03-card > h2,
+.hc-x03-card > p {
+  width: 100%;
+  color: var(--hc-text);
+}
+.hc-x03-card > p.hc-muted {
+  color: var(--hc-text-muted);
+}
+.hc-x03-support {
+  text-decoration: underline;
+}
+
+.hc-x03-tel {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Web: one 800px column (Figma's two columns stacked in reading order) */
+.hc-x03-web {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+}
+.hc-x03-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+}

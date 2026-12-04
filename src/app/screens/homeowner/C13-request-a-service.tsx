@@ -7,13 +7,14 @@ import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { CreditsMeter } from '../../../components/CreditsMeter/CreditsMeter';
+import { formatIsoDate, toIsoDate } from '../../../components/DatePicker/DatePicker';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
 import { Upload } from '../../../components/Upload/Upload';
-import { homeItems, itemPlaces, itemRooms, systems, type HomeItem } from '../../data/sample';
-import { TaskIcon } from './_task-icon';
+import { homeItems, itemPlaces, itemRooms, planTaskDetails, systems, type HomeItem, type PlanTaskDetail } from '../../data/sample';
+import { jobIconKind, TaskIcon } from './_task-icon';
 import { MediaAttachments, PhotoDialog, SoundDialog, VideoDialog, type MediaKind, type MediaPhoto, type MediaSound, type MediaVideo } from './_media-dialogs';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -23,6 +24,10 @@ import type { ScreenProps } from '../registry';
 import { addTenantRequest, requestTitle } from '../../prototype/tenantRequests';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { useTenantBack } from './_tenant-back';
+import { homeTimesParam, taskOrigin } from './_finding-pros';
+import { getOwnerJob, getOwnerJobs, saveOwnerJob, type OwnerJobStage } from '../../prototype/ownerJobs';
+import { loadJobMedia, saveJobMedia } from '../../prototype/jobMedia';
+import { ThreeMonthPicker } from './_three-month-picker';
 import './C13-request-a-service.css';
 import { useCompanyName } from '../../prototype/portfolio';
 
@@ -31,6 +36,26 @@ const TENANT_VARIANT = 'Report an issue (tenant mode)';
 const URGENCY = ['This week (your preference)', 'Today', 'Within 2 weeks'];
 const WINDOWS = ['Default: 24 hours', '12 hours', '48 hours'];
 const CATEGORIES = ['Plumbing', 'HVAC', 'Electrical', 'Appliances', 'Pests', 'Locks'];
+
+/**
+ * Review change: the New job page's Timing step (from Plan). "When do you need it by?" shows three months of calendar
+ * at a time (_three-month-picker.tsx; was a date field with a dropdown calendar, before that four buttons: Today, This week, In 2 weeks, Pick a date; before that an Urgency dropdown); "When
+ * are you usually home?" (optional, any of four); a summary line under it all. The quote time stays at 24 hours (its
+ * More options choice was removed).
+ */
+const HOME_TIMES = ['Mornings', 'Afternoons', 'Evenings', 'Weekends'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** A Plan task's due ("Dec 3 · every 12 months") as YYYY-MM-DD; '' when overdue. The plan runs Nov 2026 to Apr 2027. */
+function dueIso(due: string) {
+  const m = /^([A-Z][a-z]{2}) (\d{1,2})\b/.exec(due);
+  const mi = m ? MON.indexOf(m[1]) : -1;
+  return m && mi >= 0 ? toIsoDate(new Date(mi >= 10 ? 2026 : 2027, mi, Number(m[2]))) : '';
+}
+/** "2026-12-03" → "Dec 3" */
+const shortDate = (iso: string) => formatIsoDate(iso).replace(/, \d{4}$/, '');
+/** Quote time (the quoteWindow index: 0 = 24 hours, 1 = 12 hours, 2 = 48 hours) as "Quotes …"; the search starts 9 AM */
+const QUOTES_BY = ['by 9 AM tomorrow', 'by 9 PM today', 'by 9 AM in 2 days'];
+const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 const items = [
   ...systems
@@ -111,7 +136,21 @@ function AgentPreloader({ itemName, onDone }: { itemName?: string; onDone: () =>
   );
 }
 
-function StepHead({ n, title, done, locked, hint }: { n: number; title: string; done: boolean; locked: boolean; hint: string }) {
+/** What's happening? written from a Plan task, for the pro: the task, when, what it involves, the part, the plan's estimate */
+const lcFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+function taskBrief(t: PlanTaskDetail) {
+  const when = t.due.split(' · ').map((p, i) => (i === 0 && !/^Overdue/.test(p) ? `due ${p}` : lcFirst(p))).join(', ');
+  return [
+    `${t.title}, from my maintenance plan (${when}).`,
+    `What it involves:\n${t.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`,
+    t.part && `Part: ${t.part.name}, ${t.part.price}.`,
+    `Plan estimate: ${lcFirst(t.time)}; ${t.cost}.`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+function StepHead({ n, of = 3, title, done, locked, hint }: { n: number; of?: number; title: string; done: boolean; locked: boolean; hint: string }) {
   return (
     <div className="hc-c13-step__head">
       <span className={`hc-c13-step__num${done ? ' hc-c13-step__num--done' : ''}`} aria-hidden>
@@ -119,7 +158,7 @@ function StepHead({ n, title, done, locked, hint }: { n: number; title: string; 
       </span>
       <div className="hc-c13-step__title">
         <h2 className="hc-large-bold">
-          <span className="hc-c13-sr">{`Step ${n} of 3: `}</span>
+          <span className="hc-c13-sr">{`Step ${n} of ${of}: `}</span>
           {title}
         </h2>
         {locked && <p className="hc-small hc-muted">{hint}</p>}
@@ -139,24 +178,71 @@ export default function RequestAService({ variant }: ScreenProps) {
 function HomeownerRequest() {
   const { device } = usePrototype();
   const flow = useFlow();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   // Review change: New Job on My jobs opens this page (?from=jobs) instead of a dialog over My jobs: titled New job,
   // under My jobs (breadcrumb, menu), "What's happening?" starts empty and must be filled in, Continue with the agent
   // starts the request (C48 Outreach progress) and Cancel goes back to My jobs. In the Request quotes journey it's
   // unchanged (New request, the sample description, Continue = next step).
-  const fromJobs = params.get('from') === 'jobs';
+  // Review change: the Plan page's New job opens it too (?from=plan): breadcrumb Plan / New job, Cancel back to Plan
+  const fromPlan = params.get('from') === 'plan';
+  const fromJobsParam = params.get('from') === 'jobs' || fromPlan;
+  // Review change: Hire a pro on a Plan task (C12, ?task=<id>) opens this page as a New job filled in from the task:
+  // the item's room and the item picked, and What's happening? written out (the task, when it's due, the steps, the part,
+  // the plan's time and cost). Breadcrumb Plan (or Home) / <task> / New job; Cancel and back return to the task.
+  const task = planTaskDetails[params.get('task') ?? ''];
+  const taskId = params.get('task');
+  const taskItemName = task?.item.split(' · ')[0] ?? '';
+  const taskHome = task && homeItems.find((i) => i.name === taskItemName);
+  // Review change: from a task the item card has no step title, so the other steps are 1 and 2 of 2
+  const stepOf = task ? 2 : 3;
+  const stepN = (n: number) => (task ? n - 1 : n);
+  const origin = taskOrigin(params);
+  // The New job form (numbered steps, dropdowns) is used from My jobs and from a task
+  const fromJobs = fromJobsParam || !!task;
+  // Review change: the reworked Timing step is for a New job started from Plan (the Plan page's New job or a task);
+  // New job from My jobs keeps its Urgency and Quote window dropdowns
+  const planTiming = fromPlan || !!task;
+  // Review change: a saved job (?job=<id>, prototype/ownerJobs.ts) opens with what was entered: a draft from My jobs, or
+  // New job again from the breadcrumb of a job's later pages
+  const savedJob = fromJobs ? getOwnerJob(params.get('job')) : undefined;
+  const [jobId, setJobId] = useState(savedJob?.id);
   const [item, setItem] = useState('ac');
-  const [details, setDetails] = useState(fromJobs ? '' : 'Warm air from the upstairs vents since yesterday. The unit outside is running.');
+  // Review change: a Plan task with a date starts with the date set to when it's due (today when that's already past, as
+  // the calendar starts today); otherwise no date until you pick one
+  const taskDueIso = task ? dueIso(task.due) : '';
+  const todayIso = toIsoDate(new Date());
+  const [needBy, setNeedBy] = useState(savedJob ? savedJob.needBy : taskDueIso && taskDueIso < todayIso ? todayIso : taskDueIso);
+  const [needByError, setNeedByError] = useState<string | undefined>();
+  // Review change: the home times come back from the URL (?home=) when you return here from a later page
+  const [homeTimes, setHomeTimes] = useState<string[]>(() => HOME_TIMES.filter((h) => homeTimesParam(params).includes(h.toLowerCase())));
+  const [details, setDetails] = useState(savedJob ? savedJob.description : task ? taskBrief(task) : fromJobs ? '' : 'Warm air from the upstairs vents since yesterday. The unit outside is running.');
   const [detailsError, setDetailsError] = useState<string | undefined>();
-  const [room, setRoom] = useState('');
-  const [roomItem, setRoomItem] = useState('');
+  const [room, setRoom] = useState(savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : '');
+  const [roomItem, setRoomItem] = useState(savedJob ? savedJob.roomItem : taskHome?.id ?? '');
   const [roomError, setRoomError] = useState<string | undefined>();
   const [itemError, setItemError] = useState<string | undefined>();
   // Review change: on the New job page Add photo / Add video / Record sound open dialogs (_media-dialogs.tsx); what was
   // added is listed under the buttons with Remove. Optional. Mobile gets Add video too. The journey step's buttons stay as they were.
-  const [photos, setPhotos] = useState<MediaPhoto[]>([]);
-  const [video, setVideo] = useState<MediaVideo>();
-  const [sound, setSound] = useState<MediaSound>();
+  // Review change: a saved draft comes back with its photos, video and sound; the photo and video files load from this
+  // browser's IndexedDB (prototype/jobMedia.ts) and show once they're read
+  const [photos, setPhotos] = useState<MediaPhoto[]>(() => savedJob?.photos?.map((ph, i) => ({ id: `saved-${i}`, name: ph.name })) ?? []);
+  const [video, setVideo] = useState<MediaVideo | undefined>(() =>
+    savedJob?.video ? { name: savedJob.video.name, seconds: savedJob.video.seconds, size: savedJob.video.size } : undefined,
+  );
+  const [sound, setSound] = useState<MediaSound | undefined>(savedJob?.sound);
+  const savedJobId = savedJob?.id;
+  useEffect(() => {
+    if (!savedJobId) return;
+    let live = true;
+    loadJobMedia(savedJobId).then((files) => {
+      if (!live) return;
+      setPhotos((ps) => ps.map((ph) => (ph.id.startsWith('saved-') && !ph.url && files[`photo-${ph.id.slice(6)}`] ? { ...ph, url: files[`photo-${ph.id.slice(6)}`] } : ph)));
+      if (files.video) setVideo((v) => (v && !v.url ? { ...v, url: files.video } : v));
+    });
+    return () => {
+      live = false;
+    };
+  }, [savedJobId]);
   const [media, setMedia] = useState<MediaKind | null>(null);
   const closeMedia = () => setMedia(null);
   const removeMedia = (kind: MediaKind) => (kind === 'photo' ? setPhotos([]) : kind === 'video' ? setVideo(undefined) : setSound(undefined));
@@ -182,7 +268,8 @@ function HomeownerRequest() {
     ) : media === 'sound' ? (
       <SoundDialog sound={sound} onSave={(s) => (setSound(s), closeMedia())} onCancel={closeMedia} />
     ) : null;
-  const toJobs = () => flow.go('C40');
+  const toTask = () => flow.go('C12', `?task=${taskId}${origin.carry}`);
+  const toJobs = () => (task ? toTask() : flow.go(fromPlan ? 'C11' : 'C40'));
   const continueWithAgent = () => {
     if (!fromJobs) return flow.goNext();
     const noRoom = !room;
@@ -191,21 +278,52 @@ function HomeownerRequest() {
     setRoomError(noRoom ? 'Choose a room.' : undefined);
     setItemError(noItem ? 'Choose an item.' : undefined);
     setDetailsError(noDetails ? 'Describe what’s happening.' : undefined);
-    if (noRoom || noItem || noDetails) return;
+    const noDate = planTiming && !needBy;
+    setNeedByError(noDate ? 'Choose a date.' : undefined);
+    if (noRoom || noItem || noDetails || noDate) return;
     setPreloading(true);
   };
   const [preloading, setPreloading] = useState(false);
   const inRoom = room && room !== ROOM_NOT_SURE ? roomItems(room) : [];
   const step1Done = room === ROOM_NOT_SURE || (!!room && !!roomItem);
   const step2Done = step1Done && !!details.trim();
+  // Review change: Timing shows a check once 1 and 2 are done and a date is picked
+  const step3Done = planTiming && step2Done && !!needBy;
   const locked2 = fromJobs && !step1Done;
   const locked3 = fromJobs && !step2Done;
   const stepClass = (locked: boolean) => `hc-c13-step${locked ? ' hc-c13-step--locked' : ''}`;
   const HINT2 = 'Pick the room and item first.';
   const HINT3 = 'Describe what’s happening first.';
   const picked = inRoom.find((i) => i.id === roomItem);
-  const preloader = preloading && <AgentPreloader itemName={picked?.name} onDone={() => flow.go('C48', '?from=jobs')} />;
-  const roomPicker = (
+  const preloader = preloading && (
+    <AgentPreloader
+      itemName={picked?.name ?? (taskItemName || undefined)}
+      onDone={() => {
+        const j = persist('finding');
+        flow.go('C48', `?${base}${homeKeys.length ? `&home=${homeKeys.join(',')}` : ''}&job=${j.id}`);
+      }}
+    />
+  );
+  // Review change: from a Plan task the item is already known, so step 1 shows it without the Room and Item dropdowns.
+  // A task whose item isn't on Systems and appliances (Electrical) shows its name and what it covers.
+  const taskItem = task && (
+    <div className="hc-c13-pick">
+      {taskHome ? (
+        <PickedItem item={taskHome} />
+      ) : (
+        <div className="hc-c13-picked">
+          <span className="hc-c13-picked__icon" aria-hidden>
+            <TaskIcon kind={jobIconKind(taskItemName)} />
+          </span>
+          <span className="hc-c13-picked__text">
+            <span className="hc-medium-semibold">{taskItemName}</span>
+            <span className="hc-small hc-muted">{task.item.split(' · ').slice(1).join(' · ')}</span>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+  const roomPicker = taskItem || (
     <div className="hc-c13-pick">
       <Select
         label="Room"
@@ -237,9 +355,57 @@ function HomeownerRequest() {
       {picked && <PickedItem item={picked} />}
     </div>
   );
-  const [urgency, setUrgency] = useState(0);
-  const [quoteWindow, setQuoteWindow] = useState(0);
+  const [urgency, setUrgency] = useState(savedJob?.urgency ?? 0);
+  const [quoteWindow, setQuoteWindow] = useState(savedJob?.quoteWindow ?? 0);
   const [saved, setSaved] = useState(false);
+  // Review change: Save draft and Continue with the agent save the job for the visit (prototype/ownerJobs.ts), so it's
+  // listed on My jobs, Home and Plan. A job already started keeps its stage when saved as a draft again.
+  const base = task ? `task=${taskId}${origin.carry}` : fromPlan ? 'from=plan' : 'from=jobs';
+  const homeKeys = homeTimes.map((h) => h.toLowerCase());
+  const persist = (stage: OwnerJobStage) => {
+    const prev = getOwnerJob(jobId ?? null);
+    const itemName = taskItemName || picked?.name || '';
+    const j = saveOwnerJob({
+      ...prev,
+      id: jobId,
+      title: task ? task.title : requestTitle(details, itemName || room),
+      item: itemName,
+      icon: taskHome?.icon ?? picked?.icon ?? (itemName ? jobIconKind(itemName) : undefined),
+      description: details.trim(),
+      room,
+      roomItem,
+      task: taskId ?? undefined,
+      base,
+      needBy: planTiming ? needBy : '',
+      home: homeKeys,
+      urgency,
+      quoteWindow,
+      stage: stage === 'draft' && prev && prev.stage !== 'draft' ? prev.stage : stage,
+      photos: photos.map((ph) => ({ name: ph.name, file: !!ph.url })),
+      video: video && { name: video.name, seconds: video.seconds, size: video.size, file: !!video.url },
+      sound,
+    });
+    setJobId(j.id);
+    // Keep the photo and video files too (by their place in the list; the job keeps their names)
+    const files: Record<string, string> = {};
+    photos.forEach((ph, i) => ph.url && (files[`photo-${i}`] = ph.url));
+    if (video?.url) files.video = video.url;
+    void saveJobMedia(j.id, files, getOwnerJobs().map((x) => x.id));
+    return j;
+  };
+  const saveDraft = () => {
+    setSaved(true);
+    if (!fromJobs) return;
+    const j = persist('draft');
+    // Keep the id in the address, so saving again (or coming back) updates the same draft
+    setParams(
+      (sp) => {
+        sp.set('job', j.id);
+        return sp;
+      },
+      { replace: true },
+    );
+  };
 
   const description = (
     <Input
@@ -247,6 +413,7 @@ function HomeownerRequest() {
       label="What’s happening?"
       hideLabel
       rows={3}
+      className={task ? 'hc-c13-autosize' : undefined}
       placeholder={fromJobs ? 'e.g. Warm air from the upstairs vents since yesterday. The unit outside is running.' : undefined}
       value={details}
       onValueChange={(v) => {
@@ -257,47 +424,99 @@ function HomeownerRequest() {
     />
   );
 
-  const rows = (
+  const visitPart = needBy ? `done by ${shortDate(needBy)}` : 'choose a date';
+  const homePart = homeTimes.length ? ` · you’re home ${listJoin(homeTimes.map((h) => h.toLowerCase()))}` : '';
+  const timingSummary = `Quotes ${QUOTES_BY[quoteWindow]} · ${visitPart}${homePart}`;
+  const toggleHome = (h: string) => setHomeTimes((ts) => HOME_TIMES.filter((x) => (x === h ? !ts.includes(x) : ts.includes(x))));
+  // Review change: from Plan the Timing card's title is the question "When do you need it by?" (the calendar's own
+  // label is kept for screen readers only)
+  const timingTitle = planTiming ? 'When do you need it by?' : 'Timing';
+  const newJobTiming = (
     <>
-      {/* Review change: on the New job page Urgency is a dropdown (Today, This week, Within 2 weeks) instead of a row whose
-          Edit cycled through them */}
-      {fromJobs ? (
-        <Select
-          label="Urgency"
-          placeholder=""
-          options={[1, 0, 2].map((i) => ({ value: String(i), label: URGENCY[i] }))}
-          value={String(urgency)}
-          onValueChange={(v) => setUrgency(Number(v))}
+      <div className="hc-c13-timing__group">
+        {/* Review change: one month at a time on the phone, three on web */}
+        <ThreeMonthPicker
+          label="When do you need it by?"
+          hideLabel
+          count={device === 'mobile' ? 1 : 3}
+          value={needBy}
+          onValueChange={(v) => {
+            setNeedBy(v);
+            setNeedByError(undefined);
+          }}
+          helper={needBy ? `Needed by ${formatIsoDate(needBy)}${needBy === taskDueIso ? ', when it’s due on your plan' : ''}` : undefined}
+          error={needByError}
         />
-      ) : (
-        <DetailRow
-          label="Urgency"
-          value={URGENCY[urgency]}
-          actionLabel="Edit"
-          onAction={() => setUrgency((i) => (i + 1) % URGENCY.length)}
-        />
-      )}
-      {/* Review change: on the New job page Quote window is a dropdown too (12 hours, 24 hours (default), 48 hours) */}
-      {fromJobs ? (
-        <Select
-          label="Quote window"
-          placeholder=""
-          options={[
-            { value: '1', label: '12 hours' },
-            { value: '0', label: '24 hours (default)' },
-            { value: '2', label: '48 hours' },
-          ]}
-          value={String(quoteWindow)}
-          onValueChange={(v) => setQuoteWindow(Number(v))}
-        />
-      ) : (
-        <DetailRow
-          label="Quote window"
-          value={WINDOWS[quoteWindow]}
-          actionLabel="Edit"
-          onAction={() => setQuoteWindow((i) => (i + 1) % WINDOWS.length)}
-        />
-      )}
+      </div>
+      <div className="hc-c13-timing__group">
+        <p id="hc-c13-home" className="hc-input__label">
+          When are you usually home? <span className="hc-c13-optional">Optional</span>
+        </p>
+        <div className="hc-c13-chips" role="group" aria-labelledby="hc-c13-home">
+          {HOME_TIMES.map((h) => (
+            <button
+              key={h}
+              type="button"
+              aria-pressed={homeTimes.includes(h)}
+              className={`hc-c13-chip${homeTimes.includes(h) ? ' hc-c13-chip--selected' : ''}`}
+              onClick={() => toggleHome(h)}
+            >
+              {h}
+            </button>
+          ))}
+        </div>
+        <p className="hc-small hc-muted">Your agent offers visit times that fit.</p>
+      </div>
+      <p className="hc-c13-timing__summary hc-small" aria-live="polite">
+        <Icon name="clock" size={16} />
+        <span>{timingSummary}</span>
+      </p>
+    </>
+  );
+  // Review change: the AI credits line sits by Continue with the agent (it was in the Timing card)
+  const creditsLine = planTiming && <p className="hc-small hc-muted hc-c13-credits-line">Uses 10 of your 180 AI credits, only if a quote arrives.</p>;
+
+  const rows = planTiming ? (
+    newJobTiming
+  ) : fromJobs ? (
+    <>
+      {/* Review change: on the New job page from My jobs Urgency is a dropdown (Today, This week, Within 2 weeks) instead
+          of a row whose Edit cycled through them */}
+      <Select
+        label="Urgency"
+        placeholder=""
+        options={[1, 0, 2].map((i) => ({ value: String(i), label: URGENCY[i] }))}
+        value={String(urgency)}
+        onValueChange={(v) => setUrgency(Number(v))}
+      />
+      {/* Review change: Quote window is a dropdown too (12 hours, 24 hours (default), 48 hours) */}
+      <Select
+        label="Quote window"
+        placeholder=""
+        options={[
+          { value: '1', label: '12 hours' },
+          { value: '0', label: '24 hours (default)' },
+          { value: '2', label: '48 hours' },
+        ]}
+        value={String(quoteWindow)}
+        onValueChange={(v) => setQuoteWindow(Number(v))}
+      />
+      <CreditsMeter className="hc-c13-credits" size="compact" balance="180 · this search uses 10 credits, only if a quote arrives" />
+    </>
+  ) : (
+    <>
+      <DetailRow
+        label="Urgency"
+        value={URGENCY[urgency]}
+        actionLabel="Edit"
+        onAction={() => setUrgency((i) => (i + 1) % URGENCY.length)}
+      />
+      <DetailRow
+        label="Quote window"
+        value={WINDOWS[quoteWindow]}
+        actionLabel="Edit"
+        onAction={() => setQuoteWindow((i) => (i + 1) % WINDOWS.length)}
+      />
       <CreditsMeter className="hc-c13-credits" size="compact" balance="180 · this search uses 10 credits, only if a quote arrives" />
     </>
   );
@@ -329,26 +548,27 @@ function HomeownerRequest() {
             onPrimary={continueWithAgent}
             primaryDisabled={locked3}
             secondaryLabel={saved ? 'Draft saved' : 'Save draft'}
-            onSecondary={() => setSaved(true)}
+            onSecondary={saveDraft}
           />
         }
       >
         {fromJobs ? (
           <>
             <div className={stepClass(false)}>
-              <StepHead n={1} title="What needs help?" done={step1Done} locked={false} hint="" />
+              {!task && <StepHead n={1} title="What needs help?" done={step1Done} locked={false} hint="" />}
               {roomPicker}
             </div>
             <div className={stepClass(locked2)} inert={locked2}>
-              <StepHead n={2} title="What’s happening?" done={step2Done} locked={locked2} hint={HINT2} />
+              <StepHead n={stepN(2)} of={stepOf} title="What’s happening?" done={step2Done} locked={locked2} hint={HINT2} />
               {description}
               <div className="hc-c13-media hc-c13-media--fill hc-c13-media--three">{mediaButtons}</div>
               {mediaList}
             </div>
             <div className={stepClass(locked3)} inert={locked3}>
-              <StepHead n={3} title="Timing" done={false} locked={locked3} hint={HINT3} />
+              <StepHead n={stepN(3)} of={stepOf} title={timingTitle} done={step3Done} locked={locked3} hint={HINT3} />
               {rows}
             </div>
+            {creditsLine}
           </>
         ) : (
           <>
@@ -369,11 +589,20 @@ function HomeownerRequest() {
   }
 
   return (
-    <WebShell nav={fromJobs ? 'jobs' : 'plan'}>
+    <WebShell nav={task ? origin.nav : fromPlan ? 'plan' : fromJobs ? 'jobs' : 'plan'}>
       <div className="hc-c13-web">
         {fromJobs ? (
           <div className="hc-c13-web__title">
-            <ConsoleBreadcrumb parent="My jobs" parentTo={screenPath('C40')} current="New job" />
+            {task ? (
+              <ConsoleBreadcrumb
+                parent={origin.parent}
+                parentTo={origin.parentTo}
+                trail={[...origin.trail, { label: task.title, onClick: toTask }]}
+                current="New job"
+              />
+            ) : (
+              <ConsoleBreadcrumb parent={fromPlan ? 'Plan' : 'My jobs'} parentTo={screenPath(fromPlan ? 'C11' : 'C40')} current="New job" />
+            )}
             <h1 className="hc-h2">New job</h1>
             <p className="hc-medium hc-muted">Tell your agent what needs help. It drafts a brief for you to check before anything goes to pros.</p>
           </div>
@@ -383,12 +612,12 @@ function HomeownerRequest() {
         <div className="hc-c13-web__cols">
           <div className="hc-c13-web__main">
             <section className={`hc-c13-card ${stepClass(false)}`}>
-              {fromJobs ? <StepHead n={1} title="Which item?" done={step1Done} locked={false} hint="" /> : <h2 className="hc-large-bold">Which item?</h2>}
+              {task ? null : fromJobs ? <StepHead n={1} title="Which item?" done={step1Done} locked={false} hint="" /> : <h2 className="hc-large-bold">Which item?</h2>}
               {fromJobs ? roomPicker : optionCards(items)}
             </section>
             <section className={`hc-c13-card ${stepClass(locked2)}`} inert={locked2}>
               {fromJobs ? (
-                <StepHead n={2} title="What’s happening?" done={step2Done} locked={locked2} hint={HINT2} />
+                <StepHead n={stepN(2)} of={stepOf} title="What’s happening?" done={step2Done} locked={locked2} hint={HINT2} />
               ) : (
                 <h2 className="hc-large-bold">What’s happening?</h2>
               )}
@@ -409,8 +638,8 @@ function HomeownerRequest() {
           </div>
           <aside className="hc-c13-web__side">
             {fromJobs ? (
-              <section className={`hc-c13-card hc-c13-card--rows ${stepClass(locked3)}`} inert={locked3}>
-                <StepHead n={3} title="Timing" done={false} locked={locked3} hint={HINT3} />
+              <section className={`hc-c13-card ${planTiming ? 'hc-c13-timing' : 'hc-c13-card--rows'} ${stepClass(locked3)}`} inert={locked3}>
+                <StepHead n={stepN(3)} of={stepOf} title={timingTitle} done={step3Done} locked={locked3} hint={HINT3} />
                 {rows}
               </section>
             ) : (
@@ -420,16 +649,30 @@ function HomeownerRequest() {
               Your agent asks up to 3 questions, then drafts a brief for you to check. Nothing goes to pros until you tap Find
               pros.
             </Banner>
-            <Button fullWidth onClick={continueWithAgent} disabled={locked3}>
-              Continue with the agent
-            </Button>
-            {fromJobs && (
-              <Button fullWidth variant="secondary" onClick={toJobs}>
-                Cancel
+            {!fromJobs && (
+              <Button fullWidth onClick={continueWithAgent} disabled={locked3}>
+                Continue with the agent
               </Button>
             )}
           </aside>
         </div>
+        {/* Review change: on the New job page Cancel and Continue with the agent sit at the bottom of the page, at the
+            right, at their own widths, Continue last (were full-width buttons at the bottom of the right column) */}
+        {fromJobs && (
+          <div className="hc-c13-web__actions">
+            {creditsLine}
+            {/* Review change: Save draft on web too; the draft is listed on My jobs */}
+            <Button variant="tertiary" onClick={saveDraft}>
+              {saved ? 'Draft saved' : 'Save draft'}
+            </Button>
+            <Button variant="secondary" onClick={toJobs}>
+              Cancel
+            </Button>
+            <Button onClick={continueWithAgent} disabled={locked3}>
+              Continue with the agent
+            </Button>
+          </div>
+        )}
       </div>
       {mediaDialog}
       {preloader}

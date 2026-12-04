@@ -632,7 +632,11 @@ function Dashboard() {
             </p>
           </div>
           {/* Review change: Add property moved down to the Properties heading */}
-          <Button onClick={() => flow.go('C86')}>Review approvals (3)</Button>
+          {/* Review change: Property managers (C88) beside Review approvals */}
+          <div className="hc-c79-web__actions">
+            <Button variant="secondary" onClick={() => flow.go('C88')}>Property managers</Button>
+            <Button onClick={() => flow.go('C86')}>Review approvals (3)</Button>
+          </div>
         </header>
         {addedNote}
         {/* Review change: Spent and Occupancy on the top row, the jobs tiles on the bottom row */}

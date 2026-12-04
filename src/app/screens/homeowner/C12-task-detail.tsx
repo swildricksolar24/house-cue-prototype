@@ -6,16 +6,19 @@ import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
+import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Radio } from '../../../components/Radio/Radio';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { planTaskDetails } from '../../data/sample';
+import { homeItems, planTaskDetails } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { jobIconKind, TaskIcon } from './_task-icon';
+import { taskOrigin } from './_finding-pros';
 import './C12-task-detail.css';
 
 /**
@@ -89,11 +92,15 @@ function Task() {
   const id = params.get('task') && planTaskDetails[params.get('task')!] ? params.get('task')! : 'hvac-filter';
   const t = planTaskDetails[id];
   // Review change: opened from the Home's Due soon list (?from=home): Home / <task> breadcrumb and Home in the nav
-  const fromHome = params.get('from') === 'home';
+  // Review change: where the task was opened from (Plan, Home or an item's page), for the breadcrumb and passed on
+  const origin = taskOrigin(params);
   // Review change: the DIY coach walks through this task
-  const doItMyself = () => flow.go('C26', `?task=${id}`);
-  const hirePro = () => flow.go('C13');
-  const backToPlan = () => flow.go('C11');
+  // Review change: a task with some risk (electrical: outlets, switches, light fixtures, thermostats) asks for the DIY
+  // safety acknowledgment (C92) before the coach
+  const checkFirst = /electrical|outlet|gfci|switch|light fixture|thermostat/i.test(`${t.item} ${t.title}`);
+  const doItMyself = () => (checkFirst ? flow.go('C92', `?task=${id}${origin.carry}`) : flow.go('C26', `?task=${id}`));
+  // Review change: Hire a pro opens a New job filled in from this task (was the Request quotes journey's sample AC request)
+  const hirePro = () => flow.go('C13', `?task=${id}${origin.carry}`);
   const markDone = () => flow.go('C11', `?done=${id}`);
   const startCheckUp = () => flow.go('C61', `?task=${id}`);
 
@@ -112,6 +119,33 @@ function Task() {
       {t.overdue && <StatusPill label="Overdue" tone="danger" />}
     </>
   );
+  // "Refrigerator · LG LRMVS3006S" → the name (card title on web) and the model
+  const [itemName, ...modelParts] = t.item.split(' · ');
+  const itemModel = modelParts.join(' · ');
+  // Review change: the Model row shows the item's own icon (a dryer for the dryer, a fridge for the fridge), as on
+  // Systems and appliances; anything not on that list is matched by its name (Electrical → an outlet)
+  const itemIcon = homeItems.find((i) => i.name === itemName)?.icon ?? jobIconKind(itemName);
+  // "About" when it's a description, not a model (e.g. "concrete tile, 14 years old", "6 GFCI outlets…")
+  const modelRow = itemModel && (
+    <DetailRow icon={<TaskIcon kind={itemIcon} />} label={/^[A-Z]/.test(itemModel) ? 'Model' : 'About'} value={itemModel} />
+  );
+  // Need a part? card, on web and mobile
+  const partCard = (extraClass?: string) =>
+    t.part && (
+      <section className={['hc-c12-card hc-c12-card--part', extraClass].filter(Boolean).join(' ')}>
+        <h2 className="hc-large-bold">Need a part?</h2>
+        <p className="hc-medium hc-muted">
+          {t.part.name} · {t.part.price} from our parts partner. HouseCue may earn a commission.
+        </p>
+        {/* Review change: the two buttons side by side (were stacked) */}
+        <div className="hc-c12-part-actions">
+          <Button>Buy from partner ↗</Button>
+          <Button variant="secondary" onClick={() => copyPart(t.part!.name)}>
+            Copy part number
+          </Button>
+        </div>
+      </section>
+    );
   const safetyNote = (
     <Banner tone="warning" title="Safety first">
       {t.safety}
@@ -122,18 +156,27 @@ function Task() {
     return (
       <MobileShell
         header={{ title: 'Task' }}
-        bottom={<BottomActions primaryLabel={main.label} onPrimary={main.onClick} secondaryLabel="Reschedule or skip" onSecondary={backToPlan} />}
+        // Review change: no "Reschedule or skip" link under the main button
+        bottom={<BottomActions primaryLabel={main.label} onPrimary={main.onClick} />}
       >
         <h1 className="hc-h3">{t.title}</h1>
         <div className="hc-c12-row">
           {pills}
-          <p className="hc-small hc-muted">Due {t.due}</p>
+          {/* Review change: an overdue task reads "Overdue since Nov 1 · …" (was "Due Overdue since Nov 1 · …") */}
+          <p className="hc-small hc-muted">{/^Overdue/.test(t.due) ? t.due : `Due ${t.due}`}</p>
         </div>
-        <DetailRow label="Item" value={t.item} />
-        <DetailRow label="Time" value={t.time} />
-        <DetailRow label="Cost" value={t.cost} />
-        {t.part && <DetailRow label="Part" value={`${t.part.name} · ${t.part.price}`} actionLabel="Buy from partner ↗" actionDisabled />}
-        <section className="hc-c12-steps" aria-labelledby="hc-c12-steps-title">
+        {/* Review change: as on web, a card titled with the item's name, with an icon on each row (was untitled rows, with
+            an Item row) */}
+        <section className="hc-c12-card hc-c12-card--rows hc-c12-card--mobile" aria-labelledby="hc-c12-details-title">
+          <h2 id="hc-c12-details-title" className="hc-large-bold">
+            {itemName}
+          </h2>
+          {modelRow}
+          <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value={t.time} />
+          <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value={t.cost} className="hc-c12-last-row" />
+        </section>
+        {/* Review change: Steps is a card, like the item details card above it (was a plain section) */}
+        <section className="hc-c12-card hc-c12-card--mobile hc-c12-steps" aria-labelledby="hc-c12-steps-title">
           <h2 id="hc-c12-steps-title" className="hc-large-bold">
             Steps
           </h2>
@@ -144,8 +187,12 @@ function Task() {
               </li>
             ))}
           </ol>
+          {/* Review change: Safety first sits inside the Steps section, under the steps (was below it) */}
+          {safetyNote}
         </section>
-        {safetyNote}
+        {/* Review change: the part is the Need a part? card, as on web, after Steps (was a Part row in the details card
+            with a greyed-out Buy link) */}
+        {partCard('hc-c12-card--mobile')}
         <div className="hc-c12-pair">
           {others.map((a) => (
             <Button key={a.label} variant="secondary" onClick={a.onClick}>
@@ -158,15 +205,29 @@ function Task() {
   }
 
   return (
-    <WebShell nav={fromHome ? 'home' : 'plan'}>
+    <WebShell nav={origin.nav}>
       <div className="hc-c12-web">
-        {fromHome && <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} current={t.title} />}
+        {/* Review change: the breadcrumb follows where the task was opened from: Plan, Home, or Home / … / <item> */}
+        <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={origin.trail} current={t.title} />
         <div className="hc-c12-web__title">
           <h1 className="hc-h2">{t.title}</h1>
           {pills}
         </div>
         <div className="hc-c12-web__cols">
           <div className="hc-c12-web__main">
+            {/* Review change: the details card (Item, Due, Time, Cost) is first, then Steps, then Need a part? (the
+                details card was in the right column) */}
+            {/* Review change: the item's name is the card's title (e.g. Refrigerator), its model is a row, and each row
+                has an icon (was an Item row with no title) */}
+            <section className="hc-c12-card hc-c12-card--rows" aria-labelledby="hc-c12-details-title">
+              <h2 id="hc-c12-details-title" className="hc-large-bold">
+                {itemName}
+              </h2>
+              {modelRow}
+              <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.due} />
+              <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value={t.time} />
+              <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value={t.cost} className="hc-c12-last-row" />
+            </section>
             <section className="hc-c12-card">
               <h2 className="hc-large-bold">Steps</h2>
               {t.steps.map((s, i) => (
@@ -174,48 +235,21 @@ function Task() {
                   {i + 1}. {s}
                 </p>
               ))}
+              {/* Review change: Safety first sits inside the Steps card, under the steps (was its own box below it) */}
+              {safetyNote}
             </section>
-            {safetyNote}
-            {t.part && (
-              <section className="hc-c12-card hc-c12-card--part">
-                <h2 className="hc-large-bold">Need a part?</h2>
-                <p className="hc-medium hc-muted">
-                  {t.part.name} · {t.part.price} from our parts partner. HouseCue may earn a commission.
-                </p>
-                <Button>Buy from partner ↗</Button>
-                <Button variant="secondary" onClick={() => copyPart(t.part!.name)}>
-                  Copy part number
-                </Button>
-              </section>
-            )}
-          </div>
-          <aside className="hc-c12-web__side">
-            <section className="hc-c12-card hc-c12-card--rows">
-              <DetailRow label="Item" value={t.item} />
-              <DetailRow label="Due" value={t.due} />
-              <DetailRow label="Time" value={t.time} />
-              <DetailRow label="Cost" value={t.cost} />
-            </section>
-            <section className="hc-c12-card">
-              <Button fullWidth onClick={main.onClick}>
-                {main.label}
-              </Button>
+            {partCard()}
+            {/* Review change: the action buttons sit under the last card, at the right, at their own widths, the main
+                one last (were full-width buttons in a card in a right column, with Reschedule · Skip this time links) */}
+            <div className="hc-c12-web__actions">
               {others.map((a) => (
-                <Button key={a.label} variant="secondary" fullWidth onClick={a.onClick}>
+                <Button key={a.label} variant="secondary" onClick={a.onClick}>
                   {a.label}
                 </Button>
               ))}
-              <div className="hc-c12-links">
-                <button type="button" onClick={backToPlan}>
-                  Reschedule
-                </button>
-                <span aria-hidden>·</span>
-                <button type="button" onClick={backToPlan}>
-                  Skip this time
-                </button>
-              </div>
-            </section>
-          </aside>
+              <Button onClick={main.onClick}>{main.label}</Button>
+            </div>
+          </div>
         </div>
       </div>
     </WebShell>

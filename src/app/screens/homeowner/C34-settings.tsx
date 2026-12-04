@@ -131,6 +131,10 @@ function SettingsPage(_: ScreenProps) {
       onAction={() => flow.go('C29', '?from=settings')}
     />
   );
+  // Review change: the landlord's property managers (C88), opened from Account with Back to settings
+  const managersRow = isLandlord ? (
+    <DetailRow label="Property managers" value="2 managers · 1 invite pending" actionLabel="Manage" onAction={() => flow.go('C88', '?from=settings')} />
+  ) : null;
   const deleteLink = (
     <button type="button" className="hc-c34-delete" onClick={flow.goNext}>
       Delete account
@@ -155,6 +159,7 @@ function SettingsPage(_: ScreenProps) {
       <MobileShell header={{ title: 'Settings', showBack: false }} tab="account" role={role}>
         <h2 className="hc-large-bold">{isTenant ? 'Your rental' : 'Billing'}</h2>
         {isTenant ? rentalRows : billingRow}
+        {managersRow}
         <h2 className="hc-large-bold">Privacy</h2>
         {isTenant ? tenantPrivacy : privacyRows}
         <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
@@ -216,6 +221,7 @@ function SettingsPage(_: ScreenProps) {
     <section className="hc-c34-card">
       <h2 className="hc-large-bold">Billing</h2>
       {billingRow}
+      {managersRow}
       <p className="hc-small hc-muted">
         {isLandlord ? 'Plan, doors, invoices and payment method.' : 'Plan per home, payment methods, history and credits.'} Billing is managed on the web.
       </p>

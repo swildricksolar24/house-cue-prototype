@@ -1,6 +1,7 @@
-import { Fragment, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
+import { Button } from '../../../components/Button/Button';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
@@ -12,8 +13,19 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { TaskIcon, type TaskIconKind } from './_task-icon';
+import { markTaskDone, useOwnerJobs } from '../../prototype/ownerJobs';
+import { OWNER_STAGE_LABEL, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
 import './C40-my-jobs.css';
 import './C11-maintenance-calendar.css';
+
+type Month = 'November' | 'December' | 'January' | 'February' | 'March' | 'April';
+/** Review change: the plan runs to April (was November and December); a month with nothing due isn't shown */
+const MONTHS: Month[] = ['November', 'December', 'January', 'February', 'March', 'April'];
+/** Review change: the plan's year for each month (November and December are this year, the rest next year) */
+const yearOf = (m: Month) => (m === 'November' || m === 'December' ? 2026 : 2027);
+const MONTH_INDEX: Record<Month, number> = { November: 10, December: 11, January: 0, February: 1, March: 2, April: 3 };
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+type View = 'list' | 'calendar';
 
 type PlanTask = {
   id: string;
@@ -21,7 +33,7 @@ type PlanTask = {
   meta: string;
   tag: string;
   tone?: TaskRowTagTone;
-  month: 'November' | 'December';
+  month: Month;
   day: number;
   /** Shown on web only (Figma web frame adds the overdue dryer vent and coil cleaning) */
   webOnly?: boolean;
@@ -30,9 +42,11 @@ type PlanTask = {
   opens: string;
   /** Review change: the task's own icon (its appliance) instead of the generic tasks icon */
   icon: TaskIconKind;
+  /** Review change: a saved job (prototype/ownerJobs.ts) opens its own page instead of Task detail */
+  href?: string;
 };
 
-const tasks: PlanTask[] = [
+const tasks: PlanTask[] = ([
   { id: 'dryer-vent', icon: 'dryer', title: 'Clean dryer vent', meta: 'Dryer · Overdue since Nov 1', tag: 'Overdue', tone: 'danger', month: 'November', day: 1, webOnly: true, opens: 'C12' },
   { id: 'hvac-filter', icon: 'hvac-filter', title: 'Replace HVAC filter', meta: 'AC / heat pump · Due Nov 28', tag: 'DIY', month: 'November', day: 28, opens: 'C12' },
   { id: 'pool-basket', icon: 'pool', title: 'Clean pool pump basket', meta: 'Pool pump · Due Nov 30', tag: 'DIY', month: 'November', day: 30, opens: 'C12' },
@@ -40,23 +54,69 @@ const tasks: PlanTask[] = [
   { id: 'flush-wh', icon: 'water-heater', title: 'Flush water heater', meta: 'Water heater · Due Dec 3', tag: 'Pro', month: 'December', day: 3, opens: 'C12' },
   { id: 'coils', icon: 'ac-unit', title: 'Clean AC condenser coils', meta: 'AC / heat pump · Due Dec 10', tag: 'Pro', month: 'December', day: 10, webOnly: true, opens: 'C12' },
   { id: 'roof-check', icon: 'roof', title: 'Roof line photo check-up', meta: 'Roof · Due Dec 12', tag: 'Check-up', tone: 'success', month: 'December', day: 12, mobileOnly: true, opens: 'C61' },
-];
+  // Review change: every item's task from Systems and appliances (data/sample.ts homeItems), so the plan lists them all
+  { id: 'smoke-test', icon: 'smoke-alarm', title: 'Test smoke alarms', meta: 'Smoke alarms · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
+  { id: 'fan-direction', icon: 'fan', title: 'Switch fans to winter direction', meta: 'Ceiling fans · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
+  { id: 'irrigation-winter', icon: 'sprinkler', title: 'Set winter watering schedule', meta: 'Irrigation · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
+  { id: 'softener-salt', icon: 'faucet', title: 'Add softener salt', meta: 'Water softener · Due Dec 10', tag: 'DIY', month: 'December', day: 10, opens: 'C12' },
+  { id: 'washer-filter', icon: 'dryer', title: 'Clean washer drain filter', meta: 'Washer · Due Jan 12', tag: 'DIY', month: 'January', day: 12, opens: 'C12' },
+  { id: 'dishwasher-filter', icon: 'dishwasher', title: 'Clean dishwasher filter', meta: 'Dishwasher · Due Jan 20', tag: 'DIY', month: 'January', day: 20, opens: 'C12' },
+  { id: 'fridge-filter', icon: 'fridge', title: 'Replace fridge water filter', meta: 'Refrigerator · Due Feb 3', tag: 'DIY', month: 'February', day: 3, opens: 'C12' },
+  { id: 'garage-rollers', icon: 'garage', title: 'Lubricate garage door rollers', meta: 'Garage door opener · Due Apr 22', tag: 'DIY', month: 'April', day: 22, opens: 'C12' },
+] as PlanTask[]).sort((a, b) => MONTHS.indexOf(a.month) - MONTHS.indexOf(b.month) || a.day - b.day);
 
-/** Weekday of the 1st (0 = Sunday) and length, for the 2026 months shown */
-const monthGrid = { November: { first: 0, days: 30 }, December: { first: 2, days: 31 } } as const;
-
-type View = 'list' | 'month';
+// Review change: a List / Calendar toggle above the months (the List / Month chips were removed earlier); List is the
+// month cards with their jobs, Calendar shows each month as a calendar with the jobs on their days. ?view=calendar
 
 /** C11 Maintenance calendar (Plan tab) — Figma mobile 216:14971, web 216:16496 (J1 Home record step 1). States 110:4451… on B2. */
 export default function MaintenanceCalendar(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const flow = useFlow();
-  const [view, setView] = useState<View>('list');
   // Review change: completing a task (C12 Mark done) comes back here with ?done=<task id>: a confirmation on top, and
   // the task is off the list
-  const [params] = useSearchParams();
-  const doneTask = tasks.find((t) => t.id === params.get('done'));
-  const visible = tasks.filter((t) => (device === 'mobile' ? !t.webOnly : !t.mobileOnly) && t !== doneTask);
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get('view') === 'calendar' ? 'calendar' : 'list';
+  // The view is kept in the address (?view=calendar), so coming back from a task keeps it
+  const setView = (v: View) =>
+    setParams(
+      (p) => {
+        if (v === 'calendar') p.set('view', 'calendar');
+        else p.delete('view');
+        return p;
+      },
+      { replace: true },
+    );
+  // Phone calendar: the day tapped, as "<Month>-<day>"; its jobs show under that month's calendar
+  const [picked, setPicked] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const doneId = params.get('done');
+  const doneTask = tasks.find((t) => t.id === doneId);
+  // Review change: a task marked done stays off Plan for the visit (prototype/ownerJobs.ts), not only while ?done= is in
+  // the address
+  const { jobs, done } = useOwnerJobs();
+  useEffect(() => {
+    if (doneId) markTaskDone(doneId);
+  }, [doneId]);
+  // Review change: a task with a saved job (Hire a pro → New job) shows the job's status (Draft, Finding pros, Visit
+  // booked) and opens the job; a job from Plan's New job is listed in the month it's needed by
+  const withJobs = tasks.map((t): PlanTask => {
+    const j = jobs.find((x) => x.task === t.id);
+    return j ? { ...t, tag: OWNER_STAGE_LABEL[j.stage], tone: undefined, href: ownerJobHref(j, 'plan') } : t;
+  });
+  const planJobs = jobs
+    .filter((j) => !j.task && j.base === 'from=plan' && j.needBy)
+    .flatMap((j): PlanTask[] => {
+      const [y, m, d] = j.needBy.split('-').map(Number);
+      const month = MONTHS.find((x) => MONTH_INDEX[x] === m - 1 && yearOf(x) === y);
+      if (!month) return [];
+      const meta = `${j.item || 'New job'} · Needed by ${shortIso(j.needBy)}`;
+      return [{ id: j.id, icon: ownerJobIcon(j), title: j.title, meta, tag: OWNER_STAGE_LABEL[j.stage], month, day: d, opens: 'C13', href: ownerJobHref(j, 'plan') }];
+    });
+  // Review change: every task shows on both phone and web (some were web only or phone only)
+  const visible = [...withJobs.filter((t) => t.id !== doneId && !done.includes(t.id)), ...planJobs].sort(
+    (a, b) => MONTHS.indexOf(a.month) - MONTHS.indexOf(b.month) || a.day - b.day,
+  );
+  const months = MONTHS.filter((m) => visible.some((t) => t.month === m));
   const doneBanner = doneTask && (
     <Banner tone="success" title={`Marked done: ${doneTask.title}`}>
       Nice work. It’s off your list, and the next one is scheduled in your plan.
@@ -64,17 +124,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
   );
 
   // Review change: every task opens Task detail (C12) about that task (?task=<id>); the roof check-up starts from there
-  const open = (t: PlanTask) => flow.go('C12', `?task=${t.id}`);
-
-  const chips = (
-    <div className="hc-c11-chips" role="group" aria-label="View">
-      {(['list', 'month'] as View[]).map((v) => (
-        <button key={v} type="button" className="hc-c11-chip" aria-pressed={view === v} onClick={() => setView(v)}>
-          {v === 'list' ? 'List' : 'Month'}
-        </button>
-      ))}
-    </div>
-  );
+  const open = (t: PlanTask) => (t.href ? navigate(t.href) : flow.go('C12', `?task=${t.id}`));
 
   // Review change: the planned jobs use the Jobs / Home row format (_tenant-jobs-list.tsx): the job's icon in a tile on
   // the left, the due date under the job's name, then the system and a status pill. Web: a Job · System · Status table
@@ -141,40 +191,132 @@ export default function MaintenanceCalendar(_: ScreenProps) {
     );
   };
 
-  const monthView = (month: PlanTask['month']) => {
-    const { first, days } = monthGrid[month];
-    const due = new Set(visible.filter((t) => t.month === month).map((t) => t.day));
+  const toggle = (
+    <div className="hc-c11-segmented" role="group" aria-label="View">
+      {(['list', 'calendar'] as View[]).map((v) => (
+        <button
+          key={v}
+          type="button"
+          className={['hc-c11-segment', view === v && 'hc-c11-segment--selected'].filter(Boolean).join(' ')}
+          aria-pressed={view === v}
+          onClick={() => setView(v)}
+        >
+          {v === 'list' ? 'List' : 'Calendar'}
+        </button>
+      ))}
+    </div>
+  );
+
+  // Review change: Calendar view. Web: a full month grid with each job as a chip on its day (red overdue, green
+  // check-up); the chip opens the job. Phone: a compact month with the job days highlighted (a dot per job); tapping a
+  // day lists its jobs under the calendar. Today is ringed, days before today are muted.
+  const now = new Date();
+  const calendar = (month: Month) => {
+    const year = yearOf(month);
+    const mi = MONTH_INDEX[month];
+    const lead = new Date(year, mi, 1).getDay();
+    const days = new Date(year, mi + 1, 0).getDate();
+    const list = visible.filter((t) => t.month === month);
+    const on = (day: number) => list.filter((t) => t.day === day);
+    const isToday = (day: number) => now.getFullYear() === year && now.getMonth() === mi && now.getDate() === day;
+    const isPast = (day: number) => new Date(year, mi, day) < new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dayClass = (day: number, extra: string | false) =>
+      ['hc-c11-cal__day', isToday(day) && 'is-today', isPast(day) && 'is-past', extra].filter(Boolean).join(' ');
+    const head = DOW.map((d) => (
+      <span key={d} className="hc-c11-cal__dow" aria-hidden>
+        {device === 'mobile' ? d[0] : d}
+      </span>
+    ));
+    const pads = Array.from({ length: lead }, (_, i) => <span key={`pad-${i}`} className="hc-c11-cal__pad" aria-hidden />);
+    if (device === 'mobile') {
+      const pickedDay = picked?.startsWith(`${month}-`) ? Number(picked.split('-')[1]) : null;
+      const dayJobs = pickedDay ? on(pickedDay) : [];
+      return (
+        <>
+          <div className="hc-c11-cal hc-c11-cal--compact" aria-label={`${month} ${year} calendar`}>
+            {head}
+            {pads}
+            {Array.from({ length: days }, (_, i) => {
+              const day = i + 1;
+              const jobs = on(day);
+              if (!jobs.length)
+                return (
+                  <span key={day} className={dayClass(day, false)}>
+                    {day}
+                  </span>
+                );
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  className={dayClass(
+                    day,
+                    ['hc-c11-cal__day--jobs', jobs.some((t) => t.tone === 'danger') && 'hc-c11-cal__day--overdue', pickedDay === day && 'is-picked']
+                      .filter(Boolean)
+                      .join(' '),
+                  )}
+                  aria-pressed={pickedDay === day}
+                  aria-label={`${month} ${day}: ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}`}
+                  onClick={() => setPicked(pickedDay === day ? null : `${month}-${day}`)}
+                >
+                  {day}
+                  <span className="hc-c11-cal__dots" aria-hidden>
+                    {jobs.slice(0, 3).map((t) => (
+                      <span key={t.id} />
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {pickedDay ? (
+            <div className="hc-c40-tenant-list hc-c11-cal__picked">
+              {dayJobs.map((t) => (
+                <div key={t.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => open(t)} role="button" tabIndex={0}>
+                  {icon(t)}
+                  <div className="hc-c40-tenant-row__text">
+                    <p className="hc-medium-semibold">{t.title}</p>
+                    <p className="hc-small hc-muted">
+                      {split(t).when} · {split(t).system}
+                    </p>
+                  </div>
+                  {pill(t)}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="hc-small hc-muted hc-c11-cal__hint">Tap a highlighted day to see what’s due.</p>
+          )}
+        </>
+      );
+    }
     return (
-      <div className="hc-c11-month" aria-label={`${month} calendar`}>
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <span key={i} className="hc-c11-month__dow" aria-hidden>
-            {d}
-          </span>
-        ))}
-        {Array.from({ length: first }, (_, i) => (
-          <span key={`pad-${i}`} />
-        ))}
+      <div className="hc-c11-cal" aria-label={`${month} ${year} calendar`}>
+        {head}
+        {pads}
         {Array.from({ length: days }, (_, i) => {
           const day = i + 1;
-          const has = due.has(day);
-          const task = visible.find((t) => t.month === month && t.day === day);
-          return has && task ? (
-            <button
-              key={day}
-              type="button"
-              className={`hc-c11-month__day hc-c11-month__day--task${task.tone === 'danger' ? ' hc-c11-month__day--overdue' : ''}`}
-              aria-label={`${month} ${day}: ${task.title}`}
-              onClick={() => open(task)}
-            >
-              {day}
-              <span className="hc-c11-month__dot" />
-            </button>
-          ) : (
-            <span key={day} className="hc-c11-month__day">
-              {day}
-            </span>
+          return (
+            <div key={day} className={dayClass(day, false)}>
+              <span className="hc-c11-cal__num">{day}</span>
+              {on(day).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={['hc-c11-cal__job', t.tone && `hc-c11-cal__job--${t.tone}`].filter(Boolean).join(' ')}
+                  title={`${t.title} · ${split(t).system}`}
+                  onClick={() => open(t)}
+                >
+                  {t.title}
+                </button>
+              ))}
+            </div>
           );
         })}
+        {/* Blank days after the month, so the last week's row is closed */}
+        {Array.from({ length: (7 - ((lead + days) % 7)) % 7 }, (_, i) => (
+          <span key={`end-${i}`} className="hc-c11-cal__pad" aria-hidden />
+        ))}
       </div>
     );
   };
@@ -214,23 +356,17 @@ export default function MaintenanceCalendar(_: ScreenProps) {
         </>
       );
     }
-    // Month view (review change): the two months sit side by side as compact calendars, one under the other on mobile
-    if (view === 'month') {
-      return (
-        <div className="hc-c11-months">
-          {(['November', 'December'] as const).map((m) => (
-            <section key={m} className="hc-c11-months__month">
-              <h2 className="hc-large-bold">{m}</h2>
-              {monthView(m)}
-            </section>
-          ))}
-        </div>
-      );
-    }
-    return (['November', 'December'] as const).map((m) => (
+    // Review change: each month is its own card (on web they shared one card; on mobile they had no card).
+    // Review change: the months are grouped by year, with the year and a line above each year's first month
+    return months.map((m, i) => (
       <Fragment key={m}>
-        <h2 className="hc-large-bold">{m}</h2>
-        {rows(m)}
+        {(i === 0 || yearOf(months[i - 1]) !== yearOf(m)) && (
+          <h2 className={['hc-c11-yearbreak hc-medium-semibold', i === 0 && 'hc-c11-yearbreak--first'].filter(Boolean).join(' ')}>{yearOf(m)}</h2>
+        )}
+        <section className={['hc-c11-card hc-c11-card--table', device === 'mobile' && 'hc-c11-card--mobile'].filter(Boolean).join(' ')} aria-label={`${m} ${yearOf(m)}`}>
+          <h3 className="hc-large-bold">{m}</h3>
+          {view === 'calendar' ? calendar(m) : rows(m)}
+        </section>
       </Fragment>
     ));
   };
@@ -239,7 +375,12 @@ export default function MaintenanceCalendar(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'Plan', showBack: false }} tab="plan">
         {doneBanner}
-        {chips}
+        {/* Review change: New job at the top, full width (as on web, it opens the New job page under Plan) */}
+        <Button fullWidth onClick={() => flow.go('C13', '?from=plan')}>
+          New job
+        </Button>
+        {/* Review change: the List / Calendar toggle is its own card on the phone too */}
+        {screenState === 'default' && <div className="hc-c11-card hc-c11-viewcard">{toggle}</div>}
         {sections()}
       </MobileShell>
     );
@@ -250,11 +391,12 @@ export default function MaintenanceCalendar(_: ScreenProps) {
       <div className="hc-c11-web">
         <header className="hc-c11-web__head">
           <h1 className="hc-h2">Plan</h1>
-          {chips}
+          {/* Review change: New job at the right of the title, like My jobs; opens the New job page under Plan */}
+          <Button onClick={() => flow.go('C13', '?from=plan')}>New job</Button>
         </header>
         {doneBanner}
-        {/* Review change: "This year" sits at the top as three stat tiles across the column */}
-        <section className="hc-c11-year" aria-labelledby="hc-c11-year-title">
+        {/* Review change: "This year" sits at the top as three stat tiles across the column, in its own card */}
+        <section className="hc-c11-card hc-c11-year" aria-labelledby="hc-c11-year-title">
           <h2 id="hc-c11-year-title" className="hc-large-bold">
             This year
           </h2>
@@ -267,10 +409,13 @@ export default function MaintenanceCalendar(_: ScreenProps) {
             <StatTile label="Due this month" value="4" meta="tasks" className="hc-c11-year__due" />
           </div>
         </section>
+        {/* Review change: the List / Calendar toggle is its own card, under the This year card */}
+        {screenState === 'default' && <div className="hc-c11-card hc-c11-viewcard">{toggle}</div>}
         <div className="hc-c11-web__cols">
-          <section className={['hc-c11-web__main hc-c11-card', view === 'list' && screenState === 'default' && 'hc-c11-card--table'].filter(Boolean).join(' ')}>
-            {sections()}
-          </section>
+          {/* Review change: no card around the months; each month is its own card */}
+          <div className="hc-c11-web__main">
+            {screenState === 'default' ? sections() : <section className="hc-c11-card">{sections()}</section>}
+          </div>
           <aside className="hc-c11-web__side">
             <Banner title="Bundle 2 HVAC tasks?">
               Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.

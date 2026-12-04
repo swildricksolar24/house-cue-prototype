@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { ActionCard } from '../../../components/ActionCard/ActionCard';
 import { AgentCard } from '../../../components/AgentCard/AgentCard';
 import { Button } from '../../../components/Button/Button';
@@ -6,13 +8,13 @@ import { PushCard } from '../../../components/PushCard/PushCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TabBar } from '../../../components/TabBar/TabBar';
 import { UserBubble } from '../../../components/UserBubble/UserBubble';
-import { agent, currentHome, landlord as landlordPerson, money, systems } from '../../data/sample';
+import { agent, currentHome, findHomeItem, homeItems, landlord as landlordPerson, money, systems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { homeownerPaths, landlordPaths, NOT_BUILT, navDisabled, tenantPaths } from '../../shells/navPaths';
-import { getActiveUser } from '../../prototype/journeys';
+import { getActiveUser, screenPath } from '../../prototype/journeys';
 import { getCompanyName } from '../../prototype/portfolio';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { tenantAnswer, tenantIntro } from './_tenant-agent';
@@ -34,6 +36,9 @@ const C09_STATES: C09State[] = ['over-cap', 'vendor-cancelled', 'tenant-report',
 
 /** A chat message. Review change: an agent answer can carry an "Ask 5 pros" quotes card (answerFor in _agent-answer.ts) */
 type Message = { id: number; from: 'user' | 'agent'; text: string; quote?: AgentAnswer['quote']; rejected?: boolean; report?: string; emergency?: boolean };
+
+/** Lowercase the first letter for use mid-sentence, but keep acronyms (AC / heat pump, HVAC) */
+const lc = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
 const ac = systems.find((s) => s.id === 'ac') ?? systems[0];
 
@@ -62,8 +67,22 @@ export default function AiAgentChat(_: ScreenProps) {
   const tenantUser = !landlord && getActiveUser() === 'tenant';
   const { persona } = useTenantInvite();
 
+  // Review change: Ask the agent on an item's page (C23) opens here with ?item=<id>: the agent starts with what it knows
+  // about the item and the message box is filled in with it, ready to finish and send
+  const [params] = useSearchParams();
+  const itemId = params.get('item');
+  const item = !landlord && !tenantUser && itemId && homeItems.some((i) => i.id === itemId) ? findHomeItem(itemId) : null;
+  const itemFromList = params.get('from') === 'items';
   const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${item.model}, ${lc(item.where)}, installed ${item.installed}): ` : ''));
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // Cursor at the end of the filled-in message
+    if (!item || !inputRef.current) return;
+    const el = inputRef.current;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [item]);
   const [cardDone, setCardDone] = useState<'approved' | 'rejected' | null>(null);
   const [sheetOpen, setSheetOpen] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
@@ -189,6 +208,16 @@ export default function AiAgentChat(_: ScreenProps) {
   }
 
   if (tenantUser) thread = <AgentCard>{tenantIntro(persona)}</AgentCard>;
+  if (item && state === 'default') {
+    const next = item.tasks?.[0];
+    thread = (
+      <AgentCard>
+        Asking about your {lc(item.name)}: {item.model}, in the {lc(item.where)}, installed {item.installed} (
+        {2025 - item.installed} years old; expected life {item.life}).{next ? ` Next up: ${lc(next.title)}, ${lc(next.meta)}.` : ''} What would
+        you like to know?
+      </AgentCard>
+    );
+  }
 
   const rejectQuote = (id: number) => {
     setMessages((m) => m.map((x) => (x.id === id ? { ...x, rejected: true } : x)));
@@ -256,6 +285,7 @@ export default function AiAgentChat(_: ScreenProps) {
   const composer = (
     <form className="hc-c09-composer" onSubmit={send}>
       <input
+        ref={inputRef}
         className="hc-c09-composer__input"
         placeholder="Message your agent"
         aria-label="Message your agent"
@@ -306,7 +336,12 @@ export default function AiAgentChat(_: ScreenProps) {
       <div className="hc-c09-mobile">
         <MobileShell
           role={landlord ? 'landlord' : tenantUser ? 'tenant' : 'homeowner'}
-          header={{ title: 'Agent', showBack: false }}
+          // Opened from an item's page (Ask the agent), the back button returns to it
+          header={
+            item
+              ? { title: 'Agent', onBack: () => flow.go('C23', `?item=${item.id}${itemFromList ? '&from=items' : ''}`) }
+              : { title: 'Agent', showBack: false }
+          }
           bottom={
             <>
               {composer}
@@ -340,6 +375,25 @@ export default function AiAgentChat(_: ScreenProps) {
       ) : (
         <WebShell nav="agent">
           <WebLayout
+            crumbs={
+              item && (
+                // The way here: the item's page, from the Systems and appliances list or from Home
+                <ConsoleBreadcrumb
+                  parent="Home"
+                  parentTo={screenPath('C08')}
+                  trail={[
+                    ...(itemFromList
+                      ? [
+                          { label: 'Your home', to: screenPath('C08') },
+                          { label: 'Systems and appliances', to: `${screenPath('C05')}?view=items` },
+                        ]
+                      : []),
+                    { label: item.name, to: `${screenPath('C23')}?item=${item.id}${itemFromList ? '&from=items' : ''}` },
+                  ]}
+                  current="Agent"
+                />
+              )
+            }
             chat={chat}
             composer={composer}
             onLog={() => flow.go('C10')}
@@ -353,9 +407,10 @@ export default function AiAgentChat(_: ScreenProps) {
   );
 }
 
-function WebLayout({ chat, composer, side, onLog }: { chat: ReactNode; composer: ReactNode; side: ReactNode; onLog?: () => void }) {
+function WebLayout({ chat, composer, side, onLog, crumbs }: { chat: ReactNode; composer: ReactNode; side: ReactNode; onLog?: () => void; crumbs?: ReactNode }) {
   return (
     <div className="hc-c09-web">
+      {crumbs}
       <header className="hc-c09-web__head">
         <h1 className="hc-h2">Agent</h1>
         {onLog && (

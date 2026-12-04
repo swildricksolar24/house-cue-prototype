@@ -12,7 +12,7 @@
   font: 600 14px/20px var(--hc-font);
   cursor: pointer;
 }
-.hc-c23-chip[aria-pressed='true'] {
+.hc-c23-chip[aria-selected='true'] {
   border-color: var(--hc-link);
   background: var(--hc-selected);
   color: var(--hc-link);
@@ -65,3 +65,42 @@
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
+
+/* Review change: the section tabs and their content in one card */
+.hc-c23-sections { gap: var(--hc-space-4); }
+/* Mobile: the four tabs fit on one row (12px card padding, 8px side padding on the tabs) */
+.hc-mobile-shell .hc-c23-sections { padding: var(--hc-space-3); }
+.hc-mobile-shell .hc-c23-sections .hc-c23-chips { gap: var(--hc-space-1); flex-wrap: nowrap; }
+.hc-mobile-shell .hc-c23-sections .hc-c23-chip { padding-inline: var(--hc-space-2); }
+.hc-c23-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+.hc-c23-panel:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-md); }
+.hc-c23-link {
+  align-self: flex-start;
+  margin-top: var(--hc-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: 600 14px/20px var(--hc-font);
+  cursor: pointer;
+}
+.hc-c23-link:hover { text-decoration: underline; }
+.hc-c23-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Review change: web item details two to a row */
+.hc-c23-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--hc-space-5);
+}
+
+/* Review change: every tab uses My jobs' table (C40-my-jobs.css): the name column, the tab's columns, the pill last */
+.hc-c23-table th:last-child, .hc-c23-table td:last-child { width: 1%; white-space: nowrap; }
+.hc-c23-table--cols-4 thead th:nth-child(2), .hc-c23-table--cols-3 thead th:nth-child(2) { width: 28%; }
+.hc-c23-table--cols-4 thead th:nth-child(3) { width: 16%; }
+/* The tenant rows sit right under the tabs: no line under the last one (the card ends there) */
+.hc-c23-panel .hc-c40-tenant-row:last-child { border-bottom: 0; }

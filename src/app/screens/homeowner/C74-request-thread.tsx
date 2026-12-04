@@ -14,7 +14,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { homeownerPaths } from '../../shells/navPaths';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { findPro, morePros, outreach, type Outreach } from './_finding-pros';
+import { findPro, isNewJob, jobTrail, morePros, outreach, type Outreach } from './_finding-pros';
 import { byEmail, ProChatDialog, SAGUARO } from './_pro-chat';
 // Work photos: Unsplash (Unsplash License), cropped to 600×400; photo ids _7huNth8Y2s, 4VCm8l6wLQY, fSLI8RdCdyk,
 // L23Drc99Cyk, mM0vW68NY0g, iS5GDeLDk0E (unsplash.com/photos/<id>)
@@ -33,7 +33,7 @@ const allPros = [...outreach, ...morePros];
 function ProLogo({ pro }: { pro: Outreach }) {
   const words = pro.name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean);
   const initials = (words[0][0] + (words[1]?.[0] ?? '')).toUpperCase();
-  const tone = LOGO_TONES[Math.max(0, allPros.findIndex((o) => o.id === pro.id)) % LOGO_TONES.length];
+  const tone = LOGO_TONES[Math.max(0, allPros.findIndex((o) => o.id === pro.id), Number(pro.id.split('-').pop()) - 1 || 0) % LOGO_TONES.length];
   return (
     <span className={`hc-c74-logo hc-c74-logo--${tone}`} role="img" aria-label={`${pro.name} logo`}>
       {initials}
@@ -121,8 +121,12 @@ export default function RequestThread(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [params] = useSearchParams();
-  const fromJobs = params.get('from') === 'jobs';
-  const pro = findPro(params.get('pro')) ?? findPro(SAGUARO)!;
+  // Review change: from a Plan task (?task=<id>) the pro is one of that task's pros, and the path goes through the task
+  const taskId = params.get('task');
+  const fromJobs = isNewJob(params) || !!taskId;
+  const jt = jobTrail(taskId, params);
+  const carry = fromJobs ? `${jt.search}&` : '';
+  const pro = findPro(params.get('pro'), taskId) ?? findPro(SAGUARO)!;
   const VENDOR = pro.name;
   const [phoneShared, setPhoneShared] = useState(false);
   // Review change: Message opens the chat in a modal (ProChatDialog, shared with Finding pros); it was at the end of the page
@@ -150,7 +154,7 @@ export default function RequestThread(_: ScreenProps) {
             {profile.trust && <StatusPill label={`Trust ${profile.trust}`} tone="info" />}
             {pro.place === 1 && <StatusPill label="Top performer" tone="info" />}
             {!profile.onHouseCue && <StatusPill label="Not on HouseCue" tone="neutral" />}
-            <span className="hc-small hc-muted">HVAC · Phoenix</span>
+            <span className="hc-small hc-muted">{pro.trade ?? 'HVAC'} · Phoenix</span>
           </div>
           <p className="hc-small hc-muted">
             ★ {pro.rating.stars.toFixed(1)} · {pro.rating.count} {pro.rating.source === 'HouseCue' ? 'HouseCue reviews' : 'public reviews'}
@@ -179,7 +183,7 @@ export default function RequestThread(_: ScreenProps) {
       <div className={`hc-c74-profile__actions${pro.quote ? '' : ' hc-c74-profile__actions--one'}`}>
         {/* Review change: Choose opens Estimate visits (C49) and passes the path on (?from=jobs, ?pro) for its breadcrumb */}
         {pro.quote && (
-          <Button onClick={() => flow.go('C49', `?${fromJobs ? 'from=jobs&' : ''}pro=${pro.id}`)} disabled={pro.checkPending}>
+          <Button onClick={() => flow.go('C49', `?${carry}pro=${pro.id}`)} disabled={pro.checkPending}>
             Choose
           </Button>
         )}
@@ -201,7 +205,8 @@ export default function RequestThread(_: ScreenProps) {
       ))}
     </section>
   );
-  const pastWorkCard = (
+  // Review change: the work photos are all AC jobs, so pros from other trades (a Plan task's pros) don't show them
+  const pastWorkCard = pro.trade ? null : (
     <section className="hc-c74-card">
       <h2 className="hc-large-bold">Past work</h2>
       {/* Review change: made-up work photos with captions (were three grey Photo placeholders) */}
@@ -244,7 +249,7 @@ export default function RequestThread(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="jobs">
+    <WebShell nav={jt.nav}>
       <div className="hc-c74-web">
         <div className="hc-c74-web__title">
           {/* Review change: opened from a pro's Message button on Finding pros, the breadcrumb goes back through it:
@@ -252,12 +257,9 @@ export default function RequestThread(_: ScreenProps) {
               Jobs / Finding pros / <pro> (was the automatic Jobs / <pro>) */}
           {fromJobs ? (
             <ConsoleBreadcrumb
-              parent="My jobs"
-              parentTo={screenPath('C40')}
-              trail={[
-                { label: 'New job', to: `${screenPath('C13')}?from=jobs` },
-                { label: 'Finding pros', to: `${screenPath('C48')}?from=jobs` },
-              ]}
+              parent={jt.parent}
+              parentTo={jt.parentTo}
+              trail={[...jt.trail, { label: 'Finding pros', to: `${screenPath('C48')}?${jt.search}` }]}
               current={VENDOR}
             />
           ) : (

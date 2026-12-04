@@ -1,0 +1,89 @@
+/* C01 Splash and welcome — Figma 210:3857 (mobile), 210:3858 (web) */
+
+/* Mobile: content starts 32 under the status bar (Figma "content" pt 32) */
+.hc-c01-mobile .hc-mobile-shell__body { padding-top: var(--hc-space-6); }
+
+/* Carousel: one panel visible, the track slides */
+.hc-c01-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+}
+.hc-c01-carousel__viewport {
+  overflow: hidden;
+  border-radius: var(--hc-radius-lg);
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.hc-c01-carousel__viewport:active { cursor: grabbing; }
+.hc-c01-carousel__viewport:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-c01-carousel__track {
+  display: flex;
+  transition: transform 0.3s ease;
+}
+.hc-c01-carousel__track.is-dragging { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hc-c01-carousel__track { transition: none; }
+}
+.hc-c01-panel {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+}
+.hc-c01-panel .hc-image-placeholder { pointer-events: none; }
+
+/* Dots (Figma "●   ○   ○" in link colour): filled = current panel */
+.hc-c01-dots {
+  display: flex;
+  justify-content: center;
+}
+.hc-c01-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-pill);
+  background: none;
+  cursor: pointer;
+}
+.hc-c01-dot > span {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--hc-link);
+  border-radius: var(--hc-radius-pill);
+}
+.hc-c01-dot.is-active > span { background: var(--hc-link); }
+.hc-c01-dot:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Web: body starts 64 under the top bar; card 1040 (Figma), three columns, 320px actions centred */
+.hc-c01-web .hc-web-shell__main { padding-top: var(--hc-space-9); }
+.hc-c01-center { text-align: center; }
+.hc-c01-cols {
+  display: flex;
+  gap: var(--hc-space-5);
+}
+.hc-c01-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+}
+.hc-c01-actions {
+  align-self: center;
+  width: 320px;
+  max-width: 100%;
+}
+
+/* Phone-width window: the columns stack */
+@media (max-width: 767px) {
+  .hc-c01-web .hc-web-shell__main { padding-top: var(--hc-space-5); }
+  .hc-onb-card.hc-c01-card { padding: var(--hc-space-5); }
+  .hc-c01-cols { flex-direction: column; }
+}

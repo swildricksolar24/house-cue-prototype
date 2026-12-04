@@ -7,7 +7,7 @@ import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { homeDevices as DEVICES, roomOrder as ROOM_ORDER } from '../../data/sample';
+import { deviceRooms as ROOM_ORDER, homeDevices as DEVICES } from '../../data/sample';
 import { useConnectFail } from '../../prototype/connectFail';
 import { AccountConfirmDialog } from '../../shells/AccountConfirmDialog';
 import { ConnectFailed } from '../../shells/ConnectFailed';
@@ -31,10 +31,11 @@ type Platform = {
 };
 
 const PLATFORMS: Platform[] = [
-  { name: 'Google Home / Nest', value: 'Connected · 6 devices', action: 'Manage', status: 'Connected', tone: 'success', devices: '6 linked · 1 ignored', lastReading: '2 min ago', webAction: 'Manage' },
+  // Review change: counts include the Systems and appliances items' devices (Google Home 10, was 6; Apple Home 5, was 3)
+  { name: 'Google Home / Nest', value: 'Connected · 10 devices', action: 'Manage', status: 'Connected', tone: 'success', devices: '10 linked · 1 ignored', lastReading: '2 min ago', webAction: 'Manage' },
   { name: 'Alexa / Ring', value: 'Not connected', action: 'Connect', status: 'Not connected', tone: 'neutral', devices: '—', lastReading: '—', webAction: 'Connect' },
   // Review change: the mobile row matches the web card (it said "Not connected" while its devices showed Paused)
-  { name: 'Apple Home', value: 'Needs sign-in again · 3 devices', action: 'Reconnect', status: 'Needs sign-in again', tone: 'warning', devices: '3', lastReading: 'Nov 2', webAction: 'Reconnect' },
+  { name: 'Apple Home', value: 'Needs sign-in again · 5 devices', action: 'Reconnect', status: 'Needs sign-in again', tone: 'warning', devices: '5', lastReading: 'Nov 2', webAction: 'Reconnect' },
 ];
 
 const INTRO = 'Your agent reads live data like thermostat run time and leak alerts, and adjusts your plan.';

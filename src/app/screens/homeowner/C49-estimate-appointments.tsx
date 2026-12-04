@@ -14,7 +14,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { FormDialog } from '../../shells/EditDialog';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { findPro } from './_finding-pros';
+import { findPro, homeTimesParam, isNewJob, jobTrail, prosForTask } from './_finding-pros';
+import { getOwnerJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import './C49-estimate-appointments.css';
 
 const SLOTS = [
@@ -33,6 +34,44 @@ function slotsFor(earliest?: string) {
   const day = monthDay?.split(' ')[1];
   return [{ id: 'first', mobile: `${dow} ${day} · 10 AM`, web: `${earliest} · 10 AM` }, SLOTS[0], SLOTS[1]];
 }
+/**
+ * Review change: with the home times from the New job page (?home=), the three times fit them: weekday mornings 9 AM,
+ * afternoons 1 PM, evenings 5 PM, weekends 10 AM, from the pro's earliest visit on (Mon, Nov 17 for a pro without a
+ * quote). One time for each window first (earliest), then the next ones, in date order. The quotes' dates follow the
+ * November where the 13th is a Thursday.
+ */
+const HOME_SLOT: Record<string, { hour: string; weekend: boolean }> = {
+  mornings: { hour: '9 AM', weekend: false },
+  afternoons: { hour: '1 PM', weekend: false },
+  evenings: { hour: '5 PM', weekend: false },
+  weekends: { hour: '10 AM', weekend: true },
+};
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function homeSlots(earliest: string | undefined, home: string[]) {
+  const start = earliest ? Number(earliest.split(' ').pop()) : 17;
+  const found: { id: string; key: string; d: number; mobile: string; web: string }[] = [];
+  for (let d = start; d <= 30; d++) {
+    const dow = new Date(2025, 10, d).getDay();
+    const weekend = dow === 0 || dow === 6;
+    for (const k of home) {
+      const h = HOME_SLOT[k];
+      if (h.weekend !== weekend) continue;
+      found.push({ id: `${k}-${d}`, key: k, d, mobile: `${DOW[dow]} ${d} · ${h.hour}`, web: `${DOW[dow]}, Nov ${d} · ${h.hour}` });
+    }
+  }
+  const picked: typeof found = [];
+  for (const k of home) {
+    const first = found.find((s) => s.key === k);
+    if (first) picked.push(first);
+  }
+  for (const s of found) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(s)) picked.push(s);
+  }
+  return picked.sort((a, b) => a.d - b.d || found.indexOf(a) - found.indexOf(b)).slice(0, 3);
+}
+const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
 const WHO = ['You', 'Someone in your household'];
 /** Review change: how the pro gets in, picked from a dropdown (was a fixed row with a disabled Edit) */
 // Short choices so they fit on the phone; when codes are shared is said once, under the dropdown
@@ -44,18 +83,25 @@ export default function EstimateAppointments(_: ScreenProps) {
   const flow = useFlow();
   const [who, setWho] = useState(WHO[0]);
   const [access, setAccess] = useState(ACCESS[0]);
-  const [outcome, setOutcome] = useState<'asked' | 'declined' | 'booked' | null>(null);
+  const [params] = useSearchParams();
+  // Review change: a saved job already booked (opened from My jobs, Home or Plan) shows its visit as booked
+  const [outcome, setOutcome] = useState<'asked' | 'declined' | 'booked' | null>(() => (getOwnerJob(params.get('job'))?.stage === 'booked' ? 'booked' : null));
   // Review change: Accept opens a dialog to book the visit, then a Visit booked dialog (was: straight to Booking waitlist)
   const [booking, setBooking] = useState<'confirm' | 'done' | null>(null);
   const mobile = device === 'mobile';
-  const [params] = useSearchParams();
-  const fromJobs = params.get('from') === 'jobs';
+  // Review change: from a Plan task (?task=<id>) the pro is one of that task's pros and the job is named after the task
+  const taskId = params.get('task');
+  const { job } = prosForTask(taskId);
+  const fromJobs = isNewJob(params) || !!taskId;
+  const jt = jobTrail(taskId, params);
   // The pro chosen on their page (C74 Choose passes ?pro); Saguaro Air Pros when none, as on C74
-  const pro = findPro(params.get('pro')) ?? findPro('saguaro-air')!;
-  const proSearch = `?${fromJobs ? 'from=jobs&' : ''}pro=${pro.id}`;
+  const pro = findPro(params.get('pro'), taskId) ?? findPro('saguaro-air')!;
+  const proSearch = `?${fromJobs ? `${jt.search}&` : ''}pro=${pro.id}`;
   // Review change: the visit that needs your answer is with this pro, for the AC repair (was Fernhollow Pool Care's pool
   // pump visit, whatever pro you chose)
-  const proSlots = slotsFor(pro.quote?.earliest);
+  const home = homeTimesParam(params);
+  const proSlots = home.length ? homeSlots(pro.quote?.earliest, home) : slotsFor(pro.quote?.earliest);
+  const timesNote = home.length ? `Times when you’re home (${listJoin(home)}):` : 'Times that fit your calendar:';
   const [slot, setSlot] = useState(proSlots[0].id);
 
   const slots = (
@@ -96,7 +142,9 @@ export default function EstimateAppointments(_: ScreenProps) {
     </div>
   );
 
-  const when = (proSlots.find((s) => s.id === slot) ?? proSlots[0]).web;
+  // A saved job that is booked shows its booked time
+  const savedVisit = getOwnerJob(params.get('job'))?.visit;
+  const when = (outcome === 'booked' && savedVisit) || (proSlots.find((s) => s.id === slot) ?? proSlots[0]).web;
 
   const outcomeBanner =
     outcome === 'asked' ? (
@@ -112,7 +160,7 @@ export default function EstimateAppointments(_: ScreenProps) {
   const confirmed = (
     <>
       {outcome === 'booked' && (
-        <TaskRow icon="calendar" title={pro.name} meta={`AC repair estimate · ${when.replace(' · ', ', ')}`} tag="Confirmed" tagTone="success" />
+        <TaskRow icon="calendar" title={pro.name} meta={`${job} estimate · ${when.replace(' · ', ', ')}`} tag="Confirmed" tagTone="success" />
       )}
       <TaskRow
       icon="calendar"
@@ -127,7 +175,7 @@ export default function EstimateAppointments(_: ScreenProps) {
   // What's being booked, in both dialogs
   const summary = (
     <div>
-      <DetailRow label="Pro" value={`${pro.name} · AC repair`} />
+      <DetailRow label="Pro" value={`${pro.name} · ${job}`} />
       <DetailRow label="When" value={when} />
       <DetailRow label="Who will be home" value={who} />
       <DetailRow label="Access" value={access} />
@@ -138,7 +186,7 @@ export default function EstimateAppointments(_: ScreenProps) {
     booking === 'confirm' ? (
       <FormDialog
         title="Book this estimate visit?"
-        description={`${pro.name} comes to look at the AC and confirm their quote. You pay the $45 fee at the visit.`}
+        description={`${pro.name} comes to look at the job and confirm their quote. You pay the $45 fee at the visit.`}
         fields={[]}
         values={{}}
         submitLabel="Book visit"
@@ -146,6 +194,9 @@ export default function EstimateAppointments(_: ScreenProps) {
         onSave={() => {
           setOutcome('booked');
           setBooking('done');
+          // Review change: the saved job (?job=) is now booked with this pro and time; My jobs, Home and Plan show it
+          const jobId = params.get('job');
+          if (jobId) updateOwnerJob(jobId, { stage: 'booked', proId: pro.id, proName: pro.name, visit: when });
         }}
         onCancel={() => setBooking(null)}
       >
@@ -174,8 +225,9 @@ export default function EstimateAppointments(_: ScreenProps) {
         <section className="hc-c49-card">
           <div className="hc-c49-request">
             <p className="hc-medium-semibold">{pro.name}</p>
-            <p className="hc-small hc-muted">AC repair · {currentHome.address}</p>
+            <p className="hc-small hc-muted">{job} · {currentHome.address}</p>
           </div>
+          {home.length > 0 && <p className="hc-small hc-muted">{timesNote}</p>}
           {slots}
           <div>
             <DetailRow label="Estimate visit fee" value="$45, set by the pro" />
@@ -200,18 +252,18 @@ export default function EstimateAppointments(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="jobs">
+    <WebShell nav={jt.nav}>
       <div className="hc-c49-web">
         {/* Review change: the breadcrumb follows the path here: My jobs / New job / Finding pros / <pro> / Estimate visits
             from the New job page (?from=jobs), otherwise Jobs / Finding pros / <pro> / Estimate visits (was the automatic
             Jobs / Estimate visits) */}
         <div className="hc-c49-web__title">
           <ConsoleBreadcrumb
-            parent={fromJobs ? 'My jobs' : 'Jobs'}
-            parentTo={screenPath('C40')}
+            parent={fromJobs ? jt.parent : 'Jobs'}
+            parentTo={fromJobs ? jt.parentTo : screenPath('C40')}
             trail={[
-              ...(fromJobs ? [{ label: 'New job', to: `${screenPath('C13')}?from=jobs` }] : []),
-              { label: 'Finding pros', to: `${screenPath('C48')}${fromJobs ? '?from=jobs' : ''}` },
+              ...(fromJobs ? jt.trail : []),
+              { label: 'Finding pros', to: `${screenPath('C48')}${fromJobs ? `?${jt.search}` : ''}` },
               { label: pro.name, to: `${screenPath('C74')}${proSearch}` },
             ]}
             current="Estimate visits"
@@ -221,9 +273,9 @@ export default function EstimateAppointments(_: ScreenProps) {
         <div className="hc-c49-web__cols">
           <section className="hc-c49-card hc-c49-card--web hc-c49-web__main">
             <h2 className="hc-large-bold">Needs your answer</h2>
-            <p className="hc-medium-semibold">{pro.name} · AC repair</p>
+            <p className="hc-medium-semibold">{pro.name} · {job}</p>
             <div className="hc-c49-times">
-              <p className="hc-small hc-muted">Times that fit your calendar:</p>
+              <p className="hc-small hc-muted">{timesNote}</p>
               {slots}
             </div>
             <div>

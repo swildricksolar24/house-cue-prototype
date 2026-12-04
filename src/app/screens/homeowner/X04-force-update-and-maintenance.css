@@ -1,0 +1,26 @@
+/* Mobile: Figma "content" 32 top / 24 sides / 24 bottom, 16 gap. Force update centres the message between two spacers;
+   maintenance stacks logo, message and the emergency banner from the top. */
+.hc-x04-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  min-height: 100%;
+  padding: var(--hc-space-6) var(--hc-space-5) var(--hc-space-5);
+}
+.hc-x04-mobile > * { flex-shrink: 0; }
+.hc-x04-mobile .hc-x04-spacer { flex: 1 1 0; }
+
+.hc-x04-center {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+.hc-x04-center-text { text-align: center; }
+
+/* Web: the button sits 8 below the banner (Figma "actions" padding-top 8, 12 gap) */
+.hc-x04-web-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding-top: var(--hc-space-2);
+}

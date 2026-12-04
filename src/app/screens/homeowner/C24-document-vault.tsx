@@ -8,9 +8,12 @@ import { Upload } from '../../../components/Upload/Upload';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { homeItems } from '../../data/sample';
 import type { ScreenProps } from '../registry';
+import { itemDetails } from './_item-details';
 import { AddDocumentDialog } from './_c24-add-document';
 import { EmailImportDialog } from './_c24-email-import';
+import { NeedsReviewBanner } from './_needs-review';
 import './C24-document-vault.css';
 
 type Doc = { id: string; title: string; meta: string; webMeta: string; tag: string; tone: TaskRowTagTone | 'neutral'; mobile: boolean };
@@ -24,6 +27,23 @@ const DOCS: Doc[] = [
   { id: 'ac-invoice', title: 'AC tune-up invoice', meta: '', webMeta: 'Zephyrline HVAC · $149 · Mar 12, 2025', tag: 'Invoice', tone: 'info', mobile: false },
   { id: 'inspection', title: 'Home inspection report', meta: 'Mar 2023 · 42 pages', webMeta: 'Whole home · Mar 2023 · 42 pages', tag: 'Inspection', tone: 'warning', mobile: true },
 ];
+
+/** Review change: then every other document of the items on Systems and appliances (_item-details.ts, also on each item's page) */
+DOCS.push(
+  ...homeItems
+    .flatMap((i) =>
+      (itemDetails[i.id]?.documents ?? []).map<Doc>((d, n) => ({
+        id: `${i.id}-doc-${n}`,
+        title: d.title,
+        meta: d.meta,
+        webMeta: `${i.name} · ${d.meta.replace(/^From/, 'from')}`,
+        tag: d.tag,
+        tone: d.tone,
+        mobile: true,
+      })),
+    )
+    .filter((d) => !DOCS.some((x) => x.title === d.title)),
+);
 
 const MOBILE_FILTERS = ['All', 'Receipts', 'Manuals', 'Warranties'];
 const WEB_FILTERS = [...MOBILE_FILTERS, 'Permits', 'Invoices'];
@@ -148,6 +168,7 @@ export default function DocumentVault(_: ScreenProps) {
       <MobileShell header={{ title: 'Documents' }} tab="home" className="hc-c24">
         {search}
         {chips(MOBILE_FILTERS)}
+        {!state && <NeedsReviewBanner />}
         {state ?? <div>{rows(docs.filter((d) => d.mobile), false)}</div>}
         <Button fullWidth onClick={addDocument}>
           Add a document
@@ -172,6 +193,7 @@ export default function DocumentVault(_: ScreenProps) {
           <div className="hc-c24-web__search">{search}</div>
           {chips(WEB_FILTERS)}
         </div>
+        {!state && <NeedsReviewBanner />}
         <div className="hc-c24-web__cols">
           <section className="hc-c24-card hc-c24-card--list">{state ?? rows(docs, true)}</section>
           <aside className="hc-c24-web__side">

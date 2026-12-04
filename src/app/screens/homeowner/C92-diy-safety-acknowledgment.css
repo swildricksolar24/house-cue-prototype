@@ -1,0 +1,53 @@
+/* C92 DIY safety acknowledgment */
+.hc-c92-band {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+}
+
+/* The risk / Why we won't coach this */
+.hc-c92-risk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-warning-bg);
+  color: var(--hc-text);
+}
+.hc-c92-risk--stop { background: var(--hc-danger-bg); }
+.hc-c92-risk__title { margin: 0; font: 700 14px/20px var(--hc-font); }
+
+/* Mobile: two full-width buttons, the same size (Figma "actions": 12 top, 24 sides, 32 bottom) */
+.hc-c92-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  width: 100%;
+  padding: var(--hc-space-3) var(--hc-space-5) var(--hc-space-6);
+  background: var(--hc-card);
+}
+
+/* Web: breadcrumb, then a 560px card centred in the column */
+.hc-c92-web {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+}
+.hc-c92-web__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  align-self: center;
+  width: 100%;
+  max-width: 560px;
+  padding: var(--hc-space-6);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-c92-web__actions {
+  display: flex;
+  gap: var(--hc-space-3);
+}
+.hc-c92-web__actions > * { flex: 1 1 0; min-width: 0; }

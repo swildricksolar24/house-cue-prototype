@@ -12,6 +12,12 @@
         "web": "215:13872"
       },
       {
+        "code": "C01",
+        "label": "Splash and welcome",
+        "mobile": "215:11456",
+        "web": "215:13874"
+      },
+      {
         "code": "C02",
         "label": "Sign up / sign in",
         "mobile": "215:11597",
@@ -112,6 +118,12 @@
         "label": "Inspection import review",
         "mobile": "215:13645",
         "web": "215:17184"
+      },
+      {
+        "code": "C93",
+        "label": "Is this yours? documents",
+        "mobile": "486:35701",
+        "web": "486:36080"
       }
     ]
   },
@@ -192,6 +204,12 @@
         "label": "Home Health certificate",
         "mobile": "216:16239",
         "web": "216:18386"
+      },
+      {
+        "code": "C92",
+        "label": "DIY safety acknowledgment",
+        "mobile": "486:34998",
+        "web": "486:35242"
       }
     ]
   },
@@ -662,6 +680,12 @@
         "label": "Move-out and turnover",
         "mobile": "272:32315",
         "web": "272:33422"
+      },
+      {
+        "code": "C88",
+        "label": "Property managers and permissions",
+        "mobile": "263:7358",
+        "web": "263:7359"
       }
     ]
   },
@@ -756,6 +780,50 @@
         "label": "My contributions (guide suggestions)",
         "mobile": "300:32404",
         "web": "300:33345"
+      }
+    ]
+  },
+  {
+    "slug": "app-states",
+    "name": "App states & messages",
+    "workflows": "W1, W4, W17, W25",
+    "figma": "4:3",
+    "steps": [
+      {
+        "code": "X01",
+        "label": "Empty states",
+        "mobile": "210:3875",
+        "web": "210:3876"
+      },
+      {
+        "code": "X02",
+        "label": "Loading and skeletons",
+        "mobile": "210:3877",
+        "web": "210:3878"
+      },
+      {
+        "code": "X03",
+        "label": "Errors and offline",
+        "mobile": "210:3879",
+        "web": "210:3880"
+      },
+      {
+        "code": "X04",
+        "label": "Force update and maintenance",
+        "mobile": "210:3881",
+        "web": "210:3882"
+      },
+      {
+        "code": "X06",
+        "label": "Push and SMS templates",
+        "mobile": "210:3885",
+        "web": "210:3886"
+      },
+      {
+        "code": "X07",
+        "label": "Transactional emails",
+        "mobile": "210:3887",
+        "web": "210:3888"
       }
     ]
   }

@@ -1,0 +1,42 @@
+/* C93 "Is this yours?" documents */
+.hc-c93-doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-c93-doc__title {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  color: var(--hc-text);
+}
+.hc-c93-doc__title > svg { flex: none; }
+.hc-c93-doc__title > h2 { flex: 1; min-width: 0; }
+.hc-c93-doc__actions {
+  display: flex;
+  gap: var(--hc-space-2);
+}
+.hc-c93-doc__actions > * { flex: 1 1 0; min-width: 0; padding-inline: var(--hc-space-2); }
+
+.hc-c93-unsorted { align-self: flex-start; }
+
+/* Web: breadcrumb, header, then the cards stacked in the 800px column */
+.hc-c93-web {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+}
+.hc-c93-web__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+}
+.hc-c93-web__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--hc-space-4);
+}

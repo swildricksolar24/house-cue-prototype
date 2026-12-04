@@ -8,6 +8,18 @@
   border-bottom: 1px solid var(--hc-border);
 }
 
+.hc-detail-row__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+
 .hc-detail-row__text {
   display: flex;
   flex: 1 1 0;

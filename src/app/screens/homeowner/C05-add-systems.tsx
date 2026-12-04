@@ -21,6 +21,9 @@ import type { ScreenProps } from '../registry';
 import './C40-my-jobs.css';
 import './C05-add-systems.css';
 
+/** Review change: the Your home card on Home, the middle crumb on the way to Systems and appliances (links back to Home) */
+const YOUR_HOME = { label: 'Your home', to: screenPath('C08') };
+
 const CATEGORIES = ['Water heater', 'AC / heat pump', 'Pool pump', 'Other'];
 // Review change: the web "Care Library" dropdown lists more household appliances (the mobile chips keep the four
 // quick picks above)
@@ -162,10 +165,15 @@ export default function AddSystems(_: ScreenProps) {
     return (
       <WebShell nav="home">
         <div className="hc-c05-web">
-          <header className="hc-c05-web__head">
-            <h1 className="hc-h2">Systems and appliances</h1>
-            <Button onClick={() => setAdding(true)}>Add an item</Button>
-          </header>
+          {/* Review change: the breadcrumb goes through Home's Your home card: Home / Your home / Systems and appliances
+              (was the automatic Home / Systems and appliances) */}
+          <div className="hc-c05-web__title">
+            <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} trail={[YOUR_HOME]} current="Systems and appliances" />
+            <header className="hc-c05-web__head">
+              <h1 className="hc-h2">Systems and appliances</h1>
+              <Button onClick={() => setAdding(true)}>Add an item</Button>
+            </header>
+          </div>
           {/* One card per room, each with the Jobs table format (C40-my-jobs.css): Item (icon, name, model under it) ·
               Where · Installed · Status; fixed column widths so the columns line up from card to card */}
           {groups.map((g) => (
@@ -292,10 +300,10 @@ export default function AddSystems(_: ScreenProps) {
     <WebShell nav="home">
       <div className="hc-c05-web">
         {/* Review change: opened from Systems and appliances the breadcrumb shows the way back through it
-            (Home / Systems and appliances / Add an item); elsewhere it's the automatic Home / Add an item */}
+            (Home / Your home / Systems and appliances / Add an item); elsewhere it's the automatic Home / Add an item */}
         <div className="hc-c05-web__title">
           {adding && (
-            <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} trail={[{ label: 'Systems and appliances', onClick: backToList }]} current="Add an item" />
+            <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} trail={[YOUR_HOME, { label: 'Systems and appliances', onClick: backToList }]} current="Add an item" />
           )}
           <h1 className="hc-h2">Add an item</h1>
         </div>

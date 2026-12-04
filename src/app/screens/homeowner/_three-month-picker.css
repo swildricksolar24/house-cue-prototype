@@ -1,0 +1,27 @@
+/* Review change: three months of calendar at a time (New job from Plan, "When do you need it by?") */
+.hc-3mp__box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-3);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-input--error .hc-3mp__box { border-color: var(--hc-danger); }
+/* ‹ › sit at the two ends, level with the month names */
+.hc-3mp__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: -40px; }
+.hc-3mp__months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  gap: var(--hc-space-4);
+}
+.hc-3mp__month { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
+.hc-3mp__title { display: flex; align-items: center; justify-content: center; height: 32px; }
+.hc-3mp .hc-date-picker__day { height: 32px; }
+.hc-3mp .hc-date-picker__nav { position: relative; z-index: 1; }
+/* Days before today can't be picked; ‹ is greyed out at this month */
+.hc-3mp .hc-date-picker__day:disabled,
+.hc-3mp .hc-date-picker__day:disabled:hover { background: none; color: var(--hc-text-muted); opacity: 0.45; cursor: default; }
+.hc-3mp .hc-date-picker__nav:disabled { opacity: 0.3; cursor: default; }
+.hc-3mp .hc-date-picker__nav:disabled:hover { background: none; }

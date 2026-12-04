@@ -12,7 +12,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { morePros, outreach, type Outreach } from './_finding-pros';
+import { isNewJob, jobTrail, prosForTask, type Outreach } from './_finding-pros';
 import { ProChatDialog } from './_pro-chat';
 import './C48-outreach-progress.css';
 
@@ -56,7 +56,12 @@ export default function OutreachProgress(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const flow = useFlow();
   const [params] = useSearchParams();
-  const fromJobs = params.get('from') === 'jobs';
+  // Review change: from a Plan task (?task=<id>) the pros are for that task's trade and the job is named after it
+  const taskId = params.get('task');
+  const { outreach, morePros, job } = prosForTask(taskId);
+  const fromJobs = isNewJob(params) || !!taskId;
+  const jt = jobTrail(taskId, params);
+  const carry = fromJobs ? `${jt.search}&` : '';
   const [noteOpen, setNoteOpen] = useState(true);
   // Review change: Message on a pro card opens the chat with that pro in a modal here (was: their page with the chat open)
   const [chatPro, setChatPro] = useState<Outreach | null>(null);
@@ -95,8 +100,8 @@ export default function OutreachProgress(_: ScreenProps) {
   // Review change: quoted pros first, ranked best to worst (the data's order: trust, price and rating, your Balanced
   // setting), then the pros still waiting on, unranked
   const cancelButton = (
-    // From the New job page it goes back to My jobs; in the Request quotes journey to Home, as before
-    <Button variant="secondary" onClick={() => flow.go(fromJobs ? 'C40' : 'C08')}>
+    // From the New job page it goes back to where the job started (a task, Plan or My jobs); in the Request quotes journey to Home, as before
+    <Button variant="secondary" onClick={() => (taskId ? flow.go('C12', `?${jt.search}`) : flow.go(params.get('from') === 'plan' ? 'C11' : fromJobs ? 'C40' : 'C08'))}>
       Cancel request
     </Button>
   );
@@ -174,14 +179,14 @@ export default function OutreachProgress(_: ScreenProps) {
               Review change: Message opens the chat with this pro in a modal on this page, and Choose (quoted pros only, not
               while their check is pending, as on the pro's page) goes straight to Estimate visits with this pro */}
           <div className="hc-c48-pro__actions">
-            <Button size="small" variant="secondary" onClick={() => flow.go('C74', `?${fromJobs ? 'from=jobs&' : ''}pro=${o.id}`)}>
+            <Button size="small" variant="secondary" onClick={() => flow.go('C74', `?${carry}pro=${o.id}`)}>
               Show profile
             </Button>
             <Button size="small" variant="secondary" onClick={() => setChatPro(o)}>
               Message
             </Button>
             {o.quote && (
-              <Button size="small" disabled={o.checkPending} onClick={() => flow.go('C49', `?${fromJobs ? 'from=jobs&' : ''}pro=${o.id}`)}>
+              <Button size="small" disabled={o.checkPending} onClick={() => flow.go('C49', `?${carry}pro=${o.id}`)}>
                 Choose
               </Button>
             )}
@@ -200,7 +205,7 @@ export default function OutreachProgress(_: ScreenProps) {
         <div className="hc-c48-mobile">
           {noQuotesBanner}
           <div className="hc-c48-heading">
-            <h2 className="hc-large-bold">AC repair · {countLine}</h2>
+            <h2 className="hc-large-bold">{job} · {countLine}</h2>
             {infoButton}
           </div>
           <p className="hc-small hc-muted">Started 9:14 AM · quotes due by 9:14 AM tomorrow</p>
@@ -217,22 +222,22 @@ export default function OutreachProgress(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="jobs">
+    <WebShell nav={jt.nav}>
       <div className="hc-c48-web">
         <header className="hc-c48-web__head">
           {/* Review change: reached from the New job page (?from=jobs) the breadcrumb follows that path:
               My jobs / New job / Finding pros (otherwise the automatic Jobs / <title>) */}
           {fromJobs && (
             <ConsoleBreadcrumb
-              parent="My jobs"
-              parentTo={screenPath('C40')}
-              trail={[{ label: 'New job', to: `${screenPath('C13')}?from=jobs` }]}
+              parent={jt.parent}
+              parentTo={jt.parentTo}
+              trail={jt.trail}
               current="Finding pros"
             />
           )}
           {/* Review change: "Finding pros" (was Finding pros for AC repair) */}
           <h1 className="hc-h2">Finding pros</h1>
-          <p className="hc-medium hc-muted">{countLine} · started 9:14 AM · quotes due by 9:14 AM tomorrow (24-hour window)</p>
+          <p className="hc-medium hc-muted">{taskId && `${job} · `}{countLine} · started 9:14 AM · quotes due by 9:14 AM tomorrow (24-hour window)</p>
         </header>
         {noQuotesBanner}
         <div className="hc-c48-web__cols">

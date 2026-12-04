@@ -7,6 +7,7 @@ import { FlowProvider, useFlow } from './flow';
 import { journeyFromUrl, setActiveUser, stepPath, type RoleKey, type UserKey } from './journeys';
 import { NotBuilt } from './NotBuilt';
 import { PrototypeBar } from './PrototypeBar';
+import { NewScreenNote } from './newScreens';
 
 /** /:user/:journey/:step — renders one journey step inside the device frame. The user (homeowner, landlord, tenant) is in the URL. */
 export function StepPage({ role, user }: { role: RoleKey; user: UserKey }) {
@@ -28,6 +29,7 @@ export function StepPage({ role, user }: { role: RoleKey; user: UserKey }) {
         </DeviceFrame>
       </DemoProvider>
       <PrototypeBar />
+      <NewScreenNote />
     </FlowProvider>
   );
 }

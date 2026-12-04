@@ -19,7 +19,8 @@ import { setSignedInAs, type SignedInAs } from './accounts';
 import { setAgentPaused, useAgentPaused } from './agentPaused';
 import { setConnectFail, useConnectFailSwitch } from './connectFail';
 import { useOptionalFlow } from './flow';
-import { screenPath } from './journeys';
+import { getActiveUser, screenPath } from './journeys';
+import { NewPagesList } from './newScreens';
 import { usePrototype } from './PrototypeContext';
 
 /** Review change: the demo accounts on the shortcuts panel, always listed in this order (Homeowner first, then Landlord
@@ -142,7 +143,7 @@ function clamp(p: Pos, el: HTMLElement | null): Pos {
 }
 
 function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAction[]>; labels: string[] }) {
-  const { device, theme, setTheme } = usePrototype();
+  const { device, theme, setTheme, setDevice } = usePrototype();
   const navigate = useNavigate();
   // Review change: Sign out is disabled on every signed-out page: the landing page (C39, incl. How it works / For
   // Pros), sign in (C02), the top bar's Membership and Help (C28 / C32 ?visitor=1) and the public account deletion
@@ -264,6 +265,21 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
           onCheckedChange={(on) => setTheme(on ? 'dark' : 'light')}
           className="hc-proto-demo__theme"
         />
+        {/* Review change: desktop (web) or phone view, remembered in this browser; off = the desktop view */}
+        <Switch
+          label={
+            <span className="hc-proto-demo__fail-label">
+              <span className="hc-proto-demo__icon" aria-hidden>
+                <Icon name="phone" size={20} />
+              </span>
+              <span className="hc-small">Phone view</span>
+            </span>
+          }
+          switchPosition="end"
+          checked={device === 'mobile'}
+          onCheckedChange={(on) => setDevice(on ? 'mobile' : 'web')}
+          className="hc-proto-demo__fail"
+        />
         {/* Review change: pause the agent everywhere (kill switch, agentPaused.ts); signed-in pages only */}
         {!signedOut && (
           <Switch
@@ -298,6 +314,8 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
             className="hc-proto-demo__fail"
           />
         )}
+        {/* Review change: the new homeowner pages, one click each, while signed in as the homeowner */}
+        {!signedOut && getActiveUser() === 'homeowner' && <NewPagesList current={code} />}
         {/* Always at the bottom: fills in what this step needs (disabled when there's nothing to fill); the
             screen's own button moves on */}
         <div className="hc-proto-demo__actions">

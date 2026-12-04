@@ -1,0 +1,69 @@
+/* Email card: Figma "card" (mobile 24 padding / 12 gap / radius 12; web 40 / 16 / radius 16) */
+.hc-x07-email {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-5);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+  color: var(--hc-text);
+}
+
+.hc-x07-footer { text-align: center; }
+.hc-x07-footer-link {
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-x07-footer-link:hover { color: var(--hc-text); }
+.hc-x07-footer-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Mobile: the mail app on the page background, 32 top / 24 sides / 24 bottom, 16 gap */
+.hc-x07-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  padding: var(--hc-space-6) var(--hc-space-5) var(--hc-space-5);
+}
+.hc-x07-mobile > * { flex-shrink: 0; }
+
+.hc-x07-home-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+}
+.hc-x07-home-indicator span {
+  width: 134px;
+  height: 5px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-text);
+}
+
+/* Web: the email's single column, 640 wide, centred 56 from the top (no app chrome) */
+.hc-x07-web {
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 56px var(--hc-space-5) var(--hc-space-7);
+  background: var(--hc-page);
+  color: var(--hc-text);
+}
+.hc-x07-web__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+  width: 640px;
+  max-width: 100%;
+}
+.hc-x07-web .hc-x07-email {
+  gap: var(--hc-space-4);
+  padding: var(--hc-space-7);
+  border-radius: var(--hc-radius-xl);
+}

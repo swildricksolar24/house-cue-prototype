@@ -4,7 +4,7 @@ import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
-import { homeDevices, roomOrder } from '../../data/sample';
+import { deviceRooms, homeDevices } from '../../data/sample';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { EditDialog, type EditDialogProps } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
@@ -162,7 +162,7 @@ export default function AgentPreferences(_: ScreenProps) {
           {/* Review change: the "By category" card (HVAC, Plumbing, Pool, Electrical, + Add a category) is removed */}
           <section className="hc-c42-card hc-c42-card--list hc-c42-card--side">
             <h2 className="hc-large-bold">Urgency rules</h2>
-            {roomOrder.map((room) => {
+            {deviceRooms.map((room) => {
               const devices = homeDevices.filter((d) => d.room === room);
               if (!devices.length) return null;
               return (

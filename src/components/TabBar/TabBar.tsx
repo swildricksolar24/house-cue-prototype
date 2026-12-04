@@ -29,10 +29,11 @@ export type RoleNavKey = {
  */
 export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   homeowner: [
+    // Review change: Plan sits under Jobs (was second), in the tab bar and the web side nav
     { key: 'home', label: 'Home', icon: 'home', to: '/home' },
-    { key: 'plan', label: 'Plan', icon: 'calendar', to: '/plan' },
     { key: 'agent', label: 'Agent', icon: 'chat', to: '/agent' },
     { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/jobs' },
+    { key: 'plan', label: 'Plan', icon: 'calendar', to: '/plan' },
     { key: 'account', label: 'Account', icon: 'account', to: '/account' },
   ],
   landlord: [

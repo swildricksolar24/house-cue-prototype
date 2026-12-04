@@ -598,3 +598,10 @@
 
 /* Review change: Remove property sits at the bottom of the Details tab, on the right */
 .hc-c79-remove { justify-content: flex-end; align-self: stretch; margin-top: var(--hc-space-2); }
+
+/* Review change: Property managers beside Review approvals */
+.hc-c79-web__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-2);
+}

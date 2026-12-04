@@ -11,6 +11,9 @@ const v = (value: string, label: string): Branch => ({ param: 'view', value, lab
 export const branchStates: Record<string, Branch[]> = {
   C02: [s('signin', 'Sign in (returning user)'), s('no-account', 'Sign in: no account with that email'), s('email-taken', 'Sign up: email already registered')],
   C04: [s('error', 'Address not found'), s('located', 'Address from my location')],
+  C92: [s('hardstop', 'Hard stop (pro needed)')],
+  C93: [s('empty', 'All sorted'), s('loading', 'Loading'), s('error', 'Error')],
+  X04: [s('maintenance', 'Planned maintenance (mobile)')],
   X05: [s('camera', 'Camera pre-prompt (mobile)')],
   C09: [s('over-cap', 'Over spend cap'), s('vendor-cancelled', 'Vendor cancelled'), s('tenant-report', 'Tenant report (landlord)'), s('rental-emergency', 'Rental emergency (landlord)')],
   C14: [s('negotiating', 'Negotiation'), s('oon', 'Out-of-network quote'), s('revised', 'Disclosure + quote revised'), s('declined', 'Quote declined by vendor')],

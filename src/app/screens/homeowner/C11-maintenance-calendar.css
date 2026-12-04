@@ -1,95 +1,12 @@
 /* Shared screen pieces for the J1 maintenance screens (C10–C12, C23, C25) are prefixed per screen. */
 
-/* List / Month chips (Figma "chips": pill, 12/16 padding, selected = selected fill + link border) */
-.hc-c11-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-c11-chip {
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
-  cursor: pointer;
-}
-.hc-c11-chip[aria-pressed='true'] {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-c11-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-
-/* Month view: 7-column grid of the month with task dots (no Figma frame; built from the list data) */
-/* Month view (review change): compact calendars, side by side when there's room (web), stacked on mobile */
-.hc-c11-months {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--hc-space-4);
-}
-/* Each month is its own card inside the task card (review change) */
-.hc-c11-months__month {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
-
-.hc-c11-month {
-  display: grid;
-  grid-template-columns: repeat(7, 40px);
-  justify-content: space-between;
-  row-gap: var(--hc-space-1);
-}
-.hc-c11-month__dow,
-.hc-c11-month__day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  font: 400 12px/18px var(--hc-font);
-}
-.hc-c11-month__dow { height: 24px; color: var(--hc-text-muted); font-weight: 600; }
-.hc-c11-month__day {
-  position: relative;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--hc-radius-pill);
-  background: none;
-  color: var(--hc-text);
-}
-.hc-c11-month__day--task {
-  background: var(--hc-selected);
-  color: var(--hc-link);
-  font-weight: 700;
-  cursor: pointer;
-}
-.hc-c11-month__day--task:hover { background: var(--hc-info-bg); }
-.hc-c11-month__day--task:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-c11-month__day--overdue { background: var(--hc-danger-bg); color: var(--hc-danger); }
-.hc-c11-month__dot {
-  position: absolute;
-  bottom: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: var(--hc-radius-pill);
-  background: currentColor;
-}
-
-/* Web: header row (title + chips), then list card + 360px side column */
+/* Web: header row (title), then the month cards + 360px side column */
 .hc-c11-web {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-5);
 }
-/* Header spans the content column: "Plan" on the left, List / Month on the right edge (review change) */
+/* Header spans the content column (review change; the List / Month toggle is removed) */
 .hc-c11-web__head {
   display: flex;
   align-items: center;
@@ -103,7 +20,7 @@
   align-items: flex-start;
   gap: var(--hc-space-5);
 }
-.hc-c11-web__main { flex: 1; min-width: 0; }
+.hc-c11-web__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--hc-space-4); }
 .hc-c11-web__side {
   display: flex;
   flex-direction: column;
@@ -161,3 +78,131 @@
    12px between a month's title and its table, and space above the next month */
 .hc-c11-card--table { gap: var(--hc-space-3); }
 .hc-c11-card--table .hc-c40-table-wrap + h2 { margin-top: var(--hc-space-3); }
+
+/* Review change: each month is a card on mobile too; tighter padding, rows edge to edge inside, no line under the last row */
+.hc-c11-card--mobile { padding: var(--hc-space-4); gap: var(--hc-space-1); }
+.hc-c11-card--mobile .hc-c40-tenant-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* Review change: a break between years: the year, then a line across the column, above each year's first month */
+.hc-c11-yearbreak {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  margin: var(--hc-space-4) 0 0;
+  color: var(--hc-text-muted);
+}
+/* Review change: the year sits in the center, with a line on each side */
+.hc-c11-yearbreak::before,
+.hc-c11-yearbreak::after { content: ''; flex: 1; height: 1px; background: var(--hc-border); }
+.hc-c11-yearbreak--first { margin-top: 0; }
+
+/* Review change: List / Calendar toggle (segmented, like My contributions; no HC component yet) */
+.hc-c11-segmented {
+  display: flex;
+  align-self: flex-start;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-1);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-tint);
+}
+.hc-mobile-shell .hc-c11-segmented { align-self: stretch; }
+.hc-c11-segment {
+  flex: 1;
+  min-width: 96px;
+  padding: var(--hc-space-2) var(--hc-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--hc-radius-pill);
+  background: none;
+  color: var(--hc-text-muted);
+  font: 600 14px/20px var(--hc-font);
+  cursor: pointer;
+}
+.hc-c11-segment--selected { border-color: var(--hc-border); background: var(--hc-card); color: var(--hc-text); }
+.hc-c11-segment:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Review change: Calendar view. Web: a month grid with lines between the days, jobs as chips on their day */
+.hc-c11-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--hc-border);
+  border-left: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-md);
+  overflow: hidden;
+}
+.hc-c11-cal__dow {
+  padding: var(--hc-space-2);
+  border-right: 1px solid var(--hc-border);
+  border-bottom: 1px solid var(--hc-border);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: 600 12px/18px var(--hc-font);
+  text-align: center;
+}
+.hc-c11-cal__pad,
+.hc-c11-cal__day {
+  min-height: 88px;
+  border-right: 1px solid var(--hc-border);
+  border-bottom: 1px solid var(--hc-border);
+}
+.hc-c11-cal__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  min-width: 0;
+  padding: var(--hc-space-1) var(--hc-space-1) var(--hc-space-2);
+  font: 400 12px/18px var(--hc-font);
+  color: var(--hc-text);
+}
+.hc-c11-cal__num { align-self: flex-start; min-width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: var(--hc-radius-pill); }
+.hc-c11-cal__day.is-past .hc-c11-cal__num { color: var(--hc-text-muted); }
+.hc-c11-cal__day.is-today .hc-c11-cal__num { background: var(--hc-text); color: var(--hc-card); font-weight: 700; }
+.hc-c11-cal__job {
+  display: block;
+  width: 100%;
+  padding: 2px var(--hc-space-2);
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-info-bg);
+  color: var(--hc-link);
+  font: 600 12px/18px var(--hc-font);
+  text-align: left;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.hc-c11-cal__job--danger { background: var(--hc-danger-bg); color: var(--hc-danger); }
+.hc-c11-cal__job--success { background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-c11-cal__job:hover { filter: brightness(0.96); }
+.hc-c11-cal__job:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Phone: a compact month (no lines), job days highlighted with a dot per job; the tapped day's jobs list underneath */
+.hc-c11-cal--compact { border: 0; border-radius: 0; row-gap: var(--hc-space-1); }
+.hc-c11-cal--compact .hc-c11-cal__dow { border: 0; background: none; padding: 0 0 var(--hc-space-1); }
+.hc-c11-cal--compact .hc-c11-cal__pad,
+.hc-c11-cal--compact .hc-c11-cal__day { min-height: 0; border: 0; }
+.hc-c11-cal--compact .hc-c11-cal__day {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--hc-radius-pill);
+  background: none;
+  font: 400 14px/20px var(--hc-font);
+}
+.hc-c11-cal--compact .hc-c11-cal__day.is-past { color: var(--hc-text-muted); }
+.hc-c11-cal--compact .hc-c11-cal__day.is-today { box-shadow: inset 0 0 0 1.5px var(--hc-text); font-weight: 700; }
+.hc-c11-cal__day--jobs { background: var(--hc-info-bg) !important; color: var(--hc-link) !important; font-weight: 700 !important; cursor: pointer; }
+.hc-c11-cal__day--overdue { background: var(--hc-danger-bg) !important; color: var(--hc-danger) !important; }
+.hc-c11-cal__day--jobs.is-picked { background: var(--hc-link) !important; color: var(--hc-card) !important; }
+.hc-c11-cal__day--overdue.is-picked { background: var(--hc-danger) !important; }
+.hc-c11-cal__day--jobs:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-c11-cal__dots { position: absolute; bottom: 5px; display: flex; gap: 2px; }
+.hc-c11-cal__dots > span { width: 4px; height: 4px; border-radius: var(--hc-radius-pill); background: currentColor; }
+.hc-c11-cal__hint { margin-top: var(--hc-space-2); text-align: center; }
+.hc-c11-cal__picked { margin-top: var(--hc-space-2); border-top: 1px solid var(--hc-border); }
+/* Review change: the toggle's own card (web), under This year */
+.hc-c11-viewcard { padding: var(--hc-space-3) var(--hc-space-4); }
