@@ -9,12 +9,12 @@
 .hc-c24-chip { flex-shrink: 0; white-space: nowrap; }
 /* Review change: smaller filter chips, about 32px tall (were about 46px) */
 .hc-c24-chip {
-  padding: 6px var(--hc-space-3);
+  padding: var(--hc-space-1) var(--hc-space-3);
   border: 1px solid var(--hc-border);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   cursor: pointer;
 }
 .hc-c24-chip--selected {
@@ -77,6 +77,52 @@
   gap: var(--hc-space-1);
 }
 
+/* Review change: the web documents table (same look as the C77 permit table); scrolls sideways if the window is narrow */
+.hc-c24-web__main { flex: 1 1 0; min-width: 0; }
+.hc-c24-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-c24-table {
+  width: 100%;
+  min-width: 620px;
+  border-spacing: 0;
+  color: var(--hc-text);
+  text-align: left;
+}
+.hc-c24-table thead th {
+  padding: var(--hc-space-2) var(--hc-space-3);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-bold);
+  white-space: nowrap;
+}
+.hc-c24-table tbody th,
+.hc-c24-table tbody td {
+  padding: var(--hc-space-3);
+  border-top: 1px solid var(--hc-border);
+  font: var(--hc-type-medium);
+  vertical-align: middle;
+}
+.hc-c24-table tbody th { font-weight: 600; }
+.hc-c24-table tr > :first-child { padding-left: var(--hc-space-4); }
+.hc-c24-table tr > :last-child { padding-right: var(--hc-space-4); }
+.hc-c24-table__type { width: 110px; }
+.hc-c24-table__for { width: 150px; }
+.hc-c24-table__doc { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-c24-table__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+
 /* Add a document dialog (review change): the drop zone and its error */
 .hc-c24-add__file { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-c24-add__file .hc-input__error { margin: 0; }
@@ -92,9 +138,9 @@
   border-radius: var(--hc-radius-md);
   background: var(--hc-page);
 }
-.hc-c24-import__kv > div { display: flex; flex-direction: column; gap: 2px; }
+.hc-c24-import__kv > div { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-c24-import__kv dd { margin: 0; }
 .hc-c24-found { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .hc-c24-found li { padding: var(--hc-space-2) 0; }
 .hc-c24-found li + li { border-top: 1px solid var(--hc-border); }
-.hc-c24-found__text { display: flex; flex-direction: column; gap: 2px; }
+.hc-c24-found__text { display: flex; flex-direction: column; gap: var(--hc-space-1); }

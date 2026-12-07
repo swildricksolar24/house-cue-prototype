@@ -28,7 +28,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   cursor: pointer;
 }
 .hc-c13-chip--selected {
@@ -149,7 +149,7 @@
   height: 28px;
   border: 1.5px solid var(--hc-border-strong);
   border-radius: var(--hc-radius-pill);
-  font: 600 14px/1 var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   color: var(--hc-text);
 }
 .hc-c13-step__num--done {
@@ -160,8 +160,8 @@
 .hc-c13-step__title {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 2px;
+  gap: var(--hc-space-1);
+  padding-top: var(--hc-space-1);
 }
 .hc-c13-step__title p { margin: 0; }
 .hc-c13-sr {
@@ -196,7 +196,7 @@
   background: var(--hc-card);
   text-align: center;
 }
-.hc-c13-preload__text { display: flex; flex-direction: column; gap: 2px; }
+.hc-c13-preload__text { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-c13-preload__text p { margin: 0; }
 .hc-c13-preload__spinner {
   width: 40px;
@@ -251,7 +251,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c13-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }

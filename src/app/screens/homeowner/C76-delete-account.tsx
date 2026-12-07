@@ -21,13 +21,15 @@ function DeleteDialog({ mode, onDelete, onKeep }: { mode: 'mobile' | 'web'; onDe
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onKeep();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onKeep]);
+  }, []);
 
   return (
-    <div className={`hc-c76-overlay hc-c76-overlay--${mode}`} onClick={onKeep}>
+    // Review change (accessibility): Esc (focus is in the dialog) or a click outside keeps the account
+    <div
+      className={`hc-c76-overlay hc-c76-overlay--${mode}`}
+      onClick={(e) => e.target === e.currentTarget && onKeep()}
+      onKeyDown={(e) => e.key === 'Escape' && onKeep()}
+    >
       <div
         ref={ref}
         tabIndex={-1}
@@ -36,7 +38,6 @@ function DeleteDialog({ mode, onDelete, onKeep }: { mode: 'mobile' | 'web'; onDe
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
-        onClick={(e) => e.stopPropagation()}
       >
         <DialogClose onClick={onKeep} />
         <h2 id={titleId} className="hc-h4">

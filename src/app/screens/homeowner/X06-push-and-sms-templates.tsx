@@ -58,7 +58,7 @@ function PushStack({ items }: { items: Push[] }) {
 
 /**
  * X06 Push and SMS templates — Figma mobile 210:3885 (lock screen with EN + ES pushes and the sign-in code SMS), web
- * 210:3886 (copy review board, not a product screen: English and Spanish side by side with the limits). Read-only.
+ * 210:3886 (copy review board, not a product screen: English, Spanish and the limits; review change: in one column). Read-only.
  */
 export default function PushAndSmsTemplates(_: ScreenProps) {
   const { device } = usePrototype();
@@ -89,7 +89,7 @@ export default function PushAndSmsTemplates(_: ScreenProps) {
   return (
     <div className="hc-x06-web">
       <h1 className="hc-h2">Push and SMS templates</h1>
-      <p className="hc-large hc-muted">Copy review board: English and Spanish side by side, with limits.</p>
+      <p className="hc-large hc-muted">Copy review board: English and Spanish, with limits.</p>
       <div className="hc-x06-web__cols">
         <section className="hc-x06-web__col" aria-label="English">
           <h2 className="hc-large-bold">English</h2>

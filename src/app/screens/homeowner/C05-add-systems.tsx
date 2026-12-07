@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { onActivateKey } from '../../shells/DialogClose';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
@@ -191,7 +192,7 @@ export default function AddSystems(_: ScreenProps) {
                   </thead>
                   <tbody>
                     {g.items.map((i) => (
-                      <tr key={i.id} className="hc-c40-row--link" onClick={() => openItem(i.id)} tabIndex={0}>
+                      <tr key={i.id} className="hc-c40-row--link" onClick={() => openItem(i.id)} onKeyDown={onActivateKey(() => openItem(i.id))} tabIndex={0}>
                         <th scope="row">
                           <div className="hc-c40-job-cell">
                             {icon(i)}

@@ -37,7 +37,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c72-link:hover { text-decoration: underline; }

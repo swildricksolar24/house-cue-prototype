@@ -1,7 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
-import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Logo } from '../../../components/Logo/Logo';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -9,6 +8,11 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { TextLink, WebCard } from './_onboarding';
+// Review change: real photos in the panels (were image placeholders), re-using the prototype's photos: the landing page's
+// Tucson foothills hero and two of the pro work photos (Unsplash, Unsplash License; see C74-request-thread.tsx)
+import homesPhoto from './assets/c39-hero-tucson-foothills.jpg';
+import upkeepPhoto from './assets/work-condenser.jpg';
+import prosPhoto from './assets/work-rooftop.jpg';
 import './C01-splash-and-welcome.css';
 
 /**
@@ -17,26 +21,26 @@ import './C01-splash-and-welcome.css';
  */
 const PANELS = [
   {
-    image: 'Illustration: desert-style home with AC, water heater and pool highlighted (panel 1 of 3)',
+    photo: homesPhoto,
+    alt: 'Desert-style homes on a hillside in the Tucson foothills',
     title: 'Your home, handled',
     body: 'One record of your home’s systems, documents, invoices and history, so nothing gets lost.',
-    webImage: 'Panel 1: Know your home',
     webTitle: 'Know your home',
     webBody: 'Systems, documents, invoices and history in one place.',
   },
   {
-    image: 'Panel 2: Never miss upkeep',
+    photo: upkeepPhoto,
+    alt: 'An air conditioner’s outdoor unit beside a house in the sun',
     title: 'Never miss upkeep',
     body: 'A maintenance plan for your climate and your systems.',
-    webImage: 'Panel 2: Never miss upkeep',
     webTitle: 'Never miss upkeep',
     webBody: 'A maintenance plan for your climate and your systems.',
   },
   {
-    image: 'Panel 3: Pros, booked for you',
+    photo: prosPhoto,
+    alt: 'Two technicians working on air conditioning units on a rooftop',
     title: 'Pros, booked for you',
     body: 'Quotes compared and jobs booked, with your approval.',
-    webImage: 'Panel 3: Pros, booked for you',
     webTitle: 'Pros, booked for you',
     webBody: 'Quotes compared and jobs booked, with your approval.',
   },
@@ -108,7 +112,7 @@ function Panels() {
               aria-label={`${i + 1} of ${PANELS.length}`}
               aria-hidden={i !== index}
             >
-              <ImagePlaceholder label={p.image} height={300} />
+              <img className="hc-c01-photo" src={p.photo} alt={p.alt} height={300} draggable={false} />
               <h1 className="hc-h3">{p.title}</h1>
               <p className="hc-medium hc-muted">{p.body}</p>
             </div>
@@ -137,7 +141,7 @@ function Panels() {
 
 /**
  * C01 Splash and welcome — Figma mobile 210:3857, web 210:3858 (J1 instances 215:11456 / 215:13874).
- * First-run welcome: three value panels, then Get started (→ C02 sign up) or I have an account (→ C02 sign in).
+ * First-run welcome: three value panels, then Continue (→ C02 sign up; review change: was Get started) or I have an account (→ C02 sign in).
  * Mobile shows one panel at a time (swipe, dots, arrow keys); web shows the three panels side by side in one card.
  */
 export default function SplashAndWelcome(_: ScreenProps) {
@@ -149,7 +153,7 @@ export default function SplashAndWelcome(_: ScreenProps) {
     return (
       <MobileShell
         className="hc-c01-mobile"
-        bottom={<BottomActions primaryLabel="Get started" onPrimary={flow.goNext} secondaryLabel="I have an account" onSecondary={signIn} />}
+        bottom={<BottomActions primaryLabel="Continue" onPrimary={flow.goNext} secondaryLabel="I have an account" onSecondary={signIn} />}
       >
         <Logo />
         <Panels />
@@ -167,7 +171,7 @@ export default function SplashAndWelcome(_: ScreenProps) {
         <div className="hc-c01-cols">
           {PANELS.map((p) => (
             <section key={p.webTitle} className="hc-c01-col">
-              <ImagePlaceholder label={p.webImage} height={180} />
+              <img className="hc-c01-photo" src={p.photo} alt={p.alt} height={180} />
               <h2 className="hc-large-bold">{p.webTitle}</h2>
               <p className="hc-medium hc-muted">{p.webBody}</p>
             </section>
@@ -175,7 +179,7 @@ export default function SplashAndWelcome(_: ScreenProps) {
         </div>
         <div className="hc-onb-actions hc-c01-actions">
           <Button fullWidth onClick={flow.goNext}>
-            Get started
+            Continue
           </Button>
           <TextLink onClick={signIn} underline={false}>
             I have an account

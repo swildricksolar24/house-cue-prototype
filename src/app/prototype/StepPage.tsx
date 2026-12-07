@@ -8,6 +8,7 @@ import { journeyFromUrl, setActiveUser, stepPath, type RoleKey, type UserKey } f
 import { NotBuilt } from './NotBuilt';
 import { PrototypeBar } from './PrototypeBar';
 import { NewScreenNote } from './newScreens';
+import { PageLoading } from './pageLoading';
 
 /** /:user/:journey/:step — renders one journey step inside the device frame. The user (homeowner, landlord, tenant) is in the URL. */
 export function StepPage({ role, user }: { role: RoleKey; user: UserKey }) {
@@ -36,11 +37,14 @@ export function StepPage({ role, user }: { role: RoleKey; user: UserKey }) {
 
 function Step() {
   const { role, step } = useFlow();
+  const { pathname } = useLocation();
   const Screen = getScreen(role, step.code);
   if (!Screen) return <NotBuilt />;
   return (
     <Suspense fallback={null}>
       <Screen key={`${step.code}-${step.label}`} variant={step.label} />
+      {/* Review change: a short skeleton load each time a page opens (pageLoading.tsx) */}
+      <PageLoading key={pathname} code={step.code} />
     </Suspense>
   );
 }

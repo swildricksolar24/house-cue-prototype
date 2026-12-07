@@ -35,7 +35,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-scrim-strong);
   color: var(--hc-on-primary);
-  font: 600 16px/24px var(--hc-font);
+  font: var(--hc-type-large-bold);
   cursor: pointer;
 }
 .hc-media__remove:focus-visible {
@@ -62,7 +62,7 @@
 .hc-media-sound__bars {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--hc-space-1);
   height: 40px;
 }
 .hc-media-sound__bars span {

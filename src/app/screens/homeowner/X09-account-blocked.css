@@ -43,7 +43,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   text-align: center;
   cursor: pointer;
 }

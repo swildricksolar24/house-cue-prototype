@@ -15,7 +15,7 @@
 }
 .hc-site-menu::-webkit-scrollbar { display: none; }
 /* In the phone frame, start below the status bar */
-.hc-site-menu--status-bar { padding-top: 56px; }
+.hc-site-menu--status-bar { padding-top: var(--hc-space-8); }
 /* Fade only: the logo and × stay exactly where the bar's logo and ☰ are (see SiteMenu.tsx) */
 @keyframes hc-site-menu-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hc-site-menu { animation: none; } }
@@ -31,7 +31,7 @@
   border-bottom: 1px solid var(--hc-border);
   background: none;
   color: var(--hc-text);
-  font: 700 24px/32px var(--hc-font);
+  font: var(--hc-type-h3);
   text-align: left;
   cursor: pointer;
 }

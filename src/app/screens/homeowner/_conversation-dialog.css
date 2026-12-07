@@ -10,7 +10,7 @@
 .hc-thread__msg {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--hc-space-1);
   max-width: min(560px, 80%);
 }
 .hc-thread__msg--you { align-self: flex-end; align-items: flex-end; }
@@ -37,9 +37,9 @@
 .hc-thread__file {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--hc-space-1);
   align-self: flex-start;
-  padding: 6px 10px;
+  padding: var(--hc-space-1) var(--hc-space-2);
   border: 1px solid var(--hc-border);
   border-radius: var(--hc-radius-sm);
   background: var(--hc-tint);
@@ -49,8 +49,8 @@
 /* "… is typing": three dots that pulse in turn */
 .hc-thread__dots {
   flex-direction: row;
-  gap: 4px;
-  padding: 14px var(--hc-space-3);
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) var(--hc-space-3);
 }
 .hc-thread__dots i {
   width: 6px;
@@ -90,6 +90,6 @@
 .hc-conversation__list .hc-thread__msg { max-width: 85%; }
 /* Visible scrollbar in Chromium / Safari too (thin, rounded, darker on hover) */
 .hc-conversation__list::-webkit-scrollbar { width: 8px; }
-.hc-conversation__list::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+.hc-conversation__list::-webkit-scrollbar-track { background: transparent; margin: var(--hc-space-1) 0; }
 .hc-conversation__list::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--hc-border-strong); }
 .hc-conversation__list::-webkit-scrollbar-thumb:hover { background: var(--hc-text-muted); }

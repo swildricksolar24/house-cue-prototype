@@ -22,14 +22,11 @@ export function NewScreenNote() {
 
 /**
  * Review change: the new homeowner pages, listed on the Prototype shortcuts card while you're signed in as the
- * homeowner, so each can be opened in one click. `search` opens the page with sample data (C92 needs a task).
+ * homeowner, so each can be opened in one click. `search` opens the page with sample data. Review
+ * change: C01 Splash and welcome (reached from the landing page's Get started) and C93 Is this yours? (from the
+ * Documents banner), C92 DIY safety (Do it myself on an electrical task), X01 Empty states and X02 Loading and skeletons are no longer listed.
  */
 const HOMEOWNER_NEW: { code: string; search?: string }[] = [
-  { code: 'C01' },
-  { code: 'C93' },
-  { code: 'C92', search: '?task=gfci' },
-  { code: 'X01' },
-  { code: 'X02' },
   { code: 'X03' },
   { code: 'X04' },
   { code: 'X06' },
@@ -49,9 +46,8 @@ export function NewPagesList({ current }: { current?: string }) {
   if (!list.length) return null;
   return (
     <details className="hc-proto-demo__new" open>
-      <summary className="hc-small">
-        <span className="hc-proto-new__tag">New</span> New pages ({list.length})
-      </summary>
+      {/* Review change: titled "Other pages", no New pill (was "New" + "New pages (n)") */}
+      <summary className="hc-small">Other pages ({list.length})</summary>
       <ul>
         {list.map((p) => (
           <li key={p.code}>

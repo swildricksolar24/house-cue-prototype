@@ -10,7 +10,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c08-link:hover { text-decoration: underline; }
@@ -72,7 +72,7 @@
 }
 .hc-c08-web__subline > svg, .hc-c08-web__subline > .hc-icon { flex-shrink: 0; }
 /* A step below Small (12px), the smallest type style; 11px is a one-off, not a token */
-.hc-c08-web__small, .hc-c08-web__subline { font-size: 11px; line-height: 16px; }
+.hc-c08-web__small, .hc-c08-web__subline { font: var(--hc-type-small); }
 
 /* Review change: the expanded Agent budget card: title and Edit, a meter, then three stat tiles */
 .hc-c08-budget { gap: var(--hc-space-4); }
@@ -119,7 +119,7 @@
   background: var(--hc-selected);
 }
 .hc-c08-home__icon > svg { width: 24px; height: 24px; }
-.hc-c08-home__text { grid-area: text; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-c08-home__text { grid-area: text; display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
 .hc-c08-home__count { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--hc-space-1); }
 .hc-c08-home__count > .hc-status-pill { align-self: center; margin-left: var(--hc-space-2); }
 .hc-c08-home__edit { grid-area: edit; color: var(--hc-link); }

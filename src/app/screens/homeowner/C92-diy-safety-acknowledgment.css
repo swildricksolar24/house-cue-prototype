@@ -16,38 +16,12 @@
   color: var(--hc-text);
 }
 .hc-c92-risk--stop { background: var(--hc-danger-bg); }
-.hc-c92-risk__title { margin: 0; font: 700 14px/20px var(--hc-font); }
+.hc-c92-risk__title { margin: 0; font: var(--hc-type-medium-bold); }
 
-/* Mobile: two full-width buttons, the same size (Figma "actions": 12 top, 24 sides, 32 bottom) */
-.hc-c92-actions {
+/* Review change: the content of the dialog (shells/EditDialog FormDialog) */
+.hc-c92-dialog {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-3);
-  width: 100%;
-  padding: var(--hc-space-3) var(--hc-space-5) var(--hc-space-6);
-  background: var(--hc-card);
 }
-
-/* Web: breadcrumb, then a 560px card centred in the column */
-.hc-c92-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
-.hc-c92-web__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  align-self: center;
-  width: 100%;
-  max-width: 560px;
-  padding: var(--hc-space-6);
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
-.hc-c92-web__actions {
-  display: flex;
-  gap: var(--hc-space-3);
-}
-.hc-c92-web__actions > * { flex: 1 1 0; min-width: 0; }
+.hc-c92-dialog > h3 { margin: 0; }

@@ -67,7 +67,7 @@ function IssueTag({ issue }: { issue?: Issue }) {
   return (
     // Review change: just the coloured dot (no text). A tooltip names the status on hover or keyboard focus (it opens to
     // the right of the dot); screen readers read the same text
-    <span className={`hc-c79-issue hc-c79-issue--${issue.tone}`} tabIndex={0} onClick={(e) => e.stopPropagation()}>
+    <span className={`hc-c79-issue hc-c79-issue--${issue.tone}`} tabIndex={0} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <span className="hc-c79-issue__dot" aria-hidden />
       <span className="hc-c79-sr">
         {issue.label} · {issue.detail}

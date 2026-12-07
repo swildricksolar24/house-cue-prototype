@@ -24,7 +24,7 @@ import './C93-is-this-yours-documents.css';
  * A review queue of imported documents the agent is not sure about. Yes files it with the suggested item, Other item
  * opens a picker of the home's items (data/sample.ts homeItems), Not mine moves it to Unsorted (nothing is deleted).
  * An answered card leaves the queue; when none are left the Empty state ("All sorted") shows, with Back to Documents.
- * Mobile shows two cards and sums up the rest; web shows them all.
+ * Mobile shows two cards and sums up the rest; web shows them all (review change: as a table, one row per document).
  * Opened from C24 Document vault (default, back → C24) or C45's summary (?from=email, back → C45).
  */
 
@@ -162,6 +162,89 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
     </article>
   );
 
+  // Review change: on web the queue is a table (Document with where it was found, Suggested item, answer buttons) instead of cards. Other
+  // item swaps the row's suggestion for the item picker, and its buttons for File it / Cancel.
+  const table = (
+    <div className="hc-c93-table-wrap">
+      <table className="hc-c93-table" aria-label={`Documents to check (${n})`}>
+        <thead>
+          <tr>
+            <th scope="col">Document</th>
+            <th scope="col" className="hc-c93-table__item">Suggested item</th>
+            <th scope="col" className="hc-c93-table__answer">Is it yours?</th>
+          </tr>
+        </thead>
+        <tbody>
+          {queue.map((doc) => {
+            const open = picking === doc.id;
+            return (
+              <tr key={doc.id}>
+                <th scope="row">
+                  <span className="hc-c93-table__doc">
+                    <span className="hc-c93-table__icon" aria-hidden>
+                      <Icon name="document" size={20} />
+                    </span>
+                    <span className="hc-c93-table__name">
+                      {doc.title}
+                      <span className="hc-small hc-muted">{doc.meta}</span>
+                    </span>
+                  </span>
+                </th>
+                <td>
+                  {open ? (
+                    <Select
+                      label={`Which item is ${doc.title} for?`}
+                      hideLabel
+                      placeholder="Choose an item"
+                      options={homeItems.filter((i) => i.id !== doc.guess).map((i) => ({ value: i.id, label: `${i.name} (${i.where.toLowerCase()})` }))}
+                      value={picked}
+                      onValueChange={setPicked}
+                    />
+                  ) : (
+                    doc.guessLabel
+                  )}
+                </td>
+                <td>
+                  <div className="hc-c93-table__actions">
+                    {open ? (
+                      <>
+                        <Button size="small" onClick={picked ? () => answer(doc, 'other') : undefined} disabled={!picked}>
+                          File it
+                        </Button>
+                        <Button size="small" variant="secondary" onClick={() => setPicking(null)}>
+                          Cancel
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button size="small" onClick={() => answer(doc, 'yes')} aria-label={`Yes, ${doc.title} is for ${doc.guessLabel}`}>
+                          Yes
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="secondary"
+                          onClick={() => {
+                            setPicking(doc.id);
+                            setPicked('');
+                          }}
+                        >
+                          Other item
+                        </Button>
+                        <Button size="small" variant="secondary" onClick={() => answer(doc, 'not-mine')}>
+                          Not mine
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+
   const status = done && <Banner tone="success">{done}</Banner>;
 
   if (device === 'mobile') {
@@ -205,7 +288,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
               <p className="hc-medium hc-muted">{intro} “Not mine” moves it to Unsorted; nothing is deleted.</p>
             </header>
             {status}
-            <div className="hc-c93-web__cards">{queue.map(card)}</div>
+            {table}
             {unsortedLink}
           </>
         )}

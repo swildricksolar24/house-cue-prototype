@@ -51,6 +51,20 @@
 
   /* Type: HouseCue/* styles, Plus Jakarta Sans. Letter spacing -1% on headings. */
   --hc-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Review change: the HouseCue/* text styles as tokens, for the font shorthand (font: var(--hc-type-medium)). The
+     .hc-* classes below use them. [P] = proposed, used by screens but not a Figma text style. */
+  --hc-type-h1: 800 40px/48px var(--hc-font);
+  --hc-type-h2: 800 32px/40px var(--hc-font);
+  --hc-type-h3: 800 24px/32px var(--hc-font);
+  --hc-type-h4: 800 20px/28px var(--hc-font);
+  --hc-type-large-bold: 700 16px/24px var(--hc-font);
+  --hc-type-large: 400 16px/24px var(--hc-font);
+  --hc-type-medium-bold: 700 14px/20px var(--hc-font); /* [P] */
+  --hc-type-medium-semibold: 600 14px/20px var(--hc-font);
+  --hc-type-medium: 400 14px/20px var(--hc-font);
+  --hc-type-small-bold: 700 12px/18px var(--hc-font); /* [P] */
+  --hc-type-small-semibold: 600 12px/18px var(--hc-font); /* [P] */
+  --hc-type-small: 400 12px/18px var(--hc-font);
 
   /* Layout (HouseCue / Layout, 8pt scale) */
   --hc-space-1: 4px;
@@ -142,15 +156,15 @@ button:disabled:not(.hc-button) {
 }
 
 /* HouseCue/* text styles */
-.hc-h1 { font: 800 40px/48px var(--hc-font); letter-spacing: -0.01em; margin: 0; }
-.hc-h2 { font: 800 32px/40px var(--hc-font); letter-spacing: -0.01em; margin: 0; }
-.hc-h3 { font: 800 24px/32px var(--hc-font); letter-spacing: -0.01em; margin: 0; }
-.hc-h4 { font: 800 20px/28px var(--hc-font); letter-spacing: -0.01em; margin: 0; }
-.hc-large-bold { font: 700 16px/24px var(--hc-font); margin: 0; }
-.hc-large { font: 400 16px/24px var(--hc-font); margin: 0; }
-.hc-medium-semibold { font: 600 14px/20px var(--hc-font); margin: 0; }
-.hc-medium { font: 400 14px/20px var(--hc-font); margin: 0; }
-.hc-small { font: 400 12px/18px var(--hc-font); margin: 0; }
+.hc-h1 { font: var(--hc-type-h1); letter-spacing: -0.01em; margin: 0; }
+.hc-h2 { font: var(--hc-type-h2); letter-spacing: -0.01em; margin: 0; }
+.hc-h3 { font: var(--hc-type-h3); letter-spacing: -0.01em; margin: 0; }
+.hc-h4 { font: var(--hc-type-h4); letter-spacing: -0.01em; margin: 0; }
+.hc-large-bold { font: var(--hc-type-large-bold); margin: 0; }
+.hc-large { font: var(--hc-type-large); margin: 0; }
+.hc-medium-semibold { font: var(--hc-type-medium-semibold); margin: 0; }
+.hc-medium { font: var(--hc-type-medium); margin: 0; }
+.hc-small { font: var(--hc-type-small); margin: 0; }
 .hc-muted { color: var(--hc-text-muted); }
 .hc-link { color: var(--hc-link); font-weight: 600; text-decoration: none; cursor: pointer; }
 .hc-link:hover { text-decoration: underline; }

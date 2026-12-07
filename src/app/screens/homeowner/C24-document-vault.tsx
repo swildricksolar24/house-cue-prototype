@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Button } from '../../../components/Button/Button';
+import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { Upload } from '../../../components/Upload/Upload';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -16,16 +18,17 @@ import { EmailImportDialog } from './_c24-email-import';
 import { NeedsReviewBanner } from './_needs-review';
 import './C24-document-vault.css';
 
-type Doc = { id: string; title: string; meta: string; webMeta: string; tag: string; tone: TaskRowTagTone | 'neutral'; mobile: boolean };
+/** `item` and `details` are the web table's For and Details columns (review change: was one webMeta line) */
+type Doc = { id: string; title: string; meta: string; item: string; details: string; tag: string; tone: TaskRowTagTone | 'neutral'; mobile: boolean };
 
 /** Invented sample docs from the Figma frames */
 const DOCS: Doc[] = [
-  { id: 'manual', title: 'Trane XR14 owner’s manual', meta: 'AC / heat pump · from email', webMeta: 'AC / heat pump · from email · Mar 2023', tag: 'Manual', tone: 'info', mobile: true },
-  { id: 'wh-receipt', title: 'Water heater receipt', meta: '$1,240 · Jun 4, 2020', webMeta: 'Water heater · $1,240 · Jun 4, 2020', tag: 'Receipt', tone: 'success', mobile: true },
-  { id: 'wh-warranty', title: 'Rheem water heater warranty', meta: '', webMeta: 'Water heater · ends Jun 2026', tag: 'Warranty', tone: 'success', mobile: false },
-  { id: 'permit', title: 'Pool barrier permit', meta: 'City of Phoenix · 2019', webMeta: 'City of Phoenix · 2019', tag: 'Permit', tone: 'neutral', mobile: true },
-  { id: 'ac-invoice', title: 'AC tune-up invoice', meta: '', webMeta: 'Zephyrline HVAC · $149 · Mar 12, 2025', tag: 'Invoice', tone: 'info', mobile: false },
-  { id: 'inspection', title: 'Home inspection report', meta: 'Mar 2023 · 42 pages', webMeta: 'Whole home · Mar 2023 · 42 pages', tag: 'Inspection', tone: 'warning', mobile: true },
+  { id: 'manual', title: 'Trane XR14 owner’s manual', meta: 'AC / heat pump · from email', item: 'AC / heat pump', details: 'from email · Mar 2023', tag: 'Manual', tone: 'info', mobile: true },
+  { id: 'wh-receipt', title: 'Water heater receipt', meta: '$1,240 · Jun 4, 2020', item: 'Water heater', details: '$1,240 · Jun 4, 2020', tag: 'Receipt', tone: 'success', mobile: true },
+  { id: 'wh-warranty', title: 'Rheem water heater warranty', meta: '', item: 'Water heater', details: 'ends Jun 2026', tag: 'Warranty', tone: 'success', mobile: false },
+  { id: 'permit', title: 'Pool barrier permit', meta: 'City of Phoenix · 2019', item: 'Whole home', details: 'City of Phoenix · 2019', tag: 'Permit', tone: 'neutral', mobile: true },
+  { id: 'ac-invoice', title: 'AC tune-up invoice', meta: '', item: 'AC / heat pump', details: 'Zephyrline HVAC · $149 · Mar 12, 2025', tag: 'Invoice', tone: 'info', mobile: false },
+  { id: 'inspection', title: 'Home inspection report', meta: 'Mar 2023 · 42 pages', item: 'Whole home', details: 'Mar 2023 · 42 pages', tag: 'Inspection', tone: 'warning', mobile: true },
 ];
 
 /** Review change: then every other document of the items on Systems and appliances (_item-details.ts, also on each item's page) */
@@ -36,7 +39,8 @@ DOCS.push(
         id: `${i.id}-doc-${n}`,
         title: d.title,
         meta: d.meta,
-        webMeta: `${i.name} · ${d.meta.replace(/^From/, 'from')}`,
+        item: i.name,
+        details: d.meta.replace(/^From/, 'from'),
         tag: d.tag,
         tone: d.tone,
         mobile: true,
@@ -78,7 +82,8 @@ export default function DocumentVault(_: ScreenProps) {
             id: `email-${list.length + i + 1}`,
             title: f.title,
             meta: `${f.linked} · from email`,
-            webMeta: `${f.linked} · from email · ${f.detail}`,
+            item: f.linked,
+            details: `from email · ${f.detail}`,
             tag: f.type,
             tone: (f.type === 'Receipt' || f.type === 'Warranty' ? 'success' : 'info') as Doc['tone'],
             mobile: true,
@@ -102,7 +107,8 @@ export default function DocumentVault(_: ScreenProps) {
             id: `added-${list.length + 1}`,
             title: d.title,
             meta: `${where} · added today`,
-            webMeta: `${where} · ${d.size} · added today`,
+            item: where,
+            details: `${d.size} · added today`,
             tag: d.type,
             tone: ['Receipt', 'Warranty'].includes(d.type) ? 'success' : ['Manual', 'Invoice'].includes(d.type) ? 'info' : d.type === 'Inspection' ? 'warning' : 'neutral',
             mobile: true,
@@ -148,14 +154,14 @@ export default function DocumentVault(_: ScreenProps) {
     </div>
   );
 
-  const rows = (docs: Doc[], web: boolean) =>
-    docs
-      .filter((d) => matches(filter, d) && d.title.toLowerCase().includes(query.trim().toLowerCase()))
-      .map((d) => (
+  const shown = (docs: Doc[]) => docs.filter((d) => matches(filter, d) && d.title.toLowerCase().includes(query.trim().toLowerCase()));
+
+  const rows = (docs: Doc[]) =>
+    shown(docs).map((d) => (
         <TaskRow
           key={d.id}
           title={d.title}
-          meta={web ? d.webMeta : d.meta}
+          meta={d.meta}
           icon="document"
           tag={d.tag}
           // TaskRow has no neutral tag tone; a scoped rule in the screen CSS styles it (reported as a gap)
@@ -163,13 +169,58 @@ export default function DocumentVault(_: ScreenProps) {
         />
       ));
 
+  // Review change: on web the documents are a table (Document, Type, For, Details) instead of a list of rows; same
+  // filters, search and order. Mobile keeps the list.
+  const table = (docs: Doc[]) => {
+    const list = shown(docs);
+    if (!list.length)
+      return (
+        <section className="hc-c24-card">
+          <StateBlock title="No matching documents" body="Try another search or document type." />
+        </section>
+      );
+    return (
+      <div className="hc-c24-table-wrap">
+        <table className="hc-c24-table" aria-label={`Documents (${list.length})`}>
+          <thead>
+            <tr>
+              <th scope="col">Document</th>
+              <th scope="col" className="hc-c24-table__type">Type</th>
+              <th scope="col" className="hc-c24-table__for">For</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((d) => (
+              <tr key={d.id}>
+                <th scope="row">
+                  <span className="hc-c24-table__doc">
+                    <span className="hc-c24-table__icon" aria-hidden>
+                      <Icon name="document" size={20} />
+                    </span>
+                    {d.title}
+                  </span>
+                </th>
+                <td>
+                  <StatusPill label={d.tag} tone={d.tone} />
+                </td>
+                <td>{d.item}</td>
+                <td className="hc-muted">{d.details}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Documents' }} tab="home" className="hc-c24">
         {search}
         {chips(MOBILE_FILTERS)}
         {!state && <NeedsReviewBanner />}
-        {state ?? <div>{rows(docs.filter((d) => d.mobile), false)}</div>}
+        {state ?? <div>{rows(docs.filter((d) => d.mobile))}</div>}
         <Button fullWidth onClick={addDocument}>
           Add a document
         </Button>
@@ -195,7 +246,7 @@ export default function DocumentVault(_: ScreenProps) {
         </div>
         {!state && <NeedsReviewBanner />}
         <div className="hc-c24-web__cols">
-          <section className="hc-c24-card hc-c24-card--list">{state ?? rows(docs, true)}</section>
+          {state ? <section className="hc-c24-card hc-c24-card--list">{state}</section> : <div className="hc-c24-web__main">{table(docs)}</div>}
           <aside className="hc-c24-web__side">
             <section className="hc-c24-card">
               <h2 className="hc-large-bold">Add documents</h2>

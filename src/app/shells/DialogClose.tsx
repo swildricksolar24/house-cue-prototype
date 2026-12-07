@@ -1,4 +1,5 @@
 import { Icon } from '../../components/Icon/Icon';
+import type { KeyboardEvent } from 'react';
 import './DialogClose.css';
 
 /**
@@ -13,3 +14,17 @@ export function DialogClose({ onClick, label = 'Close' }: { onClick: () => void;
     </button>
   );
 }
+
+/**
+ * Review change (accessibility): for a dialog's own element, ref={focusOnMount} with tabIndex={-1} moves keyboard
+ * focus into the dialog when it opens, so Esc and Tab work inside it. Stable (module level), so it runs once.
+ */
+export const focusOnMount = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+
+/** Review change (accessibility): Enter or Space on a focusable clickable row does what a click does */
+export const onActivateKey = (action: () => void) => (e: KeyboardEvent) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    action();
+  }
+};

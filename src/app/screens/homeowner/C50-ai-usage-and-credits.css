@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-  padding: 15px; /* 16 with the 1px stroke */
+  padding: var(--hc-space-4); /* 16 with the 1px stroke */
   border: 1px solid var(--hc-border);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
@@ -28,7 +28,7 @@
 /* Mobile credit pack cards are tap targets */
 button.hc-c50-card { font: inherit; cursor: pointer; }
 button.hc-c50-card[aria-checked='true'] {
-  padding: 14px;
+  padding: var(--hc-space-3);
   border: 2px solid var(--hc-link);
   background: var(--hc-selected);
 }
@@ -38,7 +38,7 @@ button.hc-c50-card:focus-visible { outline: none; box-shadow: var(--hc-focus-rin
 .hc-c50-chart {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: var(--hc-space-1);
   height: 56px;
 }
 .hc-c50-chart--web { height: 72px; }
@@ -56,7 +56,7 @@ button.hc-c50-card:focus-visible { outline: none; box-shadow: var(--hc-focus-rin
   border: 0;
   background: none;
   color: var(--hc-text-muted);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   text-align: left;
   cursor: pointer;
 }
@@ -71,7 +71,7 @@ button.hc-c50-card:focus-visible { outline: none; box-shadow: var(--hc-focus-rin
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c50-link:hover { text-decoration: underline; }

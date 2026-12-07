@@ -55,7 +55,7 @@
 .hc-edit-dialog--mobile .hc-edit-dialog__panel {
   width: 100%;
   max-width: none;
-  padding: var(--hc-space-3) var(--hc-space-5) calc(var(--hc-space-5) + 34px); /* home indicator */
+  padding: var(--hc-space-3) var(--hc-space-5) calc(var(--hc-space-5) + var(--hc-space-6)); /* home indicator */
   border-radius: var(--hc-radius-xl) var(--hc-radius-xl) 0 0;
   animation-name: hc-edit-dialog-up;
   max-height: 92%;

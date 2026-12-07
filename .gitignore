@@ -5,3 +5,6 @@ dist/
 .DS_Store
 .env.local
 .claude/settings.local.json
+
+# ds-drift HTML reports are local only (the .md and .json are committed)
+docs/ds-drift/*.html

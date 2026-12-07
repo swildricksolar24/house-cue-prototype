@@ -1,4 +1,4 @@
-/* C06 Agent intro — the four abilities as cards (review change; Figma draws list rows) */
+/* C06 Agent intro: the three abilities as cards (review change; Figma draws list rows) */
 .hc-c06-cards {
   display: grid;
   gap: var(--hc-space-3);
@@ -6,7 +6,13 @@
   padding: 0;
   list-style: none;
 }
-.hc-c06-cards--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Review change: web shows the three in one row, icon on top, equal heights; they stack again in a narrow window */
+.hc-c06-cards--row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hc-c06-cards--row .hc-c06-card { flex-direction: column; }
+@media (max-width: 760px) {
+  .hc-c06-cards--row { grid-template-columns: minmax(0, 1fr); }
+  .hc-c06-cards--row .hc-c06-card { flex-direction: row; }
+}
 
 .hc-c06-card {
   display: flex;
@@ -30,6 +36,6 @@
 .hc-c06-card__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hc-space-1);
   min-width: 0;
 }

@@ -22,7 +22,7 @@
   transform: translateX(-50%);
   overflow: hidden;
   /* Device bezel: 2px of mesquite around the screen, open at the bottom so the phone rises out of the frame */
-  padding: 6px 6px 0;
+  padding: var(--hc-space-1) var(--hc-space-1) 0;
   border-radius: 34px 34px 0 0;
   background: var(--hc-brand-mesquite-900);
   box-shadow: 0 16px 48px var(--hc-scrim);
@@ -33,5 +33,5 @@
   height: auto;
   border-radius: 28px 28px 0 0;
 }
-.hc-hero-photo--compact .hc-hero-photo__phone { padding: 4px 4px 0; border-radius: 20px 20px 0 0; }
+.hc-hero-photo--compact .hc-hero-photo__phone { padding: var(--hc-space-1) var(--hc-space-1) 0; border-radius: 20px 20px 0 0; }
 .hc-hero-photo--compact .hc-hero-photo__phone img { border-radius: 16px 16px 0 0; }

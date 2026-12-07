@@ -21,6 +21,7 @@ import { setConnectFail, useConnectFailSwitch } from './connectFail';
 import { useOptionalFlow } from './flow';
 import { getActiveUser, screenPath } from './journeys';
 import { NewPagesList } from './newScreens';
+import { setPageLoading, usePageLoadingSetting } from './pageLoading';
 import { usePrototype } from './PrototypeContext';
 
 /** Review change: the demo accounts on the shortcuts panel, always listed in this order (Homeowner first, then Landlord
@@ -158,6 +159,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
     ((code === 'C28' || code === 'C32') && new URLSearchParams(search).get('visitor') === '1');
   const failSwitch = useConnectFailSwitch();
   const agentPaused = useAgentPaused();
+  const pageLoading = usePageLoadingSetting();
   const [open, setOpenState] = useState<boolean>(() => read('hc-proto-demo-open', true));
   const [pos, setPos] = useState<Pos | null>(() => read<Pos | null>('hc-proto-demo-pos', null));
   const panel = useRef<HTMLElement>(null);
@@ -280,6 +282,21 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
           onCheckedChange={(on) => setDevice(on ? 'mobile' : 'web')}
           className="hc-proto-demo__fail"
         />
+        {/* Review change: the short skeleton load when a page opens (pageLoading.tsx); off = pages show at once */}
+        <Switch
+          label={
+            <span className="hc-proto-demo__fail-label">
+              <span className="hc-proto-demo__icon" aria-hidden>
+                <Icon name="in-process" size={20} />
+              </span>
+              <span className="hc-small">Page loading</span>
+            </span>
+          }
+          switchPosition="end"
+          checked={pageLoading}
+          onCheckedChange={setPageLoading}
+          className="hc-proto-demo__fail"
+        />
         {/* Review change: pause the agent everywhere (kill switch, agentPaused.ts); signed-in pages only */}
         {!signedOut && (
           <Switch
@@ -314,9 +331,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
             className="hc-proto-demo__fail"
           />
         )}
-        {/* Review change: the new homeowner pages, one click each, while signed in as the homeowner */}
-        {!signedOut && getActiveUser() === 'homeowner' && <NewPagesList current={code} />}
-        {/* Always at the bottom: fills in what this step needs (disabled when there's nothing to fill); the
+        {/* Fills in what this step needs (disabled when there's nothing to fill); the
             screen's own button moves on */}
         <div className="hc-proto-demo__actions">
           {/* Review change: every demo account is always listed, in this order. Each button:
@@ -374,6 +389,9 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
             Sign out
           </Button>
         </div>
+        {/* Review change: the new homeowner pages, one click each, while signed in as the homeowner; at the very
+            bottom of the card, under Sign out */}
+        {!signedOut && getActiveUser() === 'homeowner' && <NewPagesList current={code} />}
       </div>
     </aside>,
     document.body,

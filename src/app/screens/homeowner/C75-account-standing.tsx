@@ -71,6 +71,7 @@ export default function AccountStanding(_: ScreenProps) {
               <input
                 ref={fileInput}
                 type="file"
+                aria-label="Add files"
                 multiple
                 hidden
                 onChange={(e) => setFiles(Array.from(e.target.files ?? []).map((file) => file.name))}

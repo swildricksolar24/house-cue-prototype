@@ -10,7 +10,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--hc-space-5);
-  padding: 56px var(--hc-space-5) var(--hc-space-7);
+  padding: var(--hc-space-8) var(--hc-space-5) var(--hc-space-7);
 }
 
 .hc-onb-card {
@@ -39,7 +39,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-onb-text-link--center { align-self: center; text-align: center; }
@@ -100,7 +100,7 @@
 }
 .hc-onb-dialog__close:hover { background: var(--hc-fill-10); }
 .hc-onb-dialog__close:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-onb-dialog__title--with-close { padding-right: 40px; }
+.hc-onb-dialog__title--with-close { padding-right: var(--hc-space-7); }
 .hc-onb-dialog__actions {
   display: flex;
   flex-direction: column;
@@ -139,7 +139,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-onb-chip--selected {
@@ -187,14 +187,14 @@
   width: 28px;
   height: 28px;
   border-radius: var(--hc-radius-pill);
-  font: 700 13px/20px var(--hc-font);
+  font: var(--hc-type-small-bold);
   box-sizing: border-box;
 }
 .hc-onb-stepper__item--done .hc-onb-stepper__dot,
 .hc-onb-stepper__item--current .hc-onb-stepper__dot { background: var(--hc-primary); color: var(--hc-on-primary); }
 .hc-onb-stepper__item--current .hc-onb-stepper__dot { box-shadow: 0 0 0 4px var(--hc-selected); }
 .hc-onb-stepper__item--todo .hc-onb-stepper__dot { border: 2px solid var(--hc-border-strong); color: var(--hc-text-muted); }
-.hc-onb-stepper__label { font: 600 13px/18px var(--hc-font); color: var(--hc-text-muted); }
+.hc-onb-stepper__label { font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }
 .hc-onb-stepper__item--current .hc-onb-stepper__label { color: var(--hc-text); }
 
 /* Screen-reader-only text (also defined in C04's CSS; here so every onboarding screen has it) */

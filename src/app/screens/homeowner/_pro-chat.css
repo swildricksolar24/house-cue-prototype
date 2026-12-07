@@ -23,7 +23,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-tint);
   color: var(--hc-text);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
 }
 .hc-pro-chat__input::placeholder { color: var(--hc-text-muted); }
 .hc-pro-chat__input:focus-visible,

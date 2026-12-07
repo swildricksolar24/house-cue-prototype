@@ -40,11 +40,13 @@
   color: var(--hc-text);
 }
 
-/* Web review board (no app chrome): 48 top / 80 sides / 40 bottom, 32 gap, three equal columns 24 apart */
+/* Web review board (no app chrome): 48 top / 80 sides / 40 bottom, 32 gap. Review change: one column (English, then
+   Español, then Limits and rules) at a readable width, instead of three columns side by side */
 .hc-x06-web {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-6);
+  align-items: center; /* review change: the title and the one column centred on the page */
   min-height: 100vh;
   padding: var(--hc-space-8) var(--hc-web-margin) var(--hc-space-7);
   background: var(--hc-page);
@@ -52,12 +54,18 @@
 }
 .hc-x06-web__cols {
   display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
+  flex-direction: column;
+  gap: var(--hc-space-6);
+  width: 100%;
+  max-width: 640px;
+}
+.hc-x06-web > h1,
+.hc-x06-web > p {
+  width: 100%;
+  max-width: 640px;
 }
 .hc-x06-web__col {
   display: flex;
-  flex: 1 1 0;
   flex-direction: column;
   gap: var(--hc-space-4);
   min-width: 0;
@@ -72,8 +80,7 @@
   background: var(--hc-card);
 }
 
-/* Narrow windows: the columns stack in reading order (English, Español, limits) */
+/* Narrow windows: smaller side margins */
 @media (max-width: 1000px) {
   .hc-x06-web { padding-left: var(--hc-space-5); padding-right: var(--hc-space-5); }
-  .hc-x06-web__cols { flex-direction: column; align-items: stretch; }
 }

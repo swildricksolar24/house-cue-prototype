@@ -89,7 +89,8 @@ export const topBarPaths = paths({
   help: 'C32?visitor=1',
   // Log in opens C02 in sign-in mode (returning user)
   login: 'C02?state=signin',
-  getStarted: 'C02',
+  // Review change: Get started opens Splash and welcome (C01) first, like the landing page's own Get started buttons
+  getStarted: 'C01',
 });
 
 export const utilityPaths = paths({

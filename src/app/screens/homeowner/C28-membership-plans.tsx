@@ -97,7 +97,8 @@ export default function MembershipPlans(_: ScreenProps) {
   const banner = <Banner title="You’ve used this month’s free credits">{BANNER_BODY}</Banner>;
 
   if (params.get('visitor') === '1') {
-    const signUp = () => flow.go('C02');
+    // Review change: Get started opens Splash and welcome (C01) first, like the top bar's Get started (was Sign up, C02)
+    const signUp = () => flow.go('C01');
     return (
       <PublicPage title="Membership" lede="Membership is per home. Start free and upgrade any time.">
         {/* Review change: Free and Member side by side in one row (equal heights, buttons lined up at the bottom);

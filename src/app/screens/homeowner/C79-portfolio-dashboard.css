@@ -17,7 +17,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c79-link:hover { text-decoration: underline; }
@@ -148,16 +148,16 @@
   align-items: center;
   /* Review change: more room between rows, 20px top and bottom (was 12px); the heading row keeps its own 10px */
   /* Review change: 20px padding on every side of a row (sides were 16px) */
-  padding: 20px;
+  padding: var(--hc-space-4);
   border-top: 1px solid var(--hc-border);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   color: var(--hc-text);
 }
 .hc-c79-table__row > span { display: flex; min-width: 0; }
 .hc-c79-table__row--head {
-  padding-block: 10px;
+  padding-block: var(--hc-space-2);
   border-top: 0;
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
 .hc-c79-table__row--link { cursor: pointer; }
@@ -165,7 +165,7 @@
 .hc-c79-table__row--link:focus-visible { outline: 2px solid var(--hc-info); outline-offset: -2px; }
 
 /* Property address (review change): smaller, 12px Small at semibold weight (was 14px Medium Semibold) */
-.hc-c79-table__address { font: 600 12px/18px var(--hc-font); }
+.hc-c79-table__address { font: var(--hc-type-small-semibold); }
 
 /* Total row under the properties (review change): stronger line above, not clickable */
 .hc-c79-table__row--total { border-top-color: var(--hc-border-strong); }
@@ -276,12 +276,12 @@
 /* Review change: unit rows under a multi-unit building: indented, tighter, on a slightly tinted band */
 .hc-c79-table__row--unit { /* review change: 20px like the building rows (was 10px top and bottom) */ background: color-mix(in srgb, var(--hc-tint) 40%, transparent); }
 .hc-c79-table__unit { display: flex; align-items: baseline; gap: var(--hc-space-2); padding-left: var(--hc-space-4); }
-.hc-c79-table__unit-name { font: 600 12px/18px var(--hc-font); white-space: nowrap; }
-.hc-c79-table__unit-tenant { font: 400 12px/18px var(--hc-font); color: var(--hc-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-c79-table__unit-name { font: var(--hc-type-small-semibold); white-space: nowrap; }
+.hc-c79-table__unit-tenant { font: var(--hc-type-small); color: var(--hc-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 
 /* Review change: Spent of budget is 40px narrower (heading, amounts and bars end 40px before the row's edge) */
-.hc-c79-table__row > span:nth-child(4) { padding-right: 20px; } /* review change: 20px (was 40px) */
+.hc-c79-table__row > span:nth-child(4) { padding-right: var(--hc-space-4); } /* review change: 20px (was 40px) */
 /* Review change: no padding on the right side of a row (was 20px); the 20px above keeps the bars off the edge */
 .hc-c79-table__row { padding-right: 0; }
 /* Review change: Spent of budget is 50px narrower than it was (277px column: 257px of amounts and bars, then its 20px right gap; was
@@ -311,10 +311,10 @@
 /* Review change: the Tenancy column (heading and tags) is centred (was left-aligned) */
 .hc-c79-table__row > span:nth-child(2) { justify-content: center; text-align: center; }
 /* Review change: the Status column's heading and dots sit 20px left of the column's centre */
-.hc-c79-table__row > span:nth-child(3) { padding-right: 40px; }
+.hc-c79-table__row > span:nth-child(3) { padding-right: var(--hc-space-7); }
 /* Review change: Month / Year sits in the heading row right after "Spent of budget · Nov" */
 .hc-c79-table__spent-head { align-items: center; gap: var(--hc-space-2); white-space: nowrap; }
-.hc-c79-chips--head { display: inline-flex; gap: 4px; margin-left: auto; } /* review change: right-aligned, so it stays put when the label changes */
+.hc-c79-chips--head { display: inline-flex; gap: var(--hc-space-1); margin-left: auto; } /* review change: right-aligned, so it stays put when the label changes */
 
 /* Review change: the status dot's tooltip: a small dark card to the right of the dot, centred on it, shown on hover or
    keyboard focus; the status in bold, then what it's about */
@@ -327,14 +327,14 @@
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hc-space-1);
   width: max-content;
   max-width: 240px;
-  padding: 8px 10px;
+  padding: var(--hc-space-2) var(--hc-space-2);
   border-radius: var(--hc-radius-md);
   background: var(--hc-text);
   color: var(--hc-page);
-  font: 400 12px/16px var(--hc-font);
+  font: var(--hc-type-small);
   text-align: left;
   white-space: normal;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
@@ -364,7 +364,7 @@
 .hc-c79-spent-tile__head { display: flex; align-items: center; gap: var(--hc-space-2); min-height: 24px; }
 
 /* Review change: the property page's Plan row: the account's plan as text with a Change in Billing link */
-.hc-c79-billing__plan { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.hc-c79-billing__plan { display: flex; flex-direction: column; align-items: flex-end; gap: var(--hc-space-1); text-align: right; }
 
 /* Review change: the Tenants table on a property's page, built like the Doors table on Add property: a heading, then a
    card with a muted heading row, the property's row and an indented, tinted row per tenant (20px padding both sides) */
@@ -384,19 +384,19 @@
   grid-template-columns: minmax(0, 1fr) 160px 104px;
   align-items: center;
   gap: var(--hc-space-3);
-  padding: 20px;
+  padding: var(--hc-space-4);
   border-top: 1px solid var(--hc-border);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   color: var(--hc-text);
 }
 .hc-c79-tenants__row > span { display: flex; min-width: 0; }
 .hc-c79-tenants__row > span:last-child { justify-content: flex-end; }
-.hc-c79-tenants__row--head { padding-block: 10px; border-top: 0; font: 600 12px/18px var(--hc-font); color: var(--hc-text-muted); }
-.hc-c79-tenants__address { font: 600 12px/18px var(--hc-font); }
-.hc-c79-tenants__row--unit { padding-block: 12px; background: color-mix(in srgb, var(--hc-tint) 40%, transparent); }
+.hc-c79-tenants__row--head { padding-block: var(--hc-space-2); border-top: 0; font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }
+.hc-c79-tenants__address { font: var(--hc-type-small-semibold); }
+.hc-c79-tenants__row--unit { padding-block: var(--hc-space-3); background: color-mix(in srgb, var(--hc-tint) 40%, transparent); }
 .hc-c79-tenants__unit { align-items: center; gap: var(--hc-space-2); padding-left: var(--hc-space-4); }
-.hc-c79-tenants__unit-name { font: 600 12px/18px var(--hc-font); white-space: nowrap; }
-.hc-c79-tenants__unit-tenant { font: 400 12px/18px var(--hc-font); color: var(--hc-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-c79-tenants__unit-name { font: var(--hc-type-small-semibold); white-space: nowrap; }
+.hc-c79-tenants__unit-tenant { font: var(--hc-type-small); color: var(--hc-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hc-mobile-shell .hc-c79-tenants__row { padding-inline: var(--hc-space-3); }
 .hc-mobile-shell .hc-c79-tenants__unit { padding-left: var(--hc-space-2); }
 
@@ -443,7 +443,7 @@
 .hc-c79-tenants__address .hc-c79-tenants__unit-tenant { font-weight: 400; }
 
 /* Review change: the Access windows column (12px, muted when not set) */
-.hc-c79-tenants__windows { font: 400 12px/18px var(--hc-font); color: var(--hc-text-muted); white-space: nowrap; }
+.hc-c79-tenants__windows { font: var(--hc-type-small); color: var(--hc-text-muted); white-space: nowrap; }
 /* A phone has no room for it */
 .hc-mobile-shell .hc-c79-tenants__row { grid-template-columns: minmax(0, 1fr) auto; }
 .hc-mobile-shell .hc-c79-tenants__row > :nth-child(2) { display: none; }
@@ -452,7 +452,7 @@
 .hc-c79-unit__tenant h2 { margin: 0; }
 .hc-c79-unit__tenant > .hc-tenants-access__view,
 .hc-c79-unit__tenant > p { align-self: stretch; }
-.hc-c79-unit__job { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: 12px 0; border: 0; border-top: 1px solid var(--hc-border); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
+.hc-c79-unit__job { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border: 0; border-top: 1px solid var(--hc-border); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
 /* Review change: the Show / Hide buttons on the property page's collapsible cards are all one width, so they line up */
 .hc-c79-detail__setup-head .hc-button { min-width: 132px; justify-content: center; }
 
@@ -472,13 +472,13 @@
   align-items: center;
   justify-content: center;
   gap: var(--hc-space-2);
-  padding: 12px 14px;
+  padding: var(--hc-space-3) var(--hc-space-3);
   border: 0;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   background: none;
   color: var(--hc-text-muted);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -487,11 +487,11 @@
 .hc-c79-tab:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: 6px 6px 0 0; }
 .hc-c79-tab__count {
   min-width: 20px;
-  padding: 0 6px;
+  padding: 0 var(--hc-space-1);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
-  font: 600 12px/20px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   text-align: center;
 }
 .hc-c79-tab.is-selected .hc-c79-tab__count { background: var(--hc-info-bg); color: var(--hc-info); }
@@ -500,10 +500,10 @@
 @media (prefers-reduced-motion: reduce) { .hc-c79-tabpanel { animation: none; } }
 .hc-c79-tabcard { gap: var(--hc-space-3); }
 .hc-c79-tabcard > p { margin: 0; }
-.hc-mobile-shell .hc-c79-tab { flex: 0 0 auto; padding-inline: 10px; }
+.hc-mobile-shell .hc-c79-tab { flex: 0 0 auto; padding-inline: var(--hc-space-2); }
 /* All six tabs fit across the page: tighter padding, and they share the width */
 .hc-c79-tabs { gap: 0; }
-.hc-c79-tab { flex: 1 1 auto; padding: 12px 8px; gap: 6px; }
+.hc-c79-tab { flex: 1 1 auto; padding: var(--hc-space-3) var(--hc-space-2); gap: var(--hc-space-1); }
 
 /* Review change: folder-style tabs. The selected tab has the card colour and the card's border on three sides, and joins
    the content card right under it (the content sits in one card whose top edge is the tab row's line). */
@@ -561,11 +561,11 @@
    chosen one is a rounded card-coloured chip with a full border, and the content card sits below with the page's
    normal gap and its own full border */
 .hc-c79-tabs { padding: 0; gap: var(--hc-space-1); box-shadow: none; border-bottom: 0; align-items: center; }
-.hc-c79-tab { border: 1px solid transparent; border-radius: var(--hc-radius-lg); padding: 10px 12px; }
+.hc-c79-tab { border: 1px solid transparent; border-radius: var(--hc-radius-lg); padding: var(--hc-space-2) var(--hc-space-3); }
 .hc-c79-tab.is-selected { border-color: var(--hc-border); }
 .hc-c79-tabpanel { margin-top: 0; border-top: 1px solid var(--hc-border); }
-.hc-c79-tabs { gap: 2px; }
-.hc-c79-tab { padding: 10px 8px; }
+.hc-c79-tabs { gap: var(--hc-space-1); }
+.hc-c79-tab { padding: var(--hc-space-2) var(--hc-space-2); }
 /* Review change: the tabs animate subtly: colour, background and border ease in on hover and selection, a hovered
    tab lifts 1px, and a click presses it in slightly. Off for people who prefer reduced motion. */
 .hc-c79-tab {

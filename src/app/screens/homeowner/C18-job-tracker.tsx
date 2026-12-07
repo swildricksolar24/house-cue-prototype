@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { screenPath } from '../../prototype/journeys';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TimelineStep, type TimelineStepState } from '../../../components/TimelineStep/TimelineStep';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { DialogClose } from '../../shells/DialogClose';
+import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -135,16 +135,13 @@ function HomeownerJobTracker() {
     ) : null;
 
   const closeOverlay = () => setBranch('default');
+  const closeOutside = (e: MouseEvent) => e.target === e.currentTarget && closeOverlay();
+  const closeOnEscape = (e: KeyboardEvent) => e.key === 'Escape' && closeOverlay();
 
   const approveDialog = branch === 'change-order' && (
-    <div className="hc-c18-overlay hc-c18-overlay--center" onClick={closeOverlay}>
-      <div
-        className="hc-c18-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="hc-c18-dialog-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    // Review change (accessibility): focus moves into the dialog when it opens and Esc closes it
+    <div className="hc-c18-overlay hc-c18-overlay--center" onClick={closeOutside} onKeyDown={closeOnEscape}>
+      <div ref={focusOnMount} tabIndex={-1} className="hc-c18-dialog" role="dialog" aria-modal="true" aria-labelledby="hc-c18-dialog-title">
         <DialogClose onClick={closeOverlay} />
         <h2 id="hc-c18-dialog-title" className="hc-h4">
           Approve change order: +$86
@@ -171,14 +168,12 @@ function HomeownerJobTracker() {
   );
 
   const cancelSheet = branch === 'cancel-ask' && (
-    <div className={`hc-c18-overlay hc-c18-overlay--${device === 'mobile' ? 'bottom' : 'center'}`} onClick={closeOverlay}>
-      <div
-        className="hc-c18-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="hc-c18-sheet-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div
+      className={`hc-c18-overlay hc-c18-overlay--${device === 'mobile' ? 'bottom' : 'center'}`}
+      onClick={closeOutside}
+      onKeyDown={closeOnEscape}
+    >
+      <div ref={focusOnMount} tabIndex={-1} className="hc-c18-sheet" role="dialog" aria-modal="true" aria-labelledby="hc-c18-sheet-title">
         <span className="hc-c18-sheet__grabber" aria-hidden />
         <DialogClose onClick={closeOverlay} />
         <h2 id="hc-c18-sheet-title" className="hc-h4">

@@ -1,6 +1,6 @@
 .hc-c89-label {
   margin: 0;
-  font: 700 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-bold);
   color: var(--hc-text);
 }
 
@@ -81,14 +81,14 @@
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
   border-top: 1px solid var(--hc-border);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   color: var(--hc-text);
 }
 .hc-c89-table__row > span:last-child { display: flex; }
 .hc-c89-table__row--head {
-  padding-block: 10px;
+  padding-block: var(--hc-space-2);
   border-top: 0;
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
 
@@ -103,9 +103,8 @@
 .hc-c89-table--plan { padding: 0; border-radius: var(--hc-radius-md); }
 .hc-c89-table--plan .hc-c89-table__row {
   grid-template-columns: minmax(0, 1fr) 96px 84px;
-  padding: 10px var(--hc-space-3);
-  font-size: 13px;
-  line-height: 18px;
+  padding: var(--hc-space-2) var(--hc-space-3);
+  font: var(--hc-type-small);
 }
 .hc-c89-table--plan .hc-c89-table__row > span:last-child { justify-content: flex-end; }
 .hc-c89-table--plan .hc-c89-table__row--head { background: var(--hc-tint); }
@@ -113,4 +112,4 @@
 /* Review change: the Plan table's dropdowns (plan, doors), compact so the rows stay short */
 .hc-c89-table--plan .hc-c89-table__row { grid-template-columns: minmax(0, 1fr) 118px 80px; }
 .hc-c89-plan-select .hc-input__field { height: 34px; }
-.hc-c89-plan-select .hc-select__control { font-size: 13px; }
+.hc-c89-plan-select .hc-select__control { font: var(--hc-type-small); }

@@ -1,0 +1,18 @@
+{
+  "componentsPkg": "@hc/components",
+  "componentsSrc": "src/components",
+  "foundationsCss": [
+    "src/styles/tokens.css"
+  ],
+  "allow": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom"
+    ]
+  },
+  "exclude": [
+    "src/storybook/**",
+    ".storybook/**"
+  ]
+}

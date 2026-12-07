@@ -33,7 +33,16 @@
   flex-direction: column;
   gap: var(--hc-space-4);
 }
-.hc-c01-panel .hc-image-placeholder { pointer-events: none; }
+.hc-c01-panel .hc-c01-photo { pointer-events: none; }
+
+/* Review change: real photos (were image placeholders), cropped to fill the placeholder's box */
+.hc-c01-photo {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-fill-10);
+}
 
 /* Dots (Figma "●   ○   ○" in link colour): filled = current panel */
 .hc-c01-dots {

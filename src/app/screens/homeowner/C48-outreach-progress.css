@@ -108,7 +108,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hc-space-1);
   min-width: 0;
 }
 .hc-c48-pro__quote {
@@ -133,7 +133,7 @@
 .hc-c48-pro__facts > div {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hc-space-1);
 }
 .hc-c48-pro__next {
   padding: var(--hc-space-3);
@@ -177,7 +177,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-text);
   color: var(--hc-card);
-  font: 700 12px/1 var(--hc-font);
+  font: var(--hc-type-small-bold);
 }
 .hc-c48-pro--best .hc-c48-pro__place { background: var(--hc-success); color: var(--hc-on-primary); }
 .hc-c48-pro--best .hc-c48-pro__rank .hc-small { font-weight: 600; }

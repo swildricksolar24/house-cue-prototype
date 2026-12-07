@@ -23,17 +23,17 @@
   align-items: center;
   gap: var(--hc-space-2);
   min-width: 170px;
-  padding: 6px var(--hc-space-4) 6px var(--hc-space-3);
+  padding: var(--hc-space-1) var(--hc-space-4) var(--hc-space-1) var(--hc-space-3);
   border: 1px solid var(--hc-border-strong);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-tint);
   color: var(--hc-text);
-  font: 700 15px/18px var(--hc-font);
+  font: var(--hc-type-medium-bold);
   text-align: left;
   cursor: pointer;
 }
 .hc-get-app__store > span { display: flex; flex-direction: column; }
-.hc-get-app__store-small { font: 400 10px/12px var(--hc-font); color: var(--hc-text-muted); }
+.hc-get-app__store-small { font: var(--hc-type-small); color: var(--hc-text-muted); }
 .hc-get-app__store img { display: block; object-fit: contain; }
 .hc-get-app__store:hover { background: var(--hc-fill-10); }
 .hc-get-app__store:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }

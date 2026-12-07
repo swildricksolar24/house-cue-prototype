@@ -13,7 +13,7 @@
   border-radius: var(--hc-radius-pill);
   background: none;
   color: var(--hc-text-muted);
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   cursor: pointer;
 }
 .hc-c90-segment--selected {
@@ -49,7 +49,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c90-back:hover { text-decoration: underline; }

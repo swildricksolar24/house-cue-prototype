@@ -29,7 +29,7 @@
   border-radius: var(--hc-radius-sm);
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   text-align: left;
   cursor: pointer;
   outline: none;

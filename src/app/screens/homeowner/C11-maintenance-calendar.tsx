@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { onActivateKey } from '../../shells/DialogClose';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -171,7 +172,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
           </thead>
           <tbody>
             {list.map((t) => (
-              <tr key={t.id} className="hc-c40-row--link" onClick={() => open(t)} tabIndex={0}>
+              <tr key={t.id} className="hc-c40-row--link" onClick={() => open(t)} onKeyDown={onActivateKey(() => open(t))} tabIndex={0}>
                 <th scope="row">
                   <div className="hc-c40-job-cell">
                     {icon(t)}

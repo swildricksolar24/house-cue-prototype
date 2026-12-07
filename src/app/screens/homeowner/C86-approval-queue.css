@@ -78,13 +78,13 @@
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
   border-top: 1px solid var(--hc-border);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   color: var(--hc-text);
 }
 .hc-c86-table__row--head {
-  padding-block: 10px;
+  padding-block: var(--hc-space-2);
   border-top: 0;
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
 .hc-c86-table__row--link { cursor: pointer; }
@@ -101,7 +101,7 @@
 .hc-c86-table__toggle { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-2); }
 /* Review change: the message icon after View is a 40px-wide pill (24px tall, like View); rows without a conversation
    keep an empty space the same size so the View buttons stay in one straight column */
-.hc-c86-table__toggle .hc-c86-table__chat { flex: none; width: 40px; min-width: 0; padding: 3px; justify-content: center; }
+.hc-c86-table__toggle .hc-c86-table__chat { flex: none; width: 40px; min-width: 0; padding: var(--hc-space-1); justify-content: center; }
 .hc-c86-table__chat--none { height: 24px; }
 /* Review change: tiny HC/Button (24px pill); View and Hide exactly the same width (52px) so the buttons form one straight
    column, with the message icon (or an empty space the same size) after them */
@@ -224,11 +224,11 @@
   display: inline-block;
   min-width: 24px;
   margin-left: var(--hc-space-1);
-  padding: 0 8px;
+  padding: 0 var(--hc-space-2);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
-  font: 600 13px/22px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   text-align: center;
   vertical-align: 2px;
 }
@@ -242,17 +242,17 @@
 }
 
 /* Review change: the When column is smaller than the rest of the row (12px, was 14px) */
-.hc-c86-table__when { font-size: 12px; line-height: 16px; white-space: nowrap; }
+.hc-c86-table__when { font: var(--hc-type-small); white-space: nowrap; }
 /* Review change: tags and property names never wrap, so every row is the same height */
 .hc-c86-table__row--link > :first-child,
 .hc-c86-table__row--link .hc-status-pill { white-space: nowrap; }
 
 /* Review change: the message icon, alone in the last column on the right (36px wide pill) */
 .hc-c86-table__chat-cell { display: flex; justify-content: flex-end; }
-.hc-c86-table__chat-cell .hc-c86-table__chat { flex: none; width: 36px; min-width: 0; padding: 3px; justify-content: center; }
+.hc-c86-table__chat-cell .hc-c86-table__chat { flex: none; width: 36px; min-width: 0; padding: var(--hc-space-1); justify-content: center; }
 /* Review change: on a property's page (no header row) the first job has no divider line above it, and the list has no
    extra space at the top */
 .hc-c86-embedded .hc-c86-table > .hc-c86-table__row:first-child { border-top: 0; }
 /* Review change: a job's address (Property cell) uses the same style as addresses in the Portfolio and Tenants tables:
    12px semibold (was 14px regular). On the Jobs page and on a property's page. */
-.hc-c86-table__row--link > :first-child { font: 600 12px/18px var(--hc-font); }
+.hc-c86-table__row--link > :first-child { font: var(--hc-type-small-semibold); }

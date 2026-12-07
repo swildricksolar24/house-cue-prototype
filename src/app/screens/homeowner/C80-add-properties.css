@@ -149,13 +149,13 @@
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
   border-top: 1px solid var(--hc-border);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   color: var(--hc-text);
 }
 .hc-c80-table__row--head {
-  padding-block: 10px;
+  padding-block: var(--hc-space-2);
   border-top: 0;
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
 .hc-c80-table__row > span:last-child { display: flex; }
@@ -308,33 +308,33 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--hc-space-3);
-  padding: 20px;
+  padding: var(--hc-space-4);
   border-top: 1px solid var(--hc-border);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   color: var(--hc-text);
 }
 .hc-c80-doors__row > span { display: flex; min-width: 0; }
 /* Review change: Tenancy hugs the right edge, so every row has the same 20px on the left and the right */
 .hc-c80-doors__row > span:last-child { justify-content: flex-end; }
 .hc-c80-doors__row--head {
-  padding-block: 10px;
+  padding-block: var(--hc-space-2);
   border-top: 0;
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
-.hc-c80-doors__address { font: 600 12px/18px var(--hc-font); }
+.hc-c80-doors__address { font: var(--hc-type-small-semibold); }
 /* Door rows: tinted and indented like the Portfolio's unit rows; the drop-down sits where the tenancy tag would */
-.hc-c80-doors__row--unit { padding-block: 12px; background: color-mix(in srgb, var(--hc-tint) 40%, transparent); }
+.hc-c80-doors__row--unit { padding-block: var(--hc-space-3); background: color-mix(in srgb, var(--hc-tint) 40%, transparent); }
 .hc-c80-doors__unit { /* review change: centred, so the Edit pill lines up with the text */ align-items: center; gap: var(--hc-space-2); padding-left: var(--hc-space-4); }
-.hc-c80-doors__unit-name { font: 600 12px/18px var(--hc-font); white-space: nowrap; }
-.hc-c80-doors__unit-tenant { font: 400 12px/18px var(--hc-font); color: var(--hc-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-c80-doors__unit-name { font: var(--hc-type-small-semibold); white-space: nowrap; }
+.hc-c80-doors__unit-tenant { font: var(--hc-type-small); color: var(--hc-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hc-c80-doors__select { width: 200px; max-width: 100%; }
 .hc-mobile-shell .hc-c80-doors__select { width: 112px; }
 .hc-mobile-shell .hc-c80-doors__row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--hc-space-2); padding-inline: var(--hc-space-3); }
 .hc-mobile-shell .hc-c80-doors__unit { flex-direction: column; align-items: flex-start; gap: 0; padding-left: var(--hc-space-2); }
 
 /* Review change: Monthly budget's label with the per-unit split under it */
-.hc-c80-budget { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-c80-budget { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
 
 /* Review change: Edit after an occupied door's tenant line (adds the tenant and emails an invite) */
 .hc-c80-doors__edit {

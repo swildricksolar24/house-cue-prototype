@@ -13,7 +13,7 @@
   padding-block: var(--hc-space-6);
   border-top: 1px solid var(--hc-border);
 }
-.hc-rules__part > h4 { padding-top: 2px; }
+.hc-rules__part > h4 { padding-top: var(--hc-space-1); }
 .hc-rules__body { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
 .hc-rules__part .hc-number-stepper:first-of-type { padding-top: 0; }
 .hc-rules__part .hc-setting-row { padding-top: 0; }
@@ -26,7 +26,7 @@
 
 /* Review change: What the tenant sees: the two options on one line, smaller (12px text, 18px ring) */
 .hc-rules__radios { display: flex; flex-wrap: wrap; gap: var(--hc-space-1) var(--hc-space-5); }
-.hc-rules__radios .hc-radio { min-height: 32px; gap: var(--hc-space-2); font: 400 12px/18px var(--hc-font); }
+.hc-rules__radios .hc-radio { min-height: 32px; gap: var(--hc-space-2); font: var(--hc-type-small); }
 .hc-rules__radios .hc-radio__ring { width: 18px; height: 18px; }
 .hc-rules__radios .hc-radio__ring::after { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
 
@@ -34,4 +34,4 @@
 .hc-rules__money .hc-number-stepper__value::before { content: '$'; }
 .hc-rules__money .hc-number-stepper__value { width: auto; min-width: 32px; }
 /* Review change: 10px between each report category's checkbox and its label (was 4px, then 20px) */
-.hc-rules__checks .hc-checkbox { gap: 10px; }
+.hc-rules__checks .hc-checkbox { gap: var(--hc-space-2); }

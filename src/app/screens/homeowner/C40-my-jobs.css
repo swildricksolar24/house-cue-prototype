@@ -10,7 +10,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c40-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
@@ -88,11 +88,11 @@
   padding: var(--hc-space-3) var(--hc-space-4);
   border-bottom: 1px solid var(--hc-border);
   color: var(--hc-text);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   text-align: left;
 }
 .hc-c40-table thead th {
-  font: 400 12px/18px var(--hc-font);
+  font: var(--hc-type-small);
   color: var(--hc-text);
 }
 .hc-c40-table tbody th { font-weight: 600; }
@@ -108,7 +108,7 @@
   align-items: center;
   gap: var(--hc-space-2);
   margin: 0;
-  font: 700 16px/24px var(--hc-font);
+  font: var(--hc-type-large-bold);
   color: var(--hc-text);
 }
 .hc-c40-group__count {
@@ -121,7 +121,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
 }
 /* No divider under the last job in a card */
 .hc-c40-group .hc-task-row:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -130,7 +130,7 @@
    (title, date and vendor, vendor details, status pill on the right) */
 .hc-c40-chip__count { margin-left: var(--hc-space-2); font-weight: 400; color: var(--hc-text-muted); }
 .hc-c40-chip--selected .hc-c40-chip__count { color: inherit; }
-.hc-c40-vendor { display: flex; flex-direction: column; gap: 2px; min-width: 230px; }
+.hc-c40-vendor { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 230px; }
 .hc-c40-vendor > .hc-small { white-space: nowrap; }
 .hc-c40-tenant-list { display: flex; flex-direction: column; }
 .hc-c40-tenant-row {
@@ -140,7 +140,7 @@
   padding: var(--hc-space-3) 0;
   border-bottom: 1px solid var(--hc-border);
 }
-.hc-c40-tenant-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hc-c40-tenant-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-c40-table--tenant th:nth-child(3), .hc-c40-table--tenant td:nth-child(3) { min-width: 130px; }
 
 /* Review change: tenant Jobs filter buttons colour-coded like their status pills (Upcoming info, Active success, Past
@@ -189,7 +189,7 @@
 .hc-c40-table-wrap--flush .hc-c40-table thead th { border-top: 1px solid var(--hc-border); }
 
 /* Review change: Home's Requests and visits: the When under the job's name (no When column) */
-.hc-c40-job { display: flex; flex-direction: column; gap: 2px; }
+.hc-c40-job { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-c40-job > .hc-small { font-weight: 400; }
 .hc-c40-table--when-in-job th:nth-child(3), .hc-c40-table--when-in-job td:nth-child(3) { min-width: 0; }
 /* Review change: with the When under the job, the Vendor column has a set width, so stacked cards (Jobs: current and

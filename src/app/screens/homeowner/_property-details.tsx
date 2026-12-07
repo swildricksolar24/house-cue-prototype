@@ -330,6 +330,7 @@ export function PropertyDetailsEditor({
         <input
           ref={fileInput}
           type="file"
+          aria-label="Upload a document"
           accept=".pdf,.doc,.docx,.jpg,.png"
           hidden
           onChange={(e) => {

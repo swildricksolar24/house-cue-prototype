@@ -18,7 +18,7 @@
   background: var(--hc-selected);
   color: var(--hc-link);
 }
-.hc-received-invite__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-received-invite__text { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
 .hc-received-invite__perms {
   display: flex;
   flex-direction: column;
@@ -28,5 +28,5 @@
   border-radius: var(--hc-radius-md);
   background: var(--hc-page);
 }
-.hc-received-invite__perms > div { display: flex; flex-direction: column; gap: 2px; }
+.hc-received-invite__perms > div { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-received-invite__perms dd { margin: 0; }

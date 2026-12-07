@@ -28,7 +28,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   text-align: left;
   cursor: pointer;
 }
@@ -85,7 +85,7 @@
 .hc-c71-table th,
 .hc-c71-table td {
   padding: var(--hc-space-3) var(--hc-space-2);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   vertical-align: top;
 }
 .hc-c71-table th:first-child,
@@ -93,10 +93,10 @@
 .hc-c71-table th:last-child,
 .hc-c71-table td:last-child { padding-right: var(--hc-space-4); }
 .hc-c71-table thead th {
-  padding-block: 10px;
+  padding-block: var(--hc-space-2);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
-  font: 700 12px/18px var(--hc-font);
+  font: var(--hc-type-small-bold);
 }
 .hc-c71-table tbody th { font-weight: 600; }
 .hc-c71-table tbody tr > * { border-top: 1px solid var(--hc-border); }

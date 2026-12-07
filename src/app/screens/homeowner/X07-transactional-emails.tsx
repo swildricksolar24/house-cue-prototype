@@ -1,10 +1,10 @@
 import { Button } from '../../../components/Button/Button';
-import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Logo } from '../../../components/Logo/Logo';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import type { ScreenProps } from '../registry';
+import condenserPhoto from './assets/work-condenser.jpg';
 import './X07-transactional-emails.css';
 
 /**
@@ -20,27 +20,61 @@ export default function TransactionalEmails(_: ScreenProps) {
   const flow = useFlow();
   const mobile = device === 'mobile';
 
+  // Review change: a plain email as a mail app shows it: subject, sender and date on top, then a simple letter
+  // (greeting, a short list of the details, one button, sign-off) and a small footer. Was an app-style card with a
+  // big heading, detail rows and a full-width button.
   const email = (
-    <>
-      <article className="hc-x07-email" aria-label="Email preview: You’re booked">
-        <Logo />
-        {/* h2, not h1: this is the email’s own heading, so it keeps sentence case (page h1s are Title Case) */}
-        <h2 className="hc-h3">You’re booked</h2>
-        <p className="hc-medium">Hi Alex, Zephyrline HVAC is coming to fix “AC not cooling”.</p>
-        <div>
-          <DetailRow label="When" value="Thu, Nov 20 · 8–10 AM" />
-          <DetailRow label="Where" value="2218 W Palm Ln, Phoenix, AZ" />
-          <DetailRow label="Price" value="$189.00, held until you approve the work" />
+    <article className="hc-x07-mail" aria-label="Email preview: You’re booked">
+      <header className="hc-x07-mail__head">
+        {/* h2, not h1: this is the email’s own subject, so it keeps sentence case (page h1s are Title Case) */}
+        <h2 className="hc-large-bold">You’re booked</h2>
+        <div className="hc-x07-mail__from">
+          <Logo type="symbol" height={36} />
+          <p className="hc-x07-mail__sender">
+            <span className="hc-medium-semibold">HouseCue</span>{' '}
+            <span className="hc-small hc-muted">&lt;bookings@housecue.ai&gt;</span>
+            <span className="hc-small hc-muted hc-x07-mail__to">to me</span>
+          </p>
+          <p className="hc-small hc-muted hc-x07-mail__date">Nov 18, 9:12 AM</p>
         </div>
-        <p className="hc-small hc-muted">
+      </header>
+      <div className="hc-x07-mail__body hc-medium">
+        {/* Review change: the email's header photo, an AC condenser for the AC job */}
+        <img
+          className="hc-x07-mail__photo"
+          src={condenserPhoto}
+          alt="An air conditioner’s outdoor unit beside a house in the sun"
+          height={mobile ? 150 : 200}
+        />
+        <p>Hi Alex,</p>
+        <p>Zephyrline HVAC is coming to fix “AC not cooling”.</p>
+        <ul className="hc-x07-mail__details">
+          <li>
+            <strong>When:</strong> Thu, Nov 20 · 8–10 AM
+          </li>
+          <li>
+            <strong>Where:</strong> 2218 W Palm Ln, Phoenix, AZ
+          </li>
+          <li>
+            <strong>Price:</strong> $189.00, held until you approve the work
+          </li>
+        </ul>
+        <p>
           We hold your payment and release it to the pro after you sign off. If something’s wrong, report it from the job
           page.
         </p>
-        <Button fullWidth onClick={() => flow.go('C18')}>
-          View job
-        </Button>
-      </article>
-      <p className="hc-small hc-muted hc-x07-footer">
+        <div>
+          <Button size="small" onClick={() => flow.go('C18')}>
+            View job
+          </Button>
+        </div>
+        <p>
+          Thanks,
+          <br />
+          The HouseCue team
+        </p>
+      </div>
+      <footer className="hc-small hc-muted hc-x07-footer">
         HouseCue · Phoenix, AZ ·{' '}
         <button type="button" className="hc-x07-footer-link" onClick={() => flow.go('C33')}>
           Email preferences
@@ -49,14 +83,14 @@ export default function TransactionalEmails(_: ScreenProps) {
         <button type="button" className="hc-x07-footer-link" onClick={() => flow.go('X08')}>
           Privacy
         </button>
-      </p>
-    </>
+      </footer>
+    </article>
   );
 
   if (mobile) {
     return (
       <MobileShell
-        background="page"
+        background="card"
         padding="none"
         bottom={
           <div className="hc-x07-home-indicator" aria-hidden>

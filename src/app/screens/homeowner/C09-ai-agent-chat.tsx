@@ -11,7 +11,7 @@ import { UserBubble } from '../../../components/UserBubble/UserBubble';
 import { agent, currentHome, findHomeItem, homeItems, landlord as landlordPerson, money, systems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { DialogClose } from '../../shells/DialogClose';
+import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { homeownerPaths, landlordPaths, NOT_BUILT, navDisabled, tenantPaths } from '../../shells/navPaths';
 import { getActiveUser, screenPath } from '../../prototype/journeys';
@@ -299,13 +299,20 @@ export default function AiAgentChat(_: ScreenProps) {
 
   const sheetKey = state === 'over-cap' || state === 'vendor-cancelled' ? state : null;
   const sheet = sheetKey && sheetOpen && (
-    <div className={`hc-c09-scrim hc-c09-scrim--${device}`} role="presentation" onClick={() => setSheetOpen(false)}>
+    // Review change (accessibility): focus moves into the sheet when it opens and Esc closes it; a click outside still does
+    <div
+      className={`hc-c09-scrim hc-c09-scrim--${device}`}
+      role="presentation"
+      onClick={(e) => e.target === e.currentTarget && setSheetOpen(false)}
+      onKeyDown={(e) => e.key === 'Escape' && setSheetOpen(false)}
+    >
       <div
+        ref={focusOnMount}
+        tabIndex={-1}
         className={`hc-c09-sheet hc-c09-sheet--${device}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="hc-c09-sheet-title"
-        onClick={(e) => e.stopPropagation()}
       >
         {device === 'mobile' && <span className="hc-c09-sheet__handle" aria-hidden />}
         <DialogClose onClick={() => setSheetOpen(false)} />

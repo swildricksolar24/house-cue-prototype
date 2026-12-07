@@ -8,7 +8,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 
@@ -35,7 +35,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-primary);
   color: var(--hc-on-primary);
-  font: 700 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-bold);
 }
 .hc-c04-step--disabled { opacity: 0.5; }
 .hc-c04-step--disabled .hc-c04-step__num {
@@ -67,11 +67,11 @@
   align-items: center;
   gap: var(--hc-space-3);
   width: 100%;
-  padding: 10px var(--hc-space-4);
+  padding: var(--hc-space-2) var(--hc-space-4);
   border: 0;
   background: none;
   color: var(--hc-text);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
   text-align: left;
   cursor: pointer;
 }

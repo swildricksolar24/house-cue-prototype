@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
+import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
@@ -85,19 +86,40 @@ const START: Record<Kind, Filter> = {
   done: 'upcoming',
 };
 
+/**
+ * Review change: on web (inside a table) the empty state is compact: a round icon instead of the big illustration
+ * placeholder, a short title and sentence, and the buttons side by side at their own width. Mobile keeps the Figma
+ * layout (illustration, full-width buttons).
+ */
 function EmptyBlock({
   illustration,
+  icon,
   title,
   body,
   children,
   heading = 'h4',
 }: {
   illustration?: string;
+  /** Web: the round icon shown instead of the illustration */
+  icon?: IconName;
   title: string;
   body: string;
   children?: ReactNode;
   heading?: 'h4' | 'large-bold';
 }) {
+  if (icon)
+    return (
+      <div className="hc-x01-empty hc-x01-empty--web">
+        <span className="hc-x01-empty__icon" aria-hidden>
+          <Icon name={icon} size={28} />
+        </span>
+        <div className="hc-x01-empty__text">
+          <h3 className="hc-large-bold">{title}</h3>
+          <p className="hc-medium hc-muted">{body}</p>
+        </div>
+        {children && <div className="hc-x01-empty__actions">{children}</div>}
+      </div>
+    );
   return (
     <div className="hc-x01-empty">
       {illustration && <ImagePlaceholder label={illustration} height={160} />}
@@ -121,7 +143,8 @@ export default function EmptyStates(_: ScreenProps) {
   const requestService = () => flow.go('C13');
   const jobs = JOBS[kind];
   const shown = jobs.filter((j) => j.filter === filter);
-  const heading = device === 'mobile' ? 'h4' : 'large-bold';
+  const mobile = device === 'mobile';
+  const heading = mobile ? 'h4' : 'large-bold';
 
   /** The empty state for the jobs list, decided by the data: no jobs ever → First use; Past filter empty → Filtered to
    *  nothing (text only); nothing upcoming or active → All done */
@@ -129,23 +152,29 @@ export default function EmptyStates(_: ScreenProps) {
     jobs.length === 0 ? (
       <EmptyBlock
         illustration="Illustration: empty toolbox"
+        icon={mobile ? undefined : 'tasks'}
         title="No jobs yet"
         body="When you book a pro, your jobs show up here."
         heading={heading}
       >
-        <Button fullWidth onClick={requestService}>
+        <Button fullWidth={mobile} onClick={requestService}>
           Request a service
         </Button>
       </EmptyBlock>
     ) : filter === 'past' ? (
-      <EmptyBlock title="No past jobs" body="Jobs you finish show up here." heading={heading}>
+      <EmptyBlock icon={mobile ? undefined : 'search'} title="No past jobs" body="Jobs you finish show up here." heading={heading}>
         <Button variant="link" onClick={() => (device === 'mobile' ? setFilter('upcoming') : flow.go('C40'))}>
           {device === 'mobile' ? 'See upcoming jobs' : 'See all jobs'}
         </Button>
       </EmptyBlock>
     ) : (
-      <EmptyBlock title="You’re caught up" body="No jobs need you right now. We’ll let you know when something comes up." heading={heading}>
-        <Button fullWidth onClick={requestService}>
+      <EmptyBlock
+        icon={mobile ? undefined : 'success'}
+        title="You’re caught up"
+        body="No jobs need you right now. We’ll let you know when something comes up."
+        heading={heading}
+      >
+        <Button fullWidth={mobile} onClick={requestService}>
           Request a service
         </Button>
       </EmptyBlock>
@@ -166,6 +195,37 @@ export default function EmptyStates(_: ScreenProps) {
         </button>
       ))}
     </div>
+  );
+
+  /** Review change: on web each page's empty state sits in that page's table, full width: the column headers stay, the
+   *  empty state fills the body (My jobs: Job / Vendor / Status as on C40; Documents: Document / Type / For / Details as
+   *  on C24) */
+  const emptyTable = (id: string, title: string, columns: string[], empty: ReactNode) => (
+    <section className="hc-x01-section" aria-labelledby={id}>
+      <h2 id={id} className="hc-large-bold">
+        {title}
+      </h2>
+      <div className="hc-x01-table-wrap">
+        <table className="hc-x01-table" aria-labelledby={id}>
+          <thead>
+            <tr>
+              {columns.map((c) => (
+                <th key={c} scope="col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colSpan={columns.length}>
+                <div className="hc-x01-table__empty">{empty}</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 
   if (device === 'mobile') {
@@ -205,32 +265,23 @@ export default function EmptyStates(_: ScreenProps) {
       <div className="hc-x01-web">
         <h1 className="hc-h2">Empty states</h1>
         {kindSwitch}
-        <div className="hc-x01-cols">
-          <section className="hc-x01-card" aria-labelledby="hc-x01-jobs">
-            <p id="hc-x01-jobs" className="hc-large-bold">
-              My jobs (C40)
-            </p>
-            {jobsEmpty}
-          </section>
-          <section className="hc-x01-card" aria-labelledby="hc-x01-docs">
-            <p id="hc-x01-docs" className="hc-large-bold">
-              Document vault (C24)
-            </p>
-            <EmptyBlock
-              illustration="Illustration: empty folder"
-              title="No documents yet"
-              body="Upload receipts, manuals and warranties, or connect your email to bring them in."
-              heading="large-bold"
-            >
-              <Button fullWidth onClick={() => flow.go('C24')}>
-                Upload a document
-              </Button>
-              <Button variant="secondary" fullWidth onClick={() => flow.go('C44')}>
-                Connect email
-              </Button>
-            </EmptyBlock>
-          </section>
-        </div>
+        {emptyTable('hc-x01-jobs', 'My jobs (C40)', ['Job', 'Vendor', 'Status'], jobsEmpty)}
+        {emptyTable(
+          'hc-x01-docs',
+          'Document vault (C24)',
+          ['Document', 'Type', 'For', 'Details'],
+          <EmptyBlock
+            icon="document"
+            title="No documents yet"
+            body="Upload receipts, manuals and warranties, or connect your email to bring them in."
+            heading="large-bold"
+          >
+            <Button onClick={() => flow.go('C24')}>Upload a document</Button>
+            <Button variant="secondary" onClick={() => flow.go('C44')}>
+              Connect email
+            </Button>
+          </EmptyBlock>,
+        )}
       </div>
     </WebShell>
   );

@@ -46,9 +46,10 @@ export default function AgentIntro(_: ScreenProps) {
 
   useDemoActions([{ label: 'Homeowner Demo', onClick: () => setContact(true) }]);
 
-  // The abilities as cards (earlier review change; Figma draws list rows), stacked now that there are three
+  // The abilities as cards (earlier review change; Figma draws list rows): stacked on mobile; review change: on web, a
+  // row of three across the (wider) page card, icon on top
   const list = (
-    <ul className="hc-c06-cards hc-c06-cards--stack">
+    <ul className={`hc-c06-cards ${mobile ? 'hc-c06-cards--stack' : 'hc-c06-cards--row'}`}>
       {abilities.map((a) => (
         <li key={a.title} className="hc-c06-card">
           <span className="hc-c06-card__icon">
@@ -106,7 +107,8 @@ export default function AgentIntro(_: ScreenProps) {
 
   return (
     <WebShell layout="onboarding" className="hc-onb-web">
-      <WebCard>
+      {/* Review change: wider than the other onboarding steps (560) so the three ability cards fit side by side */}
+      <WebCard width={720}>
         <OnboardingStepper step={3} />
         <AgentCard>{GREETING}</AgentCard>
         {list}

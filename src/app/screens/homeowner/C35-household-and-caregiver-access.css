@@ -49,7 +49,7 @@
   border: 0;
   background: none;
   color: var(--hc-danger);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c35-remove:hover { text-decoration: underline; }

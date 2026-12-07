@@ -157,6 +157,7 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
               <input
                 ref={fileRef}
                 className="hc-c25-file"
+                aria-label="Add photos"
                 type="file"
                 accept="image/*"
                 multiple

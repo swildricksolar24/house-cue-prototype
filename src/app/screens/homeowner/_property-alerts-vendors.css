@@ -6,9 +6,9 @@
 .hc-pav__head { display: flex; align-items: center; gap: var(--hc-space-3); align-self: stretch; }
 .hc-pav__head h2 { flex: none; }
 .hc-pav__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; align-self: stretch; }
-.hc-pav__row { display: flex; align-items: center; gap: var(--hc-space-3); padding: 12px 0; border-top: 1px solid var(--hc-border); }
+.hc-pav__row { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: 1px solid var(--hc-border); }
 .hc-pav__row > .hc-status-pill:first-child { flex: none; min-width: 84px; justify-content: center; }
-.hc-pav__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hc-pav__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-pav__action { flex: none; display: inline-flex; padding: 0; border: 0; border-radius: var(--hc-radius-pill); background: none; cursor: pointer; }
 .hc-pav__action:hover .hc-status-pill { filter: brightness(0.95); }
 :root[data-theme='dark'] .hc-pav__action:hover .hc-status-pill { filter: brightness(1.2); }
@@ -35,15 +35,15 @@
 
 /* Review change: Lifecycle Notices and Vendors as tables with a header row, like the Tenants and Jobs tabs */
 .hc-pav__table { display: flex; flex-direction: column; border: 1px solid var(--hc-border); border-radius: var(--hc-radius-lg); overflow: hidden; }
-.hc-pav__table > .hc-pav__row { display: grid; align-items: center; gap: var(--hc-space-3); padding: 12px 16px; border-top: 1px solid var(--hc-border); }
-.hc-pav__table > .hc-pav__row:last-child { padding-bottom: 12px; }
-.hc-pav__table > .hc-pav__row--head { border-top: 0; padding-block: 10px; font: 600 12px/18px var(--hc-font); color: var(--hc-text-muted); }
+.hc-pav__table > .hc-pav__row { display: grid; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-top: 1px solid var(--hc-border); }
+.hc-pav__table > .hc-pav__row:last-child { padding-bottom: var(--hc-space-3); }
+.hc-pav__table > .hc-pav__row--head { border-top: 0; padding-block: var(--hc-space-2); font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }
 .hc-pav__table > .hc-pav__row > span { display: flex; min-width: 0; }
 .hc-pav__table > .hc-pav__row--notice { grid-template-columns: 96px minmax(0, 1fr) 96px; }
 .hc-pav__table > .hc-pav__row--notice > :last-child { justify-content: flex-end; }
 .hc-pav__table > .hc-pav__row--vendor { grid-template-columns: minmax(0, 1fr) 112px 56px 120px; }
 .hc-pav__table > .hc-pav__row--vendor > :last-child { justify-content: flex-end; }
-.hc-pav__table > .hc-pav__row--group { display: block; padding-block: 8px; background: color-mix(in srgb, var(--hc-tint) 40%, transparent); font-weight: 600; }
+.hc-pav__table > .hc-pav__row--group { display: block; padding-block: var(--hc-space-2); background: color-mix(in srgb, var(--hc-tint) 40%, transparent); font-weight: 600; }
 .hc-pav__table .hc-pav__text { flex-direction: column; }
 .hc-mobile-shell .hc-pav__table > .hc-pav__row--notice { grid-template-columns: auto minmax(0, 1fr); }
 .hc-mobile-shell .hc-pav__table > .hc-pav__row--notice > :last-child { grid-column: 2; justify-content: flex-start; }

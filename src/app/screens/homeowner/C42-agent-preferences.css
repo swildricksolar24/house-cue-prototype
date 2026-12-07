@@ -19,7 +19,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c42-chip--selected {
@@ -35,7 +35,7 @@
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c42-link:hover { text-decoration: underline; }
@@ -72,8 +72,8 @@
 
 /* Urgency rules per device, grouped by room (review change): room title, then rows of icon · name + urgency tag · Edit */
 .hc-c42-urgency-room { display: flex; flex-direction: column; gap: var(--hc-space-1); margin-top: var(--hc-space-2); }
-.hc-c42-urgency-room__title { margin: 0; font: 600 12px/18px var(--hc-font); letter-spacing: 0.02em; color: var(--hc-text-muted); }
+.hc-c42-urgency-room__title { margin: 0; font: var(--hc-type-small-semibold); letter-spacing: 0.02em; color: var(--hc-text-muted); }
 .hc-c42-urgency { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .hc-c42-urgency__row { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; }
 .hc-c42-urgency__row + .hc-c42-urgency__row { border-top: 1px solid var(--hc-border); }
-.hc-c42-urgency__text { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+.hc-c42-urgency__text { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }

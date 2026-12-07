@@ -20,7 +20,7 @@
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
-.hc-c12-step__text { margin: 0; font: 400 16px/24px var(--hc-font); }
+.hc-c12-step__text { margin: 0; font: var(--hc-type-large); }
 .hc-c12-fn { color: var(--hc-link); }
 .hc-c12-footnotes {
   align-self: stretch;
@@ -78,7 +78,7 @@
   flex-wrap: wrap;
   gap: var(--hc-space-2);
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
 }
 .hc-c12-links button {
   padding: 0;

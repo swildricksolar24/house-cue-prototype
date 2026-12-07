@@ -13,5 +13,5 @@
   border-radius: var(--hc-radius-md);
   background: var(--hc-page);
 }
-.hc-account-confirm__kv > div { display: flex; flex-direction: column; gap: 2px; }
+.hc-account-confirm__kv > div { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-account-confirm__kv dd { margin: 0; }

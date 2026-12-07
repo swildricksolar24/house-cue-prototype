@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { onActivateKey } from '../../shells/DialogClose';
 import { useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -188,7 +189,7 @@ export function TenantJobsList({
             </thead>
             <tbody>
               {shown.map((j) => (
-                <tr key={j.id} className={rowClass(j, 'hc-c40-row--link')} onClick={open(j)} tabIndex={0}>
+                <tr key={j.id} className={rowClass(j, 'hc-c40-row--link')} onClick={open(j)} onKeyDown={onActivateKey(open(j))} tabIndex={0}>
                   <th scope="row">
                     {whenInJob || jobIcons ? (
                       // Review change: on Home's Requests and visits the job's icon is on the left and the When sits under

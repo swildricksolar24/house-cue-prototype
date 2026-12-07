@@ -19,7 +19,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c45-chip--selected {
@@ -93,15 +93,15 @@
   padding: var(--hc-space-3) var(--hc-space-4);
 }
 .hc-c45-table__head {
-  padding-block: 10px;
+  padding-block: var(--hc-space-2);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
-  font: 600 12px/18px var(--hc-font);
+  font: var(--hc-type-small-semibold);
 }
 .hc-c45-table__row {
   border-top: 1px solid var(--hc-border);
   color: var(--hc-text);
-  font: 400 14px/20px var(--hc-font);
+  font: var(--hc-type-medium);
 }
 .hc-c45-table__state {
   display: flex;

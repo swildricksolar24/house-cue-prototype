@@ -10,7 +10,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
 .hc-c30-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
@@ -76,7 +76,7 @@
 .hc-c30-receipts li {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hc-space-1);
   padding: var(--hc-space-2) 0;
 }
 .hc-c30-receipts li + li { border-top: 1px solid var(--hc-border); }

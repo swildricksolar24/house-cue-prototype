@@ -1,16 +1,13 @@
 import { useSearchParams } from 'react-router-dom';
-import { Button } from '../../../components/Button/Button';
-import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { planTaskDetails } from '../../data/sample';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useFlow } from '../../prototype/flow';
-import { screenPath } from '../../prototype/journeys';
-import { usePrototype } from '../../prototype/PrototypeContext';
-import { MobileShell } from '../../shells/MobileShell';
-import { WebShell } from '../../shells/WebShell';
+import { FormDialog } from '../../shells/EditDialog';
 import type { ScreenProps } from '../registry';
 import { taskOrigin } from './_finding-pros';
+import AgentChat from './C09-ai-agent-chat';
+import TaskDetail from './C12-task-detail';
 import './C92-diy-safety-acknowledgment.css';
 
 /**
@@ -27,6 +24,11 @@ import './C92-diy-safety-acknowledgment.css';
  * - C09 chat: ?via=chat (or no params: the Figma sample, opened from the agent); back → C09
  * - C26 DIY coach: ?task=<id>&via=coach; back → C26
  * Language: ?lang=es shows the Español frame's copy (also the demo card's Español / English shortcut).
+ *
+ * Review change: a dialog over the page it was opened from (the task, C12; the agent chat, C09, when there's no task)
+ * instead of a page of its own: centred on web, a bottom sheet on mobile (shells/EditDialog FormDialog). The main
+ * button is "I understand, coach me" (hard stop: "Get quotes from pros"), with "Get a pro instead" (hard stop: the way
+ * back) beside it at the same size. × , Esc or a click outside close it and go back.
  */
 
 type Lang = 'en' | 'es';
@@ -104,8 +106,7 @@ const TASK_ES: Record<string, { title: string; safety: string }> = {
   },
 };
 
-export default function DiySafetyAcknowledgment(_: ScreenProps) {
-  const { device } = usePrototype();
+export default function DiySafetyAcknowledgment({ variant }: ScreenProps) {
   const flow = useFlow();
   const [params, setParams] = useSearchParams();
 
@@ -158,9 +159,9 @@ export default function DiySafetyAcknowledgment(_: ScreenProps) {
       <div className="hc-c92-band">
         {hardStop ? <StatusPill label={c.stopBand} tone="danger" /> : <StatusPill label={c.band} tone="warning" />}
       </div>
-      <h1 className="hc-h3">{subject}</h1>
+      <h3 className="hc-large-bold">{subject}</h3>
       <section className={['hc-c92-risk', hardStop && 'hc-c92-risk--stop'].filter(Boolean).join(' ')}>
-        <h2 className="hc-c92-risk__title">{hardStop ? c.why : c.risk}</h2>
+        <h4 className="hc-c92-risk__title">{hardStop ? c.why : c.risk}</h4>
         <p className="hc-medium">
           {c.pending} {riskText}
           {hardStop && ` ${c.unlock}`}
@@ -181,55 +182,25 @@ export default function DiySafetyAcknowledgment(_: ScreenProps) {
   const primary = hardStop ? { label: c.quotes, onClick: getPro } : { label: c.continue, onClick: coachMe };
   const secondary = hardStop ? { label: c.back[via], onClick: back } : { label: c.getPro, onClick: getPro };
 
-  if (device === 'mobile') {
-    return (
-      <MobileShell
-        header={{ title: pageTitle, onBack: back }}
-        bottom={
-          <div className="hc-c92-actions">
-            <Button fullWidth onClick={primary.onClick}>
-              {primary.label}
-            </Button>
-            <Button variant="secondary" fullWidth onClick={secondary.onClick}>
-              {secondary.label}
-            </Button>
-          </div>
-        }
-      >
-        {body}
-      </MobileShell>
-    );
-  }
-
-  // Breadcrumb of the real path: Agent / …, or <task origin> / <task> / …, or … / <task> / DIY coach / …
-  const crumbs =
-    via === 'chat'
-      ? { parent: 'Agent', parentTo: screenPath('C09'), trail: [], nav: 'agent' as const }
-      : {
-          parent: origin.parent,
-          parentTo: origin.parentTo,
-          nav: origin.nav,
-          trail: [
-            ...origin.trail,
-            { label: task!.title, to: `${screenPath('C12')}${carry}` },
-            ...(via === 'coach' ? [{ label: 'DIY coach', to: `${screenPath('C26')}${carry}` }] : []),
-          ],
-        };
-
   return (
-    <WebShell nav={crumbs.nav}>
-      <div className="hc-c92-web">
-        <ConsoleBreadcrumb parent={crumbs.parent} parentTo={crumbs.parentTo} trail={crumbs.trail} current={pageTitle} />
-        <div className="hc-c92-web__card" lang={lang}>
+    <>
+      {/* The page underneath: the task it was opened from, or the agent chat */}
+      {task ? <TaskDetail variant="" /> : <AgentChat variant={variant} />}
+      <FormDialog
+        title={pageTitle}
+        fields={[]}
+        values={{}}
+        countsAsEdit={false}
+        submitLabel={primary.label}
+        cancelLabel={null}
+        extraAction={{ label: secondary.label, onClick: secondary.onClick, variant: 'secondary' }}
+        onSave={primary.onClick}
+        onCancel={back}
+      >
+        <div className="hc-c92-dialog" lang={lang}>
           {body}
-          <div className="hc-c92-web__actions">
-            <Button onClick={primary.onClick}>{primary.label}</Button>
-            <Button variant="secondary" onClick={secondary.onClick}>
-              {secondary.label}
-            </Button>
-          </div>
         </div>
-      </div>
-    </WebShell>
+      </FormDialog>
+    </>
   );
 }

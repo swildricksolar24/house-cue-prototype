@@ -23,7 +23,7 @@
   border-radius: var(--hc-radius-pill);
   background: var(--hc-primary);
   color: var(--hc-on-primary);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   letter-spacing: 0.02em;
 }
 .hc-choose-account__list {
@@ -63,7 +63,7 @@
   background: var(--hc-selected);
   color: var(--hc-link);
 }
-.hc-choose-account__text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-choose-account__text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: var(--hc-space-1); }
 .hc-choose-account__new { margin-left: var(--hc-space-2); vertical-align: middle; }
 .hc-choose-account__chevron { flex-shrink: 0; color: var(--hc-text-muted); }
 /* A landlord or tenant invite waiting in its section (review change) */

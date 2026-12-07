@@ -10,14 +10,14 @@
   gap: var(--hc-space-2);
 }
 .hc-c38-group-head > h2 { flex: 1; min-width: 0; }
-.hc-c38-group-title { margin: 0; font: 700 14px/20px var(--hc-font); color: var(--hc-text); }
+.hc-c38-group-title { margin: 0; font: var(--hc-type-medium-bold); color: var(--hc-text); }
 
 .hc-c38-link {
   padding: 0;
   border: 0;
   background: none;
   color: var(--hc-link);
-  font: 600 14px/20px var(--hc-font);
+  font: var(--hc-type-medium-semibold);
   white-space: nowrap;
   cursor: pointer;
 }

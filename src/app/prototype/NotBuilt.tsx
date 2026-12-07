@@ -26,7 +26,7 @@ export function NotBuilt() {
           </a>
         )}
       </p>
-      <div style={{ display: 'flex', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 'var(--hc-space-3)' }}>
         {backPath && (
           <Button variant="secondary" to={backPath}>
             Back

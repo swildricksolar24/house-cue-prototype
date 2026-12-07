@@ -3,8 +3,8 @@
 .hc-tenants-access__section { display: flex; flex-direction: column; gap: var(--hc-space-2); }
 .hc-tenants-access__section p { margin: 0; }
 /* The tenant's name, filled in: label above like the fields, then the name, their status and an Edit pill */
-.hc-tenants-access__name-row { display: flex; flex-direction: column; gap: 6px; }
-.hc-tenants-access__label { font: 600 14px/20px var(--hc-font); color: var(--hc-text); }
+.hc-tenants-access__name-row { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-tenants-access__label { font: var(--hc-type-medium-semibold); color: var(--hc-text); }
 .hc-tenants-access__name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--hc-space-2); min-height: 44px; }
 .hc-tenants-access__edit { flex: none; display: inline-flex; padding: 0; border: 0; border-radius: var(--hc-radius-pill); background: none; cursor: pointer; }
 .hc-tenants-access__edit:hover .hc-status-pill { filter: brightness(0.95); }
