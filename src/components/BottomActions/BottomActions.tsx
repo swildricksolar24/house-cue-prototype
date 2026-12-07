@@ -11,6 +11,12 @@ export type BottomActionsProps = {
   primaryLoading?: boolean;
   /** Use type="submit" on the primary button (inside a form) */
   primarySubmit?: boolean;
+  /**
+   * Optional Back button (HC/Button Secondary) to the left of the primary, which then shares the row. Hidden when
+   * omitted. Review change (pro sign-up): Figma's Bottom Actions has no Back.
+   */
+  backLabel?: string;
+  onBack?: () => void;
   /** Optional text action under the button (link colour). Hidden when omitted */
   secondaryLabel?: string;
   secondaryTo?: string;
@@ -31,24 +37,38 @@ export function BottomActions({
   primaryDisabled,
   primaryLoading,
   primarySubmit,
+  backLabel,
+  onBack,
   secondaryLabel,
   secondaryTo,
   onSecondary,
   showHomeIndicator = true,
   className,
 }: BottomActionsProps) {
+  const primary = (
+    <Button
+      fullWidth
+      to={primaryTo}
+      onClick={onPrimary}
+      disabled={primaryDisabled}
+      loading={primaryLoading}
+      type={primarySubmit ? 'submit' : 'button'}
+    >
+      {primaryLabel}
+    </Button>
+  );
   return (
     <div className={['hc-bottom-actions', className].filter(Boolean).join(' ')}>
-      <Button
-        fullWidth
-        to={primaryTo}
-        onClick={onPrimary}
-        disabled={primaryDisabled}
-        loading={primaryLoading}
-        type={primarySubmit ? 'submit' : 'button'}
-      >
-        {primaryLabel}
-      </Button>
+      {backLabel ? (
+        <div className="hc-bottom-actions__row">
+          <Button variant="secondary" onClick={onBack}>
+            {backLabel}
+          </Button>
+          {primary}
+        </div>
+      ) : (
+        primary
+      )}
       {secondaryLabel &&
         (secondaryTo ? (
           <Link to={secondaryTo} className="hc-bottom-actions__secondary" onClick={onSecondary}>

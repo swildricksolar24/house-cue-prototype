@@ -1,0 +1,30 @@
+/* V16 Earnings and holdback status */
+/* Stat tiles: two on the phone, four on web (equal widths, as drawn) */
+.hc-v16-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+  align-items: start;
+}
+.hc-v16-stats--web { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Phone: "Instant payout (2.5%) · released funds only" link */
+.hc-v16-link {
+  color: var(--hc-link);
+  text-decoration: none;
+}
+.hc-v16-link:hover { text-decoration: underline; }
+.hc-v16-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Earnings); keep an h1 for screen readers */
+.hc-v16-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Review change: the job number in the chargeback banner opens V50; underlined so it doesn't rely on colour in running text */
+.hc-banner .hc-v16-link { text-decoration: underline; }

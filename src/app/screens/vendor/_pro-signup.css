@@ -1,0 +1,255 @@
+/* Pro (vendor) sign-up and go-live screens, V27 and V01–V07 (_pro-signup.tsx). */
+
+/* Web body: Figma pads 48 top/bottom and 172 sides at 1440; here the same 1024px centred column as the landing page */
+.hc-pro-web .hc-web-shell__main {
+  width: 100%;
+  max-width: calc(1024px + 2 * var(--hc-space-5));
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+  padding: var(--hc-space-8) var(--hc-space-5);
+}
+
+.hc-pro-web__head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--hc-space-3);
+}
+.hc-pro-web__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+.hc-pro-web__title .hc-console-breadcrumb { margin-bottom: var(--hc-space-2); }
+/* Review change: on a step, the breadcrumb above the stepper (gap doubled to 32px, review decision) */
+.hc-pro-web__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-6);
+}
+.hc-pro-web__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-3);
+  flex-shrink: 0;
+}
+
+/* Sign-up steps: one column of cards (ProStack), as wide as the Figma V01 left column, centred on the page */
+.hc-pro-web__stack {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+.hc-pro-web__stack--wide { max-width: 640px; }
+/* Sign-up steps: Cancel and the main button sit under the cards, on the right (review decision) */
+.hc-pro-col > .hc-pro-web__form-actions {
+  align-self: flex-end;
+  display: flex;
+  gap: var(--hc-space-3);
+}
+/* Sign-up steps: the title and subtitle centred over the column (the full-width stepper is already centred) */
+.hc-pro-web--centred .hc-pro-web__title {
+  align-items: center;
+  text-align: center;
+}
+
+/* Two columns of cards; --hc-pro-left / --hc-pro-right are the Figma column widths as fractions (e.g. 520fr 552fr) */
+.hc-pro-web__cols {
+  display: grid;
+  grid-template-columns: minmax(0, var(--hc-pro-left, 1fr)) minmax(0, var(--hc-pro-right, 1fr));
+  align-items: start;
+  gap: var(--hc-space-5);
+}
+.hc-pro-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hc-space-4);
+}
+.hc-pro-col > .hc-pro-card,
+.hc-pro-col > .hc-banner { align-self: stretch; }
+
+/* Card: card fill, 1px border, radius 12, padding 16, gap 8 */
+.hc-pro-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-pro-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+}
+.hc-pro-card__head > h2 { flex: 1 1 auto; margin: 0; }
+.hc-pro-card > p { margin: 0; }
+/* Buttons inside a card keep their own width (Figma: not full width) */
+.hc-pro-card > .hc-button,
+.hc-pro-card > a.hc-button { align-self: flex-start; }
+
+/* Sub-label inside a card (Medium/Semi-Bold, e.g. "Languages spoken", "Workers’ compensation") */
+.hc-pro-sublabel { margin: var(--hc-space-1) 0 0; color: var(--hc-text); }
+
+/* Chips (shared-component gap: Chip / filter chip) */
+.hc-pro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-2);
+}
+.hc-pro-chip {
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: var(--hc-type-medium-semibold);
+  cursor: pointer;
+}
+.hc-pro-chip:hover:not(:disabled) { border-color: var(--hc-border-strong); }
+.hc-pro-chip.is-selected {
+  border-color: var(--hc-link);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+.hc-pro-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-pro-chip:disabled { cursor: default; }
+
+/* Option cards stacked (service area, workers' comp, payout schedule) */
+.hc-pro-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+}
+
+/* Key–value rows (mobile summaries) */
+.hc-pro-kv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  margin: 0;
+}
+.hc-pro-kv__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--hc-space-3);
+}
+.hc-pro-kv__row dt { flex: 1 1 auto; margin: 0; }
+.hc-pro-kv__row dd { margin: 0; text-align: right; color: var(--hc-text); }
+.hc-pro-kv__value--danger { color: var(--hc-danger) !important; }
+
+/* Table inside a card (shared-component gap: data Table): tint header, bordered rows */
+.hc-pro-table {
+  overflow-x: auto;
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-pro-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.hc-pro-table th {
+  padding: 10px var(--hc-space-4);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-semibold);
+  text-align: left;
+  white-space: nowrap;
+}
+.hc-pro-table td {
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-top: 1px solid var(--hc-border);
+  color: var(--hc-text);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Two inputs side by side (V05 Most jobs per day / Buffer between jobs) */
+.hc-pro-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hc-space-4);
+}
+
+/* Row of buttons that wraps (Google / Microsoft / Apple) */
+.hc-pro-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-3);
+}
+
+/* Text link button (Medium/Semi-Bold, link colour) */
+.hc-pro-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: var(--hc-type-medium-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-pro-link:hover:not(:disabled) { text-decoration: underline; }
+.hc-pro-link:disabled { color: var(--hc-text-muted); cursor: default; }
+.hc-pro-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Mobile: content keeps its height while the body scrolls */
+.hc-pro-mobile .hc-mobile-shell__body > * { flex-shrink: 0; }
+.hc-pro-mobile .hc-mobile-shell__body { gap: var(--hc-space-3); }
+.hc-pro-mobile h1 { margin: 0; }
+
+/* Phone-width web: columns stack, header buttons wrap under the title */
+@media (max-width: 767px) {
+  .hc-pro-web__head { flex-direction: column; align-items: stretch; }
+  .hc-pro-web__cols { grid-template-columns: minmax(0, 1fr); }
+  .hc-pro-pair { grid-template-columns: 1fr; }
+}
+
+/* Review change: the web stepper's labels don't fit a narrow window: dots only there, like the phone's (labels stay
+   for screen readers) */
+@media (max-width: 899px) {
+  .hc-pro-web .hc-onb-stepper__dot { width: 24px; height: 24px; }
+  .hc-pro-web .hc-onb-stepper__item:not(:last-child)::after { top: 11px; left: calc(50% + 15px); right: calc(-50% + 15px); }
+  .hc-pro-web .hc-onb-stepper__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* The pro app (V22): content column next to the vendor side nav */
+.hc-pro-app__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+}
+/* The header keeps its height in this column (short pages like V17); title and buttons centre on one row (Figma V16) */
+.hc-pro-app__main > .hc-pro-web__head { flex: none; align-items: center; }
+
+/* Review change: an HC/List Row that opens a page (V07 → V22 / V40, V05 → V40). ListRow isn't clickable, so it's wrapped in a link */
+.hc-pro-row-link {
+  display: block;
+  margin: 0 calc(-1 * var(--hc-space-2));
+  padding: 0 var(--hc-space-2);
+  border-radius: var(--hc-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.hc-pro-row-link:hover { background: var(--hc-tint); }
+.hc-pro-row-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Phone stat tiles in the pro app (V16, V17) draw a 16px bold value; web keeps HC/Stat Tile's 24px */
+.hc-pro-mobile .hc-stat-tile__value { font: var(--hc-type-large-bold); letter-spacing: 0; }

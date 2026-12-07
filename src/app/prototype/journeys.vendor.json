@@ -1,0 +1,170 @@
+[
+  {
+    "slug": "pro-sign-up",
+    "name": "Pro sign-up and go-live",
+    "workflows": "VW1–VW7",
+    "figma": "215:7487",
+    "steps": [
+      {
+        "code": "V27",
+        "label": "Vendor landing page (web)",
+        "mobile": "215:7546",
+        "web": "215:7999"
+      },
+      {
+        "code": "V01",
+        "label": "Vendor sign-up and business details",
+        "mobile": "215:7758",
+        "web": "215:8345"
+      },
+      {
+        "code": "V01b",
+        "label": "Business details (review change: second half of V01)"
+      },
+      {
+        "code": "V02",
+        "label": "License and insurance upload",
+        "mobile": "215:8601",
+        "web": "215:8974"
+      },
+      {
+        "code": "V03",
+        "label": "Background check consent",
+        "mobile": "215:8692",
+        "web": "215:9114"
+      },
+      {
+        "code": "V04",
+        "label": "Trades, service area, pricing",
+        "mobile": "215:9417",
+        "web": "215:10405"
+      },
+      {
+        "code": "V05",
+        "label": "Availability calendar",
+        "mobile": "215:9529",
+        "web": "215:10623"
+      },
+      {
+        "code": "V06",
+        "label": "Payout and tax setup",
+        "mobile": "215:9775",
+        "web": "215:10951"
+      },
+      {
+        "code": "V07",
+        "label": "Go-live checklist",
+        "mobile": "215:9919",
+        "web": "215:11131"
+      },
+      {
+        "code": "V53",
+        "label": "Choose your plan",
+        "mobile": "215:7844",
+        "web": "215:8501"
+      },
+      {
+        "code": "V46",
+        "label": "Vetting payment",
+        "mobile": "215:8759",
+        "web": "215:9184"
+      }
+    ]
+  },
+  {
+    "slug": "pro-profile",
+    "name": "Pro profile",
+    "workflows": "VW3",
+    "figma": "215:9185",
+    "steps": [
+      {
+        "code": "V22",
+        "label": "Portfolio and credentials",
+        "mobile": "215:9330",
+        "web": "215:10242"
+      },
+      {
+        "code": "V40",
+        "label": "Vendor calendar connect",
+        "mobile": "215:9670",
+        "web": "215:10826"
+      },
+      {
+        "code": "V38",
+        "label": "Account status",
+        "mobile": "217:11561",
+        "web": "217:13141"
+      },
+      {
+        "code": "V39",
+        "label": "Vendor appeal",
+        "mobile": "217:11635",
+        "web": "217:13290"
+      },
+      {
+        "code": "V37",
+        "label": "Compliance center",
+        "mobile": "217:11062",
+        "web": "217:12332"
+      }
+    ]
+  },
+  {
+    "slug": "pro-earnings",
+    "name": "Pro earnings",
+    "workflows": "VW20–VW23, VW37, VW39",
+    "figma": "217:8917",
+    "steps": [
+      {
+        "code": "V16",
+        "label": "Earnings and holdback status",
+        "mobile": "217:9038",
+        "web": "217:9797"
+      },
+      {
+        "code": "V17",
+        "label": "Payout history and instant payout",
+        "mobile": "217:9144",
+        "web": "217:9927"
+      },
+      {
+        "code": "V18",
+        "label": "Tax documents",
+        "mobile": "217:9271",
+        "web": "217:10051"
+      },
+      {
+        "code": "V35",
+        "label": "Amount owed",
+        "mobile": "217:9376",
+        "web": "217:10194"
+      },
+      {
+        "code": "V50",
+        "label": "Chargeback notice",
+        "mobile": "217:9474",
+        "web": "217:10340"
+      }
+    ]
+  },
+  {
+    "slug": "pro-jobs",
+    "name": "Pro jobs",
+    "workflows": "VW26–VW31, VW38, VW41",
+    "figma": "217:10555",
+    "steps": [
+      {
+        "code": "V52",
+        "label": "Report homeowner",
+        "mobile": "217:11456",
+        "web": "217:13001"
+      },
+      {
+        "code": "V49",
+        "label": "Open a dispute (vendor)",
+        "mobile": "217:11348",
+        "web": "217:12834"
+      }
+    ]
+  }
+]

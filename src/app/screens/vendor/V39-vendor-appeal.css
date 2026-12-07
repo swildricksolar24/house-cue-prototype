@@ -1,0 +1,27 @@
+/* V39 Vendor appeal */
+/* Figma: Your statement column, then a 420px What happens next column; in the signed-in 1024 area they stack like V38 */
+.hc-v39-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v39-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v39-web__side { flex: 0 0 420px; }
+
+.hc-v39-timeline { display: flex; flex-direction: column; }
+
+/* Phone draws no page heading (the app bar says Appeal); keep an h1 for screen readers */
+.hc-v39-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

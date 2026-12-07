@@ -15,6 +15,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { args: { secondaryLabel: 'Secondary action' } };
 export const PrimaryOnly: Story = { args: { primaryLabel: 'Continue' } };
+/** Review change (pro sign-up): a Back button beside the primary */
+export const WithBack: Story = { args: { primaryLabel: 'Continue', backLabel: 'Back' } };
 
 export const AllVariants: Story = {
   render: () => (
@@ -23,6 +25,7 @@ export const AllVariants: Story = {
       <BottomActions primaryLabel="Send request" />
       <BottomActions primaryLabel="Continue" primaryDisabled secondaryLabel="Skip for now" />
       <BottomActions primaryLabel="Continue" primaryLoading />
+      <BottomActions primaryLabel="Continue" backLabel="Back" />
     </div>
   ),
 };

@@ -23,10 +23,12 @@ const INVITEE_KEY = 'hc-pending-invitee';
  * homeowner = Marty McFly (the demo account), landlord = Biff Tannen (the landlord demo). Set by signing in (C02) and
  * the shortcuts panel's Homeowner / Landlord Demo; cleared by Sign out. sessionStorage, prototype only.
  */
-export type SignedInAs = 'homeowner' | 'landlord';
+export type SignedInAs = 'homeowner' | 'landlord' | 'pro';
 
+/** pro = Jordan Diaz of Copperwick Pipe Co. (Pro Demo, or a pro who just joined at V01) */
 export function getSignedInAs(): SignedInAs {
-  return get(sessionStorage, SIGNED_IN_KEY) === 'landlord' ? 'landlord' : 'homeowner';
+  const v = get(sessionStorage, SIGNED_IN_KEY);
+  return v === 'landlord' || v === 'pro' ? v : 'homeowner';
 }
 
 export function setSignedInAs(who: SignedInAs | null) {

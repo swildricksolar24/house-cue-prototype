@@ -7,6 +7,9 @@ export type VendorWebSideNavProps = {
   active?: VendorNavKey;
   /** Override the `to` route per item key (defaults /vendor/<key>) */
   paths?: Partial<Record<VendorNavKey, string>>;
+  /** Greyed-out items that can't be clicked (flows not built yet); `disabledTitle` is their tooltip */
+  disabled?: VendorNavKey[];
+  disabledTitle?: string;
   /** Business switcher. Defaults "Business" / "Copperwick Pipe Co." */
   switcherLabel?: string;
   switcherValue?: string;

@@ -17,6 +17,9 @@ export type VendorTabBarProps = {
   active?: VendorNavKey;
   /** Override the `to` route per tab key */
   paths?: Partial<Record<VendorNavKey, string>>;
+  /** Greyed-out tabs that can't be tapped (flows not built yet); `disabledTitle` is their tooltip */
+  disabled?: VendorNavKey[];
+  disabledTitle?: string;
   /** iOS home indicator strip (34pt). Default true. */
   showHomeIndicator?: boolean;
   className?: string;

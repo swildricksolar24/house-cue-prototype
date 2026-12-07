@@ -1,0 +1,17 @@
+/* V27 Vendor landing page (web): three equal cards per row (stats, then Free / Pro / How it works), 12 gap */
+.hc-v27-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--hc-space-3);
+}
+.hc-v27-stat { gap: var(--hc-space-1); }
+.hc-v27-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 767px) {
+  .hc-v27-grid { grid-template-columns: minmax(0, 1fr); }
+}

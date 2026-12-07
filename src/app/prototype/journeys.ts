@@ -1,4 +1,5 @@
 import homeowner from './journeys.homeowner.json';
+import vendor from './journeys.vendor.json';
 
 /** One step of a journey, from the Figma J pages ("<n>. <code> <label> (Mobile|Web)") */
 export type JourneyStep = {
@@ -22,19 +23,40 @@ export type Journey = {
   steps: JourneyStep[];
 };
 
-/** Screen set (src/app/screens/<role>/). All J1 screens, homeowner, landlord and tenant, live in "homeowner". */
-export type RoleKey = 'homeowner';
+/**
+ * Screen set (src/app/screens/<role>/). All J1 screens, homeowner, landlord and tenant, live in "homeowner"; the J2
+ * pro (vendor) screens live in "vendor".
+ */
+export type RoleKey = 'homeowner' | 'vendor';
 
 export const journeys: Record<RoleKey, Journey[]> = {
   homeowner: homeowner as Journey[],
+  vendor: vendor as Journey[],
 };
 
 export const roleNames: Record<RoleKey, string> = {
   homeowner: 'Homeowner',
+  vendor: 'Vendor (pro)',
 };
+
+const roleKeys = Object.keys(journeys) as RoleKey[];
 
 export function findJourney(role: RoleKey, slug: string | undefined) {
   return journeys[role].find((j) => j.slug === slug);
+}
+
+/** Any role's journey by slug (slugs are unique across roles) */
+function findAnyJourney(slug: string | undefined) {
+  for (const role of roleKeys) {
+    const j = findJourney(role, slug);
+    if (j) return j;
+  }
+  return undefined;
+}
+
+/** Screen set a journey's screens live in: the pro journeys load from screens/vendor, the rest from screens/homeowner */
+export function journeyRole(journey: Journey): RoleKey {
+  return roleKeys.find((r) => journeys[r].includes(journey)) ?? 'homeowner';
 }
 
 /* ------------------------------------------------------------------ */
@@ -42,13 +64,22 @@ export function findJourney(role: RoleKey, slug: string | undefined) {
 /* (homeowner, landlord or tenant), so the address shows it.           */
 /* ------------------------------------------------------------------ */
 
-export type UserKey = 'homeowner' | 'landlord' | 'tenant';
-export const userKeys: UserKey[] = ['homeowner', 'landlord', 'tenant'];
+/** The vendor is "pro" in addresses, as in the homeowner-facing copy (For pros, Join as a pro) */
+export type UserKey = 'homeowner' | 'landlord' | 'tenant' | 'pro';
+export const userKeys: UserKey[] = ['homeowner', 'landlord', 'tenant', 'pro'];
 
 /** Journeys that belong to one user, with the short slug used in their URL: /landlord/portfolio/1, /tenant/home/1 */
 const ownJourneys: Record<string, { user: UserKey; slug: string }> = {
   'landlord-portfolio': { user: 'landlord', slug: 'portfolio' },
   tenant: { user: 'tenant', slug: 'home' },
+  // The pro's sign-up and go-live (J2): /pro/sign-up/1 … /11 (V27, V01, V01b, V02–V07, then V53 and V46)
+  'pro-sign-up': { user: 'pro', slug: 'sign-up' },
+  // The pro's own pages in the app (Account → V22 Portfolio and credentials, V40 Vendor calendar connect, V38 Account status, V39 Vendor appeal, V37 Compliance center): /pro/profile/1 … /5
+  'pro-profile': { user: 'pro', slug: 'profile' },
+  // The pro's Earnings pages (V16 Earnings, V17 Payout history and instant payout, V18 Tax documents, V35 Amount owed, V50 Chargeback notice): /pro/earnings/1 … /5
+  'pro-earnings': { user: 'pro', slug: 'earnings' },
+  // The pro's Jobs pages (V52 Report homeowner, V49 Open a dispute; the Jobs list itself isn't built): /pro/jobs/1 … /2
+  'pro-jobs': { user: 'pro', slug: 'jobs' },
 };
 
 /** The user whose step is on screen. Set by StepPage on every render, so links built anywhere keep that user. */
@@ -66,15 +97,25 @@ export function getActiveUser(): UserKey {
  * (/landlord/portfolio/3); shared journeys use the current user's (/landlord/settings-and-account/1).
  */
 export function stepPath(journey: string, step: number, user: UserKey = activeUser) {
+  if (isLanding(journey, step, user)) return '/';
   const own = ownJourneys[journey];
   return own ? `/${own.user}/${own.slug}/${step}` : `/${user}/${journey}/${step}`;
+}
+
+/**
+ * Review change: the landing page (C39, homeowner onboarding step 1) lives at / itself, so the site's home address is
+ * plain localhost:5174/. Its old address, /homeowner/onboarding/1, redirects there.
+ */
+export const LANDING = { user: 'homeowner' as UserKey, journey: 'onboarding', step: 1 };
+export function isLanding(journey: string, step: number, user: UserKey) {
+  return user === LANDING.user && journey === LANDING.journey && step === LANDING.step;
 }
 
 /** Journey for a URL slug under a user, plus the canonical path when the URL should redirect (old or mismatched links) */
 export function journeyFromUrl(user: UserKey, urlSlug: string | undefined) {
   const own = Object.entries(ownJourneys).find(([, o]) => o.user === user && o.slug === urlSlug);
-  if (own) return { journey: findJourney('homeowner', own[0]), redirect: false };
-  const journey = findJourney('homeowner', urlSlug);
+  if (own) return { journey: findAnyJourney(own[0]), redirect: false };
+  const journey = findAnyJourney(urlSlug);
   // e.g. /homeowner/landlord-portfolio/2 → /landlord/portfolio/2
   return { journey, redirect: !!journey && !!ownJourneys[journey.slug] };
 }
@@ -84,7 +125,7 @@ export function journeyFromUrl(user: UserKey, urlSlug: string | undefined) {
  * user's own journey first, so a landlord stays in the landlord journey when the screen is there.
  */
 export function screenPath(code: string, user: UserKey = activeUser) {
-  const list = journeys.homeowner;
+  const list = roleKeys.flatMap((r) => journeys[r]);
   const ownSlug = Object.entries(ownJourneys).find(([, o]) => o.user === user)?.[0];
   const ordered = [...list.filter((j) => j.slug === ownSlug), ...list.filter((j) => j.slug !== ownSlug)];
   for (const j of ordered) {

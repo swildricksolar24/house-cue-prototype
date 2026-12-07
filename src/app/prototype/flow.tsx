@@ -20,10 +20,14 @@ export type Flow = {
 
 const FlowCtx = createContext<Flow | null>(null);
 
-/** Where a finished journey lands: landlord → Portfolio (C79), tenant → Tenant home (C84), otherwise Home (C08) */
+/**
+ * Where a finished journey lands: landlord → Portfolio (C79), tenant → Tenant home (C84), pro → Go-live checklist (V07,
+ * the pro's home until V08 Today is built), otherwise Home (C08)
+ */
 function endPath(journey: Journey) {
   if (journey.slug === 'landlord-portfolio') return screenPath('C79');
   if (journey.slug === 'tenant') return screenPath('C84');
+  if (journey.slug === 'pro-sign-up') return screenPath('V07');
   return screenPath('C08');
 }
 

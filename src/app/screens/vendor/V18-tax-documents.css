@@ -1,0 +1,25 @@
+/* V18 Tax documents */
+/* Figma: table column, then a 440px side column; in the signed-in 1024 area they stack like V17 / V22 / V40 */
+.hc-v18-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v18-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v18-web__side { flex: 0 0 440px; }
+
+/* Phone draws no page heading (the app bar says Tax documents); keep an h1 for screen readers */
+.hc-v18-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

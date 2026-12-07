@@ -5,11 +5,12 @@ import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { legalPdf } from '../../data/legal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { demoAccount, landlordDemoAccount, sampleInvites, tenantDemoAccount } from '../../data/sample';
+import { demoAccount, landlordDemoAccount, proDemoAccount, sampleInvites, tenantDemoAccount } from '../../data/sample';
 import { clearPendingInvite, completePendingInvite, isPendingInvitee, setSignedInAs, useAccounts } from '../../prototype/accounts';
 import { getActiveUser, screenPath, stepPath } from '../../prototype/journeys';
 import { acceptTenantInvite, getTenantInvite, signInTenantDemo, tenantInviteDetails } from '../../prototype/tenantInvite';
 import { useDemoActions, VERIFY_CODE } from '../../prototype/DemoTools';
+import { demoStartPath, getDemoUserKind } from '../../prototype/demoUser';
 import { useFlow } from '../../prototype/flow';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -54,6 +55,8 @@ const ACCOUNTS = {
   landlord: { demo: landlordDemoAccount, newEmail: 'new.landlord@example.com', label: 'Landlord Demo' },
   // Review change: Tenant Demo (Marvin Berry) signs in on the tenant's sign in (/tenant/…)
   tenant: { demo: tenantDemoAccount, newEmail: 'new.tenant@example.com', label: 'Tenant Demo' },
+  // Pro Demo (Jordan Diaz, Copperwick Pipe Co.) signs in on the pro's sign in (/pro/onboarding/2)
+  pro: { demo: proDemoAccount, newEmail: 'new.pro@example.com', label: 'Pro Demo' },
 };
 type AccountKey = keyof typeof ACCOUNTS;
 const ACCOUNT_KEYS = Object.keys(ACCOUNTS) as AccountKey[];
@@ -72,7 +75,8 @@ export default function SignUp(_: ScreenProps) {
   const shortFlow = flow.journey.slug === 'onboarding';
   const total = shortFlow ? 3 : 6;
   const tenantSignIn = getActiveUser() === 'tenant';
-  const routeKey: AccountKey = flow.journey.slug === 'landlord-portfolio' ? 'landlord' : tenantSignIn ? 'tenant' : 'homeowner';
+  const routeKey: AccountKey =
+    flow.journey.slug === 'landlord-portfolio' ? 'landlord' : tenantSignIn ? 'tenant' : getActiveUser() === 'pro' ? 'pro' : 'homeowner';
   const account = ACCOUNTS[routeKey];
   const EXISTING_EMAIL = account.demo.email;
   const NEW_EMAIL = account.newEmail;
@@ -88,18 +92,21 @@ export default function SignUp(_: ScreenProps) {
   );
   // Review change: Homeowner / Landlord Demo on the shortcuts panel open this sign in with ?demo=1: that account's email
   // is filled in, and you go through Send code, the code and Verify yourself (also when switching between the two)
+  // Review change: with "New user" picked on the panel they open the sign-up instead (?demo=new): a new email and the
+  // demo phone are filled in
   const [params] = useSearchParams();
-  const demo = params.get('demo') === '1';
+  const demo = params.get('demo');
+  const [phone, setPhone] = useState('');
   useEffect(() => {
-    if (!demo) return;
-    setMode('signin');
+    if (demo !== '1' && demo !== 'new') return;
+    setMode(demo === 'new' ? 'signup' : 'signin');
     setStage('email');
-    setEmail(EXISTING_EMAIL);
+    setEmail(demo === 'new' ? NEW_EMAIL : EXISTING_EMAIL);
+    if (demo === 'new') setPhone(account.demo.phone);
     setEmailError(null);
     setCode('');
     setCodeError(false);
-  }, [demo, EXISTING_EMAIL]);
-  const [phone, setPhone] = useState('');
+  }, [demo, EXISTING_EMAIL, NEW_EMAIL, account.demo.phone]);
   const [code, setCode] = useState(wrongCode ? '482913' : '');
   const [codeError, setCodeError] = useState(wrongCode);
 
@@ -132,10 +139,17 @@ export default function SignUp(_: ScreenProps) {
       signInTenantDemo();
       return navigate(stepPath('tenant', 3));
     }
+    // Pro Demo (Jordan Diaz): the pro's home is the Go-live checklist (V07) until V08 Today is built
+    if (signIn && !invite && who === 'pro') {
+      setSignedInAs('pro');
+      return navigate(`${screenPath('V07', 'pro')}?from=signin`);
+    }
     if (signIn && !invite) {
       setSignedInAs(who === 'landlord' ? 'landlord' : 'homeowner');
       return navigate(screenPath(who === 'landlord' ? 'C79' : 'C08', who));
     }
+    // A new pro signs up on V01 (Join HouseCue as a pro), not on this page
+    if (routeKey === 'pro') return navigate(stepPath('pro-sign-up', 2));
     // Review change: remember who signed in (Choose an account shows it at the top): Biff on the landlord journey,
     // Marty otherwise
     setSignedInAs(flow.journey.slug === 'landlord-portfolio' ? 'landlord' : 'homeowner');
@@ -172,10 +186,11 @@ export default function SignUp(_: ScreenProps) {
   // Review change (prototype): any 6 digits verify (was only the demo code 123456, which nobody could know). The
   // "That code didn't match" state is still shown by ?state=error (the prototype bar's state menu).
   const verify = () => (code.length === 6 ? done() : setCodeError(true));
-  // Review change: on the email step every demo account on the panel works (this sign in's own account fills in as
-  // before, sign up gets a new email; another account switches to signing in with its email). On the code step the
-  // panel has one button, Verify code: it fills in the code; the page's Verify then signs in as the account whose email
-  // you used.
+  // Review change: on the email step every demo account on the panel works, following the panel's New user / Current
+  // user choice. Current user: sign in with that account's email (switching to sign in if needed). New user: this
+  // page's own role switches to sign up with a new email and the demo phone; another role (and always Pro and Tenant,
+  // who don't sign up here) goes to that role's sign-up. On the code step the panel has one button, Verify code: it
+  // fills in the code; the page's Verify then signs in as the account whose email you used.
   useDemoActions(
     stage === 'email'
       ? ACCOUNT_KEYS.map((k) => {
@@ -183,8 +198,11 @@ export default function SignUp(_: ScreenProps) {
           return {
             label: a.label,
             onClick: () => {
-              if (k === routeKey) changeEmail(signIn ? EXISTING_EMAIL : NEW_EMAIL);
-              else {
+              if (getDemoUserKind() === 'new') {
+                if (k !== routeKey || k === 'pro' || k === 'tenant') return navigate(demoStartPath(k, 'new'));
+                setMode('signup');
+                changeEmail(NEW_EMAIL);
+              } else {
                 setMode('signin');
                 changeEmail(a.demo.email);
               }
@@ -284,8 +302,12 @@ export default function SignUp(_: ScreenProps) {
   );
 
   /** Link to the other mode: "I have an account" on sign up, "New to HouseCue? Create an account" on sign in */
+  // On the pro's sign in, creating an account opens the pro sign-up (V01)
   const otherMode = signIn
-    ? { label: 'New to HouseCue? Create an account', onClick: () => switchMode('signup') }
+    ? {
+        label: 'New to HouseCue? Create an account',
+        onClick: () => (routeKey === 'pro' ? navigate(stepPath('pro-sign-up', 2)) : switchMode('signup')),
+      }
     : { label: 'I have an account', onClick: () => switchMode('signin') };
 
   const agreementLine = shortFlow && !signIn && (

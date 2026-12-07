@@ -1,0 +1,16 @@
+/* V07 Go-live checklist */
+.hc-v07-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Mobile draws no page heading (the app bar names the page); keep an h1 for screen readers */
+.hc-v07-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+

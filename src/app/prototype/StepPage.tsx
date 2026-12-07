@@ -4,26 +4,34 @@ import { getScreen } from '../screens/registry';
 import { DemoProvider } from './DemoTools';
 import { DeviceFrame } from './DeviceFrame';
 import { FlowProvider, useFlow } from './flow';
-import { journeyFromUrl, setActiveUser, stepPath, type RoleKey, type UserKey } from './journeys';
+import { journeyFromUrl, journeyRole, setActiveUser, stepPath, type UserKey } from './journeys';
 import { NotBuilt } from './NotBuilt';
 import { PrototypeBar } from './PrototypeBar';
 import { NewScreenNote } from './newScreens';
 import { PageLoading } from './pageLoading';
 
-/** /:user/:journey/:step — renders one journey step inside the device frame. The user (homeowner, landlord, tenant) is in the URL. */
-export function StepPage({ role, user }: { role: RoleKey; user: UserKey }) {
-  const { journey: slug, step } = useParams();
-  const { search } = useLocation();
+/**
+ * /:user/:journey/:step — renders one journey step inside the device frame (or, at /, the landing page: App passes its
+ * journey and step). The user (homeowner, landlord, tenant,
+ * pro) is in the URL; the screen set comes from the journey (pro sign-up → screens/vendor, so /pro/onboarding/2 is still
+ * the shared C02 sign in).
+ */
+export function StepPage({ user, journey: fixedSlug, step: fixedStep }: { user: UserKey; journey?: string; step?: number }) {
+  const params = useParams();
+  const slug = fixedSlug ?? params.journey;
+  const step = fixedStep ?? params.step;
+  const { pathname, search } = useLocation();
   const { journey, redirect } = journeyFromUrl(user, slug);
   const index = Number(step) - 1;
   if (!journey || !(index >= 0 && index < journey.steps.length)) return <Navigate to="/" replace />;
-  // Old or mismatched links (e.g. /homeowner/landlord-portfolio/2) go to the owner's address
-  if (redirect) return <Navigate to={{ pathname: stepPath(journey.slug, index + 1, user), search }} replace />;
+  // Old or mismatched links (e.g. /homeowner/landlord-portfolio/2, and /homeowner/onboarding/1 → /) go to the canonical address
+  const canonical = stepPath(journey.slug, index + 1, user);
+  if (redirect || (canonical === '/' && pathname !== '/')) return <Navigate to={{ pathname: canonical, search }} replace />;
   // Links built while this step renders keep this user in the URL
   setActiveUser(user);
 
   return (
-    <FlowProvider role={role} journey={journey} index={index}>
+    <FlowProvider role={journeyRole(journey)} journey={journey} index={index}>
       <DemoProvider>
         <DeviceFrame>
           <Step />

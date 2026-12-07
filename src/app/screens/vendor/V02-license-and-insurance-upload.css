@@ -1,0 +1,4 @@
+/* V02 License and insurance */
+.hc-v02-warning { margin: 0; color: var(--hc-warning); }
+/* Figma "License photo": dashed outline */
+.hc-v02-photo { border: 1px dashed var(--hc-border); border-radius: var(--hc-radius-lg); }

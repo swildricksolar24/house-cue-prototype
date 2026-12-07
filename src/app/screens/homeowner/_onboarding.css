@@ -196,6 +196,17 @@
 .hc-onb-stepper__item--todo .hc-onb-stepper__dot { border: 2px solid var(--hc-border-strong); color: var(--hc-text-muted); }
 .hc-onb-stepper__label { font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }
 .hc-onb-stepper__item--current .hc-onb-stepper__label { color: var(--hc-text); }
+/* Compact (pro sign-up on a phone, 8 steps): 24px dots, labels kept for screen readers only */
+.hc-onb-stepper--compact .hc-onb-stepper__dot { width: 24px; height: 24px; }
+.hc-onb-stepper--compact .hc-onb-stepper__item:not(:last-child)::after { top: 11px; left: calc(50% + 15px); right: calc(-50% + 15px); }
+.hc-onb-stepper--compact .hc-onb-stepper__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 
 /* Screen-reader-only text (also defined in C04's CSS; here so every onboarding screen has it) */
 .hc-visually-hidden {

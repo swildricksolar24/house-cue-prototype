@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { Banner } from '../../../components/Banner/Banner';
+import { BottomActions } from '../../../components/BottomActions/BottomActions';
+import { Button } from '../../../components/Button/Button';
+import { DetailRow } from '../../../components/DetailRow/DetailRow';
+import { OptionCard } from '../../../components/OptionCard/OptionCard';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { pro } from '../../data/sample';
+import { usePrototype } from '../../prototype/PrototypeContext';
+import type { ScreenProps } from '../registry';
+import { ProBack, ProCard, ProMobilePage, ProStack, ProWebPage, useProNav } from './_pro-signup';
+import './V06-payout-and-tax-setup.css';
+
+/**
+ * V06 Payout and tax setup — Figma J2 mobile 215:9775, web 215:10951 (B6 masters 211:17583 / 211:17584).
+ * Step 7 of 10 (J2 order; Figma draws "5 of 8"), drawn in its Verified state (payments partner onboarding done, W-9 on file). The payout schedule can be
+ * picked. Change (bank) and Edit (W-9 classification) have no screen yet: shown disabled. Continue → V05.
+ */
+export default function PayoutAndTaxSetup(_: ScreenProps) {
+  const { device } = usePrototype();
+  const nav = useProNav();
+  const [schedule, setSchedule] = useState<'standard' | 'instant'>('standard');
+
+  const scheduleOptions = (instantNote: string) => (
+    <div className="hc-pro-options" role="radiogroup" aria-label="Payout schedule">
+      <OptionCard
+        title="Standard"
+        description="Paid when funds release. No fee."
+        selected={schedule === 'standard'}
+        onClick={() => setSchedule('standard')}
+      />
+      <OptionCard title="Instant on request" description={instantNote} selected={schedule === 'instant'} onClick={() => setSchedule('instant')} />
+    </div>
+  );
+
+  if (device === 'mobile') {
+    return (
+      <ProMobilePage appTitle="Get paid" step={7} bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
+        <h1 className="hc-h3">Get paid</h1>
+        <Banner tone="info" title="No lead or quote fees">
+          Your plan sets your job fee: 5% on Free, or 2.5% on Pro. It’s taken from each payout at the rate locked when the job
+          was booked.
+        </Banner>
+        <div>
+          <DetailRow label="Payout account" value="Verified with our payments partner" />
+          <DetailRow label="Bank account" value="•••• 4821" actionLabel="Change" actionDisabled />
+          <DetailRow label="W-9" value="EIN on file · LLC" actionLabel="Edit" actionDisabled />
+        </div>
+        <p className="hc-medium-semibold hc-pro-sublabel">Payout schedule</p>
+        {scheduleOptions('2.5% fee · released funds only')}
+      </ProMobilePage>
+    );
+  }
+
+  return (
+    <ProWebPage
+      title="Payout and tax setup"
+      subtitle="Step 7 of 10 · You can’t go live without a verified payout account and a W-9 on file."
+    >
+      <ProStack
+        actions={
+          <>
+            <ProBack />
+            <Button onClick={nav.next}>
+              Continue
+            </Button>
+          </>
+        }
+      >
+        <ProCard title="Payout account">
+          <div className="hc-v06-verified">
+            <p className="hc-medium">Identity and bank verified with our payments partner</p>
+            <StatusPill label="Verified" tone="success" />
+          </div>
+          <DetailRow label="Bank account" value="Desert Credit Union •••• 4821" actionLabel="Change" actionDisabled />
+          <p className="hc-small hc-muted">Changing your bank sends a confirmation code; the next payout waits 24 hours.</p>
+        </ProCard>
+        <ProCard title="Tax (W-9)">
+          <DetailRow label="Tax ID" value={`EIN ${pro.ein}`} />
+          <DetailRow label="Legal name" value={pro.legalName} />
+          <DetailRow label="Classification" value="Limited liability company" actionLabel="Edit" actionDisabled />
+          <p className="hc-small hc-muted">Stored by our tax provider. Sole proprietors can use an SSN.</p>
+        </ProCard>
+        <ProCard title="Fees, in plain words">
+          <p className="hc-medium">
+            No lead or quote fees. Your plan sets your job fee: 5% on Free, or 2.5% on Pro ($25/month, charged to your card,
+            not your payouts).
+          </p>
+          <p className="hc-medium">
+            The fee is deducted from each payout at the rate locked when the job was booked, and applies to job value only.
+          </p>
+          <p className="hc-medium">Optional: 2.5% for instant payout of released funds. Your own vetting costs, at the provider’s price.</p>
+        </ProCard>
+        <ProCard title="Payout schedule">
+          {scheduleOptions('2.5% fee · released funds only; the 10% holdback can’t be cashed out early')}
+        </ProCard>
+      </ProStack>
+    </ProWebPage>
+  );
+}

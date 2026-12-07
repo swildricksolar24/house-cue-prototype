@@ -35,11 +35,23 @@ export const ONBOARDING_STEPS = ['Account', 'Your home', 'Your agent'] as const;
  * Review change: a labelled stepper for the homeowner onboarding (replaces "Step n of 3" + the progress bar on
  * Sign up, Your home and Your agent). Done steps show a check, the current one is filled, later ones are outlined;
  * the line between two steps fills once the first is done. Not in the HC library yet (no Stepper component).
+ * Also used by the pro sign-up (`steps` = its 8 steps; `compact` on a phone: smaller dots, labels for screen readers only).
  */
-export function OnboardingStepper({ step }: { step: 1 | 2 | 3 }) {
+export function OnboardingStepper({
+  step,
+  steps = ONBOARDING_STEPS,
+  compact = false,
+}: {
+  step: number;
+  steps?: readonly string[];
+  compact?: boolean;
+}) {
   return (
-    <ol className="hc-onb-stepper" aria-label={`Sign-up progress: step ${step} of ${ONBOARDING_STEPS.length}`}>
-      {ONBOARDING_STEPS.map((label, i) => {
+    <ol
+      className={`hc-onb-stepper${compact ? ' hc-onb-stepper--compact' : ''}`}
+      aria-label={`Sign-up progress: step ${step} of ${steps.length}`}
+    >
+      {steps.map((label, i) => {
         const n = i + 1;
         const state = n < step ? 'done' : n === step ? 'current' : 'todo';
         return (

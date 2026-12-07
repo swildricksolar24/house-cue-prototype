@@ -1,0 +1,7 @@
+/* V06 Payout and tax setup: "Identity and bank verified…" with the Verified pill on the right */
+.hc-v06-verified {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+}
+.hc-v06-verified > p { flex: 1 1 auto; margin: 0; }

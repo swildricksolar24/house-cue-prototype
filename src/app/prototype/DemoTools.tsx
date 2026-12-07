@@ -18,6 +18,7 @@ import { Switch } from '../../components/Switch/Switch';
 import { setSignedInAs, type SignedInAs } from './accounts';
 import { setAgentPaused, useAgentPaused } from './agentPaused';
 import { setConnectFail, useConnectFailSwitch } from './connectFail';
+import { demoStartPath, setDemoUserKind, useDemoUserKind, type DemoUserKind } from './demoUser';
 import { useOptionalFlow } from './flow';
 import { getActiveUser, screenPath } from './journeys';
 import { NewPagesList } from './newScreens';
@@ -31,6 +32,8 @@ const DEMO_ACCOUNTS: { label: string; who: SignedInAs | 'tenant' }[] = [
   { label: 'Landlord Demo', who: 'landlord' },
   // Review change: the tenant demo (Marvin Berry, 812 S 4th Ave); its sign in opens the tenant's Home
   { label: 'Tenant Demo', who: 'tenant' },
+  // The pro demo (Jordan Diaz, Copperwick Pipe Co.); its sign in opens the pro's Go-live checklist (V07)
+  { label: 'Pro Demo', who: 'pro' },
 ];
 
 /**
@@ -46,6 +49,74 @@ const PANEL_BUTTON = { fullWidth: true } as const;
  * Sun (light mode) / moon (dark mode) for the Dark mode switch, Material "light_mode" / "dark_mode" shapes (the HC
  * icon set has neither). Both are drawn; CSS turns and fades between them when the theme changes. Prototype chrome only.
  */
+/**
+ * Review change: the Phone view switch's icon shows the current view: a desktop when off (web), a phone when on. On
+ * switching, the outgoing one turns a quarter and fades while the incoming one turns into place, like the sun / moon.
+ * The desktop is a Material "desktop" glyph (the HC icon set has none), inline like the sun and moon.
+ */
+function DeviceIcon({ phone }: { phone: boolean }) {
+  return (
+    <span
+      className={`hc-proto-demo__icon hc-proto-demo__swap-icon hc-proto-demo__device-icon${phone ? ' is-phone' : ''}`}
+      title={phone ? 'Phone view' : 'Desktop view'}
+      aria-hidden
+    >
+      <span className="hc-proto-demo__desktop">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-3v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2Zm0 14H4V4h16v12Z"
+            fill="currentColor"
+          />
+        </svg>
+      </span>
+      <Icon name="phone" size={20} className="hc-proto-demo__phone" />
+    </span>
+  );
+}
+
+/**
+ * Review change: the Agent paused switch's icon shows the agent's state: the chat bubble while it runs, a pause sign
+ * when paused. On switching, the bubble shrinks away as the pause pops in (and back). The pause is a Material
+ * "pause_circle" glyph (the HC icon set has none), inline like the desktop.
+ */
+function AgentIcon({ paused }: { paused: boolean }) {
+  return (
+    <span
+      className={`hc-proto-demo__icon hc-proto-demo__swap-icon hc-proto-demo__agent-icon${paused ? ' is-paused' : ''}`}
+      title={paused ? 'Agent paused' : 'Agent on'}
+      aria-hidden
+    >
+      <Icon name="chat" size={20} className="hc-proto-demo__chat" />
+      <span className="hc-proto-demo__pause">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M9 16h2V8H9v8Zm4 0h2V8h-2v8Zm-1-14C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8Z"
+            fill="currentColor"
+          />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Review change: the Connections fail switch's error icon shakes when switched on (connecting now fails) and settles
+ * with a small pop when switched off. Only after a switch: opening the menu doesn't set it off.
+ */
+function FailIcon({ on }: { on: boolean }) {
+  const initial = useRef(on);
+  const [switched, setSwitched] = useState(false);
+  useEffect(() => {
+    if (on !== initial.current) setSwitched(true);
+  }, [on]);
+  const motion = switched ? (on ? ' is-on' : ' is-off') : '';
+  return (
+    <span className={`hc-proto-demo__icon hc-proto-demo__fail-icon${motion}`} aria-hidden>
+      <Icon name="error" size={20} />
+    </span>
+  );
+}
+
 function ThemeIcon({ dark }: { dark: boolean }) {
   return (
     <span className={`hc-proto-demo__icon hc-proto-demo__theme-icon${dark ? ' is-dark' : ''}`} title={dark ? 'Dark mode' : 'Light mode'} aria-hidden>
@@ -152,14 +223,18 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
   const code = useOptionalFlow()?.step.code;
   const { search } = useLocation();
   const codeStep = labels.includes(VERIFY_CODE);
+  // The pro landing page (V27) and the pro sign-up's first step (V01) are signed out too
   const signedOut =
     code === 'C39' ||
     code === 'C02' ||
     code === 'X10' ||
+    code === 'V27' ||
+    code === 'V01' ||
     ((code === 'C28' || code === 'C32') && new URLSearchParams(search).get('visitor') === '1');
   const failSwitch = useConnectFailSwitch();
   const agentPaused = useAgentPaused();
   const pageLoading = usePageLoadingSetting();
+  const demoUser = useDemoUserKind();
   const [open, setOpenState] = useState<boolean>(() => read('hc-proto-demo-open', true));
   const [pos, setPos] = useState<Pos | null>(() => read<Pos | null>('hc-proto-demo-pos', null));
   const panel = useRef<HTMLElement>(null);
@@ -245,9 +320,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
               <circle cx="8" cy="14" r="1.5" />
             </svg>
           </span>
-          <span className="hc-proto-demo__icon">
-            <Icon name="account" size={20} />
-          </span>
+          {/* Review change: no account icon tile here (it sat between the grip and the title) */}
           <p className="hc-medium-semibold">Prototype shortcuts</p>
           <button
             type="button"
@@ -259,9 +332,17 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
             <Icon name="close-small" size={20} />
           </button>
         </div>
+        {/* Review change: a divider under the header, like the ones between the sections */}
+        <hr className="hc-proto-demo__divider" />
+        {/* Review change: "Theme switch" text next to the sun / moon icon, like the other switches */}
         <Switch
-          label={<ThemeIcon dark={theme === 'dark'} />}
-          aria-label="Dark mode"
+          label={
+            <span className="hc-proto-demo__fail-label">
+              <ThemeIcon dark={theme === 'dark'} />
+              <span className="hc-small">Theme switch</span>
+            </span>
+          }
+          aria-label="Theme switch, dark mode"
           switchPosition="end"
           checked={theme === 'dark'}
           onCheckedChange={(on) => setTheme(on ? 'dark' : 'light')}
@@ -271,9 +352,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
         <Switch
           label={
             <span className="hc-proto-demo__fail-label">
-              <span className="hc-proto-demo__icon" aria-hidden>
-                <Icon name="phone" size={20} />
-              </span>
+              <DeviceIcon phone={device === 'mobile'} />
               <span className="hc-small">Phone view</span>
             </span>
           }
@@ -286,7 +365,11 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
         <Switch
           label={
             <span className="hc-proto-demo__fail-label">
-              <span className="hc-proto-demo__icon" aria-hidden>
+              {/* Review change: the icon turns a full circle when switched (clockwise on, back when off) */}
+              <span
+                className={`hc-proto-demo__icon hc-proto-demo__loading-icon${pageLoading ? ' is-on' : ''}`}
+                aria-hidden
+              >
                 <Icon name="in-process" size={20} />
               </span>
               <span className="hc-small">Page loading</span>
@@ -298,13 +381,11 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
           className="hc-proto-demo__fail"
         />
         {/* Review change: pause the agent everywhere (kill switch, agentPaused.ts); signed-in pages only */}
-        {!signedOut && (
+        {!signedOut && getActiveUser() !== 'pro' && (
           <Switch
             label={
               <span className="hc-proto-demo__fail-label">
-                <span className="hc-proto-demo__icon" aria-hidden>
-                  <Icon name="chat" size={20} />
-                </span>
+                <AgentIcon paused={agentPaused} />
                 <span className="hc-small">Agent paused</span>
               </span>
             }
@@ -319,9 +400,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
           <Switch
             label={
               <span className="hc-proto-demo__fail-label">
-                <span className="hc-proto-demo__icon" aria-hidden>
-                  <Icon name="error" size={20} />
-                </span>
+                <FailIcon on={failSwitch.on} />
                 <span className="hc-small">Connections fail</span>
               </span>
             }
@@ -331,6 +410,22 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
             className="hc-proto-demo__fail"
           />
         )}
+        {/* Review change: a divider between the switches and the demo accounts (Other pages below has its own) */}
+        <hr className="hc-proto-demo__divider" />
+        {/* Review change: New user starts each role's sign-up, Current user signs in as the demo account (demoUser.ts) */}
+        <div className="hc-proto-demo__segmented" role="group" aria-label="Demo user">
+          {(['new', 'current'] as DemoUserKind[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`hc-small hc-proto-demo__segment${demoUser === k ? ' is-selected' : ''}`}
+              aria-pressed={demoUser === k}
+              onClick={() => setDemoUserKind(k)}
+            >
+              {k === 'new' ? 'New user' : 'Current user'}
+            </button>
+          ))}
+        </div>
         {/* Fills in what this step needs (disabled when there's nothing to fill); the
             screen's own button moves on */}
         <div className="hc-proto-demo__actions">
@@ -361,7 +456,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
                 {...PANEL_BUTTON}
                 disabled={!signedOut}
                 title={signedOut ? undefined : 'You’re signed in. Sign out to use another demo account.'}
-                onClick={() => navigate(`${screenPath('C02', account.who)}?state=signin&demo=1`)}
+                onClick={() => navigate(demoStartPath(account.who))}
               >
                 {account.label}
               </Button>
@@ -375,6 +470,10 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
               </Button>
             ),
           )}
+        </div>
+        {/* Review change: Sign out is its own section, under a divider */}
+        <hr className="hc-proto-demo__divider" />
+        <div className="hc-proto-demo__actions">
           {/* Review change: sign out from anywhere, back to the landing page (C39), like Settings' Log out. Disabled
               whenever you're not signed in (see signedOut above). */}
           <Button

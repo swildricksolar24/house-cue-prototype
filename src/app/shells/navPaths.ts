@@ -1,5 +1,5 @@
 import type { HomeownerNavKey, LandlordNavKey, TenantNavKey } from '../../components/TabBar/TabBar';
-import { screenPath } from '../prototype/journeys';
+import { getActiveUser, screenPath, type UserKey } from '../prototype/journeys';
 
 /**
  * Where each nav item goes in the prototype: the first journey step that shows its screen
@@ -7,12 +7,12 @@ import { screenPath } from '../prototype/journeys';
  * home switcher C38; landlord Portfolio C79; tenant Home C84).
  * Getters, so each link is built when it's read and keeps the current user in the URL (/landlord/…, /tenant/…).
  */
-const paths = <K extends string>(codes: Record<K, string>) => {
+const paths = <K extends string>(codes: Record<K, string>, userFor?: (key: K) => UserKey | undefined) => {
   const out = {} as Record<K, string>;
   for (const key of Object.keys(codes) as K[]) {
     // A code may carry a branch, e.g. 'C02?state=signin'
     const [code, query] = codes[key].split('?');
-    Object.defineProperty(out, key, { enumerable: true, get: () => screenPath(code) + (query ? `?${query}` : '') });
+    Object.defineProperty(out, key, { enumerable: true, get: () => screenPath(code, userFor?.(key)) + (query ? `?${query}` : '') });
   }
   return out;
 };
@@ -91,7 +91,9 @@ export const topBarPaths = paths({
   login: 'C02?state=signin',
   // Review change: Get started opens Splash and welcome (C01) first, like the landing page's own Get started buttons
   getStarted: 'C01',
-});
+  // On the pro pages (V27, V01–V07) the top bar's site links open the homeowner site as usual; Log in stays the pro's
+  // sign in (/pro/onboarding/…?state=signin)
+}, (key) => (getActiveUser() === 'pro' && key !== 'login' ? 'homeowner' : undefined));
 
 export const utilityPaths = paths({
   emergency: 'C22',

@@ -1,0 +1,25 @@
+/* V50 Chargeback notice */
+/* Figma: What happened column, then a 460px Your evidence column; in the signed-in 1024 area they stack like V17 / V35 */
+.hc-v50-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v50-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v50-web__side { flex: 0 0 460px; }
+
+/* Phone draws no page heading (the app bar says Chargeback); keep an h1 for screen readers */
+.hc-v50-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

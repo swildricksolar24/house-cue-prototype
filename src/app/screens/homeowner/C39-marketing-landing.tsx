@@ -5,6 +5,7 @@ import { Button } from '../../../components/Button/Button';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { Logo } from '../../../components/Logo/Logo';
+import { demoStartPath, useDemoUserKind, type DemoRole } from '../../prototype/demoUser';
 import { useFlow } from '../../prototype/flow';
 import { showReceivedInvite } from '../../prototype/receivedInvite';
 import { stepPath } from '../../prototype/journeys';
@@ -119,20 +120,27 @@ export default function MarketingLanding(_: ScreenProps) {
   // (the same page as the top bar's "For Pros")
   // Review change: "Who uses HouseCue" (the six users from the prototype's old home page) as a section after the hero.
   // Customer cards link to their way in; tenants join by invite; support and admin are HouseCue staff (no button).
-  // Review change: the Homeowners and Landlords cards are active; the other four are shown disabled (dimmed, not clickable).
+  // Review change: the Homeowners, Landlords, Tenants and Pros cards are active; Support team and Admins (HouseCue staff)
+  // are shown disabled (dimmed, no button).
+  // Review change: the cards follow the Prototype shortcuts' New user / Current user choice. New user: each card's own
+  // way in, below (sign-up, the tenant invite, For Pros). Current user: that role's sign in with its demo account's email
+  // filled in, like the shortcuts' Demo buttons (demoUser.ts).
+  const demoUser = useDemoUserKind();
+  const forUser = (role: DemoRole, newUser: () => void) =>
+    demoUser === 'current' ? () => navigate(demoStartPath(role, 'current')) : newUser;
   const users: { icon: IconName; name: string; body: string; action?: { label: string; onClick: () => void }; note?: string; enabled?: boolean }[] = [
     {
       icon: 'home',
       name: 'Homeowners',
       body: 'Keep your home’s record and a maintenance plan, and let your agent get pros booked, always with your OK.',
-      action: { label: 'Go', onClick: flow.goNext },
+      action: { label: 'Go', onClick: forUser('homeowner', flow.goNext) },
       enabled: true,
     },
     {
       icon: 'dashboard',
       name: 'Landlords',
       body: 'Keep every rental maintained. Tenants report issues and you approve the work, across one home or a whole portfolio.',
-      action: { label: 'Go', onClick: landlordJourney ? flow.goNext : startLandlord },
+      action: { label: 'Go', onClick: forUser('landlord', landlordJourney ? flow.goNext : startLandlord) },
       // Review change: the Landlords card is active too (opens the landlord sign-up)
       enabled: true,
     },
@@ -142,7 +150,7 @@ export default function MarketingLanding(_: ScreenProps) {
       body: 'Report an issue, choose when a pro can come in, and confirm when the job’s done.',
       // Review change: the Tenants card is active: Go opens the invite a landlord sent (You’re invited → Sign in → the
       // tenant's Home); tenants join by invite only
-      action: { label: 'Go', onClick: () => showReceivedInvite('tenant', true) },
+      action: { label: 'Go', onClick: forUser('tenant', () => showReceivedInvite('tenant', true)) },
       note: 'Your landlord sends you an invite.',
       enabled: true,
     },
@@ -150,7 +158,9 @@ export default function MarketingLanding(_: ScreenProps) {
       icon: 'service',
       name: 'Pros',
       body: 'Get job requests from homeowners’ agents, send quotes and get paid when the work is signed off.',
-      action: { label: 'Go', onClick: () => flow.go('C39', '?view=for-pros') },
+      action: { label: 'Go', onClick: forUser('pro', () => flow.go('C39', '?view=for-pros')) },
+      // Review change: the Pros card is active: Go opens the For Pros page (Join as a pro → the pro sign-up, V01)
+      enabled: true,
     },
     {
       icon: 'help',
@@ -207,8 +217,8 @@ export default function MarketingLanding(_: ScreenProps) {
         <h2 className="hc-h4">Are you a pro?</h2>
         <p className="hc-medium hc-muted">Get jobs from homeowners in Phoenix and Tucson, sent to you by their HouseCue agent.</p>
       </div>
-      {/* Review change: disabled, like the Pros card in Who uses HouseCue */}
-      <Button variant="secondary" fullWidth={device === 'mobile'} disabled>
+      {/* Review change: active, like the Pros card in Who uses HouseCue: opens the For Pros page */}
+      <Button variant="secondary" fullWidth={device === 'mobile'} onClick={() => flow.go('C39', '?view=for-pros')}>
         See HouseCue for Pros
       </Button>
     </section>
@@ -254,12 +264,13 @@ export default function MarketingLanding(_: ScreenProps) {
     );
   }
   if (view === 'for-pros') {
-    // Placeholder copy: no For Pros page in Figma and the vendor journey (J2) isn't built yet
+    // Placeholder copy (no For Pros page in Figma). Join as a pro starts the pro sign-up (V01, /pro/sign-up/2); ?from
+    // keeps "For pros" in the sign-up's breadcrumb pointing back here
     return (
       <PublicPage title="For Pros" lede="Get jobs from homeowners in Phoenix and Tucson, sent to you by their HouseCue agent.">
         <NumberedCards items={proSteps} />
-        <PublicCta note="Pro sign-up isn’t in this prototype yet.">
-          <Button fullWidth={device === 'mobile'} disabled>
+        <PublicCta>
+          <Button fullWidth={device === 'mobile'} onClick={() => navigate(`${stepPath('pro-sign-up', 2, 'pro')}?from=for-pros`)}>
             Join as a pro
           </Button>
         </PublicCta>

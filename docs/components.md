@@ -29,9 +29,9 @@ All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has s
 - **MembersLock** `{ title?, body?, actionLabel?='Upgrade', onAction?, to? }`
 
 ## Navigation (screens normally get these through `MobileShell` / `WebShell`)
-- **StatusBar**, **HomeHeader**, **TabBar** (`role`, `active`, `paths`, `disabled`, `disabledTitle`), **VendorTabBar**, **WebTopBar** (`type: 'onboarding'|'marketing'`), **WebSideNav** (`role`, `active`, `disabled`, `emergencyDisabled`, `disabledTitle`, `hideSwitcher`, `itemNotes`), **VendorWebSideNav**, **ConsoleSideNav**, **ConsoleBreadcrumb** `{ parent, current, homeTo?, homeLabel? }`.
+- **StatusBar**, **HomeHeader**, **TabBar** (`role`, `active`, `paths`, `disabled`, `disabledTitle`), **VendorTabBar** (`active`, `paths`, `disabled`, `disabledTitle`), **WebTopBar** (`type: 'onboarding'|'marketing'`), **WebSideNav** (`role`, `active`, `disabled`, `emergencyDisabled`, `disabledTitle`, `hideSwitcher`, `itemNotes`), **VendorWebSideNav** (`active`, `paths`, `disabled`, `disabledTitle`, `logoTo`, `helpTo`), **ConsoleSideNav**, **ConsoleBreadcrumb** `{ parent, current, homeTo?, homeLabel? }`.
 - **AppBar** `{ title, showBack?=true, backTo?, onBack?, step?, action?: ReactNode, progress?: 0–1 }` — onboarding steps show `step` ("2 of 7") and `progress`.
-- **BottomActions** `{ primaryLabel, primaryTo?, onPrimary?, primaryDisabled?, primaryLoading?, secondaryLabel?, onSecondary?, showHomeIndicator? }` — pass as `MobileShell bottom`.
+- **BottomActions** `{ primaryLabel, primaryTo?, onPrimary?, primaryDisabled?, primaryLoading?, backLabel?, onBack?, secondaryLabel?, onSecondary?, showHomeIndicator? }` — pass as `MobileShell bottom`. `backLabel` adds a secondary Back button left of the primary (review change, pro sign-up).
 - **AgentFab** `{ size?: 'compact'|'extended', label?, to?, onClick? }` — landlord screens place it themselves (bottom-right).
 - **PushCard** `{ meta, title, body }` — notification previews.
 

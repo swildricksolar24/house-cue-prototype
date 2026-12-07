@@ -52,6 +52,31 @@ export const landlordDemoAccount = {
   code: demoAccount.code,
 };
 
+/**
+ * The pro (vendor) from the J2 Figma frames: Jordan Diaz owns Copperwick Pipe Co., a Tucson plumber. Pro Demo signs in
+ * as Jordan; "Pro Demo" on each sign-up step (V01–V06) fills in these values. Invented business, not a real company.
+ */
+export const pro = {
+  firstName: 'Jordan',
+  lastName: 'Diaz',
+  email: 'jordan@example.com',
+  business: 'Copperwick Pipe Co.',
+  legalName: 'Copperwick Pipe Co. LLC',
+  businessPhone: '(520) 555-0142',
+  mobile: '(520) 555-0187',
+  website: 'sonoranpipe.example',
+  ein: 'XX-XXX4821',
+  address: '1840 E Example Blvd, Tucson, AZ 85719',
+  yearsInBusiness: '12',
+};
+
+/** Pro demo account: filled in by "Pro Demo" on the pro sign in (C02, /pro/onboarding/2). Same demo code. */
+export const proDemoAccount = {
+  email: pro.email,
+  phone: pro.mobile,
+  code: demoAccount.code,
+};
+
 export type Home = { id: string; address: string; city: string; label: string; role: 'owner' | 'landlord' | 'tenant' };
 
 export const homes: Home[] = [

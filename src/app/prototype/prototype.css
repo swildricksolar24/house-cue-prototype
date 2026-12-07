@@ -60,6 +60,10 @@
   flex-direction: column;
   gap: var(--hc-space-4);
   width: var(--demo-card);
+  /* Review change: never taller than the window; the card scrolls so its bottom (Other pages) stays reachable */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--hc-space-4) var(--hc-space-5) var(--hc-space-5);
   border: 1px solid var(--hc-border);
   border-radius: var(--hc-radius-lg);
@@ -103,22 +107,57 @@
   background: var(--hc-selected);
   color: var(--hc-link);
 }
+/* Review change: a line between the menu's groups (switches / demo accounts / Sign out), like the one above Other pages */
+.hc-proto-demo__divider {
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--hc-border);
+}
+/* Review change: New user / Current user, above the demo accounts */
+.hc-proto-demo__segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-1);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+}
+.hc-proto-demo__segment {
+  min-height: 36px;
+  padding: 0 var(--hc-space-2);
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: transparent;
+  color: var(--hc-text-muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.hc-proto-demo__segment:hover { color: var(--hc-text); }
+.hc-proto-demo__segment.is-selected {
+  background: var(--hc-card);
+  color: var(--hc-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.hc-proto-demo__segment:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 .hc-proto-demo__actions {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-2);
 }
-/* Dark mode switch: moon tile, then the switch lined up with the "Demo" title above */
+/* Dark mode switch: sun / moon tile, switch at the right edge like the other switches (review change: was next to the tile) */
 .hc-proto-demo .hc-proto-demo__theme {
   display: flex;
   width: 100%;
-  justify-content: flex-start;
   gap: var(--hc-space-3);
 }
+/* Review change: half the card's 16px gap between one switch row and the next (rows keep their 44px touch height) */
+.hc-proto-demo .hc-switch + .hc-switch { margin-top: calc(var(--hc-space-2) * -1); }
 /* Connections fail switch (review change): error icon tile + label, switch at the end */
 .hc-proto-demo .hc-proto-demo__fail { display: flex; width: 100%; gap: var(--hc-space-3); }
 .hc-proto-demo__fail-label { display: inline-flex; align-items: center; gap: var(--hc-space-2); }
-.hc-proto-demo__fail-label .hc-proto-demo__icon { color: var(--hc-danger); }
+/* Review change: every switch icon is the menu's blue (--hc-link, from .hc-proto-demo__icon); Connections fail and Agent paused were red */
 /* Sun in light mode, moon in dark mode: the outgoing icon spins away and fades, the incoming one spins in */
 .hc-proto-demo__theme-icon { position: relative; overflow: hidden; }
 .hc-proto-demo__theme-icon svg {
@@ -132,12 +171,54 @@
 .hc-proto-demo__moon { transform: rotate(-90deg) scale(0.4); opacity: 0; }
 .hc-proto-demo__theme-icon.is-dark .hc-proto-demo__sun { transform: rotate(90deg) scale(0.4); opacity: 0; }
 .hc-proto-demo__theme-icon.is-dark .hc-proto-demo__moon { transform: rotate(0) scale(1); opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .hc-proto-demo__theme-icon svg { transition: opacity 0.2s ease; transform: none !important; }
+/* Two glyphs stacked in one tile, one showing at a time (Phone view, Agent paused) */
+.hc-proto-demo__swap-icon { position: relative; overflow: hidden; }
+.hc-proto-demo__swap-icon > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  transition: transform 0.4s ease, opacity 0.3s ease;
 }
-
-/* The Switch stretches its label by default, which pushes the switch to the far edge */
-.hc-proto-demo__theme .hc-switch__label { flex: 0 0 auto; }
+.hc-proto-demo__swap-icon svg { display: block; }
+/* Review change: desktop when off (web view), phone when on; the desktop turns upright into the phone and back */
+.hc-proto-demo__desktop { transform: rotate(0) scale(1); opacity: 1; }
+.hc-proto-demo__phone { transform: rotate(-90deg) scale(1.3); opacity: 0; }
+.hc-proto-demo__device-icon.is-phone .hc-proto-demo__desktop { transform: rotate(90deg) scale(0.6); opacity: 0; }
+.hc-proto-demo__device-icon.is-phone .hc-proto-demo__phone { transform: rotate(0) scale(1); opacity: 1; }
+/* Review change: chat bubble while the agent runs, pause when paused; the bubble shrinks away as the pause pops in */
+.hc-proto-demo__agent-icon > span { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease; }
+.hc-proto-demo__chat { transform: scale(1); opacity: 1; }
+.hc-proto-demo__pause { transform: scale(0.3); opacity: 0; }
+.hc-proto-demo__agent-icon.is-paused .hc-proto-demo__chat { transform: scale(0.3); opacity: 0; }
+.hc-proto-demo__agent-icon.is-paused .hc-proto-demo__pause { transform: scale(1); opacity: 1; }
+/* Review change: Page loading's circular arrows turn a full circle when switched on, and back when switched off */
+.hc-proto-demo__loading-icon .hc-icon { transition: transform 0.6s ease; }
+.hc-proto-demo__loading-icon.is-on .hc-icon { transform: rotate(360deg); }
+/* Review change: Connections fail's error icon shakes when switched on, and settles with a small pop when switched off */
+.hc-proto-demo__fail-icon.is-on .hc-icon { animation: hc-proto-fail-shake 0.5s ease; }
+.hc-proto-demo__fail-icon.is-off .hc-icon { animation: hc-proto-fail-settle 0.35s ease; }
+@keyframes hc-proto-fail-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-3px) rotate(-12deg); }
+  40% { transform: translateX(3px) rotate(10deg); }
+  60% { transform: translateX(-2px) rotate(-6deg); }
+  80% { transform: translateX(1px) rotate(3deg); }
+}
+@keyframes hc-proto-fail-settle {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.8); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-proto-demo__fail-icon .hc-icon { animation: none !important; }
+  .hc-proto-demo__loading-icon .hc-icon { transition: none; }
+  .hc-proto-demo__theme-icon svg { transition: opacity 0.2s ease; transform: none !important; }
+  .hc-proto-demo__swap-icon > span { transition: opacity 0.2s ease; transform: none !important; }
+}
 
 /* Closed: a small tab on the left edge, middle, reopens the panel */
 .hc-proto-demo__tab {

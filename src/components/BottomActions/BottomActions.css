@@ -10,6 +10,15 @@
   background: var(--hc-card);
 }
 
+/* With a Back button: Back at its own width, the primary fills the rest */
+.hc-bottom-actions__row {
+  display: flex;
+  gap: var(--hc-space-3);
+  align-self: stretch;
+}
+.hc-bottom-actions__row > :first-child { flex: none; }
+.hc-bottom-actions__row > :last-child { flex: 1 1 auto; min-width: 0; }
+
 .hc-bottom-actions__secondary {
   padding: 0;
   border: 0;

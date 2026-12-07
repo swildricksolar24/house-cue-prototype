@@ -29,5 +29,7 @@ export const branchStates: Record<string, Branch[]> = {
   C41: [s('error', 'Consent declined (blocked)')],
   C48: [s('no-quotes', 'No quotes')],
   C50: [s('free', 'Free user')],
+  V38: [s('frozen', 'Frozen: clawback owed'), s('paused', 'Paused: compliance lapse')],
+  V07: [s('quote-only', 'Background check pending (quote-only)')],
   C78: [v('flag-off', 'Vendors don’t see your score yet'), v('new', 'Building your score'), v('landlord', 'Landlord account')],
 };
