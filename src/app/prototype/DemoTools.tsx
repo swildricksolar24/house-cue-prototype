@@ -230,7 +230,16 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
     code === 'X10' ||
     code === 'V27' ||
     code === 'V01' ||
-    ((code === 'C28' || code === 'C32') && new URLSearchParams(search).get('visitor') === '1');
+    // Pro pages reached from a texted or emailed link with no app: the web quote form (V30), web job page (V47),
+    // web payout setup (V48), claim your profile (V29) and account recovery (V51)
+    code === 'V30' ||
+    code === 'V47' ||
+    code === 'V48' ||
+    code === 'V29' ||
+    code === 'V51' ||
+    ((code === 'C28' || code === 'C32') && new URLSearchParams(search).get('visitor') === '1') ||
+    // A pro's deleted-account confirmation (V56 ?deleted=1)
+    (code === 'V56' && new URLSearchParams(search).get('deleted') === '1');
   const failSwitch = useConnectFailSwitch();
   const agentPaused = useAgentPaused();
   const pageLoading = usePageLoadingSetting();

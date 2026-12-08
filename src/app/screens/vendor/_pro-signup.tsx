@@ -108,7 +108,8 @@ export function ProBreadcrumb({ current }: { current: string }) {
   const { keep } = useProNav();
   const code = useFlow().step.code;
   if (from === 'signin') {
-    if (code === 'V07') return <ConsoleBreadcrumb parent={current} current={null} />;
+    // Review change: the signed-in pro opens the checklist from Account (V24); it was their home page, a one-level crumb
+    if (code === 'V07') return <ConsoleBreadcrumb parent="Account" parentTo={`${screenPath('V24', 'pro')}${keep}`} current={current} />;
     return <ConsoleBreadcrumb parent="Go-live checklist" parentTo={`${screenPath('V07', 'pro')}${keep}`} current={current} />;
   }
   if (code === 'V27') return <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C39', 'homeowner')} current="For pros" />;
@@ -323,27 +324,39 @@ export function ProTable({ head, rows }: { head: string[]; rows: ReactNode[][] }
 
 /* ------------------------------------------------------------------ */
 /* The pro app (signed in, after go-live): HC/Vendor Web Side Nav and   */
-/* HC/Vendor Tab Bar. Earnings (V17) and Account (V22) have screens so  */
-/* far; Today, Requests and Jobs are greyed out until they're built.    */
+/* HC/Vendor Tab Bar. Every section has its main page: Today (V08),     */
+/* Requests (V09), Jobs (V11), Earnings (V16) and Account (V22).        */
 /* ------------------------------------------------------------------ */
 
-const PRO_NAV_DISABLED: VendorNavKey[] = ['today', 'requests', 'jobs'];
+/** Sections greyed out until their screens exist (none now; kept for the next role or section) */
+const PRO_NAV_DISABLED: VendorNavKey[] = [];
 
 /** Nav targets, keeping ?from= so the breadcrumb stays the real path */
 function useProNavPaths(): Partial<Record<VendorNavKey, string>> {
   const from = useProFrom();
-  const { pathname, search } = useLocation();
   const keep = from ? `?from=${from}` : '';
   return {
+    today: `${screenPath('V08', 'pro')}${keep}`,
+    // Review change: Requests opens V09 Agent outreach inbox (it was greyed out)
+    requests: `${screenPath('V09', 'pro')}${keep}`,
+    // Review change: Jobs opens V11 Job list (it was greyed out except on V52 / V49)
+    jobs: `${screenPath('V11', 'pro')}${keep}`,
     earnings: `${screenPath('V16', 'pro')}${keep}`,
-    account: `${screenPath('V22', 'pro')}${keep}`,
-    // Only clickable as the active item on a Jobs page (V49, V52), where it links to that page; elsewhere it stays
-    // greyed out (the Jobs list isn't built)
-    jobs: `${pathname}${search}`,
+    // Review change: Account opens V24 Settings (Figma's Account tab page); V22 opens from its Profile row
+    account: `${screenPath('V24', 'pro')}${keep}`,
   };
 }
 
-/** Greyed-out sections, except the one the page sits in (V49 and V52 are drawn under Jobs) */
+/**
+ * Breadcrumb on the Jobs pages (V52, V49): "Jobs / <page>" as drawn. Review change: Jobs links to V11 Job list, where
+ * they open from (it was plain text, then "Go-live checklist" while the checklist's card was the way in).
+ */
+export function ProJobsBreadcrumb({ current }: { current: string }) {
+  const from = useProFrom();
+  return <ConsoleBreadcrumb parent="Jobs" parentTo={`${screenPath('V11', 'pro')}${from ? `?from=${from}` : ''}`} current={current} />;
+}
+
+/** Greyed-out sections, except the one the page sits in */
 function proNavDisabled(active: VendorNavKey) {
   return PRO_NAV_DISABLED.filter((k) => k !== active);
 }
@@ -371,6 +384,7 @@ export function ProAppWebPage({
   className?: string;
 }) {
   const paths = useProNavPaths();
+  const from = useProFrom();
   return (
     <div className={['hc-web-shell hc-web-shell--app hc-web-shell--page hc-pro-app', className].filter(Boolean).join(' ')}>
       <div className="hc-web-shell__navcol">
@@ -379,8 +393,11 @@ export function ProAppWebPage({
           paths={paths}
           disabled={proNavDisabled(active)}
           disabledTitle={NOT_BUILT}
-          logoTo={screenPath('V07', 'pro')}
-          helpTo={`${screenPath('C32', 'homeowner')}?visitor=1`}
+          // Review change: opens Today (V08), the pro's home, keeping ?from= (it opened the go-live checklist and dropped
+          // ?from=, so the signed-in pro saw the new pro's "In review" checklist)
+          logoTo={`${screenPath('V08', 'pro')}${from ? `?from=${from}` : ''}`}
+          // Review change: opens the pro's own Help and support (V28); it opened the homeowner help page as a visitor
+          helpTo={`${screenPath('V28', 'pro')}${from ? `?from=${from}` : ''}`}
           className="hc-web-shell__nav"
         />
       </div>

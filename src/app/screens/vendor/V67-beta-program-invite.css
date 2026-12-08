@@ -1,0 +1,58 @@
+/* V67 Beta program invite */
+.hc-v67-web__cols p,
+.hc-v67-head p,
+.hc-v67-head h1,
+.hc-v67-section p,
+.hc-v67-checks p { margin: 0; }
+
+/* Figma web: what we ask left, credit terms right; signed-in pages stack them (the shell's -web__cols rule) */
+.hc-v67-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v67-web__main,
+.hc-v67-web__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  min-width: 0;
+}
+.hc-v67-web__main { flex: 1 1 0; }
+.hc-v67-web__side { flex: 0 0 340px; }
+
+.hc-v67-head,
+.hc-v67-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hc-space-2);
+}
+
+.hc-v67-asks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-v67-asks li { display: flex; align-items: flex-start; gap: var(--hc-space-2); }
+.hc-v67-asks__icon { flex: none; color: var(--hc-success); }
+
+.hc-v67-checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-v67-web__side .hc-v67-checks { padding: 0; border: 0; }
+.hc-v67-check { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-v67-check__icon--done { color: var(--hc-success); }
+.hc-v67-check__icon--wait { color: var(--hc-warning); }
+
+.hc-v67-links { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-pro-mobile .hc-v67-links { flex-direction: column; }

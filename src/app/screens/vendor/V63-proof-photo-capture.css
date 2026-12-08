@@ -1,0 +1,157 @@
+/* V63 Proof photo capture */
+.hc-v63-web__cols p,
+.hc-v63-guide p,
+.hc-v63-answer p { margin: 0; }
+
+/* Figma web: checklist left, assistant right; signed-in pages stack them (the shell's -web__cols rule) */
+.hc-v63-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v63-web__main,
+.hc-v63-web__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  min-width: 0;
+}
+.hc-v63-web__main { flex: 1 1 0; }
+.hc-v63-web__side { flex: 0 0 320px; }
+
+/* Shadow-mode badge */
+.hc-v63-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-1) var(--hc-space-3);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+}
+
+/* Shot rows */
+.hc-v63-shots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+}
+.hc-v63-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+}
+.hc-v63-shot {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hc-space-3);
+  width: 100%;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: inherit;
+  text-align: left;
+}
+button.hc-v63-shot { cursor: pointer; }
+button.hc-v63-shot:hover { background: var(--hc-selected); }
+button.hc-v63-shot:focus-visible,
+.hc-v63-collapsed:focus-visible,
+.hc-v63-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-v63-shot--retake { background: var(--hc-tint); }
+.hc-v63-shot--missing { border: 1px dashed var(--hc-warning); }
+.hc-v63-shot__icon { display: inline-flex; flex: none; }
+.hc-v63-shot__icon--captured { color: var(--hc-success); }
+.hc-v63-shot__icon--retake,
+.hc-v63-shot__icon--missing { color: var(--hc-warning); }
+.hc-v63-shot__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hc-v63-shot__status--captured { color: var(--hc-success); }
+.hc-v63-shot__status--retake,
+.hc-v63-shot__status--missing { color: var(--hc-warning); }
+
+/* Phone: captured shots collapse into one row */
+.hc-v63-collapsed {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  width: 100%;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+  color: var(--hc-success);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v63-collapsed span { color: var(--hc-text); }
+
+/* Camera guide */
+.hc-v63-guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+.hc-v63-guide h2 { margin: 0; }
+.hc-v63-guide__must {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-v63-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-v63-link:disabled { color: var(--hc-text-muted); cursor: not-allowed; }
+
+/* HouseCue assistant panel (as on V10) */
+.hc-v63-assistant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-v63-assistant__head { display: flex; align-items: center; gap: var(--hc-space-2); color: var(--hc-text); }
+.hc-v63-assistant__head h2 { margin: 0; }
+.hc-v63-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+
+/* Phone draws no page heading (the app bar says Proof photos); keep an h1 for screen readers */
+.hc-v63-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .hc-v63-grid { grid-template-columns: minmax(0, 1fr); }
+}

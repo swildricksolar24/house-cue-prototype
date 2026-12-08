@@ -1,0 +1,62 @@
+/* V28 Help and support */
+/* Figma: search and Popular on the left, Contact support on the right; signed-in pages stack them */
+.hc-v28-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v28-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hc-v28-rows {
+  display: flex;
+  flex-direction: column;
+}
+/* Articles have no pages yet */
+.hc-v28-row-disabled { opacity: 0.6; cursor: not-allowed; }
+
+.hc-v28-channels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+}
+
+/* Attached: label over the object, Change at the end */
+.hc-v28-attached {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+}
+.hc-v28-attached p { margin: 0; }
+
+.hc-v28-rule { margin: 0; border: 0; border-top: var(--hc-hairline); }
+.hc-v28-heading { margin: 0; }
+.hc-v28-web__col p { margin: 0; }
+
+.hc-v28-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  cursor: pointer;
+}
+.hc-v28-link:hover:not(:disabled) { text-decoration: underline; }
+.hc-v28-link:disabled { color: var(--hc-text-muted); cursor: default; }
+.hc-v28-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Help); keep an h1 for screen readers */
+.hc-v28-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

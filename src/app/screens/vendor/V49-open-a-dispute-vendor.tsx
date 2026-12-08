@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
-import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
@@ -12,7 +11,7 @@ import { Select } from '../../../components/Select/Select';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard } from './_pro-signup';
+import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb } from './_pro-signup';
 import './V49-open-a-dispute-vendor.css';
 
 type Issue = 'non-payment' | 'change-order' | 'access' | 'other';
@@ -36,8 +35,8 @@ const DEMO = {
 
 /**
  * V49 Open a dispute (vendor) — Figma J2 mobile 217:11348, web 217:12834 (masters 211:44876 / 211:44877), in
- * "Reputation & standing". Drawn under Jobs (Jobs active), so it's the pro's Jobs journey at /pro/jobs/2 next to V52;
- * the job pages it would open from aren't built. Breadcrumb "Jobs / Open a dispute" (Jobs is plain text); the phone's
+ * "Reputation & standing". Drawn under Jobs (Jobs active), so it's the pro's Jobs journey at /pro/jobs/3 after V52;
+ * review change: it opens from V11 Job list's "Problem with a job?" card. Breadcrumb "Jobs / Open a dispute" (Jobs opens V11); the phone's
  * back arrow goes to the previous page; the phone titles it "Report a problem", as drawn.
  * Fields start empty and "Pro Demo" fills in each frame's example. Open dispute is off until an issue and "What
  * happened" are set. Review change: opening makes everything read-only and shows a success banner "Dispute opened"
@@ -113,7 +112,7 @@ export default function OpenADisputeVendor(_: ScreenProps) {
       active="jobs"
       title="Open a dispute"
       subtitle="Water heater repair · J-20931"
-      breadcrumb={<ConsoleBreadcrumb parent="Jobs" current="Open a dispute" />}
+      breadcrumb={<ProJobsBreadcrumb current="Open a dispute" />}
     >
       {openedBanner}
       <div className="hc-v49-web__cols">

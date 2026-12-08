@@ -1,0 +1,60 @@
+/* V31 Request thread */
+/* Figma web: a 400px side column (Request card, the rule), then the thread; signed-in pages stack them */
+.hc-v31-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v31-web__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 0 0 400px;
+  min-width: 0;
+}
+.hc-v31-web__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The thread: HC/Agent Card (agent, homeowner, logged calls) and HC/User Bubble (the pro) */
+.hc-v31-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+
+/* Message field with Send beside it */
+.hc-v31-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--hc-space-2);
+}
+.hc-v31-composer > :first-child { flex: 1 1 auto; min-width: 0; }
+
+/* Log a call: a short form under the thread */
+.hc-v31-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+
+/* Phone draws no page heading (the app bar says Questions); keep an h1 for screen readers */
+.hc-v31-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

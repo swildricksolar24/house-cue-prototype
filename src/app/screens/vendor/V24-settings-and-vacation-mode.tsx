@@ -1,0 +1,268 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Banner } from '../../../components/Banner/Banner';
+import { Button } from '../../../components/Button/Button';
+import { CodeEntry } from '../../../components/CodeEntry/CodeEntry';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { DatePicker } from '../../../components/DatePicker/DatePicker';
+import { ListRow } from '../../../components/ListRow/ListRow';
+import { Switch } from '../../../components/Switch/Switch';
+import { screenPath } from '../../prototype/journeys';
+import { usePrototype } from '../../prototype/PrototypeContext';
+import type { ScreenProps } from '../registry';
+import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
+import './V24-settings-and-vacation-mode.css';
+
+/** "Today" for the date pickers: the prototype's Nov 18, 2026 */
+const TODAY = new Date(2026, 10, 18);
+
+/**
+ * V24 Settings and vacation mode — Figma J2 mobile 217:13528, web 217:15323 (B7 masters 211:24545 / 211:24546).
+ * P0, the Account tab's main page, as drawn (Account active in the side nav / tab bar): the nav's Account opens it.
+ * Web: "Settings" with Vacation mode (From / Until, Keep receiving emergencies, Keep warranty callbacks, the booked-jobs
+ * warning, the 90-day note), How HouseCue agents can reach you (Email, Text messages, AI voice calls) and Account
+ * (Profile and business details → V22, Notifications → V23, Deactivate account, Delete account). Phone: the Vacation mode switch,
+ * the dates and toggles, the warning, Deactivate / Delete.
+ * Review changes: web gets the phone's Vacation mode switch (the note: "Vacation off / on"; turning it off hides the
+ * dates); "(assumption)" dropped from the 90-day note; the warning links to Jobs (V11), where the booked jobs are; the
+ * phone draws a back arrow on a tab's main page: none, as on the other tabs; Account also carries the rows V22 used to
+ * (Account status → V38, Compliance center → V37, Go-live checklist → V07), and on the phone Profile and business
+ * details, so V22 stays reachable. Delete account opens V56; V56's Deactivate instead comes back with Deactivate account open (?deactivate=1). Review change: Notifications shows "2 unread".
+ * Deactivate (the note: explainer + email code, blocked while jobs, disputes, clawbacks or payouts are open): the Pro
+ * Demo has open items, so it lists them (Jobs, Chargeback J-20931, the paused payment) with links; ?state=
+ * deactivate-clear has none, so it explains what happens and asks for the emailed code, then shows "Account deactivated".
+ * States: ?state=vacation-off, ?state=deactivate-clear.
+ */
+export default function SettingsAndVacationMode(_: ScreenProps) {
+  const { device, screenState } = usePrototype();
+  const from = useProFrom();
+  const keep = from ? `?from=${from}` : '';
+  const mobile = device === 'mobile';
+  const state = screenState as string;
+  const clear = state === 'deactivate-clear';
+
+  const [vacation, setVacation] = useState(state !== 'vacation-off');
+  const [start, setStart] = useState('2026-12-22');
+  const [end, setEnd] = useState('2027-01-02');
+  const [emergencies, setEmergencies] = useState(false);
+  const [callbacks, setCallbacks] = useState(true);
+  const [email, setEmail] = useState(true);
+  const [texts, setTexts] = useState(true);
+  const [voice, setVoice] = useState(false);
+  // V56's "Deactivate instead" opens this page with Deactivate account open (?deactivate=1)
+  const [params] = useSearchParams();
+  const [deactivating, setDeactivating] = useState(params.get('deactivate') === '1');
+  const [code, setCode] = useState('');
+  const [deactivated, setDeactivated] = useState(false);
+
+  const to = (code: string) => `${screenPath(code, 'pro')}${keep}`;
+
+  /* ---------------- Vacation mode ---------------- */
+  // Phone: a labelled row with the switch at the end, as drawn; web: the card title says Vacation mode, so a plain switch
+  const vacationSwitch = !mobile ? (
+    <Switch label="Pause new requests for set dates" checked={vacation} onCheckedChange={setVacation} />
+  ) : (
+    <div className="hc-v24-switch-row">
+      <div>
+        <p className="hc-medium">Vacation mode</p>
+        <p className="hc-small hc-muted">Pause new requests for set dates</p>
+      </div>
+      <Switch aria-label="Vacation mode" checked={vacation} onCheckedChange={setVacation} />
+    </div>
+  );
+  const vacationBody = vacation && (
+    <>
+      <div className="hc-v24-dates">
+        <DatePicker label="From" value={start} onValueChange={setStart} today={TODAY} />
+        <DatePicker label="Until" value={end} onValueChange={setEnd} today={TODAY} />
+      </div>
+      <Switch label={mobile ? 'Keep emergencies' : 'Keep receiving emergencies'} checked={emergencies} onCheckedChange={setEmergencies} />
+      <Switch label="Keep warranty callbacks" checked={callbacks} onCheckedChange={setCallbacks} />
+      {!clear && (
+        <Banner tone="warning" title="2 booked jobs fall in your pause">
+          {mobile ? 'Keep them or reschedule.' : 'Keep them or reschedule each one.'}{' '}
+          <Link className="hc-v24-link" to={to('V11')}>
+            See them in Jobs
+          </Link>
+        </Banner>
+      )}
+      {!mobile && <p className="hc-small hc-muted">Pauses longer than 90 days lower your stability score.</p>}
+    </>
+  );
+
+  /* ---------------- Contact ---------------- */
+  const contact = (
+    <ProCard title="How HouseCue agents can reach you">
+      <Switch label="Email" checked={email} onCheckedChange={setEmail} />
+      <Switch label="Text messages" checked={texts} onCheckedChange={setTexts} />
+      <Switch label="AI voice calls" checked={voice} onCheckedChange={setVoice} />
+      <p className="hc-small hc-muted">Texts and AI calls only after you opt in.</p>
+    </ProCard>
+  );
+
+  /* ---------------- Account rows ---------------- */
+  const rowLink = (code: string, title: string, description: string, icon: Parameters<typeof ListRow>[0]['icon']) => (
+    <Link className="hc-pro-row-link" to={to(code)}>
+      <ListRow icon={icon} title={title} description={description} />
+    </Link>
+  );
+  const deactivateRow = (
+    <button
+      type="button"
+      className="hc-pro-row-link hc-v24-row-button"
+      aria-expanded={deactivating}
+      disabled={deactivated}
+      onClick={() => setDeactivating((d) => !d)}
+    >
+      <ListRow
+        icon="visibility"
+        title="Deactivate account"
+        description={mobile ? 'Hide your profile and stop new leads' : 'Hide your profile, stop new leads; pending payouts still paid'}
+      />
+    </button>
+  );
+
+  const close = () => {
+    setDeactivating(false);
+    setCode('');
+  };
+  const deactivatePanel = deactivating && !deactivated && (
+    <ProCard title="Deactivate account">
+      {clear ? (
+        <>
+          <ul className="hc-v24-list hc-medium">
+            <li>Your profile is hidden from homeowners and new requests stop.</li>
+            <li>Pending payouts are still paid on the standard schedule.</li>
+            <li>Sign in any time to reactivate.</li>
+          </ul>
+          <CodeEntry
+            label="Enter the 6-digit code we emailed you"
+            value={code}
+            onValueChange={setCode}
+            helper="Sent to the email on file for Copperwick Pipe Co."
+          />
+          <div className="hc-pro-buttons">
+            <Button disabled={code.length < 6} onClick={() => setDeactivated(true)}>
+              Deactivate account
+            </Button>
+            <Button variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <Banner tone="warning" title="You can’t deactivate yet">
+            Finish or close what’s still open first. Pending payouts are still paid after you deactivate.
+          </Banner>
+          <div>
+            {rowLink('V11', '2 booked jobs', 'Thu, Nov 20 and Fri, Nov 21', 'calendar')}
+            {rowLink('V50', 'Open chargeback · J-20931', 'Send evidence by Dec 2', 'error')}
+            {rowLink('V16', '1 payment paused · $240', 'Proof photos in review', 'clock')}
+          </div>
+          <div className="hc-pro-buttons">
+            <Button variant="secondary" onClick={close}>
+              Close
+            </Button>
+          </div>
+        </>
+      )}
+    </ProCard>
+  );
+
+  const deactivatedBanner = deactivated && (
+    <Banner tone="success" title="Account deactivated">
+      Your profile is hidden and new requests have stopped. Pending payouts are still paid. Sign in any time to reactivate.
+    </Banner>
+  );
+
+  const profileRow = rowLink('V22', 'Profile and business details', 'Bio, photos, certifications and tags', 'account');
+  const notificationsRow = (
+    <Link className="hc-pro-row-link" to={`${screenPath('V23', 'pro')}?${from ? `from=${from}&` : ''}via=settings`}>
+      <ListRow icon="notification" title="Notifications" description="2 unread" />
+    </Link>
+  );
+  const standing = (
+    <>
+      {rowLink('V38', 'Account status', 'Active · in good standing', 'success')}
+      {rowLink('V37', 'Compliance center', 'Licenses, insurance and background checks', 'shield')}
+      {rowLink('V07', 'Go-live checklist', 'Approved · all steps done', 'tasks')}
+    </>
+  );
+  // Review change: Business, Reviews and score, and Help rows added so every Account page has a way in
+  const business = (
+    <>
+      {rowLink('V54', 'Subscription', getProPlan() === 'pro' ? 'Pro · 2.5% fee' : 'Free · 5% fee', 'dollar-sign')}
+      {rowLink('V42', 'Service plans', 'Plumbing care plan · sell visits by the month or per visit', 'orders')}
+      {rowLink('V41', 'Service metros', 'Phoenix and Tucson', 'location')}
+      {rowLink('V25', 'Crew', 'Office staff and technicians', 'users')}
+    </>
+  );
+  const reputation = (
+    <>
+      {rowLink('V36', 'My score and tier', 'How your score is built and what each tier unlocks', 'star')}
+      {rowLink('V19', 'Reviews', 'What homeowners said and how you’re doing', 'review')}
+      {rowLink('V62', 'My contributions', 'Recommendations and guide suggestions', 'data')}
+    </>
+  );
+  const helpRow = rowLink('V28', 'Help and support', 'Contact support or report a safety issue', 'help');
+
+  /* ---------------- Phone ---------------- */
+  if (mobile) {
+    return (
+      <ProAppMobilePage appTitle="Settings">
+        <h1 className="hc-v24-sr">Settings</h1>
+        {deactivatedBanner}
+        {vacationSwitch}
+        <hr className="hc-v24-rule" />
+        {vacationBody}
+        <div>
+          {deactivateRow}
+          {rowLink('V56', 'Delete account', 'Erase your personal data', 'delete')}
+        </div>
+        {deactivatePanel}
+        <ProCard title="Account">
+          {profileRow}
+          {notificationsRow}
+          {standing}
+        </ProCard>
+        <ProCard title="Business">{business}</ProCard>
+        <ProCard title="Reviews and score">{reputation}</ProCard>
+        <ProCard title="Help">{helpRow}</ProCard>
+      </ProAppMobilePage>
+    );
+  }
+
+  /* ---------------- Web ---------------- */
+  return (
+    <ProAppWebPage
+      title="Settings"
+      subtitle="Profile, contact preferences, vacation mode and account"
+      breadcrumb={<ConsoleBreadcrumb parent="Account" current={null} />}
+    >
+      {deactivatedBanner}
+      <div className="hc-v24-web__cols">
+        <div className="hc-v24-web__col">
+          <ProCard title="Vacation mode">
+            {vacationSwitch}
+            {vacationBody}
+          </ProCard>
+          <ProCard title="Business">{business}</ProCard>
+          <ProCard title="Reviews and score">{reputation}</ProCard>
+        </div>
+        <div className="hc-v24-web__col">
+          {contact}
+          <ProCard title="Account">
+            {profileRow}
+            {notificationsRow}
+            {helpRow}
+            {deactivateRow}
+            {rowLink('V56', 'Delete account', 'Erase personal data; records we must keep are listed first', 'delete')}
+          </ProCard>
+          {deactivatePanel}
+          <ProCard title="Standing">{standing}</ProCard>
+        </div>
+      </div>
+    </ProAppWebPage>
+  );
+}

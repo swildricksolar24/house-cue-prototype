@@ -1,0 +1,46 @@
+/* V36 My score and tier */
+/* Figma: tiles and the parts table on the left, tiers and how to raise it on the right; signed-in pages stack them */
+.hc-v36-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v36-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v36-web__cols p { margin: 0; }
+
+/* Score and Tier tiles side by side, equal widths */
+.hc-v36-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+  align-items: start;
+}
+
+/* A tier row with the "Your tier" pill at the end */
+.hc-v36-unlock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+}
+.hc-v36-unlock > :first-child { flex: 1 1 auto; min-width: 0; }
+
+.hc-v36-link { color: var(--hc-link); text-decoration: none; }
+.hc-v36-link:hover { text-decoration: underline; }
+.hc-v36-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says My standing); keep an h1 for screen readers */
+.hc-v36-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

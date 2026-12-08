@@ -1,0 +1,45 @@
+/* V42 Service plan builder */
+/* Figma web: the form on the left, Price and term on a 336px side column; signed-in pages stack them */
+.hc-v42-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v42-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v42-web__side { flex: 0 0 336px; }
+
+/* Phone: Price per month and Repair discount side by side */
+.hc-v42-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+}
+
+/* Phone: Publish spans the width, as drawn */
+.hc-v42-full .hc-button { width: 100%; }
+
+.hc-v42-retire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+.hc-v42-retire p { margin: 0; }
+
+.hc-v42-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v42-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says New service plan); keep an h1 for screen readers */
+.hc-v42-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -29,6 +29,7 @@ const BIO = {
  * Web columns stack in the signed-in 1024 area, as on the other app pages.
  * Review change: an "Account status" row (top of the web side column, top of the phone page) opens V38 Account status,
  * which Figma reaches only from V35's freeze branch. Below it, a "Compliance center" row (V37's own subtitle) opens V37.
+ * Signed in, it opens from Account (V24 Settings) and those rows sit there; Save / back go to V24.
  */
 export default function PortfolioAndCredentials(_: ScreenProps) {
   const { device } = usePrototype();
@@ -49,11 +50,16 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
   ]);
 
   const checklist = `${screenPath('V07', 'pro')}${from ? `?from=${from}` : ''}`;
-  const back = () => navigate(checklist);
+  // Review change: signed in (?from=signin) it opens from Account (V24 Settings, its "Profile and business details" row),
+  // so Save / back go there; a new pro opens it from the go-live checklist and goes back there
+  const signedIn = from === 'signin';
+  const account = `${screenPath('V24', 'pro')}?from=signin`;
+  const back = () => navigate(signedIn ? account : checklist);
 
-  // Review change: the pro's standing (as V38 states it) and compliance documents; open V38 and V37
+  // Review change: the pro's standing (Suspended, as Figma's V38) and compliance documents; open V38 and V37. Signed in,
+  // these rows live on Account (V24) instead.
   const keep = from ? `?from=${from}` : '';
-  const status = (
+  const status = signedIn ? null : (
     <>
       <Link className="hc-pro-row-link" to={`${screenPath('V38', 'pro')}${keep}`}>
         <ListRow icon="error" title="Account status" description="Suspended since Nov 18, 2026" />
@@ -95,7 +101,13 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
     <ProAppWebPage
       title="Portfolio and credentials"
       subtitle="What homeowners see on your profile when they compare quotes"
-      breadcrumb={<ConsoleBreadcrumb parent="Go-live checklist" parentTo={checklist} current="Portfolio and credentials" />}
+      breadcrumb={
+        signedIn ? (
+          <ConsoleBreadcrumb parent="Account" parentTo={account} current="Portfolio and credentials" />
+        ) : (
+          <ConsoleBreadcrumb parent="Go-live checklist" parentTo={checklist} current="Portfolio and credentials" />
+        )
+      }
     >
       <div className="hc-v22-web__cols">
         <div className="hc-v22-web__col">
@@ -106,7 +118,7 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
           </ProCard>
         </div>
         <div className="hc-v22-web__col hc-v22-web__side">
-          <ProCard>{status}</ProCard>
+          {status && <ProCard>{status}</ProCard>}
           <ProCard title="Certifications">
             <ListRow title="Rheem Pro Partner" description="Self-reported · awaiting check" />
             <ListRow title="ROC 312845 · plumbing" description="Verified" />

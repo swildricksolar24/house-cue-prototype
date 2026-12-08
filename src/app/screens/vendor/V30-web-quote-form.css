@@ -1,0 +1,92 @@
+/* V30 Web quote form (web, no install) */
+/* Figma web: a centred 1100px column under the onboarding top bar; The job (460px) beside Your quote */
+.hc-v30-web {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.hc-v30-web__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+.hc-v30-web__head h1,
+.hc-v30-web__head p { margin: 0; }
+
+.hc-v30-web__cols {
+  display: flex;
+  gap: var(--hc-space-4);
+  align-items: flex-start;
+}
+.hc-v30-web__job { flex: 0 0 460px; min-width: 0; }
+.hc-v30-web__quote { flex: 1 1 0; min-width: 0; }
+@media (max-width: 960px) {
+  .hc-v30-web__cols { flex-direction: column; align-items: stretch; }
+  .hc-v30-web__job { flex-basis: auto; }
+}
+
+/* Two fields side by side (the note: they stack on the phone) */
+.hc-v30-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--hc-space-3);
+}
+
+.hc-v30-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hc-space-3);
+}
+
+.hc-v30-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v30-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+.hc-v30-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--hc-type-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+.hc-v30-text-button:hover { text-decoration: underline; }
+
+/* Won: Set up payout / See the job as button-styled links */
+.hc-v30-button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--hc-space-4);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-primary);
+  color: var(--hc-on-primary);
+  font: var(--hc-type-medium-semibold);
+  text-decoration: none;
+}
+.hc-v30-button-link--secondary {
+  background: var(--hc-card);
+  color: var(--hc-text);
+  border: 1px solid var(--hc-border-strong);
+}
+.hc-v30-button-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Phone */
+.hc-v30-note,
+.hc-v30-job {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+.hc-v30-note p,
+.hc-v30-job p { margin: 0; }
+.hc-v30-quote-by {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-2);
+}
+.hc-v30-quote-by p { margin: 0; }

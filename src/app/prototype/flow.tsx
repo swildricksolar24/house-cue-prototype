@@ -22,7 +22,7 @@ const FlowCtx = createContext<Flow | null>(null);
 
 /**
  * Where a finished journey lands: landlord → Portfolio (C79), tenant → Tenant home (C84), pro → Go-live checklist (V07,
- * the pro's home until V08 Today is built), otherwise Home (C08)
+ * a new pro is in review; the signed-in pro's home is V08 Today), otherwise Home (C08)
  */
 function endPath(journey: Journey) {
   if (journey.slug === 'landlord-portfolio') return screenPath('C79');

@@ -37,7 +37,7 @@ const TIMELINE: { state: TimelineStepState; title: string; meta: string }[] = [
 
 /**
  * V07 Go-live checklist — Figma J2 mobile 215:9919, web 215:11131 (B6 masters 211:17585 / 211:17586).
- * Step 8 of 10, "In review". Also the pro's home for now: Pro Demo signs in here (?from=signin) until V08 Today is built.
+ * Step 8 of 10, "In review". Signed in as the Pro Demo (?from=signin) it opens from Account (V22); the pro's home is V08 Today (review change: it was the home until V08 was built).
  * Review change: a new pro reaches this checklist before choosing a plan (V53, then V46 Vetting payment, come after it).
  * Until a plan is picked the Plan row is "To do" with a "Choose a plan" button (web: in the table; phone: under the
  * timeline) that goes on to V53; signed in as the Pro Demo (?from=signin) the plan counts as picked, and every sign-up step
@@ -74,6 +74,24 @@ export default function GoLiveChecklist(_: ScreenProps) {
         : { ...t, state: 'upcoming' as TimelineStepState, meta: 'To do: choose Free or Pro' },
   );
 
+  // Review change: signed in as the approved pro, a "Your
+  // app" card (in place of "When you are approved") opens the pro app's sections: Today (V08), Requests (V09), Earnings (V16), Account
+  // (V22) and Jobs (V11, which opens V52 Report a homeowner and V49 Open a dispute).
+  const appRow = (code: string, title: string, description: string) => (
+    <Link key={code} className="hc-pro-row-link" to={`${screenPath(code, 'pro')}${nav.keep}`}>
+      <ListRow title={title} description={description} />
+    </Link>
+  );
+  const yourApp = (
+    <ProCard title="Your app">
+      {appRow('V08', 'Today', 'Today’s route, new requests and earnings')}
+      {appRow('V09', 'Requests', 'New quote requests from the agent')}
+      {appRow('V16', 'Earnings', 'Released, held and next payout')}
+      {appRow('V24', 'Account', 'Settings, profile, account status and compliance')}
+      {appRow('V11', 'Jobs', 'Upcoming, active and completed jobs')}
+    </ProCard>
+  );
+
   const pending = quoteOnly && (
     <Banner tone="warning" title="Approved to quote. Booking after verification.">
       Your background check is in progress. You can receive requests and send quotes; homeowners can book you once it clears.
@@ -102,6 +120,7 @@ export default function GoLiveChecklist(_: ScreenProps) {
             <TimelineStep key={t.title} state={t.state} title={t.title} meta={t.meta} />
           ))}
         </ol>
+        {approved && yourApp}
         {!planPicked && (
           <div className="hc-pro-buttons">
             <Button variant="secondary" onClick={nav.next}>
@@ -148,12 +167,16 @@ export default function GoLiveChecklist(_: ScreenProps) {
             ])}
           />
         </ProCard>
-        <ProCard title="When you are approved">
-          <p className="hc-medium">The app unlocks Today, Requests, Jobs, Earnings and Account.</p>
-          <p className="hc-small hc-muted">
-            If the background check is still pending, you go live as quote-only and see a banner on Today and on quotes.
-          </p>
-        </ProCard>
+        {approved ? (
+          yourApp
+        ) : (
+          <ProCard title="When you are approved">
+            <p className="hc-medium">The app unlocks Today, Requests, Jobs, Earnings and Account.</p>
+            <p className="hc-small hc-muted">
+              If the background check is still pending, you go live as quote-only and see a banner on Today and on quotes.
+            </p>
+          </ProCard>
+        )}
         <Banner tone="success" title="You are in the first 500">
           Pro is free for 3 months from go-live. You can switch to Free anytime.
         </Banner>

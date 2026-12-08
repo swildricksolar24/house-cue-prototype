@@ -1,0 +1,34 @@
+/* V08 Vendor home / today */
+/* Stat tiles: two on the phone, four on web (equal widths, as drawn) */
+.hc-v08-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+  align-items: stretch;
+}
+.hc-v08-stats--web { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Today's route (HC/Timeline Steps) and the phone's job rows */
+.hc-v08-route {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-v08-jobs {
+  display: flex;
+  flex-direction: column;
+}
+
+/* "Next payout Fri" (Released this week) opens Earnings; "paid in full" in the frozen banner opens V35 */
+.hc-v08-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v08-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Today); keep an h1 for screen readers */
+.hc-v08-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

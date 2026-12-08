@@ -1,0 +1,39 @@
+/* V43 Plan subscribers */
+/* Figma web: the table on the left, tiles and Renewals on a 336px side column; signed-in pages stack them */
+.hc-v43-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v43-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v43-web__side { flex: 0 0 336px; }
+.hc-v43-web__cols p { margin: 0; }
+
+.hc-v43-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+  align-items: start;
+}
+
+/* Phone: the visits as Task Rows */
+.hc-v43-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Phone draws no page heading (the app bar says Plan subscribers); keep an h1 for screen readers */
+.hc-v43-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

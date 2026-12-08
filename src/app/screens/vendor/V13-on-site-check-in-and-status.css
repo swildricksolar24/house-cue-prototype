@@ -1,0 +1,37 @@
+/* V13 On-site check-in and status */
+/* Status: HC/Timeline Step, one per stage */
+.hc-v13-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Phone: Parts needed / Running late share the row */
+.hc-v13-pair > * { flex: 1 1 0; }
+
+/* Text links: I can't get in (a toggle) and Report a safety issue */
+.hc-v13-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hc-v13-link:hover { text-decoration: underline; }
+.hc-v13-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+.hc-v13-link--danger { color: var(--hc-danger); }
+
+/* Phone draws no page heading (the app bar names the job); keep an h1 for screen readers */
+.hc-v13-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,65 @@
+/* Shared quote-standing and customer-score pieces (V58, V59, V60) */
+
+/* Sent quote (V59 / V60): line items, then the standing panel at the side (Figma 420px); signed-in pages stack it */
+.hc-pro-standing__cols {
+  display: flex;
+  gap: var(--hc-space-4);
+  align-items: flex-start;
+}
+.hc-pro-standing__main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-pro-standing__side { flex: 0 0 420px; max-width: 100%; display: flex; flex-direction: column; gap: var(--hc-space-4); }
+
+.hc-pro-standing__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: var(--hc-space-2);
+  border-top: var(--hc-hairline);
+}
+.hc-pro-standing__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hc-space-3);
+}
+.hc-pro-standing__confirm { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+
+.hc-pro-standing__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-pro-standing__link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* V58 customer score: info-tinted panel, big number (Figma 32px bold), one line of small print */
+.hc-pro-score {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-info-bg);
+}
+.hc-pro-score p { margin: 0; }
+.hc-pro-score__value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--hc-space-2);
+  font: var(--hc-type-h3);
+  color: var(--hc-text);
+}
+.hc-pro-score__value--text { font: var(--hc-type-large-bold); }
+
+/* Phone pages draw no heading (the app bar names them); keep an h1 for screen readers */
+.hc-pro-standing__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,97 @@
+/* V12 Job detail */
+/* Phone: the slot with its payment pill */
+.hc-v12-when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+}
+.hc-v12-when p { margin: 0; }
+
+.hc-v12-link { color: var(--hc-link); text-decoration: none; }
+.hc-v12-link:hover { text-decoration: underline; }
+.hc-v12-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Rental: label-over-value facts with a line under each (web Job card) */
+.hc-v12-facts { margin: 0; display: flex; flex-direction: column; }
+.hc-v12-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) 0;
+  border-bottom: var(--hc-hairline);
+}
+.hc-v12-facts dt { color: var(--hc-text-muted); font: var(--hc-type-small); }
+.hc-v12-facts dd { margin: 0; color: var(--hc-text); }
+
+/* Rental: people (contact, payer, payment) with an action at the end */
+.hc-v12-people { display: flex; flex-direction: column; }
+.hc-v12-people > .hc-v12-person { padding: var(--hc-space-3) 0; border-bottom: var(--hc-hairline); }
+.hc-v12-person {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+}
+.hc-v12-person p { margin: 0; }
+.hc-v12-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hc-v12-action:hover:not(:disabled) { text-decoration: underline; }
+.hc-v12-action:disabled { color: var(--hc-text-muted); cursor: not-allowed; }
+.hc-v12-action:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* HouseCue assistant panel (Figma 476:8810 / 476:9022) */
+.hc-v12-assistant {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-v12-assistant p { margin: 0; }
+.hc-v12-assistant__head { display: flex; align-items: center; gap: var(--hc-space-2); color: var(--hc-text); }
+.hc-v12-assistant__head h2 { margin: 0; }
+.hc-v12-prompt {
+  color: var(--hc-link);
+  background: none;
+  border: 0;
+  padding: var(--hc-space-1) 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v12-prompt:hover:not(:disabled) { text-decoration: underline; }
+.hc-v12-prompt:disabled { color: var(--hc-text-muted); cursor: not-allowed; }
+.hc-v12-prompt:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+.hc-v12-draft {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3);
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-card);
+  border: var(--hc-hairline);
+}
+
+/* Phone draws no page heading (the app bar names the job); keep an h1 for screen readers */
+.hc-v12-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

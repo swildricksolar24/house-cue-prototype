@@ -34,7 +34,7 @@ export default function VendorAppeal(_: ScreenProps) {
   const navigate = useNavigate();
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';
-  const account = `${screenPath('V22', 'pro')}${keep}`;
+  const account = `${screenPath('V24', 'pro')}${keep}`;
   const status = `${screenPath('V38', 'pro')}${keep}`;
 
   const [statement, setStatement] = useState('');

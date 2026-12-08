@@ -139,10 +139,10 @@ export default function SignUp(_: ScreenProps) {
       signInTenantDemo();
       return navigate(stepPath('tenant', 3));
     }
-    // Pro Demo (Jordan Diaz): the pro's home is the Go-live checklist (V07) until V08 Today is built
+    // Pro Demo (Jordan Diaz): signs in to the pro's home, V08 Today (review change: was the Go-live checklist, V07)
     if (signIn && !invite && who === 'pro') {
       setSignedInAs('pro');
-      return navigate(`${screenPath('V07', 'pro')}?from=signin`);
+      return navigate(`${screenPath('V08', 'pro')}?from=signin`);
     }
     if (signIn && !invite) {
       setSignedInAs(who === 'landlord' ? 'landlord' : 'homeowner');
@@ -180,7 +180,8 @@ export default function SignUp(_: ScreenProps) {
     if (!signIn && known) return setEmailError('taken');
     setStage('code');
   };
-  const recover = () => flow.go('C52');
+  // Review change: a pro's "Can't sign in?" opens the pro account recovery request (V51); everyone else's C52
+  const recover = () => (routeKey === 'pro' ? navigate(screenPath('V51', 'pro')) : flow.go('C52'));
 
   // Prototype shortcuts (not in Figma), like hub360: fill in the demo account / demo code.
   // Review change (prototype): any 6 digits verify (was only the demo code 123456, which nobody could know). The

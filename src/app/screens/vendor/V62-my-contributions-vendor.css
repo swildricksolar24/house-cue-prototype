@@ -1,0 +1,122 @@
+/* V62 My contributions (vendor) */
+/* Tabs: a two-part segmented control (shared-component gap: segmented control) */
+.hc-v62-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-1);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-tint);
+}
+.hc-v62-tab {
+  padding: var(--hc-space-2) var(--hc-space-3);
+  border: 0;
+  border-radius: var(--hc-radius-pill);
+  background: none;
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-semibold);
+  cursor: pointer;
+}
+.hc-v62-tab.is-selected { background: var(--hc-card); color: var(--hc-text); }
+.hc-v62-tab:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Stat tiles: four on web (Recommendations), two side by side (Guide suggestions) */
+.hc-v62-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+  align-items: start;
+}
+.hc-v62-tiles--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Web: main column, then a 350px side column; signed-in pages stack them */
+.hc-v62-web__cols {
+  display: flex;
+  gap: var(--hc-space-4);
+  align-items: flex-start;
+}
+.hc-v62-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v62-web__side { flex: 0 0 350px; }
+
+/* Bar chart: counts over bars, months under; the last 90 days in the dark (primary) bars */
+.hc-v62-chart { margin: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-v62-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--hc-space-2);
+  height: 140px;
+}
+.hc-v62-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--hc-space-1);
+  min-height: 0;
+}
+.hc-v62-bar__count { font: var(--hc-type-small-semibold); color: var(--hc-text); }
+.hc-v62-bar__fill {
+  width: 100%;
+  border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0;
+  background: var(--hc-accent);
+}
+.hc-v62-bar__fill.is-recent { background: var(--hc-primary); }
+.hc-v62-legend { display: flex; align-items: center; gap: var(--hc-space-2); flex-wrap: wrap; }
+.hc-v62-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-accent);
+}
+.hc-v62-swatch.is-recent { background: var(--hc-primary); }
+[data-theme='dark'] .hc-v62-bar__fill.is-recent,
+[data-theme='dark'] .hc-v62-swatch.is-recent { background: var(--hc-text); }
+
+/* Recent recommendations: a line under each */
+.hc-v62-recs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-v62-rec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) 0;
+  border-bottom: var(--hc-hairline);
+}
+.hc-v62-rec__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-v62-rec p { margin: 0; }
+
+.hc-v62-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-v62-actions { display: flex; gap: var(--hc-space-4); }
+.hc-v62-bullets { margin: 0; padding-left: var(--hc-space-4); display: flex; flex-direction: column; gap: var(--hc-space-2); }
+
+.hc-v62-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: var(--hc-type-medium-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-v62-link:disabled { color: var(--hc-text-muted); cursor: not-allowed; }
+.hc-v62-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says My contributions); keep an h1 for screen readers */
+.hc-v62-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

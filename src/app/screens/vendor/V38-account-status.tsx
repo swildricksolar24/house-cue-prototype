@@ -28,7 +28,7 @@ export default function AccountStatus(_: ScreenProps) {
   const navigate = useNavigate();
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';
-  const account = `${screenPath('V22', 'pro')}${keep}`;
+  const account = `${screenPath('V24', 'pro')}${keep}`;
   const state = screenState as string;
 
   const branch =
@@ -45,6 +45,52 @@ export default function AccountStatus(_: ScreenProps) {
         to get new requests again.
       </Banner>
     ) : null;
+
+  // Review change: signed in as the Pro Demo (?from=signin) the pro is approved (V07 says so), so with no branch picked
+  // the page shows them Active; the Figma "Suspended" frame is the ?state=suspended branch there (and stays the default
+  // when the page is opened without signing in, e.g. from the journey map).
+  if (from === 'signin' && state === 'default') {
+    const activeRows = [
+      { key: 'New requests', value: 'On' },
+      { key: 'Bookings', value: 'Homeowners can book you' },
+      { key: 'Payouts', value: 'On the standard schedule' },
+    ];
+    const activeBanner = (
+      <Banner tone="success" title="Active">
+        You’re in good standing. License, insurance and background check are verified.
+      </Banner>
+    );
+    if (device === 'mobile') {
+      return (
+        <ProAppMobilePage appTitle="Account status" onBack={() => navigate(account)}>
+          <h1 className="hc-v38-sr">Account status</h1>
+          {activeBanner}
+          <ProKeyValues rows={activeRows} />
+        </ProAppMobilePage>
+      );
+    }
+    return (
+      <ProAppWebPage
+        title="Account status"
+        subtitle="Active · in good standing"
+        breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="Account status" />}
+      >
+        <div className="hc-v38-web__cols">
+          <div className="hc-v38-web__col">
+            {activeBanner}
+            <ProCard title="What this means">
+              <ProKeyValues rows={activeRows} />
+            </ProCard>
+          </div>
+          <div className="hc-v38-web__col hc-v38-web__side">
+            <ProCard title="Warnings">
+              <ListRow title="Off-platform payment · Oct 12" description="Written warning · conversion fee $18 paid" />
+            </ProCard>
+          </div>
+        </div>
+      </ProAppWebPage>
+    );
+  }
 
   const buttons = (
     <div className="hc-pro-buttons">

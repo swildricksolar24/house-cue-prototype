@@ -1,0 +1,39 @@
+/* V58 Customer score panel (on V09) */
+/* Figma web: the request card, then a 336px side column (score, Respond); signed-in pages stack them */
+.hc-v58-cols {
+  display: flex;
+  gap: var(--hc-space-4);
+  align-items: flex-start;
+}
+.hc-v58-main { flex: 1 1 0; min-width: 0; }
+.hc-v58-side { flex: 0 0 336px; max-width: 100%; display: flex; flex-direction: column; gap: var(--hc-space-4); }
+
+/* Label over value, a line under each (as drawn) */
+.hc-v58-facts { margin: 0; display: flex; flex-direction: column; }
+.hc-v58-facts > div { padding: var(--hc-space-2) 0; border-bottom: var(--hc-hairline); }
+.hc-v58-facts dt,
+.hc-v58-facts dd { margin: 0; }
+
+.hc-v58-decline { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-v58-decline p { margin: 0; }
+
+.hc-v58-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-v58-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Request); keep an h1 for screen readers */
+.hc-v58-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,71 @@
+/* V10 Quote builder */
+.hc-v10-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: var(--hc-space-2);
+  border-top: var(--hc-hairline);
+}
+
+.hc-v10-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hc-space-3);
+}
+
+.hc-v10-link {
+  color: var(--hc-link);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.hc-v10-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* HouseCue assistant panel (Figma 476:8103 / 476:8309) */
+.hc-v10-assistant {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-v10-assistant__head { display: flex; align-items: center; gap: var(--hc-space-2); color: var(--hc-text); }
+.hc-v10-assistant__head h2 { margin: 0; }
+
+.hc-v10-prompt {
+  color: var(--hc-link);
+  background: none;
+  border: 0;
+  padding: var(--hc-space-1) 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v10-prompt:hover:not(:disabled) { text-decoration: underline; }
+.hc-v10-prompt:disabled { color: var(--hc-text-muted); opacity: 0.6; cursor: not-allowed; }
+.hc-v10-prompt:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+.hc-v10-draft {
+  align-self: stretch;
+  padding: var(--hc-space-3);
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-card);
+  border: var(--hc-hairline);
+}
+.hc-v10-draft p { margin: 0; }
+
+/* Phone draws no page heading (the app bar says Quote); keep an h1 for screen readers */
+.hc-v10-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -2,28 +2,33 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
+import { useNavigate } from 'react-router-dom';
+import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import type { ScreenProps } from '../registry';
-import { ProCard, ProWebPage, useProNav } from './_pro-signup';
+import { ProCard, ProWebPage, useProFrom, useProNav } from './_pro-signup';
 import './V27-vendor-landing-page.css';
 
 /**
  * V27 Vendor landing page (web) — Figma J2 mobile 215:7546, web 215:7999 (batch B6 masters 211:17587 / 211:17588).
- * The public page that recruits pros. Get started → V01 sign-up. "Claim your profile" goes to V29, which isn't built:
- * disabled. Web uses the marketing top bar; mobile a plain centred header ("HouseCue for pros").
+ * The public page that recruits pros. Get started → V01 sign-up. "Claim your profile" (phone: "Claim your business
+ * profile") opens V29 Claim your profile, keeping ?from=. Web uses the marketing top bar; mobile a plain centred header ("HouseCue for pros").
  */
 export default function VendorLandingPage(_: ScreenProps) {
   const { device } = usePrototype();
   const nav = useProNav();
   const getStarted = () => nav.step(2);
+  const navigate = useNavigate();
+  const from = useProFrom();
+  const claim = () => navigate(`${screenPath('V29', 'pro')}${from ? `?from=${from}` : ''}`);
 
   if (device === 'mobile') {
     return (
       <MobileShell
         className="hc-pro-mobile"
         header={{ title: 'HouseCue for pros', showBack: false }}
-        bottom={<BottomActions primaryLabel="Get started" onPrimary={getStarted} secondaryLabel="Claim your business profile" />}
+        bottom={<BottomActions primaryLabel="Get started" onPrimary={getStarted} secondaryLabel="Claim your business profile" onSecondary={claim} />}
       >
         <h1 className="hc-h3">Get booked by homeowners who are ready to hire</h1>
         <p className="hc-medium">Quote requests arrive pre-briefed by each homeowner’s agent. No lead fees.</p>
@@ -50,8 +55,9 @@ export default function VendorLandingPage(_: ScreenProps) {
       subtitle="Quote requests arrive pre-briefed by each homeowner’s agent. Joining is free, and there are no lead or quote fees."
       actions={
         <>
-          {/* V29 Claim your profile isn't built yet */}
-          <Button variant="secondary">Claim your profile</Button>
+          <Button variant="secondary" onClick={claim}>
+            Claim your profile
+          </Button>
           <Button onClick={getStarted}>Get started</Button>
         </>
       }

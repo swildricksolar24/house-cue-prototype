@@ -1,0 +1,64 @@
+/* V23 Notification center */
+/* Web table: the alert text is the row's button (opens its page); unread rows carry a dot before the time */
+.hc-v23-when { display: inline-flex; align-items: center; gap: var(--hc-space-2); white-space: nowrap; }
+.hc-v23-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-link);
+  flex: none;
+}
+.hc-v23-dot--read { background: transparent; }
+.hc-v23-table tr.is-unread td { background: var(--hc-selected); }
+
+.hc-v23-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v23-open:hover { text-decoration: underline; }
+.hc-v23-open:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+.hc-v23-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-v23-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone: one HC/Push Card per alert, each a link; unread cards get a link-coloured edge */
+.hc-v23-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+.hc-v23-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--hc-radius-xl);
+}
+.hc-v23-card .hc-push-card { width: 100%; max-width: none; }
+.hc-v23-card.is-unread .hc-push-card { box-shadow: inset 3px 0 0 var(--hc-link); }
+.hc-v23-card:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Phone draws no page heading (the app bar says Notifications); keep an h1 for screen readers */
+.hc-v23-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,11 @@
+/* V51 Vendor account recovery request */
+.hc-v51-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+.hc-v51-head h1,
+.hc-v51-head p { margin: 0; }
+
+.hc-v51-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v51-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

@@ -1,0 +1,73 @@
+/* V14 */
+/* Figma web: two columns; signed-in pages stack them (the shell's -web__cols rule) */
+.hc-v14-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v14-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v14-web__cols p { margin: 0; }
+
+.hc-v14-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v14-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Complete job); keep an h1 for screen readers */
+.hc-v14-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Shadow mode badge (beta): eye icon and label on the warning tint */
+.hc-v14-shadow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-1) var(--hc-space-2);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-warning-bg);
+  color: var(--hc-warning);
+  font: var(--hc-type-small-semibold);
+}
+
+/* Proof-spec shot rows (HC/Shot Checklist): a retake (filled) or a missing shot (dashed); each opens V63 */
+.hc-v14-shot {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3);
+  border-radius: var(--hc-radius-md);
+  color: var(--hc-text);
+  text-decoration: none;
+}
+.hc-v14-shot > .hc-icon,
+.hc-v14-shot > svg { color: var(--hc-warning); flex: none; }
+.hc-v14-shot--retake { background: var(--hc-warning-bg); border: var(--hc-hairline); }
+.hc-v14-shot--missing { border: 2px dashed var(--hc-warning); }
+.hc-v14-shot:hover .hc-v14-shot__text > :first-child { text-decoration: underline; }
+.hc-v14-shot:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-v14-shot__text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.hc-v14-shot__note { color: var(--hc-warning); font-weight: 600; }
+.hc-v14-shot__action { color: var(--hc-warning); font-weight: 600; }
+.hc-v14-shot__pill {
+  padding: 2px var(--hc-space-2);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-tint);
+  color: var(--hc-warning);
+  font-weight: 600;
+}
+
+.hc-v14-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}

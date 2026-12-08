@@ -72,11 +72,93 @@
     ]
   },
   {
+    "slug": "pro-today",
+    "name": "Pro today",
+    "workflows": "VW8, VW12, VW15, VW20",
+    "figma": "216:3682",
+    "steps": [
+      {
+        "code": "V08",
+        "label": "Vendor home / today",
+        "mobile": "216:3820",
+        "web": "216:4981"
+      },
+      {
+        "code": "V23",
+        "label": "Notification center",
+        "mobile": "217:13705",
+        "web": "217:15556"
+      }
+    ]
+  },
+  {
+    "slug": "pro-requests",
+    "name": "Pro requests",
+    "workflows": "VW8, VW12",
+    "figma": "216:3682",
+    "steps": [
+      {
+        "code": "V09",
+        "label": "Agent outreach inbox",
+        "mobile": "216:3952",
+        "web": "216:5188"
+      },
+      {
+        "code": "V10",
+        "label": "Quote builder",
+        "mobile": "216:4181",
+        "web": "216:5618"
+      },
+      {
+        "code": "V31",
+        "label": "Request thread",
+        "mobile": "216:4448",
+        "web": "216:6230"
+      },
+      {
+        "code": "V61",
+        "label": "Post-decision standing",
+        "mobile": "216:4686",
+        "web": "216:6653"
+      },
+      {
+        "code": "V59",
+        "label": "Quote Standing panel (Pro)",
+        "mobile": "232:17936",
+        "web": "216:5620"
+      },
+      {
+        "code": "V60",
+        "label": "Quote Standing locked preview (Free)",
+        "mobile": "232:17638",
+        "web": "216:5943"
+      },
+      {
+        "code": "V58",
+        "label": "Customer score panel",
+        "mobile": "232:17450",
+        "web": "216:5190"
+      },
+      {
+        "code": "V30",
+        "label": "Web quote form",
+        "mobile": "216:4588",
+        "web": "216:6437"
+      }
+    ]
+  },
+  {
     "slug": "pro-profile",
     "name": "Pro profile",
     "workflows": "VW3",
     "figma": "215:9185",
     "steps": [
+      {
+        "code": "V24",
+        "label": "Settings and vacation mode",
+        "mobile": "217:13528",
+        "web": "217:15323"
+      },
       {
         "code": "V22",
         "label": "Portfolio and credentials",
@@ -106,6 +188,120 @@
         "label": "Compliance center",
         "mobile": "217:11062",
         "web": "217:12332"
+      },
+      {
+        "code": "V56",
+        "label": "Delete account (vendor)",
+        "mobile": "211:44888",
+        "web": "211:44889"
+      },
+      {
+        "code": "V54",
+        "label": "Manage subscription",
+        "mobile": "217:13298",
+        "web": "217:15032"
+      },
+      {
+        "code": "V55",
+        "label": "Subscription billing",
+        "mobile": "217:13395",
+        "web": "217:15167"
+      },
+      {
+        "code": "V28",
+        "label": "Help and support",
+        "mobile": "217:13873",
+        "web": "217:15706"
+      },
+      {
+        "code": "V25",
+        "label": "Crew management",
+        "mobile": "217:14039",
+        "web": "217:15939"
+      },
+      {
+        "code": "V42",
+        "label": "Service plan builder",
+        "mobile": "217:14165",
+        "web": "217:16103"
+      },
+      {
+        "code": "V43",
+        "label": "Plan subscribers",
+        "mobile": "217:14358",
+        "web": "217:16336"
+      },
+      {
+        "code": "V44",
+        "label": "Neighborhood deal setup",
+        "mobile": "217:14495",
+        "web": "217:16461"
+      },
+      {
+        "code": "V45",
+        "label": "Route-fill suggestions",
+        "mobile": "217:14660",
+        "web": "217:16646"
+      },
+      {
+        "code": "V51",
+        "label": "Vendor account recovery request",
+        "mobile": "217:14768",
+        "web": "217:16812"
+      },
+      {
+        "code": "V19",
+        "label": "Reviews and performance",
+        "mobile": "217:10733",
+        "web": "217:11845"
+      },
+      {
+        "code": "V36",
+        "label": "My score and tier",
+        "mobile": "217:10860",
+        "web": "217:11999"
+      },
+      {
+        "code": "V41",
+        "label": "Service metros",
+        "mobile": "215:9921",
+        "web": "215:11133"
+      },
+      {
+        "code": "V29",
+        "label": "Claim your profile",
+        "mobile": "300:52625",
+        "web": "300:53081"
+      },
+      {
+        "code": "V62",
+        "label": "My contributions",
+        "mobile": "300:52812",
+        "web": "300:53363"
+      },
+      {
+        "code": "V63",
+        "label": "Proof photo capture",
+        "mobile": "486:58767",
+        "web": "486:58349"
+      },
+      {
+        "code": "V64",
+        "label": "Rate verification cases",
+        "mobile": "486:59908",
+        "web": "486:59391"
+      },
+      {
+        "code": "V65",
+        "label": "Review a proof spec",
+        "mobile": "486:58987",
+        "web": "486:59556"
+      },
+      {
+        "code": "V67",
+        "label": "Beta program invite",
+        "mobile": "486:59989",
+        "web": "486:59232"
       }
     ]
   },
@@ -144,6 +340,18 @@
         "label": "Chargeback notice",
         "mobile": "217:9474",
         "web": "217:10340"
+      },
+      {
+        "code": "V48",
+        "label": "Web payout setup",
+        "mobile": "217:9567",
+        "web": "217:10492"
+      },
+      {
+        "code": "V66",
+        "label": "Fee credits ledger",
+        "mobile": "486:59076",
+        "web": "486:59737"
       }
     ]
   },
@@ -153,6 +361,12 @@
     "workflows": "VW26–VW31, VW38, VW41",
     "figma": "217:10555",
     "steps": [
+      {
+        "code": "V11",
+        "label": "Job list",
+        "mobile": "216:7053",
+        "web": "216:7361"
+      },
       {
         "code": "V52",
         "label": "Report homeowner",
@@ -164,6 +378,72 @@
         "label": "Open a dispute (vendor)",
         "mobile": "217:11348",
         "web": "217:12834"
+      },
+      {
+        "code": "V12",
+        "label": "Job detail",
+        "mobile": "273:22972",
+        "web": "273:23540"
+      },
+      {
+        "code": "V13",
+        "label": "On-site check-in and status",
+        "mobile": "216:7476",
+        "web": "216:8156"
+      },
+      {
+        "code": "V15",
+        "label": "Messages",
+        "mobile": "216:7583",
+        "web": "216:8355"
+      },
+      {
+        "code": "V33",
+        "label": "Change order",
+        "mobile": "216:7728",
+        "web": "216:8556"
+      },
+      {
+        "code": "V14",
+        "label": "Job completion",
+        "mobile": "486:57823",
+        "web": "486:58217"
+      },
+      {
+        "code": "V34",
+        "label": "Cancel job",
+        "mobile": "232:18282",
+        "web": "216:8906"
+      },
+      {
+        "code": "V32",
+        "label": "Visit scheduling",
+        "mobile": "273:22888",
+        "web": "273:23363"
+      },
+      {
+        "code": "V57",
+        "label": "Rate the homeowner",
+        "mobile": "273:23063",
+        "web": "273:23739"
+      },
+      {
+        "code": "V47",
+        "label": "Web job page",
+        "mobile": "217:9476",
+        "web": "217:10342"
+      },
+      {
+        "code": "V20",
+        "label": "Warranty callbacks",
+        "mobile": "217:11064",
+        "web": "217:12334"
+      },
+      {
+        "code": "V21",
+        "label": "Dispute response",
+        "mobile": "217:11147",
+        "web": "217:12503"
       }
     ]
   }

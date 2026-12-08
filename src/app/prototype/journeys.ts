@@ -74,11 +74,15 @@ const ownJourneys: Record<string, { user: UserKey; slug: string }> = {
   tenant: { user: 'tenant', slug: 'home' },
   // The pro's sign-up and go-live (J2): /pro/sign-up/1 … /11 (V27, V01, V01b, V02–V07, then V53 and V46)
   'pro-sign-up': { user: 'pro', slug: 'sign-up' },
-  // The pro's own pages in the app (Account → V22 Portfolio and credentials, V40 Vendor calendar connect, V38 Account status, V39 Vendor appeal, V37 Compliance center): /pro/profile/1 … /5
+  // The pro's home in the app (V08 Vendor home / today, the Today tab; V23 Notification center): /pro/today/1 … /2
+  'pro-today': { user: 'pro', slug: 'today' },
+  // The pro's request inbox (V09 Agent outreach inbox, the Requests tab; V10 Quote builder, V31 Request thread, V61 Post-decision standing, V59 / V60 Quote standing, V58 Customer score panel, V30 Web quote form): /pro/requests/1 … /8
+  'pro-requests': { user: 'pro', slug: 'requests' },
+  // The pro's own pages in the app (Account → V24 Settings and vacation mode, V22, V40, V38, V39, V37, V56, V54, V55, V28, V25, V42, V43, V44, V45, V51, V19, V36, V41, V29, V62, V63, V64, V65, V67): /pro/profile/1 … /25
   'pro-profile': { user: 'pro', slug: 'profile' },
-  // The pro's Earnings pages (V16 Earnings, V17 Payout history and instant payout, V18 Tax documents, V35 Amount owed, V50 Chargeback notice): /pro/earnings/1 … /5
+  // The pro's Earnings pages (V16 Earnings, V17, V18, V35, V50, V48 Web payout setup, V66 Fee credits ledger): /pro/earnings/1 … /7
   'pro-earnings': { user: 'pro', slug: 'earnings' },
-  // The pro's Jobs pages (V52 Report homeowner, V49 Open a dispute; the Jobs list itself isn't built): /pro/jobs/1 … /2
+  // The pro's Jobs pages (V11 Job list, the Jobs tab; V52, V49, V12 Job detail, V13 On-site check-in, V15 Messages, V33 Change order, V14 Job completion, V34 Cancel job, V32 Visit scheduling, V57 Rate the homeowner, V47 Web job page, V20 Warranty callbacks, V21 Dispute response): /pro/jobs/1 … /14
   'pro-jobs': { user: 'pro', slug: 'jobs' },
 };
 

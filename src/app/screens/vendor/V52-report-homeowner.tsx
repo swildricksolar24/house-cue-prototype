@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
-import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
@@ -11,7 +10,7 @@ import { Switch } from '../../../components/Switch/Switch';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard } from './_pro-signup';
+import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb } from './_pro-signup';
 import './V52-report-homeowner.css';
 
 const CATEGORIES = ['Harassment or threats', 'Unsafe conditions', 'Discrimination', 'Asked to pay outside the app'];
@@ -22,8 +21,8 @@ const DEMO = { category: 'Unsafe conditions', details: 'Loose wiring near the pa
 /**
  * V52 Report homeowner — Figma J2 mobile 217:11456, web 217:13001 (masters 211:44882 / 211:44883), in "Reputation &
  * standing". Drawn under Jobs (Jobs active in the side nav and tab bar), so it is the pro's Jobs journey at
- * /pro/jobs/1; the Jobs list and job pages aren't built, so the Jobs nav item and the breadcrumb's "Jobs" lead nowhere
- * else (the breadcrumb's Jobs is plain text) and the phone's back arrow goes to the previous page.
+ * /pro/jobs/2. Review change: it opens from V11 Job list's "Problem with a job?" card (job detail, V12, isn't built);
+ * the breadcrumb's Jobs opens V11, and the phone's back arrow goes to the previous page.
  * Category and details start empty and "Pro Demo" fills in the Figma report (Unsafe conditions). Send report is off
  * until both are set. Review change: sending makes everything read-only and shows a success banner "Report sent" with
  * the web subtitle's "Trust and safety reviews every report." (Figma draws no sent state).
@@ -92,7 +91,7 @@ export default function ReportHomeowner(_: ScreenProps) {
       active="jobs"
       title="Report a homeowner"
       subtitle="Trust and safety reviews every report"
-      breadcrumb={<ConsoleBreadcrumb parent="Jobs" current="Report a homeowner" />}
+      breadcrumb={<ProJobsBreadcrumb current="Report a homeowner" />}
     >
       {sentBanner}
       <div className="hc-v52-web__cols">

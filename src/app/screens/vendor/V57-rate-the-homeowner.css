@@ -1,0 +1,58 @@
+/* V57 Rate the homeowner */
+/* Figma web: the form, then Private / How ratings are used / Review window; signed-in pages stack them */
+.hc-v57-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v57-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hc-v57-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+.hc-v57-question p { margin: 0; }
+
+/* 1–5 stars: filled up to the rating, hollow after (never colour alone: the icon changes too) */
+.hc-v57-stars { display: flex; gap: var(--hc-space-1); }
+.hc-v57-star {
+  display: inline-flex;
+  padding: var(--hc-space-1);
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: var(--hc-text-muted);
+  cursor: pointer;
+}
+.hc-v57-star.is-on { color: var(--hc-text); }
+.hc-v57-star:hover:not(:disabled) { background: var(--hc-tint); }
+.hc-v57-star:disabled { cursor: not-allowed; opacity: 0.6; }
+.hc-v57-star:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+.hc-v57-list {
+  margin: 0;
+  padding-left: var(--hc-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+
+.hc-v57-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v57-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Rate the homeowner); keep an h1 for screen readers */
+.hc-v57-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

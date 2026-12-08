@@ -1,0 +1,60 @@
+/* V09 Agent outreach inbox */
+/* Web table: the selected request's row is tinted (Figma: selected fill); the request name is the row's button */
+.hc-v09-table tr.is-selected td { background: var(--hc-selected); }
+.hc-v09-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v09-pick:hover { text-decoration: underline; }
+.hc-v09-pick:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Decline: reason chips, then Decline request / Cancel */
+.hc-v09-decline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+.hc-v09-decline p { margin: 0; }
+
+/* Phone: Quoted / Expired rows */
+.hc-v09-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Rental state: list of requests (web), pills, and label-over-value facts with a line under each (web) */
+.hc-v09-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+}
+.hc-v09-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-2);
+}
+.hc-v09-facts { margin: 0; }
+.hc-v09-facts__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) 0;
+  border-bottom: var(--hc-hairline);
+}
+.hc-v09-facts__row dt,
+.hc-v09-facts__row dd { margin: 0; }
+
+/* Phone draws no page heading (the app bar says Requests); keep an h1 for screen readers */
+.hc-v09-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

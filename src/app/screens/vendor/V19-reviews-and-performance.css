@@ -1,0 +1,51 @@
+/* V19 Reviews and performance */
+/* Figma web: the review table, then a 400px side column; signed-in pages stack them (the shell's -web__cols rule) */
+.hc-v19-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v19-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Web table: the selected review's row is tinted; the review name is the row's button */
+.hc-v19-table tr.is-selected td { background: var(--hc-selected); }
+.hc-v19-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v19-pick:hover { text-decoration: underline; }
+.hc-v19-pick:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone: two stat tiles */
+.hc-v19-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+}
+
+.hc-v19-reply { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-v19-reply p { margin: 0; }
+
+.hc-v19-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v19-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Reviews and performance); keep an h1 for screen readers */
+.hc-v19-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,125 @@
+/* V64 Rate verification cases */
+.hc-v64-web__cols p,
+.hc-v64-spec p,
+.hc-v64-viewer p { margin: 0; }
+
+/* Figma web: case left, today's count right; signed-in pages stack them (the shell's -web__cols rule) */
+.hc-v64-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v64-web__main,
+.hc-v64-web__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  min-width: 0;
+}
+.hc-v64-web__main { flex: 1 1 0; }
+.hc-v64-web__side { flex: 0 0 280px; }
+
+.hc-v64-stack { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-v64-center { margin: 0; text-align: center; }
+
+/* Photos: two side by side on web, one with a pager on the phone */
+.hc-v64-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+}
+.hc-v64-photo {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-md);
+  background: none;
+  cursor: zoom-in;
+}
+.hc-v64-photo:focus-visible,
+.hc-v64-pager__btn:focus-visible,
+.hc-v64-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+.hc-v64-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hc-space-3);
+  color: var(--hc-text);
+}
+.hc-v64-pager__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: inherit;
+  cursor: pointer;
+}
+.hc-v64-pager__btn:disabled { color: var(--hc-text-muted); cursor: not-allowed; opacity: 0.5; }
+
+/* Spec line */
+.hc-v64-spec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+
+.hc-v64-rate { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+
+.hc-v64-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-v64-link:disabled { color: var(--hc-text-muted); cursor: not-allowed; }
+
+/* Daily cap: the state block plus two buttons */
+.hc-v64-cap { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-v64-cap__buttons { justify-content: center; }
+.hc-pro-mobile .hc-v64-cap__buttons { flex-direction: column; }
+
+/* Full-screen viewer: the phone shows it as its own page; web as an overlay */
+.hc-v64-viewer__body { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-v64-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--hc-space-6);
+  background: var(--hc-scrim-strong);
+}
+.hc-v64-viewer__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  width: min(880px, 100%);
+  padding: var(--hc-space-5);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+
+/* Phone draws no page heading (the app bar says Rate cases); keep an h1 for screen readers */
+.hc-v64-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

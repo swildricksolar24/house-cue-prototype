@@ -1,0 +1,43 @@
+/* V32 Visit scheduling */
+/* Figma web: Proposed times, then After you confirm / Rental rules; signed-in pages stack them (the -web__cols rule) */
+.hc-v32-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v32-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hc-v32-slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+}
+
+/* "Propose another time" (web) / "Decline the visit" (phone): text links */
+.hc-v32-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: var(--hc-type-medium-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v32-link:hover { text-decoration: underline; }
+.hc-v32-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone draws no page heading (the app bar says Estimate visit); keep an h1 for screen readers */
+.hc-v32-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

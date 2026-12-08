@@ -1,0 +1,64 @@
+/* V24 Settings and vacation mode */
+/* Figma: two equal columns; in the signed-in 1024 area they stack (the shell's -web__cols rule) */
+.hc-v24-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v24-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Phone: "Vacation mode / Pause new requests for set dates" with the switch at the end, then a rule */
+.hc-v24-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+}
+.hc-v24-switch-row p { margin: 0; }
+.hc-v24-rule { margin: 0; border: 0; border-top: var(--hc-hairline); }
+
+.hc-v24-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+}
+
+.hc-v24-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v24-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Deactivate account row: a button styled as the shared row link */
+.hc-v24-row-button {
+  width: calc(100% + 2 * var(--hc-space-2));
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v24-row-button:disabled { cursor: default; opacity: 0.6; }
+
+
+.hc-v24-list {
+  margin: 0;
+  padding-left: var(--hc-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+}
+
+/* Phone draws no page heading (the app bar says Settings); keep an h1 for screen readers */
+.hc-v24-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

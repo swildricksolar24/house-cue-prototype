@@ -26,7 +26,7 @@ export default function ComplianceCenter(_: ScreenProps) {
   const navigate = useNavigate();
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';
-  const account = `${screenPath('V22', 'pro')}${keep}`;
+  const account = `${screenPath('V24', 'pro')}${keep}`;
   const renewal = `${screenPath('V02', 'pro')}${keep}`;
 
   useDemoActions([

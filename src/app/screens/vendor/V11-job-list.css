@@ -1,0 +1,20 @@
+/* V11 Job list */
+/* Phone: HC/Task Rows stacked */
+.hc-v11-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Phone draws no page heading (the app bar says Jobs); keep an h1 for screen readers */
+.hc-v11-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Review change: a row's job opens its page */
+.hc-v11-link { color: var(--hc-link); text-decoration: underline; }
+.hc-v11-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

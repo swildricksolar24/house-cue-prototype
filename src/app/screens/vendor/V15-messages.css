@@ -1,0 +1,66 @@
+/* V15 Messages */
+/* Web: the thread list beside the open thread; stacks on narrow pages */
+.hc-v15-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v15-list { flex: 1 1 320px; min-width: 0; }
+.hc-v15-main { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; }
+
+/* Row picker: the job name opens its thread */
+.hc-v15-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hc-v15-pick:hover { text-decoration: underline; }
+.hc-v15-pick--on { color: var(--hc-text); font: var(--hc-type-medium-semibold); }
+.hc-v15-pick:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* The thread: HC/Agent Card (homeowner, household member, agent) and HC/User Bubble (you) */
+.hc-v15-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+}
+.hc-v15-call { margin: 0; text-align: center; }
+
+.hc-v15-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--hc-space-2);
+}
+.hc-v15-composer > :first-child { flex: 1 1 auto; min-width: 0; }
+
+.hc-v15-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+}
+
+.hc-v15-link { color: var(--hc-link); text-decoration: none; }
+.hc-v15-link:hover { text-decoration: underline; }
+.hc-v15-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+.hc-v15-loading { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+
+/* Phone draws no page heading (the app bar names the person); keep an h1 for screen readers */
+.hc-v15-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

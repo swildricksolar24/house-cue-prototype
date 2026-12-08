@@ -1,0 +1,48 @@
+/* V66 Fee credits ledger */
+/* Figma web: balance and Earn more in a 380px column, Activity beside it; signed-in pages stack them */
+.hc-v66-web__cols {
+  display: flex;
+  gap: var(--hc-space-4);
+  align-items: flex-start;
+}
+.hc-v66-web__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hc-v66-web__side { flex: 0 0 380px; }
+
+.hc-v66-balance p { margin: 0; }
+.hc-v66-total { font: var(--hc-type-h2); color: var(--hc-text); }
+
+/* Vested / Pending / Paused: three tinted tiles */
+.hc-v66-split {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hc-space-2);
+  margin: 0;
+}
+.hc-v66-split__item {
+  padding: var(--hc-space-2);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-v66-split__item dt,
+.hc-v66-split__item dd { margin: 0; }
+
+.hc-v66-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Phone draws no page heading (the app bar says Fee credits); keep an h1 for screen readers */
+.hc-v66-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

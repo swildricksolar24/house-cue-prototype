@@ -1,0 +1,32 @@
+/* V29 Claim your profile */
+.hc-v29 p { margin: 0; }
+.hc-v29 h2 { margin: 0; }
+
+.hc-v29-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  max-width: 640px;
+}
+
+/* Inline text buttons ("Can't verify?", "None of these is my business") */
+.hc-v29-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-v29-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+/* Phone: the app bar carries the title; keep an h1 for screen readers */
+.hc-v29-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

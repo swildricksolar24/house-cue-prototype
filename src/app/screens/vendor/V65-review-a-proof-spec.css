@@ -1,0 +1,72 @@
+/* V65 Review a proof spec */
+.hc-v65-web__cols p,
+.hc-v65-shot p { margin: 0; }
+
+/* Figma web: shots left, pass criteria and the pro question right; signed-in pages stack them (the shell's -web__cols rule) */
+.hc-v65-web__cols {
+  display: flex;
+  gap: var(--hc-space-5);
+  align-items: flex-start;
+}
+.hc-v65-web__main,
+.hc-v65-web__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  min-width: 0;
+}
+.hc-v65-web__main { flex: 1 1 0; }
+.hc-v65-web__side { flex: 0 0 340px; }
+
+.hc-v65-stack,
+.hc-v65-actions { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+
+/* Shot rows */
+.hc-v65-shots { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-v65-shot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-v65-shot--open { background: var(--hc-tint); }
+.hc-v65-shot__head {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+}
+.hc-v65-shot__title { flex: 1 1 auto; min-width: 0; }
+.hc-v65-shot__body { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+
+.hc-v65-link {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hc-v65-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
+
+.hc-v65-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding-left: var(--hc-space-5);
+}
+
+/* Phone draws no page heading (the app bar says Review a spec); keep an h1 for screen readers */
+.hc-v65-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

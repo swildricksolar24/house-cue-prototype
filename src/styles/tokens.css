@@ -27,6 +27,10 @@
   --hc-border-strong: #857b72; /* [P] inputs, selects, code entry (≥3:1) */
   --hc-text: #221e1a;
   --hc-text-muted: #5f5850;
+  /* [P] Link and muted text on a tinted panel (info / success / warning / danger -bg): the same as --hc-link and
+     --hc-text-muted in light; dark lifts them so they keep 4.5:1 on the darker tints */
+  --hc-link-on-tint: #2a65a6;
+  --hc-text-muted-on-tint: #5f5850;
   --hc-selected: #eaf0f6;
   --hc-fill-weak: #221e1ab2; /* text at 70% — track / skeleton */
   --hc-fill-10: #221e1a1a; /* [P] */
@@ -115,6 +119,8 @@
   --hc-border-strong: #857b72;
   --hc-text: #f5f1ec;
   --hc-text-muted: #b5aba0;
+  --hc-link-on-tint: #8ec4f3; /* [P] = --hc-info */
+  --hc-text-muted-on-tint: #c2b9af; /* [P] */
   --hc-selected: #33393e;
   --hc-fill-weak: #f5f1ecb2;
   --hc-fill-10: #f5f1ec1a;
@@ -174,5 +180,12 @@ button:disabled:not(.hc-button) {
 .hc-medium { font: var(--hc-type-medium); margin: 0; }
 .hc-small { font: var(--hc-type-small); margin: 0; }
 .hc-muted { color: var(--hc-text-muted); }
+/* Review change: on tinted panels the dark link blue and muted text fell just under 4.5:1 (4.24–4.47), so inside
+   them --hc-link and --hc-text-muted switch to the on-tint values (no change in light) */
+.hc-banner--info, .hc-banner--success, .hc-banner--error, .hc-disclosure-note, .hc-pro-score, .hc-pro-emergency,
+.hc-v14-shot--retake, .hc-connect-failed, .hc-c92-risk {
+  --hc-link: var(--hc-link-on-tint);
+  --hc-text-muted: var(--hc-text-muted-on-tint);
+}
 .hc-link { color: var(--hc-link); font-weight: 600; text-decoration: none; cursor: pointer; }
 .hc-link:hover { text-decoration: underline; }
