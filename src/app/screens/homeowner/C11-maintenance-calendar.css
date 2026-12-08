@@ -38,11 +38,6 @@
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
-.hc-c11-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-}
 
 /* "This year": three stat tiles stretched across the column (review change) */
 .hc-c11-year { display: flex; flex-direction: column; gap: var(--hc-space-3); }

@@ -45,8 +45,6 @@
 }
 .hc-c28-card__head > :first-child { flex: 1; }
 
-.hc-c28-features { display: contents; }
-
 /* Web: Free | Member | How you pay (360) */
 .hc-c28-web {
   display: flex;

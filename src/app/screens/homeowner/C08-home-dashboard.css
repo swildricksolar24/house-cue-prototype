@@ -1,19 +1,4 @@
-.hc-c08-section-head {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-2);
-}
-.hc-c08-section-head > h2 { flex: 1; }
 
-.hc-c08-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hc-link);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c08-link:hover { text-decoration: underline; }
 
 /* Web 1440: header row, then main column + 400px side column */
 .hc-c08-web {
@@ -23,8 +8,10 @@
 }
 .hc-c08-web__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--hc-space-5);
+  row-gap: var(--hc-space-3);
 }
 .hc-c08-web__head > div {
   flex: 1;
@@ -37,14 +24,13 @@
   align-items: flex-start;
   gap: var(--hc-space-5);
 }
-.hc-c08-web__main,
-.hc-c08-web__side {
+.hc-c08-web__main {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--hc-space-4);
+  min-width: 0;
 }
-.hc-c08-web__main { flex: 1; min-width: 0; }
-.hc-c08-web__side { width: 400px; flex-shrink: 0; }
 
 .hc-c08-card {
   display: flex;
@@ -56,10 +42,8 @@
   background: var(--hc-card);
 }
 
-
 /* Review change: the Home header layout shared by the homeowner (C08) and tenant (C84) Home: an optional small line
    above, the greeting with a label beside it, then a small line with a house icon under it */
-.hc-c08-web__head { flex-wrap: wrap; row-gap: var(--hc-space-3); }
 .hc-c08-web__head > .hc-c08-web__title { flex: 1 0 auto; min-width: 0; gap: 0; }
 .hc-c08-web__hello { display: flex; align-items: center; gap: var(--hc-space-3); }
 .hc-c08-web__hello > .hc-status-pill { flex-shrink: 0; }

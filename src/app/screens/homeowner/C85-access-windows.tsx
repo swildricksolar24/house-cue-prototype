@@ -6,7 +6,6 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { Input } from '../../../components/Input/Input';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useTenantInvite } from '../../prototype/tenantInvite';
@@ -32,7 +31,6 @@ const ENTRY_ASK = 'Ask me first';
  */
 export default function AccessWindows(_: ScreenProps) {
   const { device } = usePrototype();
-  const flow = useFlow();
   const back = useTenantBack();
   // Review change: opened from Account (Settings, ?from=settings) it sits under Account
   const fromSettings = useSearchParams()[0].get('from') === 'settings';

@@ -1,5 +1,3 @@
-/* Figma C85 visit card has two actions: hide the Action Card's third button */
-.hc-c85-visit .hc-action-card__button:nth-child(3) { display: none; }
 
 .hc-c85-label {
   margin: 0;
@@ -52,12 +50,6 @@
   flex-direction: column;
   gap: var(--hc-space-4);
 }
-.hc-c85-web__side {
-  flex: 0 0 472px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-}
 
 .hc-c85-card {
   display: flex;
@@ -69,35 +61,6 @@
   background: var(--hc-card);
 }
 
-.hc-c85-table {
-  display: flex;
-  flex-direction: column;
-  padding: var(--hc-space-1) 0;
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-  overflow: hidden;
-}
-.hc-c85-table__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 80px;
-  gap: var(--hc-space-3);
-  align-items: center;
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border-top: var(--hc-hairline);
-  font: var(--hc-type-medium);
-  color: var(--hc-text);
-}
-.hc-c85-table__row--head {
-  padding-block: var(--hc-space-2);
-  border-top: 0;
-  font: var(--hc-type-small-semibold);
-  color: var(--hc-text-muted);
-}
-/* Labels are longer than equal-width Action Card buttons allow: size to content, share the rest */
-.hc-c85-visit .hc-action-card__button { flex: 1 0 auto; }
-/* Review change: Notices received: the Sent date stays on one line */
-.hc-c85-nowrap { white-space: nowrap; }
 /* Review change: Save access under the cards, at the right */
 .hc-c85-web__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-3); }
 /* Review change: Add an access time dialog: quick picks, then Mon–Sun toggles (same pill style as the Jobs filters) */

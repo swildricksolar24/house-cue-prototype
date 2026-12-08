@@ -8,7 +8,6 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { Select } from '../../../components/Select/Select';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
 import './V25-crew-management.css';

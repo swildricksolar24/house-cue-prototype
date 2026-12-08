@@ -36,31 +36,6 @@
   outline: var(--hc-focus-outline);
   outline-offset: var(--hc-focus-offset);
 }
-.hc-c09-composer__mic {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-selected);
-  cursor: pointer;
-}
-.hc-c09-composer__mic:focus-visible {
-  outline: var(--hc-focus-outline);
-  outline-offset: var(--hc-focus-offset);
-}
-/* HC/Icon/Mic (Figma 28:74) is not in the HC icon set; mask keeps it on the link token */
-.hc-c09-composer__mic-icon {
-  width: 24px;
-  height: 24px;
-  background: var(--hc-link);
-  -webkit-mask: url('./assets/c09-mic.svg') center / contain no-repeat;
-  mask: url('./assets/c09-mic.svg') center / contain no-repeat;
-}
 
 /* Landlord emergency: notification card inside the thread */
 .hc-c09-push {
@@ -174,7 +149,6 @@
   gap: var(--hc-space-4);
 }
 .hc-c09-card--chat .hc-c09-thread { gap: var(--hc-space-4); }
-.hc-c09-card--side { gap: var(--hc-space-1); }
 
 /* Review change (accessibility): the sheet takes focus when it opens (for Esc); no focus ring on the sheet itself */
 .hc-c09-sheet:focus { outline: none; }

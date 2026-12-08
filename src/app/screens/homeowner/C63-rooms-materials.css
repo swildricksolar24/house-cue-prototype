@@ -10,11 +10,13 @@
   gap: var(--hc-space-3);
 }
 
-/* ListRow is static; wrap it in a reset button so a room opens C64 */
+/* A room row is a reset button that opens C64 (mobile: icon tile, then name and summary) */
 .hc-c63-row {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
   width: 100%;
-  padding: 0;
+  padding: var(--hc-space-2) 0;
   border: 0;
   background: none;
   color: inherit;
@@ -123,8 +125,6 @@
 .hc-c63-edit { flex-shrink: 0; }
 
 .hc-c63-table__room { display: flex; align-items: center; gap: var(--hc-space-3); min-width: 0; }
-/* Mobile row: icon tile, then name and summary */
-.hc-c63-row { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; text-align: left; }
 .hc-c63-row__text { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
 /* Connected items (3rd column): header and values centred (review change) */
 .hc-c63-table__head > :nth-child(3),

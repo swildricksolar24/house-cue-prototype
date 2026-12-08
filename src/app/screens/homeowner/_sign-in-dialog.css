@@ -19,8 +19,7 @@
 .hc-sign-in__section .hc-status-pill { margin-left: var(--hc-space-1); vertical-align: middle; }
 
 /* Devices: name (and This device) over place · when, Sign out on the right */
-.hc-sign-in__sessions,
-.hc-sign-in__recent {
+.hc-sign-in__sessions {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -93,4 +92,3 @@
   font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
-

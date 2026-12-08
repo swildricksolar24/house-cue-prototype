@@ -65,15 +65,6 @@ const MODES: { id: Mode; title: string; description: string; icon: IconName }[] 
   { id: 'several', title: 'Several at once', description: 'Paste a list or upload a CSV', icon: 'document' },
 ];
 
-/** Rows of the uploaded CSV (Figma web 263:1145) */
-const csvRows = [
-  { address: '1418 E Roosevelt St, Phoenix', units: '2', occupied: 'Yes', matched: true },
-  { address: '5602 E Pima St, Tucson', units: '4', occupied: '3 of 4', matched: true },
-  { address: '2207 N 9th Ave, Phoenix', units: '1', occupied: 'Yes', matched: true },
-  { address: '812 S 4th Ave, Tucson', units: '1', occupied: 'Yes', matched: true },
-  { address: '3315 E Fairmount, Phx', units: '1', occupied: 'No', matched: false },
-];
-
 /** C80 Add properties — Figma mobile 272:31845, web 272:32449 (J1 Landlord portfolio step 2) */
 /**
  * Review change: what a CSV import "reads" (invented Phoenix-area homes, the same six whatever the file holds). Five
@@ -517,29 +508,6 @@ export default function AddProperties(_: ScreenProps) {
   );
 
   const severalContent = importState === 'processing' ? processing : importState === 'done' ? confirmation : upload;
-
-  const table = (
-    <div className="hc-c80-table" role="table" aria-label="Addresses in file">
-      <div className="hc-c80-table__row hc-c80-table__row--head" role="row">
-        <span role="columnheader">Address</span>
-        <span role="columnheader">Units</span>
-        <span role="columnheader">Occupied</span>
-        <span role="columnheader">Match</span>
-      </div>
-      {csvRows.map((r) => (
-        <div className="hc-c80-table__row" role="row" key={r.address}>
-          <span role="cell" className="hc-medium-semibold">
-            {r.address}
-          </span>
-          <span role="cell">{r.units}</span>
-          <span role="cell">{r.occupied}</span>
-          <span role="cell">
-            {r.matched ? <StatusPill label="Confirmed" tone="success" /> : <StatusPill label="No match · enter manually" tone="danger" />}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
 
   if (device === 'mobile') {
     return (

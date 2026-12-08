@@ -20,7 +20,7 @@ import { AskTenantDialog } from './_ask-tenant-dialog';
 import { DeclineDialog } from './_decline-dialog';
 import { GetQuotesDialog } from './_get-quotes-dialog';
 import { KnownVendorDialog } from './_known-vendor-dialog';
-import { INITIAL_THREADS, OTHER_JOBS, reports, SECTIONS, STAGES, URGENCY, type OtherJob, type Report, type Section, type Stage } from './_jobs';
+import { INITIAL_THREADS, OTHER_JOBS, reports, SECTIONS, STAGES, URGENCY, type Report, type Section, type Stage } from './_jobs';
 import { ConversationDialog, tenantName, type JobMessage } from './_conversation-dialog';
 import './C86-approval-queue.css';
 

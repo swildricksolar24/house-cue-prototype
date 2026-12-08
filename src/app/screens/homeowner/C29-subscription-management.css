@@ -9,8 +9,6 @@
   background: var(--hc-card);
 }
 .hc-c29-card--saved { border-color: var(--hc-link); }
-.hc-c29-card--web { padding: var(--hc-space-5); }
-.hc-c29-card--gap { gap: var(--hc-space-2); align-items: flex-start; }
 
 .hc-c29-cancel {
   align-self: flex-start;
@@ -22,25 +20,6 @@
   cursor: pointer;
 }
 .hc-c29-cancel:hover { text-decoration: underline; }
-
-.hc-c29-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
-.hc-c29-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
-.hc-c29-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
-.hc-c29-web__col--side { flex: 0 0 440px; }
 
 /* Review change: the combined Billing page (layout from C89). History: Date, Item (wider), Amount, Status */
 .hc-c29-history .hc-c89-table__row { grid-template-columns: 120px minmax(0, 1fr) 80px 100px; }

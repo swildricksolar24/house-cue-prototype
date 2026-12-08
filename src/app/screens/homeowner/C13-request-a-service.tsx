@@ -683,7 +683,6 @@ function HomeownerRequest() {
 function TenantReport() {
   const company = useCompanyName();
   const { device } = usePrototype();
-  const flow = useFlow();
   // Review change: a report started from the tenant's agent chat (Send / Add photos) starts with what they wrote
   const [params] = useSearchParams();
   const described = params.get('describe');

@@ -6,15 +6,16 @@
   scrollbar-width: none;
 }
 .hc-c24-chips::-webkit-scrollbar { display: none; }
-.hc-c24-chip { flex-shrink: 0; white-space: nowrap; }
 /* Review change: smaller filter chips, about 32px tall (were about 46px) */
 .hc-c24-chip {
+  flex-shrink: 0;
   padding: var(--hc-space-1) var(--hc-space-3);
   border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
   font: var(--hc-type-small-semibold);
+  white-space: nowrap;
   cursor: pointer;
 }
 .hc-c24-chip--selected {

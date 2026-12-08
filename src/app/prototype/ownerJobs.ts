@@ -82,11 +82,6 @@ export function updateOwnerJob(id: string, changes: Partial<OwnerJob>) {
   );
 }
 
-export const removeOwnerJob = (id: string) => writeJson(KEY, getOwnerJobs().filter((j) => j.id !== id));
-
-/** The latest job started from a Plan task */
-export const jobForTask = (taskId: string) => getOwnerJobs().find((j) => j.task === taskId);
-
 export const getDoneTasks = () => readJson<string[]>(DONE_KEY, []);
 export function markTaskDone(taskId: string) {
   if (!getDoneTasks().includes(taskId)) writeJson(DONE_KEY, [...getDoneTasks(), taskId]);

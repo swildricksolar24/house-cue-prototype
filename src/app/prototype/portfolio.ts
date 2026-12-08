@@ -26,7 +26,6 @@ export const resizeDoors = (doors: DoorTenancy[], count: number): DoorTenancy[] 
  * Kept for the visit; a property with nothing chosen is Monthly, from the next cycle.
  */
 export type Billing = { plan: 'monthly' | 'yearly'; start: 'next' | 'today' };
-export const DEFAULT_BILLING: Billing = { plan: 'monthly', start: 'next' };
 const BILLING_KEY = 'hc-property-billing';
 
 function getBillingMap(): Record<string, Billing> {
@@ -37,10 +36,6 @@ function getBillingMap(): Record<string, Billing> {
   }
 }
 
-export function getBilling(id: string): Billing {
-  return getBillingMap()[id] ?? DEFAULT_BILLING;
-}
-
 export function setBilling(id: string, billing: Billing) {
   try {
     sessionStorage.setItem(BILLING_KEY, JSON.stringify({ ...getBillingMap(), [id]: billing }));
@@ -49,18 +44,6 @@ export function setBilling(id: string, billing: Billing) {
   }
   version++;
   listeners.forEach((fn) => fn());
-}
-
-/** A property's billing; re-renders when it changes */
-export function useBilling(id: string): Billing {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
-  return getBilling(id);
 }
 
 const KEY = 'hc-added-properties';
@@ -168,8 +151,6 @@ export function usePortfolioPlan(): PortfolioPlan {
   );
   return getPortfolioPlan();
 }
-/** The plan as one line, e.g. "Portfolio · Monthly, $9.99 + $2/door" */
-export const planLine = (plan: PortfolioPlan) => (plan === 'yearly' ? 'Portfolio · Yearly, $99 + $20/door' : 'Portfolio · Monthly, $9.99 + $2/door');
 
 /** The added properties; re-renders when one is added */
 export function useAddedProperties(): PortfolioProperty[] {
@@ -219,17 +200,6 @@ export function setPropertyRules(id: string, rules: PropertyRules) {
   listeners.forEach((fn) => fn());
 }
 
-/** A property's saved rules (undefined when none); re-renders when they change */
-export function usePropertyRules(id: string): PropertyRules | undefined {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
-  return getPropertyRules(id);
-}
 
 /**
  * Review change: the landlord's business name ("Mesa Verde Holdings" by default), editable as Business name in the

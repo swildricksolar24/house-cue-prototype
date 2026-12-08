@@ -73,23 +73,6 @@
 .hc-c12-card--rows { gap: var(--hc-space-1); }
 .hc-c12-card--part { gap: var(--hc-space-2); }
 
-.hc-c12-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-  color: var(--hc-link);
-  font: var(--hc-type-medium-semibold);
-}
-.hc-c12-links button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.hc-c12-links button:hover { text-decoration: underline; }
-
 /* Web guide steps: hover (or the active step) shows the tint and "Suggest a change" */
 .hc-c12-gstep {
   display: flex;

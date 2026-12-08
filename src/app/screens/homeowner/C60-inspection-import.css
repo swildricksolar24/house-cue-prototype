@@ -12,14 +12,15 @@
   scrollbar-width: none;
 }
 .hc-c60-chips::-webkit-scrollbar { display: none; }
-.hc-c60-chip { flex-shrink: 0; white-space: nowrap; }
 .hc-c60-chip {
+  flex-shrink: 0;
   padding: var(--hc-space-3) var(--hc-space-4);
   border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
   font: var(--hc-type-medium-semibold);
+  white-space: nowrap;
   cursor: pointer;
 }
 .hc-c60-chip--selected {

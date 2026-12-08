@@ -41,12 +41,12 @@
 .hc-web-shell--app {
   display: grid;
   grid-template-columns: var(--hc-web-menu) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto; /* content row, then the footer row (see .hc-app-footer below) */
   width: 100%;
   max-width: 1024px;
   margin: 0 auto;
 }
-/* The menu is a panel inside that area, so it gets a border on both sides */
-.hc-web-shell--app .hc-web-shell__nav { box-shadow: inset 1px 0 0 var(--hc-border), inset -1px 0 0 var(--hc-border); }
+/* The menu is a panel inside that area, with a border on both sides (see the rounded-bottom rule further down) */
 .hc-web-shell__nav {
   position: sticky;
   top: 0;
@@ -260,6 +260,8 @@ html { scrollbar-gutter: stable; }
 
 .hc-setup-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--hc-space-3);
 }
 .hc-setup-actions--web {
@@ -276,7 +278,6 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 640px) {
   .hc-setup-actions--web > * { flex: 1 1 0; }
 }
-.hc-setup-actions { flex-wrap: wrap; align-items: center; }
 .hc-setup-actions__error { flex: 1 1 100%; margin: 0; color: var(--hc-danger); text-align: right; }
 .hc-setup-actions--mobile .hc-setup-actions__error { text-align: left; }
 .hc-setup-actions--mobile > .hc-button { flex: 1 1 0; }
@@ -331,24 +332,20 @@ h1 {
   text-transform: capitalize;
 }
 
-/* Review change: the landing page's footer (SiteFooter) at the end of every signed-in web page, under a line */
+/* Review change: the landing page's footer (SiteFooter) at the end of every signed-in web page */
 /* It spans both columns (side nav and content) as the last row of the shell; the page is at least one screen tall,
    so on short pages it sits at the bottom, and the sticky side nav stops where it starts */
-.hc-web-shell--app { grid-template-rows: minmax(0, 1fr) auto; }
+/* Review change: no outline around the footer (no line above it, no side borders) */
 .hc-web-shell--app > .hc-app-footer {
   grid-column: 1 / -1;
   padding: var(--hc-space-4) var(--hc-space-5);
-  border-top: var(--hc-hairline);
-  box-shadow: inset 1px 0 0 var(--hc-border), inset -1px 0 0 var(--hc-border);
 }
 /* The nav column fills the first row; the nav is sticky inside it and never taller than it */
 .hc-web-shell--app > .hc-web-shell__navcol { min-width: 0; }
-.hc-web-shell--app .hc-web-shell__nav { max-height: 100vh; }
-/* Review change: no outline around the footer (no line above it, no side borders) */
-.hc-web-shell--app > .hc-app-footer { border-top: 0; box-shadow: none; }
 /* Review change: the side nav's bottom corners are rounded (12px), with its border following the curve along the
    bottom, where it meets the footer */
 .hc-web-shell--app .hc-web-shell__nav {
+  max-height: 100vh;
   border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
   box-shadow: inset 1px 0 0 var(--hc-border), inset -1px 0 0 var(--hc-border), inset 0 -1px 0 var(--hc-border);
 }

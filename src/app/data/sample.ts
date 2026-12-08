@@ -160,14 +160,6 @@ export const findHomeItem = (id: string | null | undefined) => homeItems.find((i
 /** "2011 · 14 years old" */
 export const itemAge = (i: HomeItem) => `${i.installed} · ${2025 - i.installed} years old`;
 
-export type MaintenanceTask = { id: string; title: string; system: string; due: string; kind: 'DIY' | 'Pro' };
-
-export const dueSoon: MaintenanceTask[] = [
-  { id: 'hvac-filter', title: 'Replace HVAC filter', system: 'AC / heat pump', due: 'Nov 28', kind: 'DIY' },
-  { id: 'pool-basket', title: 'Clean pool pump basket', system: 'Pool pump', due: 'Nov 30', kind: 'DIY' },
-  { id: 'flush-wh', title: 'Flush water heater', system: 'Water heater', due: 'Dec 3', kind: 'Pro' },
-];
-
 /**
  * C08 "Finish setting up your home", numbered 1–9 in this order (review change: the order set in review; the setup
  * flow's steps and tracker follow it). The earlier grouping (Your home / Connections / Agent and account) is dropped.

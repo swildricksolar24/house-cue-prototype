@@ -1,101 +1,10 @@
-.hc-c84-section-head {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-2);
-}
-.hc-c84-section-head > h2 { flex: 1; }
 
-.hc-c84-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hc-link);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c84-link:hover { text-decoration: underline; }
 
-.hc-c84-row {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.hc-c84-row:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-md); }
-
-/* Web 1440: header, then 640px + 432px columns */
-.hc-c84-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c84-web__head {
   display: flex;
   align-items: center;
   gap: var(--hc-space-3);
 }
-.hc-c84-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
-.hc-c84-web__main {
-  flex: 0 1 640px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-}
-.hc-c84-web__side {
-  flex: 0 0 432px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-}
-
-.hc-c84-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
-
-.hc-c84-table {
-  display: flex;
-  flex-direction: column;
-  padding: var(--hc-space-1) 0;
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-  overflow: hidden;
-}
-.hc-c84-table__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px 230px;
-  gap: var(--hc-space-3);
-  align-items: center;
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border-top: var(--hc-hairline);
-  font: var(--hc-type-medium);
-  color: var(--hc-text);
-}
-.hc-c84-table__row > span { display: flex; min-width: 0; }
-.hc-c84-table__row--head {
-  padding-block: var(--hc-space-2);
-  border-top: 0;
-  font: var(--hc-type-small-semibold);
-  color: var(--hc-text-muted);
-}
-.hc-c84-table__row--link { cursor: pointer; }
-.hc-c84-table__row--link:hover { background: var(--hc-page); }
-.hc-c84-table__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
 
 /* Review change: the tenant Home uses the homeowner Home dashboard's layout (C08 cards); a bit more room inside cards */
 .hc-c84-card--gap { gap: var(--hc-space-3); }
@@ -105,37 +14,5 @@
 .hc-c84-web__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--hc-space-6); align-items: start; }
 @media (max-width: 900px) { .hc-c84-web__row { grid-template-columns: minmax(0, 1fr); } }
 
-/* Review change: filter chips on the Requests and visits card (same look as the Jobs page chips, C40; no shared Chip yet) */
-.hc-c84-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-c84-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-2) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c84-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-c84-chip--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-c84-chip__count { font-weight: 400; color: var(--hc-text-muted); }
-.hc-c84-chip--selected .hc-c84-chip__count { color: inherit; }
-
-
-
 /* Review change: the header layout (label beside the name, small lines) is shared with the homeowner Home: see
    C08-home-dashboard.css (hc-c08-web__title, __hello, __small, __subline) */
-
-/* Review change: a completed job (History) is faded to 40% across the whole row */
-.hc-c84-row--done { opacity: 0.4; }

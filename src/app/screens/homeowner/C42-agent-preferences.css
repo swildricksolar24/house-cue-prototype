@@ -12,14 +12,15 @@
   scrollbar-width: none;
 }
 .hc-c42-chips::-webkit-scrollbar { display: none; }
-.hc-c42-chip { flex-shrink: 0; white-space: nowrap; }
 .hc-c42-chip {
+  flex-shrink: 0;
   padding: var(--hc-space-3) var(--hc-space-4);
   border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
   font: var(--hc-type-medium-semibold);
+  white-space: nowrap;
   cursor: pointer;
 }
 .hc-c42-chip--selected {
@@ -28,17 +29,6 @@
   color: var(--hc-link);
 }
 .hc-c42-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-
-.hc-c42-link {
-  align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hc-link);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c42-link:hover { text-decoration: underline; }
 
 /* Web: three columns (fill, fill, 340) */
 .hc-c42-web {

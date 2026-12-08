@@ -3,10 +3,9 @@
 .hc-site-footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  align-items: baseline;
+  align-items: center;
   gap: var(--hc-space-2) var(--hc-space-5);
 }
-.hc-site-footer { align-items: center; }
 /* Review change: footer text at 10px (overrides hc-small) */
 /* Review change: the footer uses HouseCue/Small as is (was 10px/14px) */
 .hc-site-footer__social { grid-column: 1; grid-row: 1; justify-self: start; display: flex; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }

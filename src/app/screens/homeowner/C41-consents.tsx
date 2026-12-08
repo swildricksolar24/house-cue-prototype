@@ -11,7 +11,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Dialog, WebCard, WebStepHeader } from './_onboarding';
-import { getCompanyName, withCompany } from '../../prototype/portfolio';
+import { getCompanyName } from '../../prototype/portfolio';
 import { getTenantPersona, rentalLabel } from '../../prototype/tenantInvite';
 
 type Consent = { id: string; text: string; link: string; required: boolean };

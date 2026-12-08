@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { SpendPeriod } from '../../data/sample';
 import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
-import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import type { PortfolioProperty } from '../../data/sample';

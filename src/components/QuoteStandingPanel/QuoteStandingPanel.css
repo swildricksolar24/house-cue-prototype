@@ -54,8 +54,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-3);
-  opacity: 0.45;
 }
+/* Review change: no 45% fade (labels fell to 2.1:1); labels stay readable in muted text, and the masked values are
+   muted and regular weight instead of the row's bold value, so they read as hidden without dropping under 4.5:1 */
+.hc-quote-standing__preview .hc-metric-row__value { font-weight: 400; color: var(--hc-text-muted); }
 
 .hc-quote-standing__upsell {
   display: flex;

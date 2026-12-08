@@ -17,29 +17,6 @@
   flex-direction: column;
   gap: var(--hc-space-3);
 }
-.hc-c13-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-c13-chip {
-  padding: var(--hc-space-1) var(--hc-space-3);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-tint);
-  color: var(--hc-text-muted);
-  font: var(--hc-type-small-semibold);
-  cursor: pointer;
-}
-.hc-c13-chip--selected {
-  border-color: var(--hc-selected);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-c13-chip:focus-visible {
-  outline: var(--hc-focus-outline);
-  outline-offset: var(--hc-focus-offset);
-}
 
 /* Web 1440: title, main column + 400px side column */
 .hc-c13-web {
@@ -60,7 +37,6 @@
 }
 .hc-c13-web__main { flex: 1; min-width: 0; }
 .hc-c13-web__side { width: 400px; flex-shrink: 0; }
-.hc-c13-web__side--tenant { width: 440px; }
 
 .hc-c13-card {
   display: flex;
@@ -238,7 +214,7 @@
 /* Review change: the text filled in from a Plan task shows in full (the box grows to fit it) */
 .hc-c13-autosize textarea { field-sizing: content; }
 /* Review change: New job's Cancel and Continue with the agent at the bottom right */
-.hc-c13-web__actions { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); }
+.hc-c13-web__actions { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--hc-space-2); }
 
 /* Review change: the New job page's Timing step from Plan (three-month calendar, When you're home chips, summary) */
 .hc-c13-timing { gap: var(--hc-space-4); }
@@ -268,6 +244,5 @@
 }
 .hc-c13-timing__summary > svg { flex-shrink: 0; margin-top: 1px; color: var(--hc-link); }
 /* The credits line at the left of Cancel / Continue on web, under the Timing step on mobile */
-.hc-c13-web__actions { align-items: center; }
 .hc-c13-web__actions > .hc-c13-credits-line { margin: 0 auto 0 0; }
 .hc-c13-credits-line { margin: 0; }

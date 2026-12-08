@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { screenPath } from '../../prototype/journeys';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -45,14 +44,6 @@ const guideSteps: GuideStep[] = [
     fn: { mark: '²', credit: 'Thanks to Zephyrline HVAC' },
   },
   { text: 'Turn the system back on and mark the task done.' },
-];
-
-const taskSteps = [
-  '1. Turn the system off at the thermostat.',
-  '2. Open the filter door by the return vent in the hallway.',
-  '3. Note the airflow arrow, then slide the old filter out.',
-  '4. Slide in the new 16×25×1 filter with the arrow pointing toward the unit, and close the door.',
-  '5. Turn the system back on and mark the task done.',
 ];
 
 const changeTypes = ['Change the text', 'Add a warning', 'Add a tip', 'Add a photo'];
