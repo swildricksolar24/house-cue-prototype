@@ -48,7 +48,7 @@
   gap: var(--hc-space-2);
   margin: 0;
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }

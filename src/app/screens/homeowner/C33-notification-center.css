@@ -6,7 +6,7 @@
 }
 .hc-c33-chip {
   padding: var(--hc-space-3) var(--hc-space-4); /* 12px 16px with the 1px border */
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -25,7 +25,7 @@
 /* Neutral pill on a Task Row (TaskRow has no neutral tone; matches HC/Status Pill Neutral) */
 .hc-c33-row--neutral .hc-task-row__tag {
   padding: var(--hc-space-1) var(--hc-space-2);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
 }
@@ -75,7 +75,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }

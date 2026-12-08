@@ -27,7 +27,7 @@
   width: 600px;
   max-width: 100%;
   padding: var(--hc-space-7);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-xl);
   background: var(--hc-card);
 }

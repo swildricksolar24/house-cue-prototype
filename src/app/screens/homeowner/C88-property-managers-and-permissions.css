@@ -19,8 +19,8 @@
   background: var(--hc-selected);
 }
 .hc-c88-row:focus-visible {
-  outline: 2px solid var(--hc-info);
-  outline-offset: 2px;
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
 }
 
 .hc-c88-panel {
@@ -113,7 +113,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -125,7 +125,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--hc-space-1) 0;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow-x: auto;
@@ -136,7 +136,7 @@
   gap: var(--hc-space-3);
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
 }
@@ -169,8 +169,8 @@
   cursor: pointer;
 }
 .hc-c88-table__pick:focus-visible {
-  outline: 2px solid var(--hc-info);
-  outline-offset: 2px;
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
   border-radius: var(--hc-radius-sm);
 }
 

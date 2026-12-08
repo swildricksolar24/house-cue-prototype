@@ -5,7 +5,7 @@
 }
 .hc-c10-chip {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -24,7 +24,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-2) 0 var(--hc-space-3);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 /* Review change: Cancel / Save under the field being edited */
 .hc-c10-edit__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-2); }
@@ -51,7 +51,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }

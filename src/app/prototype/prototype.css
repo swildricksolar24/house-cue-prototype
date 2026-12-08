@@ -65,7 +65,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--hc-space-4) var(--hc-space-5) var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -97,7 +97,7 @@
   cursor: pointer;
 }
 .hc-proto-demo__close:hover { background: var(--hc-fill-10); }
-.hc-proto-demo__close:focus-visible { outline: 2px solid var(--hc-info); outline-offset: 2px; }
+.hc-proto-demo__close:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
 .hc-proto-demo__icon {
   display: grid;
   place-items: center;
@@ -229,7 +229,7 @@
   display: flex;
   align-items: center;
   padding: var(--hc-space-2) var(--hc-space-1);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-left: 0;
   border-radius: 0 var(--hc-radius-md) var(--hc-radius-md) 0;
   background: var(--hc-card);
@@ -238,7 +238,7 @@
   transform: translateY(-50%);
 }
 .hc-proto-demo__tab:hover { background: var(--hc-tint); }
-.hc-proto-demo__tab:focus-visible { outline: 2px solid var(--hc-info); outline-offset: 2px; }
+.hc-proto-demo__tab:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
 @media (max-width: 500px) {
   /* On a real phone the frame is the screen: start lower so it doesn't cover the header */
   .hc-proto-demo--mobile:not(.is-placed) { top: 120px; transform: none; }
@@ -257,7 +257,7 @@
   gap: var(--hc-space-1);
   max-width: calc(100vw - 32px);
   padding: var(--hc-space-1);
-  border-radius: 999px;
+  border-radius: var(--hc-radius-pill);
   background: #1a1714;
   color: #f5f1ec;
   font: var(--hc-type-small-semibold);
@@ -266,7 +266,7 @@
 .hc-proto-bar select {
   height: 32px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--hc-radius-pill);
   padding: 0 var(--hc-space-2);
   background: #38312b;
   color: inherit;
@@ -279,7 +279,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--hc-radius-pill);
   background: transparent;
   color: inherit;
   font: var(--hc-type-large-bold);
@@ -333,7 +333,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
@@ -365,7 +365,7 @@
 
 .hc-proto-map__card {
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -388,7 +388,7 @@
   gap: var(--hc-space-2);
   margin: 0;
   padding: var(--hc-space-2) var(--hc-space-4) var(--hc-space-2) var(--hc-space-2);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -421,7 +421,7 @@
 
 /* Review change: New pages on the shortcuts card (homeowner, signed in) */
 .hc-proto-demo__new {
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   padding-top: var(--hc-space-2);
 }
 .hc-proto-demo__new summary {
@@ -443,7 +443,7 @@
 .hc-proto-demo__new a {
   display: block;
   padding: var(--hc-space-1) var(--hc-space-2);
-  border-radius: var(--hc-radius-sm, 6px);
+  border-radius: var(--hc-radius-sm);
   color: var(--hc-link);
   text-decoration: none;
 }

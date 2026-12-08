@@ -16,7 +16,7 @@
   align-items: flex-start;
   gap: var(--hc-space-3);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -28,7 +28,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding-top: var(--hc-space-3);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 
 /* Web */
@@ -64,7 +64,7 @@
   align-items: flex-start;
   gap: var(--hc-space-3);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -111,7 +111,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-3) var(--hc-space-3) 0;
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 
 /* Suggest a change: mobile bottom sheet / web dialog over the guide */
@@ -145,7 +145,7 @@
   height: 4px;
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--hc-radius-pill);
   background: var(--hc-border-strong);
   cursor: pointer;
 }

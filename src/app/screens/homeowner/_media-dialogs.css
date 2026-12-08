@@ -39,8 +39,8 @@
   cursor: pointer;
 }
 .hc-media__remove:focus-visible {
-  outline: 2px solid var(--hc-focus-ring);
-  outline-offset: 2px;
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
 }
 
 /* Record a sound: time, level bars, hint, then Record / Stop (or Play / Record again) */
@@ -50,7 +50,7 @@
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-5) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   background: var(--hc-tint);
   text-align: center;
@@ -117,11 +117,11 @@
 .hc-media-sound__record--stop .hc-media-sound__dot::after {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--hc-radius-sm);
 }
 .hc-media-sound__record:focus-visible .hc-media-sound__dot {
-  outline: 2px solid var(--hc-focus-ring);
-  outline-offset: 3px;
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
 }
 .hc-media-sound__actions {
   display: flex;
@@ -142,7 +142,7 @@
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-2) var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
 }
 .hc-media-list__icon {

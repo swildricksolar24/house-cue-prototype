@@ -11,7 +11,7 @@
   gap: var(--hc-space-3);
   min-width: 0;
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -79,7 +79,7 @@
 .hc-c80-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
 }
 .hc-c80-list__row {
@@ -88,7 +88,7 @@
   gap: var(--hc-space-3);
   padding: var(--hc-space-3) var(--hc-space-4);
 }
-.hc-c80-list__row + .hc-c80-list__row { border-top: 1px solid var(--hc-border); }
+.hc-c80-list__row + .hc-c80-list__row { border-top: var(--hc-hairline); }
 .hc-c80-list__row > div { flex: 1; min-width: 0; }
 
 /* Web 1440: header, then 660px column + 412px column */
@@ -121,7 +121,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -137,7 +137,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--hc-space-1) 0;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow: hidden;
@@ -148,7 +148,7 @@
   gap: var(--hc-space-3);
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
 }
@@ -173,13 +173,13 @@
 .hc-c80-card--form > .hc-input,
 .hc-mobile-shell .hc-c80-panel > .hc-input {
   padding-bottom: var(--hc-space-4);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 .hc-c80-units .hc-number-stepper { padding-top: 0; padding-bottom: 0; border-bottom: 0; }
 .hc-c80-card--form > .hc-c80-units,
 .hc-mobile-shell .hc-c80-panel > .hc-c80-units {
   padding-bottom: var(--hc-space-4);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 /* Review change: the doors count in the middle of the Units row (web); under the helper on a phone, where the row is
    too narrow */
@@ -197,12 +197,12 @@
 .hc-c80-card--form > .hc-switch,
 .hc-mobile-shell .hc-c80-panel > .hc-switch {
   padding-bottom: var(--hc-space-4);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 /* Plan and From next cycle: a row each, line under */
 .hc-c80-row {
   padding-bottom: var(--hc-space-4);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 /* Plan / Billing starts: label left, drop-down right */
 .hc-c80-row--select { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
@@ -270,7 +270,7 @@
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   list-style: none;
@@ -283,7 +283,7 @@
   gap: var(--hc-space-3);
   padding: var(--hc-space-3) var(--hc-space-4);
 }
-.hc-c80-import__row + .hc-c80-import__row { border-top: 1px solid var(--hc-border); }
+.hc-c80-import__row + .hc-c80-import__row { border-top: var(--hc-hairline); }
 .hc-c80-import__home { display: flex; flex-direction: column; min-width: 0; }
 .hc-c80-import__result { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--hc-space-2); }
 /* Phone: two counts a row, a home's result under it */
@@ -297,7 +297,7 @@
 .hc-c80-doors {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow: hidden;
@@ -309,7 +309,7 @@
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
 }

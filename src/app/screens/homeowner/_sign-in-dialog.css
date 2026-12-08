@@ -11,7 +11,7 @@
 }
 .hc-sign-in__section + .hc-sign-in__section {
   padding-top: var(--hc-space-5);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 /* Review change: the switch row already draws a line under it, so the section after it has no second line */
 .hc-sign-in__section--check + .hc-sign-in__section { border-top: 0; }
@@ -33,7 +33,7 @@
   justify-content: space-between;
   gap: var(--hc-space-3);
   padding: var(--hc-space-3) 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 .hc-sign-in__session-text {
   flex: 1;
@@ -74,7 +74,7 @@
 .hc-sign-in__table {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   overflow: hidden;
 }
@@ -83,7 +83,7 @@
   grid-template-columns: 96px minmax(0, 1.3fr) minmax(0, 1fr) 120px;
   gap: var(--hc-space-3);
   padding: var(--hc-space-2) var(--hc-space-3);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-small);
   color: var(--hc-text);
 }

@@ -24,7 +24,7 @@
 }
 .hc-c13-chip {
   padding: var(--hc-space-1) var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
@@ -37,8 +37,8 @@
   color: var(--hc-link);
 }
 .hc-c13-chip:focus-visible {
-  outline: 2px solid var(--hc-focus-ring);
-  outline-offset: 2px;
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
 }
 
 /* Web 1440: title, main column + 400px side column */
@@ -67,7 +67,7 @@
   flex-direction: column;
   gap: var(--hc-space-3);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -99,7 +99,7 @@
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
 }
 .hc-c13-picked__icon {
@@ -247,7 +247,7 @@
 .hc-c13-chips { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
 .hc-c13-chip {
   padding: var(--hc-space-2) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);

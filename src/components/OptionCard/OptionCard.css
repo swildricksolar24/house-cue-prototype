@@ -6,7 +6,7 @@
   width: 100%;
   min-height: 64px;
   padding: calc(var(--hc-space-4) - 1px);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   color: var(--hc-text);

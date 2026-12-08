@@ -34,4 +34,4 @@
   border-radius: 28px 28px 0 0;
 }
 .hc-hero-photo--compact .hc-hero-photo__phone { padding: var(--hc-space-1) var(--hc-space-1) 0; border-radius: 20px 20px 0 0; }
-.hc-hero-photo--compact .hc-hero-photo__phone img { border-radius: 16px 16px 0 0; }
+.hc-hero-photo--compact .hc-hero-photo__phone img { border-radius: var(--hc-radius-xl) var(--hc-radius-xl) 0 0; }

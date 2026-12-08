@@ -5,7 +5,7 @@
   gap: var(--hc-space-2);
   width: 100%;
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow-wrap: break-word;
@@ -88,3 +88,24 @@ button.hc-quote-row__nearby:focus-visible { box-shadow: var(--hc-focus-ring); }
 }
 
 .hc-quote-row__button { flex: 1 1 0; min-width: 0; }
+
+/* Trust-first: check chips first, verified tally (Vendor Profile Design Review, quote cards) */
+.hc-quote-row__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-quote-row__check {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--hc-space-2);
+  border-radius: var(--hc-radius-md);
+  font: var(--hc-type-small-semibold);
+}
+.hc-quote-row__check--verified { background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-quote-row__check--notyet { background: var(--hc-warning-bg); color: var(--hc-warning); }
+.hc-quote-row__tally { font: var(--hc-type-small); color: var(--hc-text-muted); }

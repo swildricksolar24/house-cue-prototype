@@ -60,7 +60,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--hc-space-1) 0;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow: hidden;
@@ -77,7 +77,7 @@
   gap: var(--hc-space-3);
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
 }
@@ -89,7 +89,7 @@
 }
 .hc-c86-table__row--link { cursor: pointer; }
 .hc-c86-table__row--link:hover { background: var(--hc-page); }
-.hc-c86-table__row--link:focus-visible { outline: 2px solid var(--hc-info); outline-offset: -2px; }
+.hc-c86-table__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
 
 /* Accordion (review change): the open job's row is highlighted and its View button reads Hide (filled); its details
    sit right under it */
@@ -153,7 +153,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   background: var(--hc-card);
 }
@@ -163,7 +163,7 @@
   flex-wrap: wrap;
   gap: var(--hc-space-2);
   padding-top: var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 .hc-c86-details__group {
   display: flex;

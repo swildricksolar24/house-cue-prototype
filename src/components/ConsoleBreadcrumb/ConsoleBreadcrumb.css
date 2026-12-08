@@ -35,7 +35,7 @@ button.hc-console-breadcrumb__parent:hover { text-decoration: underline; }
   justify-content: center;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: 50%;
   background: var(--hc-card);
   color: var(--hc-primary);

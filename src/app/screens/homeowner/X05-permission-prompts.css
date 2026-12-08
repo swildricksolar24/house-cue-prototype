@@ -39,6 +39,6 @@
 .hc-x05-home-indicator span {
   width: 134px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: var(--hc-radius-pill);
   background: var(--hc-text);
 }

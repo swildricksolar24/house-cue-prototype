@@ -4,7 +4,7 @@
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
 }
 .hc-received-invite__icon {

@@ -10,7 +10,7 @@
 /* Review change: smaller filter chips, about 32px tall (were about 46px) */
 .hc-c24-chip {
   padding: var(--hc-space-1) var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -26,7 +26,7 @@
 
 /* Workaround: HC/Task Row has no Neutral tag tone (Figma uses HC/Status Pill Tone=Neutral for "Permit") */
 .hc-c24 .hc-task-row__tag--neutral {
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   background: var(--hc-tint);
   color: var(--hc-text);
 }
@@ -67,7 +67,7 @@
   flex-direction: column;
   gap: var(--hc-space-3);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -81,7 +81,7 @@
 .hc-c24-web__main { flex: 1 1 0; min-width: 0; }
 .hc-c24-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -102,7 +102,7 @@
 .hc-c24-table tbody th,
 .hc-c24-table tbody td {
   padding: var(--hc-space-3);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   vertical-align: middle;
 }
@@ -142,5 +142,5 @@
 .hc-c24-import__kv dd { margin: 0; }
 .hc-c24-found { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .hc-c24-found li { padding: var(--hc-space-2) 0; }
-.hc-c24-found li + li { border-top: 1px solid var(--hc-border); }
+.hc-c24-found li + li { border-top: var(--hc-hairline); }
 .hc-c24-found__text { display: flex; flex-direction: column; gap: var(--hc-space-1); }

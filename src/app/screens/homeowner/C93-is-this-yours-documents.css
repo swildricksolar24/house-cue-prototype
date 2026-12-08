@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -38,7 +38,7 @@
 /* Review change: the web queue as a table (same look as the Documents table, C24); scrolls sideways if too narrow */
 .hc-c93-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -59,7 +59,7 @@
 .hc-c93-table tbody th,
 .hc-c93-table tbody td {
   padding: var(--hc-space-3);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   vertical-align: middle;
 }

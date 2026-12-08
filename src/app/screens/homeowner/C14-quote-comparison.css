@@ -15,6 +15,7 @@
    (QuoteRow has no pill-tone or choose-disabled option — worked around here) */
 .hc-c14-trust {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--hc-space-2);
 }
@@ -106,9 +107,12 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
 .hc-c14-card--rank { gap: var(--hc-space-2); }
 .hc-c14-method { white-space: nowrap; }
+
+/* Trust-first quote cards: Google rating line in body text (design: 14/20 semibold) */
+.hc-c14-google { font: var(--hc-type-medium-semibold); color: var(--hc-text); }

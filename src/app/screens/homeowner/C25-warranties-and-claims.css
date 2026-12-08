@@ -5,7 +5,7 @@
 }
 .hc-c25-chip {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -21,7 +21,7 @@
 
 /* Workaround: HC/Task Row has no Neutral tag tone; Figma's "Expired" pill is the Status Pill Neutral style */
 .hc-c25-row--neutral .hc-task-row__tag {
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
 }
@@ -50,7 +50,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }

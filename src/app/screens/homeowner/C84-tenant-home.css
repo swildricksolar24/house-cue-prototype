@@ -62,7 +62,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -71,7 +71,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--hc-space-1) 0;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow: hidden;
@@ -82,7 +82,7 @@
   gap: var(--hc-space-3);
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
 }
@@ -95,7 +95,7 @@
 }
 .hc-c84-table__row--link { cursor: pointer; }
 .hc-c84-table__row--link:hover { background: var(--hc-page); }
-.hc-c84-table__row--link:focus-visible { outline: 2px solid var(--hc-info); outline-offset: -2px; }
+.hc-c84-table__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
 
 /* Review change: the tenant Home uses the homeowner Home dashboard's layout (C08 cards); a bit more room inside cards */
 .hc-c84-card--gap { gap: var(--hc-space-3); }
@@ -116,7 +116,7 @@
   align-items: center;
   gap: var(--hc-space-2);
   padding: var(--hc-space-2) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);

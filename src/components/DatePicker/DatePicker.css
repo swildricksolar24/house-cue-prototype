@@ -25,7 +25,7 @@
   gap: var(--hc-space-2);
   width: 296px;
   padding: var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   box-shadow: 0 8px 24px color-mix(in srgb, #000 18%, transparent);
@@ -75,6 +75,6 @@
 .hc-date-picker__day.is-chosen,
 .hc-date-picker__day.is-chosen:hover { background: var(--hc-primary); color: var(--hc-on-primary); font-weight: 600; }
 
-.hc-date-picker__foot { display: flex; justify-content: space-between; padding-top: var(--hc-space-1); border-top: 1px solid var(--hc-border); }
+.hc-date-picker__foot { display: flex; justify-content: space-between; padding-top: var(--hc-space-1); border-top: var(--hc-hairline); }
 .hc-date-picker__link { padding: 4px 0; border: 0; background: none; color: var(--hc-info); font: 600 12px/18px var(--hc-font); cursor: pointer; }
-.hc-date-picker__link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: 4px; }
+.hc-date-picker__link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

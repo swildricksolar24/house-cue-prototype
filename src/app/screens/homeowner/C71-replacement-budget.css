@@ -17,7 +17,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -40,7 +40,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -74,7 +74,7 @@
 /* Figma "table": tint header row (Small/Bold muted), 45px rows split by 1px border */
 .hc-c71-table {
   width: 100%;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   border-spacing: 0;
   overflow: hidden;
@@ -99,7 +99,7 @@
   font: var(--hc-type-small-bold);
 }
 .hc-c71-table tbody th { font-weight: 600; }
-.hc-c71-table tbody tr > * { border-top: 1px solid var(--hc-border); }
+.hc-c71-table tbody tr > * { border-top: var(--hc-hairline); }
 .hc-c71-table thead th:nth-child(2),
 .hc-c71-table thead th:nth-child(3) { width: 106px; }
 .hc-c71-table thead th:nth-child(4) { width: 134px; } /* 110 + 8 + 16 edge padding */

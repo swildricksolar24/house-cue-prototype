@@ -22,7 +22,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-4); /* 16 with the 1px stroke */
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -32,7 +32,7 @@
 .hc-c51-table {
   width: 100%;
   table-layout: fixed;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   border-collapse: separate;
   border-spacing: 0;
@@ -48,7 +48,7 @@
 }
 .hc-c51-table td {
   padding: var(--hc-space-3) var(--hc-space-2);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
 }
 .hc-c51-table td:first-child { font-weight: 600; }

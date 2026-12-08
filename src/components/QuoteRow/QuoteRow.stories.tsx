@@ -40,3 +40,19 @@ export const AllVariants: Story = {
     </div>
   ),
 };
+
+/** Trust-first quote card (Vendor Profile Design Review, Nov 25 2026): checks first, then the pro */
+export const TrustFirst: Story = {
+  args: {
+    checks: [
+      { label: 'License', verified: true },
+      { label: 'ROC complaints', verified: true },
+      { label: 'Insurance', verified: false },
+    ],
+    trustScore: undefined,
+    rating: 'Preferred · Heating and cooling · Phoenix',
+    reviews: '★ 4.8 · 312 Google reviews',
+    tally: '6 verified · 2 not yet verified',
+    profileLabel: 'View profile',
+  },
+};

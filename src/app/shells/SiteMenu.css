@@ -28,7 +28,7 @@
   gap: var(--hc-space-3);
   padding: var(--hc-space-4) 0;
   border: 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
   background: none;
   color: var(--hc-text);
   font: var(--hc-type-h3);

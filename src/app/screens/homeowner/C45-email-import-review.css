@@ -15,7 +15,7 @@
 .hc-c45-chip { flex-shrink: 0; white-space: nowrap; }
 .hc-c45-chip {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -34,7 +34,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -77,7 +77,7 @@
   flex-direction: column;
   overflow-x: auto;
   overflow-y: hidden;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   background: var(--hc-card);
 }
@@ -99,7 +99,7 @@
   font: var(--hc-type-small-semibold);
 }
 .hc-c45-table__row {
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   color: var(--hc-text);
   font: var(--hc-type-medium);
 }

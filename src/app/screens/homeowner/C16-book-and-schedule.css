@@ -7,14 +7,14 @@
 }
 .hc-c16-chip {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
   font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
-.hc-c16-chip:focus-visible { outline: 2px solid var(--hc-focus-ring); outline-offset: 2px; }
+.hc-c16-chip:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
 .hc-c16-chip--selected {
   border-color: var(--hc-link);
   background: var(--hc-selected);
@@ -51,7 +51,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }

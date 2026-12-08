@@ -14,7 +14,7 @@
 .hc-home-picker__list .hc-radio {
   align-items: center;
   padding: var(--hc-space-2) 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 .hc-home-picker__list .hc-radio:last-child { border-bottom: 0; }
 .hc-home-picker__option {
@@ -62,7 +62,7 @@
   max-height: calc(100vh - 140px);
   overflow-y: auto;
   padding: var(--hc-space-1);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   background: var(--hc-card);
   color: var(--hc-text);

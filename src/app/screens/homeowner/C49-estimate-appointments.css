@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: var(--hc-space-3);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -30,7 +30,7 @@
 .hc-c49-slot {
   min-height: 44px;
   padding: var(--hc-space-2) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -43,8 +43,8 @@
   color: var(--hc-link);
 }
 .hc-c49-slot:focus-visible {
-  outline: 2px solid var(--hc-focus-ring);
-  outline-offset: 2px;
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
 }
 
 .hc-c49-times {
@@ -90,5 +90,5 @@
 /* Review change: Who will be home and Access are dropdowns, spaced and ruled like the detail rows around it */
 .hc-c49-who {
   padding: var(--hc-space-3) 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }

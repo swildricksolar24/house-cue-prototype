@@ -87,7 +87,7 @@
 .hc-switch__input:disabled + .hc-switch__track .hc-switch__knob,
 .hc-switch__input:disabled:checked + .hc-switch__track .hc-switch__knob {
   background: var(--hc-card);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
 }
 
 @media (prefers-reduced-motion: reduce) {

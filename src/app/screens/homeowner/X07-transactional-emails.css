@@ -12,7 +12,7 @@
   flex-direction: column;
   gap: var(--hc-space-3);
   padding-bottom: var(--hc-space-4);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 .hc-x07-mail__from {
   display: flex;
@@ -56,7 +56,7 @@
 
 .hc-x07-footer {
   padding-top: var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 .hc-x07-footer-link {
   padding: 0;
@@ -102,6 +102,6 @@
 }
 .hc-x07-web .hc-x07-mail {
   padding: var(--hc-space-6) var(--hc-space-7);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
 }

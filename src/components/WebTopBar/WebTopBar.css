@@ -8,7 +8,7 @@
   height: 72px;
   padding: 0 var(--hc-space-7);
   background: var(--hc-card);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 
 .hc-web-top-bar__logo {

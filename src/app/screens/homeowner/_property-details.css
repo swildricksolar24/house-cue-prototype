@@ -18,8 +18,8 @@
 .hc-pd__note { color: var(--hc-success); font-weight: 600; }
 
 /* Groups: a card each, opened and closed by its heading row */
-.hc-pd__groups { display: flex; flex-direction: column; border: 1px solid var(--hc-border); border-radius: var(--hc-radius-lg); background: var(--hc-card); overflow: hidden; }
-.hc-pd__group + .hc-pd__group { border-top: 1px solid var(--hc-border); }
+.hc-pd__groups { display: flex; flex-direction: column; border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); overflow: hidden; }
+.hc-pd__group + .hc-pd__group { border-top: var(--hc-hairline); }
 .hc-pd__group-head {
   display: flex;
   align-items: center;
@@ -33,7 +33,7 @@
   cursor: pointer;
 }
 .hc-pd__group-head:hover { background: color-mix(in srgb, var(--hc-tint) 40%, transparent); }
-.hc-pd__group-head:focus-visible { outline: 2px solid var(--hc-info); outline-offset: -2px; }
+.hc-pd__group-head:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
 .hc-pd__group-head > .hc-medium-semibold { flex: 1; }
 .hc-pd__chevron {
   width: 20px;

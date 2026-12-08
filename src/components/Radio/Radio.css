@@ -66,7 +66,7 @@
 .hc-radio--disabled { color: var(--hc-text-muted); cursor: not-allowed; }
 .hc-radio--disabled .hc-radio__ring,
 .hc-radio--disabled .hc-radio__input:checked + .hc-radio__ring {
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   background: var(--hc-fill-10);
 }
 .hc-radio--disabled .hc-radio__ring::after { background: var(--hc-text-muted); }

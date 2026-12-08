@@ -77,7 +77,7 @@
 .hc-checkbox--disabled { color: var(--hc-text-muted); cursor: not-allowed; }
 .hc-checkbox--disabled .hc-checkbox__box,
 .hc-checkbox--disabled .hc-checkbox__input:checked + .hc-checkbox__box {
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   background: var(--hc-fill-10);
 }
 .hc-checkbox--disabled .hc-checkbox__box::after { background: var(--hc-text-muted); }

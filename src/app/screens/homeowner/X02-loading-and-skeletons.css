@@ -58,7 +58,7 @@
   display: block;
   overflow: hidden;
   max-width: 100%;
-  border-radius: 6px;
+  border-radius: var(--hc-radius-sm);
   background: var(--hc-fill-weak);
 }
 .hc-x02-line::after {

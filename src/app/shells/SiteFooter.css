@@ -41,4 +41,4 @@
 .hc-site-footer__links a,
 .hc-site-footer__links a:visited { color: var(--hc-link); text-decoration: none; }
 .hc-site-footer__links a:hover { text-decoration: underline; }
-.hc-site-footer__links a:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: 2px; }
+.hc-site-footer__links a:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

@@ -1,7 +1,7 @@
 /* Inline edit of a Detail Row: same 12px vertical rhythm and divider as the row it replaces */
 .hc-c04-edit {
   padding: var(--hc-space-3) 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 .hc-c04-done {
   padding: 0;
@@ -57,7 +57,7 @@
   margin: 0;
   padding: var(--hc-space-1) 0;
   list-style: none;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   box-shadow: 0 8px 24px var(--hc-scrim);

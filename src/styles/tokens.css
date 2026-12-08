@@ -83,13 +83,21 @@
   --hc-radius-xl: 16px;
   --hc-radius-pill: 999px;
 
+  /* Hairline: the 1px card outline and divider (follows the theme, like --hc-focus-ring, since data-theme is on <html>) */
+  --hc-hairline: 1px solid var(--hc-border);
+
   /* Grids: phone 390×844 (4 col, 24 margin) · web 1440×900 (12 col, 80 margin, 248 app-shell menu) */
   --hc-mobile-margin: 24px;
   --hc-web-margin: 80px;
   --hc-web-menu: 248px;
 
   /* Focus: 2px info ring at 2px offset */
-  --hc-focus-ring: 0 0 0 2px var(--hc-page), 0 0 0 4px var(--hc-info);
+  --hc-focus-width: 2px;
+  --hc-focus-offset: 2px;
+  /* For an outline (outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset)) */
+  --hc-focus-outline: var(--hc-focus-width) solid var(--hc-info);
+  /* For a box-shadow (box-shadow: var(--hc-focus-ring)): the same ring, drawn as a shadow */
+  --hc-focus-ring: 0 0 0 var(--hc-focus-offset) var(--hc-page), 0 0 0 calc(var(--hc-focus-offset) + var(--hc-focus-width)) var(--hc-info);
 }
 
 [data-theme='dark'] {

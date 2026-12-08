@@ -34,7 +34,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -124,15 +124,15 @@
 .hc-c11-cal {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid var(--hc-border);
-  border-left: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
+  border-left: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   overflow: hidden;
 }
 .hc-c11-cal__dow {
   padding: var(--hc-space-2);
-  border-right: 1px solid var(--hc-border);
-  border-bottom: 1px solid var(--hc-border);
+  border-right: var(--hc-hairline);
+  border-bottom: var(--hc-hairline);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
   font: var(--hc-type-small-semibold);
@@ -141,8 +141,8 @@
 .hc-c11-cal__pad,
 .hc-c11-cal__day {
   min-height: 88px;
-  border-right: 1px solid var(--hc-border);
-  border-bottom: 1px solid var(--hc-border);
+  border-right: var(--hc-hairline);
+  border-bottom: var(--hc-hairline);
 }
 .hc-c11-cal__day {
   display: flex;
@@ -203,6 +203,6 @@
 .hc-c11-cal__dots { position: absolute; bottom: 5px; display: flex; gap: var(--hc-space-1); }
 .hc-c11-cal__dots > span { width: 4px; height: 4px; border-radius: var(--hc-radius-pill); background: currentColor; }
 .hc-c11-cal__hint { margin-top: var(--hc-space-2); text-align: center; }
-.hc-c11-cal__picked { margin-top: var(--hc-space-2); border-top: 1px solid var(--hc-border); }
+.hc-c11-cal__picked { margin-top: var(--hc-space-2); border-top: var(--hc-hairline); }
 /* Review change: the toggle's own card (web), under This year */
 .hc-c11-viewcard { padding: var(--hc-space-3) var(--hc-space-4); }

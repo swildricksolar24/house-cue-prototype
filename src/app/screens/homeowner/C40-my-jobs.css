@@ -6,7 +6,7 @@
 }
 .hc-c40-chip {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -22,7 +22,7 @@
 
 /* HC/Task Row has no Neutral tag tone; Figma uses the Neutral HC/Status Pill (Estimate, Cancelled) */
 .hc-c40-row--neutral .hc-task-row__tag {
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
 }
@@ -67,7 +67,7 @@
   flex-direction: column;
   gap: var(--hc-space-1);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -75,7 +75,7 @@
 /* Tenant web: status-only table */
 .hc-c40-table-wrap {
   overflow: hidden;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -86,7 +86,7 @@
 .hc-c40-table th,
 .hc-c40-table td {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
   color: var(--hc-text);
   font: var(--hc-type-medium);
   text-align: left;
@@ -138,7 +138,7 @@
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-3) 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 .hc-c40-tenant-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-c40-table--tenant th:nth-child(3), .hc-c40-table--tenant td:nth-child(3) { min-width: 130px; }
@@ -172,7 +172,7 @@
   flex-direction: column;
   gap: var(--hc-space-3);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -186,7 +186,7 @@
 }
 .hc-c40-table-wrap--flush .hc-c40-table tr > :first-child { padding-left: var(--hc-space-5); }
 .hc-c40-table-wrap--flush .hc-c40-table tr > :last-child { padding-right: var(--hc-space-5); }
-.hc-c40-table-wrap--flush .hc-c40-table thead th { border-top: 1px solid var(--hc-border); }
+.hc-c40-table-wrap--flush .hc-c40-table thead th { border-top: var(--hc-hairline); }
 
 /* Review change: Home's Requests and visits: the When under the job's name (no When column) */
 .hc-c40-job { display: flex; flex-direction: column; gap: var(--hc-space-1); }

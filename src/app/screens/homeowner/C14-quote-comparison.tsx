@@ -6,8 +6,8 @@ import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { DisclosureNote } from '../../../components/DisclosureNote/DisclosureNote';
 import { PushCard } from '../../../components/PushCard/PushCard';
-import { QuoteRow } from '../../../components/QuoteRow/QuoteRow';
-import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { QuoteRow, type QuoteRowCheck } from '../../../components/QuoteRow/QuoteRow';
+import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
@@ -26,21 +26,39 @@ import './C14-quote-comparison.css';
 type Branch = 'default' | 'negotiating' | 'oon' | 'revised' | 'declined';
 const BRANCHES: Branch[] = ['negotiating', 'oon', 'revised', 'declined'];
 
+/**
+ * Review change: trust-first quote cards ("HouseCue Vendor Profile — Design Review" artifact, quote cards, Nov 25 2026).
+ * Each card leads with what HouseCue has checked (License, ROC complaints, Insurance), then the pro: tier pill in
+ * place of the trust score, trade and city, Google rating, and a verified tally that matches the C15 profile.
+ */
 type Quote = {
   id: string;
   vendor: string;
   price: string;
-  /** Trust score; omitted while verification is pending */
-  trust?: number;
-  /** Background check still running: warning pill, Choose disabled */
+  /** Tier: Preferred / Approved / Provisional */
+  tier: string;
+  tierTone: StatusTone;
+  /** Second pill, e.g. "Background check running" */
+  sub?: string;
+  /** Background check still running: Choose disabled */
   pending?: boolean;
   oon?: boolean;
   updated?: boolean;
-  rating: string;
-  reviews: string;
+  checks: QuoteRowCheck[];
+  trade: string;
+  google: string;
+  tally: string;
+  /** Extra line under the trade, e.g. a revised quote */
+  note?: string;
   nearby?: string;
   details: string;
 };
+
+const checks = (license: boolean, complaints: boolean, insurance: boolean): QuoteRowCheck[] => [
+  { label: 'License', verified: license },
+  { label: 'ROC complaints', verified: complaints },
+  { label: 'Insurance', verified: insurance },
+];
 
 const SUMMARY = (inCount: string, median: string) =>
   `${inCount} quotes in · median ${median} · ranked by trust and price, weighted by your Balanced setting`;
@@ -49,9 +67,12 @@ const zephyrline: Quote = {
   id: 'zephyrline',
   vendor: 'Zephyrline HVAC',
   price: '$189',
-  trust: 92,
-  rating: 'Licensed · Insured',
-  reviews: 'HouseCue job reviews ★ 4.8 · 126 jobs',
+  tier: 'Preferred',
+  tierTone: 'success',
+  checks: checks(true, true, true),
+  trade: 'Heating and cooling · Phoenix',
+  google: '★ 4.8 · 312 Google reviews',
+  tally: '6 verified · 2 not yet verified',
   nearby: '3 recent jobs within 2 miles',
   details: 'Earliest Thu, Nov 13 · 6% below the median of your quotes',
 };
@@ -59,9 +80,12 @@ const saguaro: Quote = {
   id: 'saguaro',
   vendor: 'Saguaro Air Pros',
   price: '$165',
-  trust: 81,
-  rating: 'Licensed · Insured',
-  reviews: 'HouseCue job reviews ★ 4.6 · 58 jobs',
+  tier: 'Approved',
+  tierTone: 'success',
+  checks: checks(true, true, false),
+  trade: 'Heating and cooling · Glendale',
+  google: '★ 4.6 · 140 Google reviews',
+  tally: '4 verified · 3 not yet verified',
   nearby: '1 recent job within 2 miles',
   details: 'Earliest Fri, Nov 14 · 18% below the median of your quotes',
 };
@@ -69,9 +93,12 @@ const mesa: Quote = {
   id: 'mesa',
   vendor: 'Mesa Comfort Co.',
   price: '$215',
-  trust: 77,
-  rating: 'Licensed · Insured',
-  reviews: 'HouseCue job reviews ★ 4.5 · 40 jobs',
+  tier: 'Approved',
+  tierTone: 'success',
+  checks: checks(true, true, true),
+  trade: 'Heating and cooling · Mesa',
+  google: '★ 4.5 · 96 Google reviews',
+  tally: '5 verified · 2 not yet verified',
   nearby: '2 recent jobs within 2 miles',
   details: 'Earliest Mon, Nov 17 · 14% above the median of your quotes · revised from $285',
 };
@@ -79,19 +106,27 @@ const desertPeak: Quote = {
   id: 'desert-peak',
   vendor: 'Desert Peak Cooling',
   price: '$210',
+  tier: 'Provisional',
+  tierTone: 'warning',
+  sub: 'Background check running',
   pending: true,
-  rating: 'Licensed · Background check pending',
-  reviews: 'New on HouseCue: no job reviews yet',
+  checks: checks(true, true, false),
+  trade: 'Cooling · Phoenix',
+  google: '★ 4.6 · 38 Google reviews',
+  tally: '2 verified · 6 not yet verified',
   details: 'Earliest Thu, Nov 13 · 5% above the median of your quotes · Book unlocks when the check clears',
 };
 const ocotillo: Quote = {
   id: 'ocotillo',
   vendor: 'Ocotillo Air Repair',
   price: '$175',
-  trust: 64,
+  tier: 'Provisional',
+  tierTone: 'warning',
   oon: true,
-  rating: 'Licensed · Insured',
-  reviews: 'New on HouseCue: no job reviews yet',
+  checks: checks(true, false, false),
+  trade: 'Cooling · Tempe',
+  google: '★ 4.4 · 22 Google reviews',
+  tally: '1 verified · 6 not yet verified',
   details: 'Earliest Wed, Nov 12 · 7% below the median of your quotes',
 };
 
@@ -126,12 +161,11 @@ const webLists: Record<'default' | 'revised', { summary: string; median: string;
     summary: SUMMARY('5 of 5', '$189'),
     median: '$189',
     quotes: [
-      { ...zephyrline, rating: 'Licensed · Insured · Top performer', details: 'Earliest Thu, Nov 13 · At the median of your quotes' },
+      { ...zephyrline, details: 'Earliest Thu, Nov 13 · At the median of your quotes' },
       { ...saguaro, details: 'Earliest Fri, Nov 14 · 13% below the median of your quotes' },
       mesa,
       {
         ...desertPeak,
-        rating: 'Background check pending',
         details: 'Earliest Thu, Nov 13 · 11% above the median of your quotes · Book unlocks when the check clears',
       },
       ocotillo,
@@ -145,7 +179,6 @@ const webLists: Record<'default' | 'revised', { summary: string; median: string;
         ...zephyrline,
         price: '$179',
         updated: true,
-        rating: 'Licensed · Insured · Top performer',
         details: 'Updated 2 min ago: was $189 · Earliest Thu, Nov 20 · At the median of your quotes',
       },
       { ...saguaro, details: 'Earliest Fri, Nov 14 · 8% below the median of your quotes' },
@@ -156,7 +189,6 @@ const webLists: Record<'default' | 'revised', { summary: string; median: string;
       },
       {
         ...desertPeak,
-        rating: 'Background check pending',
         details: 'Earliest Thu, Nov 13 · 17% above the median of your quotes · Book unlocks when the check clears',
       },
       { ...ocotillo, details: 'Earliest Wed, Nov 12 · 2% below the median of your quotes' },
@@ -172,7 +204,7 @@ const NEGOTIATING_BODY =
   'Mesa Comfort Co. quoted $285, 51% above the median of your other quotes ($189). Your agent asked for a better price, within your $300 limit for heating and cooling.';
 const negotiatedQuote: Quote = {
   ...mesa,
-  rating: 'Revised quote · replaces the $285 quote',
+  note: 'Revised quote · replaces the $285 quote',
   details: 'Earliest Mon, Nov 17 · 1-year warranty · same scope · 14% above the median',
 };
 const negotiationSteps = [
@@ -231,20 +263,20 @@ export default function QuoteComparison(_: ScreenProps) {
       vendor={q.vendor}
       price={q.price}
       updated={q.updated}
-      trustScore={q.trust}
+      checks={q.checks}
       rating={
-        q.pending ? (
-          <span className="hc-c14-trust">
-            <StatusPill label="Verification pending" tone="warning" />
-            <span>{q.rating}</span>
-          </span>
-        ) : (
-          q.rating
-        )
+        <span className="hc-c14-trust">
+          <StatusPill label={q.tier} tone={q.tierTone} />
+          {q.sub && <StatusPill label={q.sub} tone="warning" />}
+          <span>{q.trade}</span>
+          {q.note && <span>· {q.note}</span>}
+        </span>
       }
-      reviews={q.reviews}
+      reviews={<span className="hc-c14-google">{q.google}</span>}
+      tally={q.tally}
       nearby={q.nearby}
       details={q.details}
+      profileLabel="View profile"
       onChoose={q.pending ? undefined : () => choose(q)}
       onProfile={() => profile(q)}
     />

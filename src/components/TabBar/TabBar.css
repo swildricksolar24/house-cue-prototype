@@ -5,7 +5,7 @@
   width: 100%;
   max-width: 390px;
   background: var(--hc-card);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 
 .hc-tab-bar__tabs {

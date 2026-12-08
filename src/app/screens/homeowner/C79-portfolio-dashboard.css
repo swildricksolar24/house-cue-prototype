@@ -119,7 +119,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -128,7 +128,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--hc-space-1) 0;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow: hidden;
@@ -149,7 +149,7 @@
   /* Review change: more room between rows, 20px top and bottom (was 12px); the heading row keeps its own 10px */
   /* Review change: 20px padding on every side of a row (sides were 16px) */
   padding: var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
 }
@@ -162,7 +162,7 @@
 }
 .hc-c79-table__row--link { cursor: pointer; }
 .hc-c79-table__row--link:hover { background: var(--hc-page); }
-.hc-c79-table__row--link:focus-visible { outline: 2px solid var(--hc-info); outline-offset: -2px; }
+.hc-c79-table__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
 
 /* Property address (review change): smaller, 12px Small at semibold weight (was 14px Medium Semibold) */
 .hc-c79-table__address { font: var(--hc-type-small-semibold); }
@@ -177,7 +177,7 @@
   display: flex;
   justify-content: flex-end;
   padding: var(--hc-space-3) var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 .hc-c79-table__row--total { background: var(--hc-tint); }
 [data-theme='dark'] .hc-c79-table__row--total { background: var(--hc-page); }
@@ -268,7 +268,7 @@
   justify-content: space-between;
   gap: var(--hc-space-3);
   padding: var(--hc-space-3) 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
 }
 .hc-c79-billing__select { flex: 0 1 280px; min-width: 0; }
 .hc-mobile-shell .hc-c79-billing__select { flex-basis: 220px; }
@@ -373,7 +373,7 @@
 .hc-c79-tenants__table {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow: hidden;
@@ -385,7 +385,7 @@
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
 }
@@ -452,7 +452,7 @@
 .hc-c79-unit__tenant h2 { margin: 0; }
 .hc-c79-unit__tenant > .hc-tenants-access__view,
 .hc-c79-unit__tenant > p { align-self: stretch; }
-.hc-c79-unit__job { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border: 0; border-top: 1px solid var(--hc-border); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
+.hc-c79-unit__job { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border: 0; border-top: var(--hc-hairline); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
 /* Review change: the Show / Hide buttons on the property page's collapsible cards are all one width, so they line up */
 .hc-c79-detail__setup-head .hc-button { min-width: 132px; justify-content: center; }
 
@@ -461,7 +461,7 @@
 .hc-c79-tabs {
   display: flex;
   gap: var(--hc-space-1);
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -484,7 +484,7 @@
 }
 .hc-c79-tab:hover { color: var(--hc-text); }
 .hc-c79-tab.is-selected { color: var(--hc-text); border-bottom-color: var(--hc-primary); }
-.hc-c79-tab:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: 6px 6px 0 0; }
+.hc-c79-tab:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0; }
 .hc-c79-tab__count {
   min-width: 20px;
   padding: 0 var(--hc-space-1);
@@ -534,7 +534,7 @@
 .hc-c79-tabpanel {
   margin-top: calc(-1 * var(--hc-space-4));
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-top: 0;
   border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
   background: var(--hc-card);
@@ -550,7 +550,7 @@
    tab's background hides the border under it and joins the card. */
 .hc-c79-tabs { position: relative; z-index: 1; padding: 0 var(--hc-radius-lg); box-shadow: none; }
 .hc-c79-tabpanel {
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   margin-top: calc(-1 * var(--hc-space-4) - 1px);
 }
@@ -563,7 +563,7 @@
 .hc-c79-tabs { padding: 0; gap: var(--hc-space-1); box-shadow: none; border-bottom: 0; align-items: center; }
 .hc-c79-tab { border: 1px solid transparent; border-radius: var(--hc-radius-lg); padding: var(--hc-space-2) var(--hc-space-3); }
 .hc-c79-tab.is-selected { border-color: var(--hc-border); }
-.hc-c79-tabpanel { margin-top: 0; border-top: 1px solid var(--hc-border); }
+.hc-c79-tabpanel { margin-top: 0; border-top: var(--hc-hairline); }
 .hc-c79-tabs { gap: var(--hc-space-1); }
 .hc-c79-tab { padding: var(--hc-space-2) var(--hc-space-2); }
 /* Review change: the tabs animate subtly: colour, background and border ease in on hover and selection, a hovered
@@ -591,10 +591,10 @@
 /* Review change: a tenant row in the Tenants tab opens its unit's page */
 .hc-c79-tenants__row--link { cursor: pointer; }
 .hc-c79-tenants__row--link:hover { background: color-mix(in srgb, var(--hc-tint) 70%, transparent); }
-.hc-c79-tenants__row--link:focus-visible { outline: 2px solid var(--hc-info); outline-offset: -2px; }
+.hc-c79-tenants__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
 
 /* Review change: Remove property at the very bottom of a property's page, on the left, under a line */
-.hc-c79-remove { display: flex; justify-content: flex-start; padding-top: var(--hc-space-4); border-top: 1px solid var(--hc-border); }
+.hc-c79-remove { display: flex; justify-content: flex-start; padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
 
 /* Review change: Remove property sits at the bottom of the Details tab, on the right */
 .hc-c79-remove { justify-content: flex-end; align-self: stretch; margin-top: var(--hc-space-2); }

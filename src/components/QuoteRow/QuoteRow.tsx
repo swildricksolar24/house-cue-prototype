@@ -5,8 +5,15 @@ import './QuoteRow.css';
 
 export type QuoteRowNetwork = 'in-network' | 'out-of-network';
 
+/** One check HouseCue runs on a pro (trust-first quote card): verified shows "✓ License", not yet "License · not yet" */
+export type QuoteRowCheck = { label: string; verified: boolean };
+
 export type QuoteRowProps = {
   network?: QuoteRowNetwork;
+  /** Trust-first: the checks shown first, before who the pro is */
+  checks?: QuoteRowCheck[];
+  /** Trust-first: verified tally, e.g. "6 verified · 2 not yet verified" */
+  tally?: ReactNode;
   vendor: ReactNode;
   /** Quoted job price only; the booking fee is never shown (D21) */
   price: ReactNode;
@@ -36,9 +43,13 @@ export type QuoteRowProps = {
 /**
  * HC/Quote Row (Figma 99:370) — Network In network / Out of network (C14). OON adds the required
  * "Not background-checked" label; OON quotes can still be chosen (C16 asks for an acknowledgement).
+ * Trust-first (Vendor Profile Design Review, quote cards, Nov 25 2026): optional `checks` chips come first, then the pro,
+ * and `tally` counts what HouseCue has verified.
  */
 export function QuoteRow({
   network = 'in-network',
+  checks,
+  tally,
   vendor,
   price,
   trustScore,
@@ -59,6 +70,16 @@ export function QuoteRow({
 
   return (
     <section className={classes}>
+      {checks && checks.length > 0 && (
+        <ul className="hc-quote-row__checks" aria-label="Checks">
+          {checks.map((c) => (
+            <li key={c.label} className={`hc-quote-row__check hc-quote-row__check--${c.verified ? 'verified' : 'notyet'}`}>
+              {c.verified ? `✓ ${c.label}` : `${c.label} · not yet`}
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="hc-quote-row__top">
         <p className="hc-quote-row__vendor">{vendor}</p>
         {updated && <span className="hc-quote-row__updated">Updated</span>}
@@ -80,6 +101,8 @@ export function QuoteRow({
       )}
 
       {reviews && <p className="hc-quote-row__muted">{reviews}</p>}
+
+      {tally && <p className="hc-quote-row__tally">{tally}</p>}
 
       {nearby &&
         (onNearbyClick ? (

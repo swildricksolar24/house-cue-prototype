@@ -6,7 +6,7 @@
 }
 .hc-c30-chip {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -41,7 +41,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -79,4 +79,4 @@
   gap: var(--hc-space-1);
   padding: var(--hc-space-2) 0;
 }
-.hc-c30-receipts li + li { border-top: 1px solid var(--hc-border); }
+.hc-c30-receipts li + li { border-top: var(--hc-hairline); }

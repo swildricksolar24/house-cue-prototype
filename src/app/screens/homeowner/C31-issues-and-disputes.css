@@ -15,7 +15,7 @@
 }
 .hc-c31-chip {
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -34,7 +34,7 @@
   flex-direction: column;
   gap: var(--hc-space-2);
   padding: var(--hc-space-5);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -129,18 +129,18 @@
   gap: var(--hc-space-3);
   width: 100%;
   padding: var(--hc-space-3) var(--hc-space-5) var(--hc-space-6);
-  border-radius: var(--hc-space-5) var(--hc-space-5) 0 0;
+  border-radius: var(--hc-radius-xl) var(--hc-radius-xl) 0 0;
   background: var(--hc-card);
   color: var(--hc-text);
 }
 .hc-c31-overlay--center .hc-c31-sheet {
   max-width: 560px;
-  border-radius: var(--hc-space-5);
+  border-radius: var(--hc-radius-xl);
 }
 .hc-c31-sheet__grabber {
   align-self: center;
   width: 36px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--hc-radius-pill);
   background: var(--hc-border-strong);
 }

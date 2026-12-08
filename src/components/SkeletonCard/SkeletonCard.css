@@ -4,7 +4,7 @@
   align-items: flex-start;
   gap: var(--hc-space-3);
   padding: 15px; /* 16px with Figma's inside 1px stroke */
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -44,7 +44,7 @@
 
 .hc-skeleton-card__line {
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--hc-radius-sm);
 }
 
 @keyframes hc-skeleton-shimmer {

@@ -111,7 +111,7 @@ html { scrollbar-gutter: stable; }
   gap: var(--hc-space-1);
   margin-top: var(--hc-space-5);
   padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-tint);
   color: var(--hc-text);
@@ -130,7 +130,7 @@ html { scrollbar-gutter: stable; }
   gap: var(--hc-space-3);
   margin-top: var(--hc-space-2);
   padding: var(--hc-space-2) var(--hc-space-4) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   animation: hc-site-menu-in 0.18s ease-out;
 }
@@ -149,7 +149,7 @@ html { scrollbar-gutter: stable; }
     height: 64px;
     padding: 0 var(--hc-space-5);
     background: var(--hc-card);
-    border-bottom: 1px solid var(--hc-border);
+    border-bottom: var(--hc-hairline);
   }
   .hc-web-shell--app { grid-template-columns: minmax(0, 1fr); }
   .hc-web-shell--app > .hc-web-shell__mbar { grid-column: 1 / -1; }
@@ -266,11 +266,11 @@ html { scrollbar-gutter: stable; }
   justify-content: flex-end;
   margin-top: var(--hc-space-7);
   padding-top: var(--hc-space-5);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 .hc-setup-actions--mobile {
   padding: var(--hc-space-3) var(--hc-space-5) calc(var(--hc-space-3) + var(--hc-space-6)); /* home indicator */
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   background: var(--hc-card);
 }
 @media (max-width: 640px) {
@@ -283,8 +283,8 @@ html { scrollbar-gutter: stable; }
 /* Fields Save found empty (SetupFlow flagMissing): HC/Input / HC/Select take their own error state; anything else
    (option groups, plain fields) gets a red outline. The message sits under the field until it's edited. */
 [data-setup-missing]:not(.hc-input) {
-  outline: 2px solid var(--hc-danger);
-  outline-offset: 2px;
+  outline: var(--hc-focus-width) solid var(--hc-danger);
+  outline-offset: var(--hc-focus-offset);
   border-radius: var(--hc-radius-md);
 }
 .hc-setup-error { margin: var(--hc-space-1) 0 0; }
@@ -298,7 +298,7 @@ html { scrollbar-gutter: stable; }
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text-muted);
@@ -338,7 +338,7 @@ h1 {
 .hc-web-shell--app > .hc-app-footer {
   grid-column: 1 / -1;
   padding: var(--hc-space-4) var(--hc-space-5);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
   box-shadow: inset 1px 0 0 var(--hc-border), inset -1px 0 0 var(--hc-border);
 }
 /* The nav column fills the first row; the nav is sticky inside it and never taller than it */

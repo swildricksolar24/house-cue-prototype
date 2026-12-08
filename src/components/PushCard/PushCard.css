@@ -6,7 +6,7 @@
   width: 100%;
   max-width: 358px;
   padding: var(--hc-space-3);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-xl);
   background: var(--hc-card);
 }

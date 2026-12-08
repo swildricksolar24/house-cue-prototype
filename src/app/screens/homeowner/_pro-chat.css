@@ -28,8 +28,8 @@
 .hc-pro-chat__input::placeholder { color: var(--hc-text-muted); }
 .hc-pro-chat__input:focus-visible,
 .hc-pro-chat__mic:focus-visible {
-  outline: 2px solid var(--hc-focus-ring);
-  outline-offset: 2px;
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
 }
 .hc-pro-chat__mic {
   display: flex;

@@ -4,7 +4,7 @@
   align-items: center;
   gap: var(--hc-space-4);
   padding: var(--hc-space-3) 0;
-  border-bottom: 1px solid var(--hc-border);
+  border-bottom: var(--hc-hairline);
   cursor: pointer;
 }
 

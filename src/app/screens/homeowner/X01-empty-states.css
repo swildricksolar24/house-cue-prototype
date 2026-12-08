@@ -27,7 +27,7 @@
   align-self: flex-start;
   max-width: 100%;
   padding: var(--hc-space-1);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   background: var(--hc-page);
 }
@@ -35,7 +35,7 @@
   flex: 1 1 auto;
   padding: var(--hc-space-1) var(--hc-space-3);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--hc-radius-sm);
   background: transparent;
   color: var(--hc-text-muted);
   font: var(--hc-type-small-semibold);
@@ -60,7 +60,7 @@
 }
 .hc-x01-chip {
   padding: var(--hc-space-3) var(--hc-space-4); /* 12/16 with the 1px stroke */
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-pill);
   background: var(--hc-card);
   color: var(--hc-text);
@@ -97,7 +97,7 @@
 }
 .hc-x01-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
 }
@@ -118,7 +118,7 @@
 .hc-x01-table thead th:last-child { padding-right: var(--hc-space-4); }
 .hc-x01-table tbody td {
   padding: var(--hc-space-7, var(--hc-space-7)) var(--hc-space-4);
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 /* The empty state keeps a readable width in the middle of the table */
 .hc-x01-table__empty {

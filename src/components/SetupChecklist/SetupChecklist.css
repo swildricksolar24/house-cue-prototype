@@ -5,7 +5,7 @@
   gap: var(--hc-space-3);
   width: 100%;
   padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
   overflow-wrap: break-word;
@@ -89,7 +89,7 @@
   box-sizing: border-box;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--hc-border);
+  border: var(--hc-hairline);
   background: var(--hc-card);
   border-radius: var(--hc-radius-pill);
   color: var(--hc-text-muted);
@@ -98,7 +98,7 @@
 /* Numbered rows: no fill (review change: the tinted rows with 2px white gaps were removed), a 1px border-colour line between rows,
    in line with the title */
 .hc-setup-checklist__items--numbered { gap: 0; }
-.hc-setup-checklist__items--numbered > li + li { border-top: 1px solid var(--hc-border); }
+.hc-setup-checklist__items--numbered > li + li { border-top: var(--hc-hairline); }
 .hc-setup-checklist__items--numbered .hc-setup-checklist__item { padding: var(--hc-space-2) 0; }
 
 .hc-setup-checklist__num.is-done {
@@ -131,7 +131,7 @@
    negative margin cancels the card's 12px gap between its blocks; the 1px line is the same one every row has. */
 .hc-setup-checklist__group:not(:has(.hc-setup-checklist__group-title)) + .hc-setup-checklist__group {
   margin-top: calc(-1 * var(--hc-space-3));
-  border-top: 1px solid var(--hc-border);
+  border-top: var(--hc-hairline);
 }
 .hc-setup-checklist__group-title {
   margin: 0;
