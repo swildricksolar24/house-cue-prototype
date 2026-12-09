@@ -4,6 +4,7 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { CodeEntry } from '../../../components/CodeEntry/CodeEntry';
 import { useFlow } from '../../prototype/flow';
+import { getNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
@@ -46,7 +47,7 @@ function DeleteDialog({ mode, onDelete, onKeep }: { mode: 'mobile' | 'web'; onDe
         </h2>
         <p id={bodyId} className="hc-medium hc-muted">
           This can’t be undone. We erase your profile, home record and messages, and keep payment and tax records as the law requires.
-          Deletion runs once your open job and held funds settle (about Nov 21).
+          {getNewUser() ? 'Deletion runs right away.' : 'Deletion runs once your open job and held funds settle (about Nov 21).'}
         </p>
         <Button variant="destructive" size="large" fullWidth onClick={onDelete}>
           Delete account
@@ -133,9 +134,12 @@ export default function DeleteAccount(_: ScreenProps) {
             </Card>
           </div>
           <div className="hc-c76-web__side">
-            <Banner tone="warning" title="1 job is still open">
-              Your request is accepted and runs after it settles (expected Nov 23).
-            </Banner>
+            {/* Review change: a new user (prototype/newUser.ts) has no open jobs holding up deletion */}
+            {!getNewUser() && (
+              <Banner tone="warning" title="1 job is still open">
+                Your request is accepted and runs after it settles (expected Nov 23).
+              </Banner>
+            )}
             {codeEntry}
             <div className="hc-c76-actions">
               <Button variant="secondary" onClick={deactivate}>

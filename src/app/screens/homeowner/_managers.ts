@@ -1,3 +1,4 @@
+import { isNewUser } from '../../prototype/newUser';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 
 /**
@@ -23,6 +24,8 @@ export type Manager = {
   company?: string;
   /** Email or phone the invite goes to */
   contact: string;
+  /** Review change: their phone, for the Call link (a manager invited by phone uses that number) */
+  phone?: string;
   /** Property ids they act on */
   properties: string[];
   perms: ManagerPerms;
@@ -31,16 +34,19 @@ export type Manager = {
   status: 'Active' | 'Invite pending';
 };
 
-/** The switches, in Figma order, with the short word used in the table's Permissions column */
-export const PERM_ROWS: { key: PermKey; label: string; short: string }[] = [
-  { key: 'approve', label: 'Approve tenant reports', short: 'approve' },
-  { key: 'choose', label: 'Choose vendors', short: 'choose' },
-  { key: 'book', label: 'Book', short: 'book' },
-  { key: 'pay', label: 'Pay with your card', short: 'pay' },
-  { key: 'signoff', label: 'Sign off', short: 'sign off' },
-  { key: 'tenants', label: 'Manage tenants', short: 'tenants' },
-  { key: 'rules', label: 'Edit property rules', short: 'rules' },
-  { key: 'billing', label: 'See billing', short: 'billing' },
+/**
+ * The switches, in Figma order, with the short word used in the table's Permissions column. Review change: each has
+ * a one-line hint and a group (Jobs, then Tenants and account) for the manager's card
+ */
+export const PERM_ROWS: { key: PermKey; label: string; short: string; hint: string; group: 'jobs' | 'admin' }[] = [
+  { key: 'approve', label: 'Approve tenant reports', short: 'approve', hint: 'Accept or decline what tenants report', group: 'jobs' },
+  { key: 'choose', label: 'Choose vendors', short: 'choose', hint: 'Pick which pro gets the job', group: 'jobs' },
+  { key: 'book', label: 'Book', short: 'book', hint: 'Confirm a time with the pro', group: 'jobs' },
+  { key: 'pay', label: 'Pay with your card', short: 'pay', hint: 'Charge jobs to your card on file', group: 'jobs' },
+  { key: 'signoff', label: 'Sign off', short: 'sign off', hint: 'Confirm the work is done', group: 'jobs' },
+  { key: 'tenants', label: 'Manage tenants', short: 'tenants', hint: 'Invite, change or remove tenants', group: 'admin' },
+  { key: 'rules', label: 'Edit property rules', short: 'rules', hint: 'Change what the agent may do on a property', group: 'admin' },
+  { key: 'billing', label: 'See billing', short: 'billing', hint: 'See invoices and your plan', group: 'admin' },
 ];
 
 /** What a new manager starts with (the template): approve, choose and book on; pay, billing and rules off */
@@ -56,6 +62,7 @@ const START: Manager[] = [
     name: 'Corinne Vasquez',
     company: 'Desert Keys PM',
     contact: 'corinne@desertkeyspm.example.com',
+    phone: '(602) 555-0148',
     properties: ['roosevelt', 'ninth', 'pima'],
     perms: { ...TEMPLATE_PERMS, tenants: true },
     limit: 500,
@@ -65,6 +72,7 @@ const START: Manager[] = [
     id: 'abel',
     name: 'Abel Torres',
     contact: 'abel.torres@example.com',
+    phone: '(520) 555-0193',
     properties: ['fourth', 'fairmount'],
     perms: { ...TEMPLATE_PERMS, book: false },
     limit: 250,
@@ -73,11 +81,14 @@ const START: Manager[] = [
 ];
 
 const KEY = 'hc-property-managers';
+/** Review change: the new landlord (prototype/newUser.ts) has their own list, which starts empty (not Biff's managers) */
+const NEW_KEY = 'hc-new-user-managers';
+const keyFor = () => (isNewUser('landlord') ? NEW_KEY : KEY);
 const signal = createSignal();
-const getManagers = () => loadJson<Manager[]>('session', KEY, START);
+const getManagers = () => loadJson<Manager[]>('session', keyFor(), keyFor() === NEW_KEY ? [] : START);
 
 function save(list: Manager[]) {
-  saveJson('session', KEY, list);
+  saveJson('session', keyFor(), list);
   signal.emit();
 }
 
@@ -86,11 +97,12 @@ export const updateManager = (id: string, patch: Partial<Manager>) => save(getMa
 /** Remove ends access at once (past actions stay in the log) */
 export const removeManager = (id: string) => save(getManagers().filter((m) => m.id !== id));
 
-let cache: { version: number; list: Manager[] } | null = null;
-/** The managers; re-renders when they change */
+let cache: { version: number; key: string; list: Manager[] } | null = null;
+/** The managers; re-renders when they change (and reads the other list when the new landlord comes or goes) */
 export function useManagers(): Manager[] {
   const version = signal.useChanges();
-  if (!cache || cache.version !== version) cache = { version, list: getManagers() };
+  const key = keyFor();
+  if (!cache || cache.version !== version || cache.key !== key) cache = { version, key, list: getManagers() };
   return cache.list;
 }
 

@@ -11,7 +11,7 @@ import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProEmergencyCard } from './_pro-emergency';
-import { ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProSetupCard, useProFrom } from './_pro-signup';
 import './V08-vendor-home-today.css';
 
 /** Today's jobs in route order (Figma: HC/Timeline Step on web, HC/Task Row on the phone) */
@@ -29,7 +29,9 @@ const REQUESTS = [
 
 /**
  * V08 Vendor home / today — Figma J2 mobile 216:3820, web 216:4981 (B7 masters 211:24521 / 211:24522). P0, the Today
- * tab. The pro's home: Pro Demo signs in here (?from=signin) and the side nav's Today / the logo open it.
+ * tab. The pro's home: Pro Demo signs in here (?from=signin) and the side nav's Today / the logo open it. Review change: a
+ * new pro lands here too, after V01, with "Finish setting up" on top (opens the go-live checklist, V07), and an empty Today:
+ * zeros, no emergency, route, requests or beta, and a note that it fills in once they go live.
  * Web: "Today · Tue, Nov 18" with the business, tier and plan; four stat tiles; Today's route (timeline); the emergency
  * card ("Burst pipe under a sink", 12 min left, Accept with ETA / Pass); New requests. Signed-in web pages stack their
  * columns, so the emergency card comes first (the note: "Emergency card at top"), then the route, then requests.
@@ -96,6 +98,54 @@ export default function VendorHomeToday(_: ScreenProps) {
       body="Quote on new requests to fill your week. Turning on emergency calls and adding photos to your profile help you get picked."
     />
   );
+
+  /* ---------------- New pro, still setting up: an empty Today (review change) ---------------- */
+  if (inProSetup()) {
+    const notLive = (
+      <StateBlock
+        title="Nothing here yet"
+        body="Once you go live, new requests, today’s route and your earnings show up here. Finish setting up to get there."
+      />
+    );
+    if (mobile) {
+      return (
+        <ProAppMobilePage active="today" appTitle="Today">
+          <h1 className="hc-visually-hidden">Today</h1>
+          <ProSetupCard />
+          <Link className="hc-pro-row-link" to={notifications}>
+            <ListRow icon="notification" title="Notifications" description="Nothing new" />
+          </Link>
+          <div className="hc-v08-stats">
+            <StatTile label="New requests" value="0" />
+            <StatTile label="Released this week" value="$0" />
+          </div>
+          {notLive}
+        </ProAppMobilePage>
+      );
+    }
+    return (
+      <ProAppWebPage
+        active="today"
+        title="Today · Tue, Nov 18"
+        subtitle="Setting up · not live yet"
+        breadcrumb={<ConsoleBreadcrumb parent="Today" current={null} />}
+        actions={
+          <Button variant="secondary" onClick={() => navigate(notifications)}>
+            Notifications
+          </Button>
+        }
+      >
+        <ProSetupCard />
+        <div className="hc-v08-stats hc-v08-stats--web">
+          <StatTile label="New requests" value="0" meta="Open once you go live" />
+          <StatTile label="Jobs today" value="0" meta="Nothing booked" />
+          <StatTile label="Released this week" value="$0" meta="No payouts yet" />
+          <StatTile label="Held (10%, 30 days)" value="$0" meta="Nothing held" />
+        </div>
+        {notLive}
+      </ProAppWebPage>
+    );
+  }
 
   if (mobile) {
     return (

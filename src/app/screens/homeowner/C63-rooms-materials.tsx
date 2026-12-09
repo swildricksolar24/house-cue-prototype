@@ -3,6 +3,7 @@ import { Button } from '../../../components/Button/Button';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { FormDialog } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
@@ -37,7 +38,9 @@ const FLOORS = ['Carpet', 'Ceramic tile', 'Concrete', 'Hardwood', 'Laminate', 'O
  * Review change: each room has an icon on the left (RoomIcon, picked from its name), and Walls is removed everywhere.
  */
 export default function RoomsMaterials(_: ScreenProps) {
-  const { device, screenState } = usePrototype();
+  const { device, screenState: rawState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['homeowner']);
   const flow = useFlow();
   const openRoom = flow.goNext;
   const [rooms, setRooms] = useState(ROOMS);
@@ -149,7 +152,8 @@ export default function RoomsMaterials(_: ScreenProps) {
         <header className="hc-c63-web__head">
           <div>
             <h1 className="hc-h2">Rooms and materials</h1>
-            <p className="hc-medium hc-muted">3 bed, 2 bath</p>
+            {/* Review change: the new homeowner hasn't said how many rooms yet */}
+            {screenState !== 'empty' && <p className="hc-medium hc-muted">3 bed, 2 bath</p>}
           </div>
           <Button variant="secondary">Video walkthrough</Button>
           <Button onClick={addRoom}>Add a room</Button>

@@ -6,6 +6,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { agent, homeItems, homeowner, money, roomOrder, setupChecklist } from '../../data/sample';
 import { useCurrentHome } from '../../prototype/HomeContext';
+import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -25,6 +26,7 @@ const resetDate = () => {
 };
 
 const AGENT_TIP = 'Your AC is 14 years old. Want me to get tune-up quotes before summer?';
+const NEW_TIP = 'Add your home’s systems and appliances and I’ll keep track of their upkeep for you.';
 
 /** C08 Home dashboard — Figma mobile 211:6284, web 211:6285 (J1 Onboarding step 11) */
 export default function HomeDashboard(_: ScreenProps) {
@@ -35,6 +37,13 @@ export default function HomeDashboard(_: ScreenProps) {
   const flow = useFlow();
   // Review change: steps saved in the setup flow count as done (sample data + saved steps)
   const { items: setupItems, completed: done } = useSetupProgress();
+  // Review change: the new homeowner (prototype/newUser.ts) starts empty: their own name, no rooms or items yet, nothing
+  // spent by the agent, a tip about getting started
+  const fresh = useNewUser() === 'homeowner';
+  const firstName = fresh ? NEW_PEOPLE.homeowner.firstName : homeowner.firstName;
+  const rooms = fresh ? [] : roomOrder;
+  const items = fresh ? [] : homeItems;
+  const spent = fresh ? 0 : agent.spentThisMonth;
   // Review change: the card lists all 9 items, numbered (no "See all" link); each item's Edit opens its setup screen as
   // a step of the setup flow (step tracker, Cancel / Save; see shells/SetupFlow.tsx)
 
@@ -60,7 +69,7 @@ export default function HomeDashboard(_: ScreenProps) {
   );
 
 
-  const tip = <AgentCard>{AGENT_TIP}</AgentCard>;
+  const tip = <AgentCard>{fresh ? NEW_TIP : AGENT_TIP}</AgentCard>;
 
   // Review change: a homeowner has no landlord, so Home doesn't show the tenant's Rental info and access card. In its
   // place, Your home: the permanent way in to the home's rooms (C63 Rooms and materials) and its systems and appliances
@@ -68,23 +77,23 @@ export default function HomeDashboard(_: ScreenProps) {
   // Review change (redesign): two tiles instead of two detail rows. Each tile is one button: an icon, the label, the count
   // large ("5 rooms", "14 items"), Edit at the top right, and a strip along the bottom: the rooms' icons, or the icons of
   // the items that need attention (the "6 need attention" pill sits next to the count). Side by side on web, stacked on the phone.
-  const attentionItems = homeItems.filter((i) => i.tone !== 'success');
+  const attentionItems = items.filter((i) => i.tone !== 'success');
   const homeTiles = (
     <div className="hc-c08-home">
-      <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C63')} aria-label={`Edit rooms and materials: ${roomOrder.length} rooms`}>
+      <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C63')} aria-label={`Edit rooms and materials: ${rooms.length} rooms`}>
         <span className="hc-c08-home__icon" aria-hidden>
           <Icon name="home" size={24} />
         </span>
         <span className="hc-c08-home__text">
           <span className="hc-medium-semibold">Rooms and materials</span>
           <span className="hc-c08-home__count">
-            <span className="hc-h3">{roomOrder.length}</span>
+            <span className="hc-h3">{rooms.length}</span>
             <span className="hc-medium hc-muted">rooms</span>
           </span>
         </span>
         <span className="hc-c08-home__edit hc-medium-semibold">Edit</span>
         <span className="hc-c08-home__strip" aria-hidden>
-          {roomOrder.map((r) => (
+          {rooms.map((r) => (
             <span key={r} title={r}>
               <RoomIcon name={r} />
             </span>
@@ -95,7 +104,7 @@ export default function HomeDashboard(_: ScreenProps) {
         type="button"
         className="hc-c08-home__tile"
         onClick={() => flow.go('C05', '?view=items')}
-        aria-label={`Edit systems and appliances: ${homeItems.length} items, ${attentionItems.length} need attention`}
+        aria-label={`Edit systems and appliances: ${items.length} items, ${attentionItems.length} need attention`}
       >
         <span className="hc-c08-home__icon" aria-hidden>
           <TaskIcon kind="ac-unit" />
@@ -103,9 +112,9 @@ export default function HomeDashboard(_: ScreenProps) {
         <span className="hc-c08-home__text">
           <span className="hc-medium-semibold">Systems and appliances</span>
           <span className="hc-c08-home__count">
-            <span className="hc-h3">{homeItems.length}</span>
+            <span className="hc-h3">{items.length}</span>
             <span className="hc-medium hc-muted">items</span>
-            <StatusPill label={`${attentionItems.length} need attention`} tone="warning" />
+            {attentionItems.length > 0 && <StatusPill label={`${attentionItems.length} need attention`} tone="warning" />}
           </span>
         </span>
         <span className="hc-c08-home__edit hc-medium-semibold">Edit</span>
@@ -143,7 +152,7 @@ export default function HomeDashboard(_: ScreenProps) {
               the current home's full address, e.g. "2218 W Palm Ln, Phoenix, AZ 85015" (was the plan · items, then "Homeowner"). */}
           <div className="hc-c08-web__title">
             <div className="hc-c08-web__hello">
-              <h1 className="hc-h2">Good morning, {homeowner.firstName}</h1>
+              <h1 className="hc-h2">Good morning, {firstName}</h1>
               {role && <StatusPill label={role} tone="info" />}
             </div>
             <address className="hc-small hc-muted hc-c08-web__subline">
@@ -178,18 +187,18 @@ export default function HomeDashboard(_: ScreenProps) {
                 aria-label="Agent budget used this month"
                 aria-valuemin={0}
                 aria-valuemax={agent.spendCap}
-                aria-valuenow={agent.spentThisMonth}
+                aria-valuenow={spent}
               >
-                <span className="hc-c08-budget__fill" style={{ width: `${Math.min(100, (agent.spentThisMonth / agent.spendCap) * 100)}%` }} />
+                <span className="hc-c08-budget__fill" style={{ width: `${Math.min(100, (spent / agent.spendCap) * 100)}%` }} />
               </div>
               <div className="hc-c08-budget__stats">
                 <StatTile
                   label="Spent this month"
-                  value={money(agent.spentThisMonth)}
-                  meta={`${Math.round((agent.spentThisMonth / agent.spendCap) * 100)}% of your cap`}
+                  value={money(spent)}
+                  meta={`${Math.round((spent / agent.spendCap) * 100)}% of your cap`}
                 />
                 <StatTile label="Monthly cap" value={money(agent.spendCap)} meta="Set by you" />
-                <StatTile label="Left this month" value={money(Math.max(0, agent.spendCap - agent.spentThisMonth))} meta={`Resets ${resetDate()}`} />
+                <StatTile label="Left this month" value={money(Math.max(0, agent.spendCap - spent))} meta={`Resets ${resetDate()}`} />
               </div>
             </Card>
             {/* Review change: no Open plan link (Plan is in the side nav) */}

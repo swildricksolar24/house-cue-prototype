@@ -8,6 +8,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProChip, useProFrom } from './_pro-signup';
@@ -55,7 +56,9 @@ const IN_FILTER: Record<Exclude<Filter, 'all' | 'unread'>, Kind[]> = {
  * note: push is off, emergencies need it, Turn on push). Empty ("You're all caught up"), loading, error.
  */
 export default function NotificationCenter(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['pro']);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const from = useProFrom();
@@ -65,7 +68,8 @@ export default function NotificationCenter(_: ScreenProps) {
   const viaSettings = params.get('via') === 'settings';
 
   const [filter, setFilter] = useState<Filter>('all');
-  const [unread, setUnread] = useState<string[]>(['burst', 'water-heater']);
+  // Review change: nothing unread in the empty state (a new pro's)
+  const [unread, setUnread] = useState<string[]>(state === 'empty' ? [] : ['burst', 'water-heater']);
   const [pushOn, setPushOn] = useState(state !== 'push-off');
 
   const parent = viaSettings ? `${screenPath('V24', 'pro')}${keep}` : `${screenPath('V08', 'pro')}${keep}`;

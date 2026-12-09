@@ -55,6 +55,8 @@ export const updateTenantRequest = (id: string, changes: Partial<TenantRequest>)
   write(read().map((r) => (r.id === id ? { ...r, ...changes } : r)));
 
 export const cancelTenantRequest = (id: string) => write(read().filter((r) => r.id !== id));
+/** Review change: every request one tenant sent (New tenant on the shortcuts panel starts with none) */
+export const clearTenantRequests = (tenantId: string) => write(read().filter((r) => r.tenantId !== tenantId));
 
 /** Re-render when requests change */
 export function useTenantRequests(tenantId: string) {

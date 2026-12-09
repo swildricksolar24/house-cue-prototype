@@ -6,6 +6,7 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { Input } from '../../../components/Input/Input';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useTenantInvite } from '../../prototype/tenantInvite';
@@ -17,6 +18,8 @@ import { AddAccessTimeDialog } from './_add-access-time';
 import { useTenantBack } from './_tenant-back';
 import { personaTenant, savePersonaTenant } from './_tenant-jobs';
 import { Card } from '../../../components/Card/Card';
+import { WebCard, WebStepHeader } from './_onboarding';
+import './_onboarding.css';
 import './C85-access-windows.css';
 
 const WINDOWS = ['Weekdays 7–9 AM', 'Weekdays after 5 PM', 'Sat 9 AM–1 PM'];
@@ -34,7 +37,12 @@ export default function AccessWindows(_: ScreenProps) {
   const { device } = usePrototype();
   const back = useTenantBack();
   // Review change: opened from Account (Settings, ?from=settings) it sits under Account
-  const fromSettings = useSearchParams()[0].get('from') === 'settings';
+  const [params] = useSearchParams();
+  const fromSettings = params.get('from') === 'settings';
+  // Review change: after the tenant agreements (C41) it's the tenant's onboarding step 3 of 3; Save and Skip go to Home
+  const onboarding = params.get('from') === 'onboarding';
+  const flow = useFlow();
+  const toHome = () => flow.go('C84');
   const { persona } = useTenantInvite();
   const me = personaTenant(persona);
   const isSample = persona.tenantId === 'clara';
@@ -55,9 +63,11 @@ export default function AccessWindows(_: ScreenProps) {
       entry: entryWhenOut ? ENTRY_ALLOWED : ENTRY_ASK,
       proNote: proNote.trim() || undefined,
     });
-    back();
+    if (onboarding) toHome();
+    else back();
   };
-  const [entryDetails, setEntryDetails] = useState('Lockbox on side gate · code 4 digits');
+  // Review change: the new tenant (prototype/newUser.ts) hasn't described how to get in yet
+  const [entryDetails, setEntryDetails] = useState(persona.tenantId === 'new-tenant' ? '' : 'Lockbox on side gate · code 4 digits');
 
   const toggle = (w: string) => setSelected((s) => (s.includes(w) ? s.filter((x) => x !== w) : [...s, w]));
   // Review change: "+ Add a time" opens a dialog asking which days and times (it was a fixed "Sun 10 AM–2 PM")
@@ -109,8 +119,20 @@ export default function AccessWindows(_: ScreenProps) {
     return (
       <MobileShell
         role="tenant"
-        header={{ title: 'Access & entry', onBack: back }}
-        bottom={<BottomActions primaryLabel="Save access" onPrimary={save} secondaryLabel="Skip for now" onSecondary={back} />}
+        className={onboarding ? 'hc-onb-mobile' : undefined}
+        header={
+          onboarding
+            ? { title: 'Access & entry', step: '3 of 3', progress: 1, onBack: () => flow.go('C41') }
+            : { title: 'Access & entry', onBack: back }
+        }
+        bottom={
+          <BottomActions
+            primaryLabel={onboarding ? 'Save and continue' : 'Save access'}
+            onPrimary={save}
+            secondaryLabel="Skip for now"
+            onSecondary={onboarding ? toHome : back}
+          />
+        }
       >
         <h2 className="hc-c85-label">Usual times you’re home</h2>
         {chips()}
@@ -125,6 +147,38 @@ export default function AccessWindows(_: ScreenProps) {
       </MobileShell>
     );
   }
+
+  if (onboarding)
+    return (
+      <WebShell layout="onboarding" className="hc-onb-web">
+        <WebCard>
+          <WebStepHeader step={3} total={3} />
+          <h1 className="hc-h2">When can pros visit?</h1>
+          <p className="hc-medium hc-muted">
+            Pros visit during these times. Entry needs 2 days’ notice in Arizona unless you waive it or it is an emergency.
+            You can change this any time from your Home.
+          </p>
+          <h2 className="hc-large-bold">Usual times you’re home</h2>
+          {chips()}
+          <SettingRow
+            title="Allow entry when I’m out"
+            description="Lockbox or code, shared with the pro on the visit day only"
+            checked={entryWhenOut}
+            onCheckedChange={setEntryWhenOut}
+          />
+          {entryWhenOut && <Input label="Entry details (encrypted)" value={entryDetails} onValueChange={setEntryDetails} />}
+          <div className="hc-onb-actions">
+            <Button fullWidth onClick={save}>
+              Save and continue
+            </Button>
+            <Button variant="secondary" fullWidth onClick={toHome}>
+              Skip for now
+            </Button>
+          </div>
+        </WebCard>
+        {addDialog}
+      </WebShell>
+    );
 
   return (
     <WebShell role="tenant" nav="home">

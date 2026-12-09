@@ -15,6 +15,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { TaskIcon, type TaskIconKind } from './_task-icon';
 import { markTaskDone, useOwnerJobs } from '../../prototype/ownerJobs';
+import { useNewUser } from '../../prototype/newUser';
 import { OWNER_STAGE_LABEL, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
 import { Card } from '../../../components/Card/Card';
 import { plural } from '../../format';
@@ -73,7 +74,7 @@ const tasks: PlanTask[] = ([
 
 /** C11 Maintenance calendar (Plan tab) — Figma mobile 216:14971, web 216:16496 (J1 Home record step 1). States 110:4451… on B2. */
 export default function MaintenanceCalendar(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
   const flow = useFlow();
   // Review change: completing a task (C12 Mark done) comes back here with ?done=<task id>: a confirmation on top, and
   // the task is off the list
@@ -97,6 +98,11 @@ export default function MaintenanceCalendar(_: ScreenProps) {
   // Review change: a task marked done stays off Plan for the visit (prototype/ownerJobs.ts), not only while ?done= is in
   // the address
   const { jobs, done } = useOwnerJobs();
+  // Review change: the new homeowner (prototype/newUser.ts) has no care plan until they add systems: Plan shows its empty
+  // state (unless they've started a job)
+  const newOwner = useNewUser() === 'homeowner';
+  const fresh = newOwner && jobs.length === 0;
+  const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
   useEffect(() => {
     if (doneId) markTaskDone(doneId);
   }, [doneId]);
@@ -405,11 +411,11 @@ export default function MaintenanceCalendar(_: ScreenProps) {
           </h2>
           <div className="hc-c11-year__tiles">
             {/* Review change: Done on a green background */}
-            <StatTile label="Done" value="12" meta="tasks" className="hc-c11-year__done" />
+            <StatTile label="Done" value={newOwner ? '0' : '12'} meta="tasks" className="hc-c11-year__done" />
             {/* Review change: Skipped on a yellow background */}
-            <StatTile label="Skipped" value="1" meta="task" className="hc-c11-year__skipped" />
+            <StatTile label="Skipped" value={newOwner ? '0' : '1'} meta={newOwner ? 'tasks' : 'task'} className="hc-c11-year__skipped" />
             {/* Review change: Due this month sits at the right end, on a red background */}
-            <StatTile label="Due this month" value="4" meta="tasks" className="hc-c11-year__due" />
+            <StatTile label="Due this month" value={newOwner ? '0' : '4'} meta="tasks" className="hc-c11-year__due" />
           </div>
         </Card>
         {/* Review change: the List / Calendar toggle is its own card, under the This year card */}
@@ -419,11 +425,14 @@ export default function MaintenanceCalendar(_: ScreenProps) {
           <div className="hc-c11-web__main">
             {screenState === 'default' ? sections() : <Card padding="large" gap={1}>{sections()}</Card>}
           </div>
-          <aside className="hc-c11-web__side">
-            <Banner title="Bundle 2 HVAC tasks?">
-              Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.
-            </Banner>
-          </aside>
+          {/* Review change: no bundle suggestion for the new homeowner (nothing is due) */}
+          {!newOwner && (
+            <aside className="hc-c11-web__side">
+              <Banner title="Bundle 2 HVAC tasks?">
+                Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.
+              </Banner>
+            </aside>
+          )}
         </div>
       </div>
     </WebShell>

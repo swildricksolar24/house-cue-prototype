@@ -10,7 +10,7 @@ import { screenPath } from '../../prototype/journeys';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
 import './V22-portfolio-and-credentials.css';
 
 /** Figma bios (web and phone word the English one differently) */
@@ -36,6 +36,9 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
   const navigate = useNavigate();
   const from = useProFrom();
   const mobile = device === 'mobile';
+  // Review change: a new pro (prototype/newUser.ts) has no photos, certifications or tags yet, and is setting up
+  const fresh = inProSetup();
+  const nothingYet = (what: string) => <p className="hc-medium hc-muted">{what}</p>;
   const [bioEn, setBioEn] = useState('');
   const [bioEs, setBioEs] = useState('');
 
@@ -62,7 +65,11 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
   const status = signedIn ? null : (
     <>
       <Link className="hc-pro-row-link" to={`${screenPath('V38', 'pro')}${keep}`}>
-        <ListRow icon="error" title="Account status" description="Suspended since Nov 18, 2026" />
+        {fresh ? (
+          <ListRow icon="clock" title="Account status" description="Setting up · not live yet" />
+        ) : (
+          <ListRow icon="error" title="Account status" description="Suspended since Nov 18, 2026" />
+        )}
       </Link>
       <Link className="hc-pro-row-link" to={`${screenPath('V37', 'pro')}${keep}`}>
         <ListRow icon="caution" title="Compliance center" description="Licenses, insurance and background checks" />
@@ -84,12 +91,16 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
         {status}
         <ImagePlaceholder label="Logo" />
         {bios}
-        <div className="hc-v22-pills">
-          <StatusPill label="Veteran-owned" tone="neutral" />
-          <StatusPill label="Spanish-speaking" tone="neutral" />
-          <StatusPill label="24/7" tone="neutral" />
-        </div>
-        <ListRow title="Rheem Pro Partner" description="Self-reported · awaiting check" />
+        {!fresh && (
+          <>
+            <div className="hc-v22-pills">
+              <StatusPill label="Veteran-owned" tone="neutral" />
+              <StatusPill label="Spanish-speaking" tone="neutral" />
+              <StatusPill label="24/7" tone="neutral" />
+            </div>
+            <ListRow title="Rheem Pro Partner" description="Self-reported · awaiting check" />
+          </>
+        )}
         <Button variant="secondary" fullWidth disabled>
           Preview profile
         </Button>
@@ -113,22 +124,32 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
         <div className="hc-web__col">
           {bios}
           <ProCard title="Before and after photos">
-            <ImagePlaceholder label="Water heater install · before / after" />
+            {fresh ? nothingYet('No photos yet. Add before and after photos from your jobs.') : <ImagePlaceholder label="Water heater install · before / after" />}
             <p className="hc-small hc-muted">New photos are reviewed before they go live. Blur faces and addresses first.</p>
           </ProCard>
         </div>
         <div className="hc-web__col hc-v22-web__side">
           {status && <ProCard>{status}</ProCard>}
           <ProCard title="Certifications">
-            <ListRow title="Rheem Pro Partner" description="Self-reported · awaiting check" />
-            <ListRow title="ROC 312845 · plumbing" description="Verified" />
+            {fresh ? (
+              nothingYet('None yet. Licenses you upload in setup show here once they’re checked.')
+            ) : (
+              <>
+                <ListRow title="Rheem Pro Partner" description="Self-reported · awaiting check" />
+                <ListRow title="ROC 312845 · plumbing" description="Verified" />
+              </>
+            )}
           </ProCard>
           <ProCard title="Tags">
-            <div className="hc-v22-pills">
-              <StatusPill label="Veteran-owned" tone="neutral" />
-              <StatusPill label="Spanish-speaking" tone="neutral" />
-              <StatusPill label="24/7 emergency" tone="neutral" />
-            </div>
+            {fresh ? (
+              nothingYet('None yet.')
+            ) : (
+              <div className="hc-v22-pills">
+                <StatusPill label="Veteran-owned" tone="neutral" />
+                <StatusPill label="Spanish-speaking" tone="neutral" />
+                <StatusPill label="24/7 emergency" tone="neutral" />
+              </div>
+            )}
           </ProCard>
           <div className="hc-pro-buttons">
             <Button onClick={back}>Save</Button>

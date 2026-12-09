@@ -442,7 +442,11 @@
 .hc-c79-tenants__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
 
 /* Review change: Remove property at the bottom of the Details tab, on the right, under a line */
-.hc-c79-remove { display: flex; justify-content: flex-end; align-self: stretch; margin-top: var(--hc-space-2); padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+/* Review change: Remove property on the left, Save (with "Saved" after saving) on the right */
+.hc-c79-remove__save { display: flex; align-items: center; gap: var(--hc-space-3); }
+/* Review change: a unit page's Details tab has Save only, on the right */
+.hc-c79-remove.hc-c79-remove--save-only { justify-content: flex-end; }
+.hc-c79-remove { display: flex; justify-content: space-between; align-items: center; gap: var(--hc-space-3); align-self: stretch; margin-top: var(--hc-space-2); padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
 
 /* Review change: Property managers beside Review approvals */
 .hc-c79-web__actions {

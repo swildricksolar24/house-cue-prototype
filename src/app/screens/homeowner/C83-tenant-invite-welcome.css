@@ -42,13 +42,46 @@
   .hc-c83-web__title { flex-basis: 100%; }
 }
 
-/* Review change: the welcome is centred on the page (1024px wide, as in Figma 5. Tenant, T3), its two columns sharing
-   the width equally */
-.hc-c83-web > * { width: 100%; max-width: 1024px; margin-inline: auto; }
+/* Review change: the welcome is centred on the page in one column, 560px wide like the homeowner and landlord
+   onboarding card (WebCard): the agent's note, What you can do, Your tenancy, then Three quick steps (were two columns
+   across 1024px) */
+.hc-c83-web > * { width: 100%; max-width: 560px; margin-inline: auto; }
+.hc-c83-web__cols.hc-web__cols { flex-direction: column; }
 .hc-c83-web__col--left,
-.hc-c83-web__col--right { flex: 1 1 0; }
-@media (max-width: 900px) {
-  .hc-c83-web__cols { flex-direction: column; }
-  .hc-c83-web__col--left,
-  .hc-c83-web__col--right { width: 100%; }
+.hc-c83-web__col--right { flex: none; width: 100%; }
+/* the title on its own line */
+.hc-c83-web__head { flex-wrap: wrap; }
+.hc-c83-web__title { flex-basis: 100%; }
+/* Review change: This isn't my home and Accept and continue at the bottom, on the right */
+.hc-c83-web__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-3); padding-top: var(--hc-space-2); }
+
+/* Review change: What you can do as three boxes across, each with an icon in a tinted circle (one per line on a
+   narrow screen) */
+.hc-c83-can { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-c83-can > h2 { margin: 0; }
+.hc-c83-can__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hc-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-c83-can__grid > li { display: flex; }
+.hc-c83-can__box { flex: 1; gap: var(--hc-space-2); }
+.hc-c83-can__box > h3,
+.hc-c83-can__box > p { margin: 0; }
+.hc-c83-can__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--hc-space-1);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+@media (max-width: 600px) {
+  .hc-c83-can__grid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -2,7 +2,7 @@ import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import type { TaskIconKind } from './_task-icon';
 import { portfolioProperties, type PropertyTenant } from '../../data/sample';
 import { getAddedProperties, saveTenant, tenantsOf } from '../../prototype/portfolio';
-import type { TenantInvite } from '../../prototype/tenantInvite';
+import { getNewTenantRecord, saveNewTenantRecord, type TenantInvite } from '../../prototype/tenantInvite';
 import { getTenantRequests, REQUEST_BOOKING, type TenantRequest } from '../../prototype/tenantRequests';
 import { getRepairAnswer } from '../../prototype/tenantConfirmations';
 import { jobPlace, OTHER_JOBS, portfolioJobs, type Stage } from './_jobs';
@@ -110,7 +110,8 @@ export const isRequest = (j: TenantJob) => j.id.startsWith('req-');
  */
 export const tenantJobList = (persona: TenantInvite): TenantJob[] => [
   ...getTenantRequests(persona.tenantId).map(requestJob),
-  ...tenantJobs(persona),
+  // Review change: the new tenant (New tenant on the shortcuts panel, prototype/newUser.ts) has only what they reported
+  ...(persona.tenantId === 'new-tenant' ? [] : tenantJobs(persona)),
   ...(persona.tenantId === 'clara' ? SAMPLE_HISTORY : []),
 ];
 
@@ -169,12 +170,29 @@ const personaProperty = (persona: TenantInvite) => [...portfolioProperties, ...g
 
 /** The tenant's own record on the landlord's side (access windows, move-in), with this visit's changes */
 export function personaTenant(persona: TenantInvite): PropertyTenant | undefined {
+  // Review change: the new tenant's record is their own (prototype/tenantInvite.ts), not on the landlord's list
+  if (persona.tenantId === 'new-tenant') return getNewTenantRecord() ?? undefined;
   const p = personaProperty(persona);
   return p ? tenantsOf(p).find((t) => t.id === persona.tenantId) : undefined;
 }
 
 /** Review change: the tenant saved Access windows (C85): their Home, Account and the landlord's unit page show it */
 export function savePersonaTenant(persona: TenantInvite, changes: Partial<PropertyTenant>) {
+  if (persona.tenantId === 'new-tenant') {
+    const base: PropertyTenant = getNewTenantRecord() ?? {
+      id: 'new-tenant',
+      name: persona.name,
+      email: persona.email,
+      unit: persona.unit,
+      status: 'Active',
+      tone: 'success',
+      windows: 'Not set yet',
+      since: 'Joined today',
+      mobileMeta: 'Active · joined HouseCue today',
+    };
+    saveNewTenantRecord({ ...base, ...changes });
+    return;
+  }
   const p = personaProperty(persona);
   const t = personaTenant(persona);
   if (p && t) saveTenant(p, { ...t, ...changes }, false);

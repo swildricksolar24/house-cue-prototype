@@ -84,6 +84,13 @@
   flex-direction: column;
   gap: var(--hc-space-4);
 }
+/* Review change: a line between the three panels: white (--hc-text) in dark mode, the border colour in light mode, where
+   white wouldn't show on the white card */
+.hc-c01-col + .hc-c01-col {
+  padding-left: var(--hc-space-5);
+  border-left: 1px solid var(--hc-border);
+}
+[data-theme='dark'] .hc-c01-col + .hc-c01-col { border-left-color: var(--hc-text); }
 .hc-c01-actions {
   align-self: center;
   width: 320px;
@@ -95,4 +102,11 @@
   .hc-c01-web .hc-web-shell__main { padding-top: var(--hc-space-5); }
   .hc-onb-card.hc-c01-card { padding: var(--hc-space-5); }
   .hc-c01-cols { flex-direction: column; }
+  /* stacked, the line runs across between panels */
+  .hc-c01-col + .hc-c01-col {
+    padding: var(--hc-space-5) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--hc-border);
+  }
+  [data-theme='dark'] .hc-c01-col + .hc-c01-col { border-top-color: var(--hc-text); }
 }

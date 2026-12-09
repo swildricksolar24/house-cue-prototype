@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type SyntheticEvent } from 'react';
 import { createSignal, loadText, saveText } from '../prototype/store';
+import { isNewUser, useNewUser } from '../prototype/newUser';
 import { ConsoleBreadcrumb } from '../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
@@ -40,7 +41,19 @@ export const setupScreens: Record<string, string> = {
 const PROGRESS_KEY = 'hc-proto-setup-done';
 const progress = createSignal();
 let savedIds = loadText('local', PROGRESS_KEY) ?? '';
+/* Review change: the new homeowner (prototype/newUser.ts) starts with nothing done; their saved steps are kept apart
+   (sessionStorage), so Marty's progress isn't theirs and theirs isn't Marty's */
+const NEW_PROGRESS_KEY = 'hc-new-setup-done';
+/** How long each of the sample's done items takes, for the new homeowner's checklist */
+const NEW_ESTIMATES: Record<string, string> = { payment: '2 min', systems: '5 min', documents: '3 min' };
 function markStepDone(id: string) {
+  if (isNewUser('homeowner')) {
+    const ids = new Set((loadText('session', NEW_PROGRESS_KEY) ?? '').split(',').filter(Boolean));
+    ids.add(id);
+    saveText('session', NEW_PROGRESS_KEY, [...ids].join(','));
+    progress.emit();
+    return;
+  }
   const ids = new Set(savedIds.split(',').filter(Boolean));
   if (ids.has(id)) return;
   ids.add(id);
@@ -53,8 +66,11 @@ function markStepDone(id: string) {
 /** The setup checklist with each item's done state (sample data + steps saved in the flow) */
 export function useSetupProgress() {
   const saved = useSyncExternalStore(progress.subscribe, () => savedIds, () => '');
-  const ids = new Set(saved.split(',').filter(Boolean));
-  const items = setupChecklist.map((i) => (ids.has(i.id) && !i.done ? { ...i, done: true, meta: 'Done' } : i));
+  const fresh = useNewUser() === 'homeowner';
+  progress.useChanges();
+  const ids = new Set((fresh ? (loadText('session', NEW_PROGRESS_KEY) ?? '') : saved).split(',').filter(Boolean));
+  const base = fresh ? setupChecklist.map((i) => (i.done ? { ...i, done: false, meta: NEW_ESTIMATES[i.id] ?? '2 min' } : i)) : setupChecklist;
+  const items = base.map((i) => (ids.has(i.id) && !i.done ? { ...i, done: true, meta: 'Done' } : i));
   return { items, completed: items.filter((i) => i.done).length, markStepDone };
 }
 

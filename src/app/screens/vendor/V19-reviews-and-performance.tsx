@@ -9,6 +9,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
@@ -53,7 +54,9 @@ const TONE: Record<ReplyState, StatusTone> = { draft: 'neutral', replied: 'succe
  * reviews"). Not drawn: an edited review's history.
  */
 export default function ReviewsAndPerformance(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['pro']);
   const navigate = useNavigate();
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';

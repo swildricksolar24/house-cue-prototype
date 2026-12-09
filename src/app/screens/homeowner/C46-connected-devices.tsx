@@ -6,6 +6,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { deviceRooms as ROOM_ORDER, homeDevices as DEVICES } from '../../data/sample';
 import { useConnectFail } from '../../prototype/connectFail';
@@ -86,7 +87,9 @@ type DialogKind = 'connect' | 'signin' | 'disconnect';
  * under that platform: why (provider not responding), Try again, Use another account, and Skip for now.
  */
 export default function ConnectedDevices(_: ScreenProps) {
-  const { device, screenState } = usePrototype();
+  const { device, screenState: rawState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['homeowner']);
   const flow = useFlow();
   const open = flow.goNext;
   const { fromSetup } = useSetupFlow();

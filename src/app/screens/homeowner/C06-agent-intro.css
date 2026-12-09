@@ -34,3 +34,40 @@
   gap: var(--hc-space-1);
   min-width: 0;
 }
+
+/* Review change: the spending limit: question and explainer on top, then SpendCard (_spend-limit) */
+.hc-c06-spend { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-c06-spend__head { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-c06-spend__head > * { margin: 0; }
+
+/* Review change: the agent-contact consent in a card (like the spending card); ticked: blue card border. The Email /
+   Text / Call tiles that were in the card are removed */
+.hc-c06-consent { transition: border-color 0.2s ease; }
+.hc-c06-consent.is-on { border-color: var(--hc-link); }
+.hc-c06-consent__row { padding: 0; align-items: center; }
+/* Review change: Learn more at the right of the card (was under the text); review change: the Required tag is hidden
+   (it sat above the text; the checkbox still reports it as required). Only here: the shared HC/Consent Row is
+   unchanged elsewhere */
+.hc-c06-consent__row .hc-consent-row__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--hc-space-4);
+}
+.hc-c06-consent__row .hc-consent-row__meta { display: contents; }
+.hc-c06-consent__row .hc-consent-row__meta > :first-child { display: none; }
+.hc-c06-consent__row .hc-consent-row__label { grid-column: 1; }
+/* Review change: Learn more looks like a small secondary HC/Button (36px, outlined) instead of a text link */
+.hc-c06-consent__row .hc-consent-row__link {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 8px 16px;
+  border: 1px solid var(--hc-border-strong);
+  border-radius: var(--hc-radius-md);
+  color: var(--hc-text);
+  white-space: nowrap;
+}
+.hc-c06-consent__row .hc-consent-row__link:hover { background: var(--hc-fill-10); text-decoration: none; }
+.hc-c06-consent__row .hc-consent-row__link:active { background: var(--hc-fill-20); }

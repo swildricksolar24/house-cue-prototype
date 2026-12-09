@@ -1,0 +1,146 @@
+import { useSearchParams } from 'react-router-dom';
+import type { AccountHome } from '../data/sample';
+import type { ScreenState } from './PrototypeContext';
+import { createSignal, loadJson, loadText, saveJson, saveText } from './store';
+
+/**
+ * Review change: the four new users on the shortcuts panel (New homeowner, New landlord, New tenant, New pro). Signing
+ * up as one marks this tab as that new person until the next sign-in or sign-out, so their pages show empty states
+ * instead of the demo accounts' sample data. Each new user is their own invented person (Back to the Future names, like
+ * the demos), not Marty, Biff, Marvin or Jordan. sessionStorage, prototype only.
+ */
+export type NewUserRole = 'homeowner' | 'landlord' | 'tenant' | 'pro';
+
+type NewPerson = { firstName: string; lastName: string; email: string; phone: string; business?: string };
+
+export const NEW_PEOPLE: Record<NewUserRole, NewPerson> = {
+  homeowner: { firstName: 'Lorraine', lastName: 'Baines', email: 'lorraine@example.com', phone: '(602) 555-0119' },
+  landlord: {
+    firstName: 'Emmett',
+    lastName: 'Brown',
+    email: 'emmett@example.com',
+    phone: '(602) 555-0155',
+    business: 'Brown Rentals',
+  },
+  tenant: { firstName: 'Sally', lastName: 'Baines', email: 'sally@example.com', phone: '(520) 555-0131' },
+  pro: {
+    firstName: 'Otis',
+    lastName: 'Peabody',
+    email: 'otis@example.com',
+    phone: '(520) 555-0172',
+    business: 'Hill Valley Plumbing',
+  },
+};
+
+/** The new users' buttons on the shortcuts panel (the current users' are "<Role> Demo") */
+export const NEW_USER_LABEL: Record<NewUserRole, string> = {
+  homeowner: 'New homeowner',
+  landlord: 'New landlord',
+  tenant: 'New tenant',
+  pro: 'New pro',
+};
+
+export const newPersonName = (role: NewUserRole) => `${NEW_PEOPLE[role].firstName} ${NEW_PEOPLE[role].lastName}`;
+
+const KEY = 'hc-new-user';
+/** The business name a new pro typed on Join HouseCue as a pro (V01), for the side nav's business switcher */
+const BUSINESS_KEY = 'hc-new-user-business';
+const signal = createSignal();
+
+function read(): NewUserRole | null {
+  const v = loadText('session', KEY);
+  return v === 'homeowner' || v === 'landlord' || v === 'tenant' || v === 'pro' ? v : null;
+}
+
+/** Signed up as a new user of this role (call after setSignedInAs, which clears it) */
+export function startNewUser(role: NewUserRole) {
+  saveText('session', KEY, role);
+  signal.emit();
+}
+
+/** Any sign-in or sign-out (accounts.ts setSignedInAs, the Tenant Demo) ends the new user */
+export function clearNewUser() {
+  saveText('session', KEY, null);
+  saveText('session', BUSINESS_KEY, null);
+  // the new pro's setup steps (vendor/_pro-signup.tsx)
+  saveText('session', 'hc-pro-setup', null);
+  saveText('session', HOME_KEY, null);
+  saveText('session', 'hc-new-user-company', null);
+  saveText('session', 'hc-new-user-added', null);
+  saveText('session', 'hc-new-user-managers', null);
+  saveText('session', 'hc-new-setup-done', null);
+  signal.emit();
+}
+
+/**
+ * Review change: a New user button on the shortcuts panel (and signing up as one) always starts over. Clears the new
+ * user (clearNewUser: home, business, properties, managers, setup steps) plus what each role kept for the visit:
+ * - homeowner: jobs saved and tasks marked done (prototype/ownerJobs.ts)
+ * - landlord: the Portfolio plan, monthly or yearly (prototype/portfolio.ts)
+ * - pro: the plan picked on Choose your plan (V53, vendor/_pro-signup.tsx)
+ * The new tenant has its own reset (tenantInvite.ts startNewTenant).
+ */
+export function resetNewUser(role: NewUserRole) {
+  clearNewUser();
+  const keys: Partial<Record<NewUserRole, string[]>> = {
+    homeowner: ['hc-owner-jobs', 'hc-owner-done-tasks'],
+    landlord: ['hc-portfolio-plan'],
+    pro: ['hc-pro-plan'],
+  };
+  for (const key of keys[role] ?? []) saveText('session', key, null);
+}
+
+export const getNewUser = read;
+/** True while this tab is the new user of that role */
+export const isNewUser = (role: NewUserRole) => read() === role;
+
+/** Re-renders when the new user starts or ends */
+export function useNewUser(): NewUserRole | null {
+  signal.useChanges();
+  return read();
+}
+
+/**
+ * Review change: a page's state for a new user (of one of the roles given, or any): its empty state in place of the
+ * sample data. Picking a state on the prototype bar (?state=, Default included) still shows that state.
+ */
+export function useNewUserState(state: ScreenState, roles?: NewUserRole[]): ScreenState {
+  const who = useNewUser();
+  const [params] = useSearchParams();
+  return who && (!roles || roles.includes(who)) && state === 'default' && !params.has('state') ? 'empty' : state;
+}
+
+/** The new homeowner's address, filled in on Your home (C04) with New homeowner */
+export const NEW_HOME_ADDRESS = '1727 E Bushnell Ave, Phoenix, AZ 85016';
+const HOME_KEY = 'hc-new-user-home';
+
+/** Your home (C04): the new homeowner's one home, from the address they confirmed */
+export function setNewHome(address: string) {
+  const [street, city = 'Phoenix', stateZip = ''] = address.split(',').map((s) => s.trim());
+  const zip = stateZip.match(/\d{5}/)?.[0] ?? '';
+  const home: AccountHome = { id: 'new-home', address: street, city, zip, meta: 'Owner · Free plan · 0 items', label: 'Free plan' };
+  saveJson('session', HOME_KEY, home);
+  signal.emit();
+}
+
+/** The new homeowner's home (their only one), or null when this tab isn't the new homeowner */
+export function getNewHome(): AccountHome | null {
+  if (read() !== 'homeowner') return null;
+  return loadJson<AccountHome | null>('session', HOME_KEY, null) ?? {
+    id: 'new-home',
+    address: '1727 E Bushnell Ave',
+    city: 'Phoenix',
+    zip: '85016',
+    meta: 'Owner · Free plan · 0 items',
+    label: 'Free plan',
+  };
+}
+
+export function setNewProBusiness(name: string) {
+  saveText('session', BUSINESS_KEY, name.trim() || null);
+}
+
+/** The new pro's business name, or null (not a new pro, or none typed) */
+export function getNewProBusiness(): string | null {
+  return read() === 'pro' ? loadText('session', BUSINESS_KEY) : null;
+}

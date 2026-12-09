@@ -10,6 +10,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
+import { getNewHome } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -32,7 +33,7 @@ type SwitcherHome = {
 };
 
 /** Homes in the switcher (Figma 26:3187 … 26:3220 mobile, 26:3298 … 26:3329 web). Detail values past the first home are prototype fill-ins. */
-const ownerHomes: SwitcherHome[] = [
+const sampleOwnerHomes: SwitcherHome[] = [
   {
     id: 'palm',
     address: '2218 W Palm Ln, Phoenix',
@@ -126,7 +127,23 @@ function OwnerSwitcher({
   onRetry: () => void;
   flow: ReturnType<typeof useFlow>;
 }) {
-  const [selectedId, setSelectedId] = useState('palm');
+  // Review change: the new homeowner (prototype/newUser.ts) has only their own home, on the Free plan
+  const newHome = getNewHome();
+  const ownerHomes: SwitcherHome[] = newHome
+    ? [
+        {
+          id: newHome.id,
+          address: `${newHome.address}, ${newHome.city}`,
+          meta: 'Owner · Free plan · 0 of 10 items',
+          metaWeb: 'Owner · Free plan · 0 of 10 items · booking available',
+          role: 'Owner',
+          plan: 'Free',
+          items: '0 of 10',
+          booking: 'Available (Phoenix)',
+        },
+      ]
+    : sampleOwnerHomes;
+  const [selectedId, setSelectedId] = useState(ownerHomes[0].id);
   const selected = ownerHomes.find((h) => h.id === selectedId) ?? ownerHomes[0];
 
   const cards = (

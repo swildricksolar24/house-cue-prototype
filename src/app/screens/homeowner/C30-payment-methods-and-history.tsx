@@ -5,6 +5,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { AddPaymentDialog } from '../../shells/AddPaymentDialog';
@@ -55,8 +56,10 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const flow = useFlow();
   const [tab, setTab] = useState<'methods' | 'history'>('methods');
-  const [selected, setSelected] = useState('visa');
-  const [cards, setCards] = useState(CARDS);
+  // Review change: the new homeowner (prototype/newUser.ts) has no cards, holds or payments yet
+  const fresh = useNewUser() === 'homeowner';
+  const [selected, setSelected] = useState(fresh ? '' : 'visa');
+  const [cards, setCards] = useState(fresh ? [] : CARDS);
   // Review change: the card whose Edit form is open (name on card, expiry, billing ZIP)
   const [editingId, setEditingId] = useState<string | null>(null);
   const saveCard = (c: Method, d: CardDetails) => {
@@ -117,6 +120,9 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
    * selected or anyone's default (was an Option Card).
    */
   const methodCards = (key: 'mobile' | 'web') => (
+    cards.length === 0 ? (
+      <p className="hc-medium hc-muted">No payment methods yet. Add one before you book your first job.</p>
+    ) : (
     <div role="radiogroup" aria-label="Payment methods" className="hc-c30-cards">
       {cards.map((c) => {
         const exp = c[key].match(/(\d{2}\/\d{2})/)?.[1];
@@ -151,6 +157,7 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
         );
       })}
     </div>
+    )
   );
 
   const retry = () => setScreenState('default');
@@ -200,14 +207,14 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
           <>
             {stateContent ?? methodCards('mobile')}
             {addButton}
-            {!stateContent && <h2 className="hc-large-bold">Money on hold</h2>}
-            {pills(onHold)}
+            {!stateContent && !fresh && <h2 className="hc-large-bold">Money on hold</h2>}
+            {!fresh && pills(onHold)}
           </>
         ) : (
           <>
-            {stateContent ?? pills(history)}
+            {stateContent ?? (fresh ? emptyBlock : pills(history))}
             {/* Review change: mobile gets Download receipts too, under the history (web has it in the History card) */}
-            {!stateContent && (
+            {!stateContent && !fresh && (
               <Button variant="secondary" fullWidth onClick={() => setDownloading(true)}>
                 Download receipts
               </Button>
@@ -229,16 +236,18 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
             <h2 className="hc-large-bold">Payment methods</h2>
             {methodCards('web')}
             {addButton}
-            <p className="hc-small hc-muted">A card with an active hold can’t be removed until the job is settled.</p>
+            {!fresh && <p className="hc-small hc-muted">A card with an active hold can’t be removed until the job is settled.</p>}
           </Card>
           <Card className="hc-c30-card--history" padding="large" gap={0}>
             <div className="hc-c30-card__head">
               <h2 className="hc-large-bold">History</h2>
-              <Button variant="secondary" onClick={() => setDownloading(true)}>
-                Download receipts
-              </Button>
+              {!fresh && (
+                <Button variant="secondary" onClick={() => setDownloading(true)}>
+                  Download receipts
+                </Button>
+              )}
             </div>
-            {stateContent ?? pills(history)}
+            {stateContent ?? (fresh ? emptyBlock : pills(history))}
           </Card>
         </div>
       </div>

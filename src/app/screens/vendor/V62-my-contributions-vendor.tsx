@@ -7,6 +7,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
@@ -64,7 +65,9 @@ const HOW_IT_WORKS = [
  * days" bars, which Figma marks by colour only.
  */
 export default function MyContributionsVendor(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['pro']);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const from = useProFrom();

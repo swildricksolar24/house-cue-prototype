@@ -6,6 +6,7 @@ import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -41,7 +42,12 @@ type Tab = 'Coverage' | 'Claims';
  * same frame). Empty / Loading / Error frames 110:5873… on B2.
  */
 export default function WarrantiesAndClaims(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['homeowner']);
+  // Review change: the new homeowner has no claims either
+  const noClaims = useNewUser() === 'homeowner';
+  const noClaimsNote = <p className="hc-medium hc-muted">No claims yet. Claims you start on a warranty show up here.</p>;
   const flow = useFlow();
   const [tab, setTab] = useState<Tab>('Coverage');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -108,7 +114,13 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
             {coverageBody}
           </>
         )}
-        {(screenState === 'default' || !showCoverage) && (
+        {noClaims && !showCoverage && (
+          <>
+            <h2 className="hc-large-bold">Claims</h2>
+            {noClaimsNote}
+          </>
+        )}
+        {!noClaims && (screenState === 'default' || !showCoverage) && (
           <>
             <h2 className="hc-large-bold">Open claim</h2>
             <TaskRow
@@ -137,6 +149,12 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
             <h2 className="hc-large-bold">Coverage</h2>
             {coverageBody}
           </Card>
+          {noClaims ? (
+            <Card className="hc-c25-web__side" padding="large" gap={1}>
+              <h2 className="hc-large-bold">Claims</h2>
+              {noClaimsNote}
+            </Card>
+          ) : (
           <Card className="hc-c25-card--claim hc-c25-web__side" padding="large" gap={1}>
             <div className="hc-c25-card__head">
               <h2 className="hc-large-bold">Pool pump leak</h2>
@@ -167,6 +185,7 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
               />
             </div>
           </Card>
+          )}
         </div>
       </div>
     </WebShell>

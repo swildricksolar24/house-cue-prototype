@@ -18,7 +18,8 @@ import { Switch } from '../../components/Switch/Switch';
 import { setSignedInAs, type SignedInAs } from './accounts';
 import { setAgentPaused, useAgentPaused } from './agentPaused';
 import { setConnectFail, useConnectFailSwitch } from './connectFail';
-import { demoStartPath, setDemoUserKind, useDemoUserKind, type DemoUserKind } from './demoUser';
+import { openDemoUser, setDemoUserKind, useDemoUserKind, type DemoUserKind } from './demoUser';
+import { NEW_USER_LABEL } from './newUser';
 import { useOptionalFlow } from './flow';
 import { getActiveUser, screenPath } from './journeys';
 import { NewPagesList } from './newScreens';
@@ -32,9 +33,11 @@ const DEMO_ACCOUNTS: { label: string; who: SignedInAs | 'tenant' }[] = [
   { label: 'Landlord Demo', who: 'landlord' },
   // Review change: the tenant demo (Marvin Berry, 812 S 4th Ave); its sign in opens the tenant's Home
   { label: 'Tenant Demo', who: 'tenant' },
-  // The pro demo (Jordan Diaz, Copperwick Pipe Co.); its sign in opens the pro's Go-live checklist (V07)
+  // The pro demo (Jordan Diaz, Copperwick Pipe Co.); its sign in opens the pro's Today (V08)
   { label: 'Pro Demo', who: 'pro' },
 ];
+/** Every user button's label: the four new users (prototype/newUser.ts) and the four demo accounts */
+const USER_LABELS = [...DEMO_ACCOUNTS.map((a) => a.label), ...DEMO_ACCOUNTS.map((a) => NEW_USER_LABEL[a.who])];
 
 /**
  * Review change: the one shortcut on a code step (sign in's "Enter the 6-digit code"): fills in the code (the page's Verify signs in). While
@@ -44,7 +47,8 @@ const DEMO_ACCOUNTS: { label: string; who: SignedInAs | 'tenant' }[] = [
 export const VERIFY_CODE = 'Fill in 6-digit code';
 
 /** Review change: every button on the shortcuts panel looks like Homeowner Demo (primary, default size, full width) */
-const PANEL_BUTTON = { fullWidth: true } as const;
+// Review change: the panel's buttons are the small size (36px), to fit more in the menu
+const PANEL_BUTTON = { fullWidth: true, size: 'small' } as const;
 
 /**
  * Sun (light mode) / moon (dark mode) for the Dark mode switch, Material "light_mode" / "dark_mode" shapes (the HC
@@ -418,59 +422,59 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
         )}
         {/* Review change: a divider between the switches and the demo accounts (Other pages below has its own) */}
         <hr className="hc-proto-demo__divider" />
-        {/* Review change: New user starts each role's sign-up, Current user signs in as the demo account (demoUser.ts) */}
-        <div className="hc-proto-demo__segmented" role="group" aria-label="Demo user">
-          {(['new', 'current'] as DemoUserKind[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              className={`hc-small hc-proto-demo__segment${demoUser === k ? ' is-selected' : ''}`}
-              aria-pressed={demoUser === k}
-              onClick={() => setDemoUserKind(k)}
-            >
-              {k === 'new' ? 'New user' : 'Current user'}
-            </button>
-          ))}
-        </div>
-        {/* Fills in what this step needs (disabled when there's nothing to fill); the
-            screen's own button moves on */}
+        {/* Review change: eight users in two groups (was a New user / Current user switch over four buttons). New users
+            (prototype/newUser.ts) start that role's sign-up and see empty pages; current users sign in as the demo
+            account. Each button:
+            - fills in this step when the screen offers it: under its own label (sign in on C02 lists all eight), or
+              under "<Role> Demo" (Your home, Agreements, the pro's setup steps…), which the button of the group used last
+              runs (the new user's on a sign-up)
+            - otherwise, on a signed-out page, starts that user's sign-up or sign in
+            - otherwise (you're signed in) it's disabled: sign out first to switch users
+            On a code step they're all disabled; Fill in 6-digit code is the one to use. */}
+        {(['new', 'current'] as DemoUserKind[]).map((kind) => (
+          <div key={kind} className="hc-proto-demo__actions" role="group" aria-label={kind === 'new' ? 'New users' : 'Current users'}>
+            <p className="hc-small hc-muted hc-proto-demo__group">{kind === 'new' ? 'New users' : 'Current users'}</p>
+            {DEMO_ACCOUNTS.map((account) => {
+              const label = kind === 'new' ? NEW_USER_LABEL[account.who] : account.label;
+              if (codeStep)
+                return (
+                  <Button key={label} {...PANEL_BUTTON} disabled title="Verify the code first">
+                    {label}
+                  </Button>
+                );
+              const own = labels.includes(NEW_USER_LABEL[account.who]);
+              const i = own ? labels.indexOf(label) : demoUser === kind ? labels.indexOf(account.label) : -1;
+              if (i >= 0)
+                return (
+                  <Button
+                    key={label}
+                    {...PANEL_BUTTON}
+                    onClick={() => {
+                      setDemoUserKind(kind);
+                      actionsRef.current[i]?.onClick();
+                    }}
+                  >
+                    {label}
+                  </Button>
+                );
+              return (
+                <Button
+                  key={label}
+                  {...PANEL_BUTTON}
+                  disabled={!signedOut}
+                  title={signedOut ? undefined : 'You’re signed in. Sign out to use another user.'}
+                  onClick={() => navigate(openDemoUser(account.who, kind))}
+                >
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
+        ))}
         <div className="hc-proto-demo__actions">
-          {/* Review change: every demo account is always listed, in this order. Each button:
-              - fills in this step when the screen offers it under that name (sign in on C02, Your home, Agreements…)
-              - otherwise, on a signed-out page, starts that account's sign in (review change: was signing straight in):
-                C02 in sign-in mode with the demo email filled in (?demo=1); you go on with Send code, the demo code
-                (this button again) and Verify, which lands on Home (Marty) or Portfolio (Biff)
-              - otherwise (you're signed in) it's disabled: sign out first to switch accounts */}
-          {DEMO_ACCOUNTS.map((account) => {
-            // Review change: on a code step the demo accounts stay listed but disabled; Fill in 6-digit code is the one to use
-            if (codeStep)
-              return (
-                <Button key={account.label} {...PANEL_BUTTON} disabled title="Verify the code first">
-                  {account.label}
-                </Button>
-              );
-            const i = labels.indexOf(account.label);
-            if (i >= 0)
-              return (
-                <Button key={account.label} {...PANEL_BUTTON} onClick={() => actionsRef.current[i]?.onClick()}>
-                  {account.label}
-                </Button>
-              );
-            return (
-              <Button
-                key={account.label}
-                {...PANEL_BUTTON}
-                disabled={!signedOut}
-                title={signedOut ? undefined : 'You’re signed in. Sign out to use another demo account.'}
-                onClick={() => navigate(demoStartPath(account.who))}
-              >
-                {account.label}
-              </Button>
-            );
-          })}
           {/* Any other shortcut a screen offers (none at the moment) */}
           {labels.map((label, i) =>
-            DEMO_ACCOUNTS.some((a) => a.label === label) ? null : (
+            USER_LABELS.includes(label) ? null : (
               <Button key={label} {...PANEL_BUTTON} onClick={() => actionsRef.current[i]?.onClick()}>
                 {label}
               </Button>

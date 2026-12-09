@@ -24,3 +24,22 @@
   cursor: pointer;
 }
 .hc-spend-step:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Review change: SpendCard, the limit as one card (C06, C07): the amount without the tint panel, the quick amounts as
+   four equal buttons, a blue line saying what the amount means, Auto-book with a hairline above it instead of below */
+.hc-spend-card .hc-spend-amount { padding: var(--hc-space-2) 0 0; background: none; }
+.hc-spend-card .hc-chip-group { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hc-spend-card .hc-chip { text-align: center; }
+.hc-spend-card__means {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding: var(--hc-space-2) var(--hc-space-3);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+.hc-spend-card__means .hc-icon { flex-shrink: 0; }
+.hc-spend-card__auto { padding-bottom: 0; border-top: var(--hc-hairline); border-bottom: 0; }

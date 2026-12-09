@@ -8,7 +8,21 @@ import { TimelineStep, type TimelineStepState } from '../../../components/Timeli
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { getProPlan, hasProPlan, ProBack, ProCard, ProMobilePage, ProStack, ProTable, ProWebPage, useProFrom, useProNav } from './_pro-signup';
+import {
+  getProPlan,
+  hasProPlan,
+  inProSetup,
+  PRO_SETUP_STEPS,
+  ProBack,
+  ProCard,
+  ProMobilePage,
+  ProStack,
+  ProTable,
+  ProWebPage,
+  proSetupDone,
+  useProFrom,
+  useProNav,
+} from './_pro-signup';
 import './V07-go-live-checklist.css';
 
 /** Web "Your steps" table: step, status pill, next. Review change: in the step order (as the stepper), Plan after
@@ -37,7 +51,7 @@ const TIMELINE: { state: TimelineStepState; title: string; meta: string }[] = [
 
 /**
  * V07 Go-live checklist — Figma J2 mobile 215:9919, web 215:11131 (B6 masters 211:17585 / 211:17586).
- * Step 8 of 10, "In review". Signed in as the Pro Demo (?from=signin) it opens from Account (V22); the pro's home is V08 Today (review change: it was the home until V08 was built).
+ * On the Account page (review change: was sign-up step 7): the hub for the account setup steps, "In review". Signed in as the Pro Demo (?from=signin) it opens from Account (V22); the pro's home is V08 Today (review change: it was the home until V08 was built).
  * Review change: a new pro reaches this checklist before choosing a plan (V53, then V46 Vetting payment, come after it).
  * Until a plan is picked the Plan row is "To do" with a "Choose a plan" button (web: in the table; phone: under the
  * timeline) that goes on to V53; signed in as the Pro Demo (?from=signin) the plan counts as picked, and every sign-up step
@@ -54,7 +68,9 @@ export default function GoLiveChecklist(_: ScreenProps) {
   const quoteOnly = (screenState as string) === 'quote-only';
   // Review change: a current pro (signed in as the Pro Demo, ?from=signin) sees every sign-up step done; a new pro sees
   // the Figma "In review" state. The quote-only branch keeps its pending background check.
-  const approved = from === 'signin' && !quoteOnly;
+  // A pro who just joined (V01) is setting up: the checklist lists the setup steps to do (review change)
+  const setup = inProSetup();
+  const approved = from === 'signin' && !quoteOnly && !setup;
   // The plan picked on V53 (Free until picked)
   const plan = getProPlan() === 'pro' ? 'Pro · 2.5%' : 'Free · 5%';
   const steps = STEPS.map((s) =>
@@ -92,6 +108,70 @@ export default function GoLiveChecklist(_: ScreenProps) {
     </ProCard>
   );
 
+  /* ---------------- New pro: the setup steps (review change: were sign-up steps 2–9) ---------------- */
+  if (setup) {
+    const done = proSetupDone();
+    const rows = PRO_SETUP_STEPS.map((st) => ({ ...st, done: done.includes(st.code) }));
+    const count = rows.filter((r) => r.done).length;
+    const allDone = count === rows.length;
+    const status = allDone ? 'All steps done · in review, usually within 1 business day' : `${count} of ${rows.length} steps done`;
+    const intro = allDone ? (
+      <Banner tone="info" title="In review">
+        Most reviews finish within 1 business day. You can finish your profile while you wait.
+      </Banner>
+    ) : (
+      <Banner tone="info" title="Finish setting up to go live">
+        Do the steps in any order. Each one comes back here when you’re done.
+      </Banner>
+    );
+    const approvedNote = (
+      <ProCard title="When you are approved">
+        <p className="hc-medium">The app unlocks Today, Requests, Jobs and Earnings.</p>
+        <p className="hc-small hc-muted">
+          If the background check is still pending, you go live as quote-only and see a banner on Today and on quotes.
+        </p>
+      </ProCard>
+    );
+    if (device === 'mobile') {
+      return (
+        <ProMobilePage appTitle="Go-live checklist" bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Preview my profile" primaryDisabled />}>
+          <h1 className="hc-visually-hidden">Go-live checklist</h1>
+          {intro}
+          <ProCard title="Your steps">
+            <p className="hc-small hc-muted">{status}</p>
+            {rows.map((r) => (
+              <Link key={r.code} className="hc-pro-row-link" to={`${screenPath(r.code, 'pro')}${nav.keep}`}>
+                <ListRow icon={r.done ? 'success' : 'tasks'} title={r.title} description={r.done ? 'Done' : 'To do'} />
+              </Link>
+            ))}
+          </ProCard>
+          {approvedNote}
+        </ProMobilePage>
+      );
+    }
+    return (
+      <ProWebPage title="Go-live checklist" subtitle={status}>
+        <ProStack actions={<ProBack />}>
+          {intro}
+          <ProCard title="Your steps">
+            <ProTable
+              head={['Step', 'Status', '']}
+              rows={rows.map((r) => [
+                r.title,
+                <StatusPill key="s" label={r.done ? 'Done' : 'To do'} tone={r.done ? 'success' : 'neutral'} />,
+                <Button key="b" variant="secondary" size="tiny" onClick={() => nav.screen(r.code)}>
+                  {r.done ? 'Edit' : 'Start'}
+                  <span className="hc-visually-hidden"> {r.title}</span>
+                </Button>,
+              ])}
+            />
+          </ProCard>
+          {approvedNote}
+        </ProStack>
+      </ProWebPage>
+    );
+  }
+
   const pending = quoteOnly && (
     <Banner tone="warning" title="Approved to quote. Booking after verification.">
       Your background check is in progress. You can receive requests and send quotes; homeowners can book you once it clears.
@@ -102,7 +182,7 @@ export default function GoLiveChecklist(_: ScreenProps) {
     return (
       <ProMobilePage
         appTitle="Go-live checklist"
-        step={8}
+       
         bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Preview my profile" primaryDisabled secondaryLabel="Contact support" />}
       >
         <h1 className="hc-visually-hidden">Go-live checklist</h1>

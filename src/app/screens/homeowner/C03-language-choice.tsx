@@ -15,7 +15,7 @@ type Lang = 'en' | 'es';
  * C03 Language choice — Figma mobile 215:11673, web 215:14096.
  * Review change (shorter onboarding, Option A): no longer a homeowner onboarding step; it lives under Settings &
  * account with Save going back (the top bar's language menu was later removed too, so this is the only language
- * choice). The landlord sign-up still shows it as step 2 of 6.
+ * choice). The landlord sign-up still shows it as step 2 of 4 (review change: was "of 6").
  */
 export default function LanguageChoice(_: ScreenProps) {
   const { device } = usePrototype();
@@ -43,7 +43,7 @@ export default function LanguageChoice(_: ScreenProps) {
     return (
       <MobileShell
         className="hc-onb-mobile"
-        header={signUp ? { title: 'Language', step: '2 of 6', progress: 2 / 6 } : { title: 'Language' }}
+        header={signUp ? { title: 'Language', step: '2 of 4', progress: 2 / 4 } : { title: 'Language' }}
         bottom={<BottomActions primaryLabel={doneLabel} onPrimary={done} />}
       >
         <h1 className="hc-h3">Choose your language</h1>
@@ -56,7 +56,7 @@ export default function LanguageChoice(_: ScreenProps) {
   return (
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
-        {signUp && <WebStepHeader step={2} />}
+        {signUp && <WebStepHeader step={2} total={4} />}
         <h1 className="hc-h2">Choose your language</h1>
         <p className="hc-large hc-muted">You can change this any time in Settings.</p>
         {options}

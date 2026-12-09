@@ -123,7 +123,7 @@ export default function MarketingLanding(_: ScreenProps) {
   // Customer cards link to their way in; tenants join by invite; support and admin are HouseCue staff (no button).
   // Review change: the Homeowners, Landlords, Tenants and Pros cards are active; Support team and Admins (HouseCue staff)
   // are shown disabled (dimmed, no button).
-  // Review change: the cards follow the Prototype shortcuts' New user / Current user choice. New user: each card's own
+  // Review change: the cards follow the shortcuts panel's group used last (New users / Current users). New: each card's own
   // way in, below (sign-up, the tenant invite, For Pros). Current user: that role's sign in with its demo account's email
   // filled in, like the shortcuts' Demo buttons (demoUser.ts).
   const demoUser = useDemoUserKind();

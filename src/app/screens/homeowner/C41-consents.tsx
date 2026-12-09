@@ -77,8 +77,10 @@ export default function Consents({ variant }: ScreenProps) {
   // Demo card shortcut (prototype only): tick every required agreement, clear the error and dialog
   useDemoActions([
     {
-      // Review change: on the landlord sign-up it's the landlord demo's button
-      label: flow.journey.slug === 'landlord-portfolio' ? 'Landlord Demo' : 'Homeowner Demo',
+      // Review change: on the landlord sign-up it's the landlord demo's button; on the tenant journey the tenant's (New
+      // tenant on the panel fills it in)
+      label:
+        flow.journey.slug === 'landlord-portfolio' ? 'Landlord Demo' : flow.journey.slug === 'tenant' ? 'Tenant Demo' : 'Homeowner Demo',
       onClick: () => {
         setChecked((s) => ({ ...s, ...Object.fromEntries(items.filter((c) => c.required).map((c) => [c.id, true])) }));
         setDialog(false);
@@ -88,7 +90,8 @@ export default function Consents({ variant }: ScreenProps) {
 
   const submit = () => {
     // Homeowner: skip the journey's X08 Terms step (reached from the "Read" links; it has no forward button)
-    if (missing === 0) return !signUp ? flow.goBack() : tenant ? flow.goNext() : flow.go('C04');
+    // Review change: the tenant goes on to step 3 of 3, Access times (C85), then their Home (was straight to Home)
+    if (missing === 0) return !signUp ? flow.goBack() : tenant ? flow.go('C85', '?from=onboarding') : flow.go('C04');
     setAttempted(true);
     if (!tenant) setDialog(true);
   };
@@ -146,7 +149,13 @@ export default function Consents({ variant }: ScreenProps) {
     return (
       <MobileShell
         className="hc-onb-mobile"
-        header={signUp ? { title: 'Agreements', step: '3 of 6', progress: 3 / 6 } : { title: 'Agreements' }}
+        header={
+          signUp
+            ? tenant
+              ? { title: 'Agreements', step: '2 of 3', progress: 2 / 3 }
+              : { title: 'Agreements', step: '3 of 4', progress: 3 / 4 }
+            : { title: 'Agreements' }
+        }
         bottom={<BottomActions primaryLabel={signUp ? 'Agree and continue' : 'Save'} onPrimary={submit} primaryDisabled={dialog || missing > 0} />}
       >
         {tenant ? (
@@ -169,7 +178,7 @@ export default function Consents({ variant }: ScreenProps) {
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
         {/* Review change: the tenant's three steps (C83): sign in, agreements, access windows */}
-        {signUp && (tenant ? <WebStepHeader step={2} total={3} /> : <WebStepHeader step={3} />)}
+        {signUp && (tenant ? <WebStepHeader step={2} total={3} /> : <WebStepHeader step={3} total={4} />)}
         <h1 className="hc-h2">{tenant ? 'Tenant agreements' : 'A few agreements'}</h1>
         {tenant && <p className="hc-medium hc-muted">{tenantIntro()}</p>}
         {errorBanner}

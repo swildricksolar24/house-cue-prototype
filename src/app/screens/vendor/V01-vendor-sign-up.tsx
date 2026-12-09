@@ -2,92 +2,158 @@ import { useState } from 'react';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
-import { pro } from '../../data/sample';
 import { setSignedInAs } from '../../prototype/accounts';
+import { NEW_PEOPLE, newPersonName, setNewProBusiness } from '../../prototype/newUser';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProBack, ProCard, ProMobilePage, ProStack, ProWebPage, useProNav } from './_pro-signup';
+import { useNavigate } from 'react-router-dom';
+import { screenPath } from '../../prototype/journeys';
+import {
+  ProBack,
+  ProCard,
+  ProChip,
+  ProMobilePage,
+  ProStack,
+  ProWebPage,
+  startProSetup,
+  useProNav,
+} from './_pro-signup';
+
+const LANGUAGES = ['English', 'Spanish'];
 
 /**
- * V01 Vendor sign-up — Figma J2 mobile 215:7758, web 215:8345 (B6 masters 211:17573 / 211:17574).
- * Step 1 of 10. Review change (review decision): V01 is split in two. This step is the sign-up only (the Figma "Sign in"
- * card: email and the mobile for account recovery); the business, legal and tax fields are step 2 (V01b Business
- * details). Passwordless: email (one-time code) or Apple / Google. Fields start empty; "Pro Demo" on the shortcuts
- * panel fills in the Figma values. Continue is disabled until both are filled, then signs the new pro in and goes on to V01b.
+ * V01 Vendor sign-up and business details — Figma J2 mobile 215:7758, web 215:8345 (B6 masters 211:17573 / 211:17574).
+ * The sign-up's only step (review change: steps 2–9 moved onto the Account page, opened from the go-live checklist). Review change: the sign-up and the business details are one step again, as Figma draws it (they were split
+ * into V01 and V01b Business details for a while). Web: the "Sign in" card (full name, email, and the mobile for account recovery),
+ * then "Business" (review change: "Legal and tax" moved to the Payouts and tax step, V06, on the Account page). Mobile
+ * draws sign-in and business too. Passwordless: email (one-time code) or Apple / Google. Fields start empty;
+ * "Pro Demo" on the shortcuts panel fills in the Figma values. Languages: English is selected by default (review
+ * decision; Figma draws Spanish picked). Continue is disabled until the required fields are filled, then signs the new pro in and opens
+ * Today (V08), the pro's home (review change: was Account), with "Finish setting up" on top.
  */
 export default function VendorSignUp(_: ScreenProps) {
   const { device } = usePrototype();
   const nav = useProNav();
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
+  const [business, setBusiness] = useState('');
+  const [businessPhone, setBusinessPhone] = useState('');
+  const [website, setWebsite] = useState('');
+  const [languages, setLanguages] = useState<string[]>(['English']);
 
+  // Review change: the shortcuts panel's New pro fills in the new pro, Otis Peabody of Hill Valley Plumbing
+  // (prototype/newUser.ts), not the Pro Demo's Jordan Diaz
+  const newPro = NEW_PEOPLE.pro;
   useDemoActions([
     {
       label: 'Pro Demo',
       onClick: () => {
-        setEmail(pro.email);
-        setMobile(pro.mobile);
+        setName(newPersonName('pro'));
+        setEmail(newPro.email);
+        setMobile(newPro.phone);
+        setBusiness(newPro.business ?? '');
+        setBusinessPhone('(520) 555-0148');
+        setWebsite('hillvalleyplumbing.example');
       },
     },
   ]);
 
+  const filled = (v: string) => v.trim().length > 0;
+  const phoneOk = (v: string) => v.replace(/\D/g, '').length >= 10;
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-  const ready = emailOk && mobile.replace(/\D/g, '').length >= 10;
+  const mobileReady =
+    filled(name) && languages.length > 0 && emailOk && phoneOk(mobile) && filled(business) && phoneOk(businessPhone);
+  const toggleLanguage = (l: string) => setLanguages((ls) => (ls.includes(l) ? ls.filter((x) => x !== l) : [...ls, l]));
 
-  // The account exists once the code (or Apple / Google) checks out: the pro is signed in from here on
+  // The account exists once the code (or Apple / Google) checks out: the pro is signed in from here on. Review change:
+  // the rest of the sign-up is on the Account page now, and a new pro lands on Today (V08), like a current pro; "Finish setting up" there opens the checklist
+  const navigate = useNavigate();
   const join = () => {
     setSignedInAs('pro');
-    nav.next();
+    startProSetup();
+    setNewProBusiness(business);
+    navigate(`${screenPath('V08', 'pro')}?from=signin`);
   };
 
+  // Review change: Full name first, at the top of the Sign in card (and of the phone's form)
+  const nameInput = <Input label="Full name" autoComplete="name" value={name} onValueChange={setName} />;
+  // Review change: the languages moved up from Legal and tax to the Sign in card (and onto the phone, which didn't ask)
+  const languageChips = (
+    <>
+      <p className="hc-medium-semibold hc-pro-sublabel">Languages spoken</p>
+      <div className="hc-pro-chips" role="group" aria-label="Languages spoken">
+        {LANGUAGES.map((l) => (
+          <ProChip key={l} label={l} selected={languages.includes(l)} onClick={() => toggleLanguage(l)} />
+        ))}
+      </div>
+    </>
+  );
   const emailInput = (helper: string) => (
     <>
       <Input label="Email" type="email" placeholder="you@yourbusiness.com" value={email} onValueChange={setEmail} />
       <p className="hc-small hc-muted">{helper}</p>
     </>
   );
-  const mobileInput = <Input label="Mobile for account recovery" type="phone" value={mobile} onValueChange={setMobile} />;
+  const mobileInput = (
+    <Input label="Mobile for account recovery" type="phone" value={mobile} onValueChange={setMobile} />
+  );
+  const businessInputs = (
+    <>
+      <Input label="Business name" value={business} onValueChange={setBusiness} />
+      <Input label="Business phone" type="phone" value={businessPhone} onValueChange={setBusinessPhone} />
+      <Input label="Website (optional)" value={website} onValueChange={setWebsite} />
+    </>
+  );
 
   if (device === 'mobile') {
     return (
       <ProMobilePage
         appTitle="Join HouseCue"
-        step={1}
         bottom={
-          <BottomActions backLabel="Back" onBack={nav.back}
+          <BottomActions
+            backLabel="Back"
+            onBack={nav.back}
             primaryLabel="Continue"
             onPrimary={join}
-            primaryDisabled={!ready}
+            primaryDisabled={!mobileReady}
             secondaryLabel="Use Apple or Google instead"
             onSecondary={join}
           />
         }
       >
         <h1 className="hc-h3">Join HouseCue as a pro</h1>
+        {nameInput}
         {emailInput('We email you a one-time code. No passwords.')}
         {mobileInput}
         <p className="hc-small hc-muted">Only used if you lose access to your email. Never used to sign in.</p>
+        {languageChips}
+        <h2 className="hc-h4">Your business</h2>
+        {businessInputs}
       </ProMobilePage>
     );
   }
 
   return (
-    <ProWebPage title="Join HouseCue as a pro" subtitle="Step 1 of 10 · Joining is free. You choose Free or Pro later.">
+    <ProWebPage title="Join HouseCue as a pro" subtitle="Joining is free. You choose Free or Pro later.">
       <ProStack
         actions={
           <>
             <ProBack />
-            <Button onClick={join} disabled={!ready}>
+            <Button onClick={join} disabled={!mobileReady}>
               Continue
             </Button>
           </>
         }
       >
         <ProCard title="Sign in">
+          {nameInput}
           {emailInput('We email you a one-time code. Or continue with Apple or Google.')}
           {mobileInput}
+          {languageChips}
         </ProCard>
+        <ProCard title="Business">{businessInputs}</ProCard>
       </ProStack>
     </ProWebPage>
   );

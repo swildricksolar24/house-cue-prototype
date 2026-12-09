@@ -10,7 +10,16 @@ import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProChip, ProTable, useProFrom } from './_pro-signup';
+import {
+  inProSetup,
+  ProAppMobilePage,
+  ProAppWebPage,
+  ProCard,
+  ProChip,
+  ProNotLivePage,
+  ProTable,
+  useProFrom,
+} from './_pro-signup';
 import './V11-job-list.css';
 
 type Tab = 'upcoming' | 'active' | 'completed';
@@ -62,7 +71,12 @@ const JOBS: Record<Tab, Job[]> = {
  * Phoenix, as on V12 (Figma's V11 said Mesa). "More in Jobs" opens Plan subscribers (V43) and Warranty callbacks (V20).
  * States: ?state=empty ("No jobs yet", the note's link to Requests isn't built), loading, error (Try again → default).
  */
-export default function JobList(_: ScreenProps) {
+/** Review change: a new pro who isn't live yet sees the tab empty (ProNotLivePage) instead of the sample data */
+export default function JobListScreen(props: ScreenProps) {
+  return inProSetup() ? <ProNotLivePage active="jobs" title="Jobs" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, the jobs homeowners book with you show up here." /> : <JobList {...props} />;
+}
+
+function JobList(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();

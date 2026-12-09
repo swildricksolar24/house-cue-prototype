@@ -7,7 +7,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
 import './V36-my-score-and-tier.css';
 
 type Tier = 'Preferred' | 'Approved' | 'Probationary' | 'Below 60' | 'Provisional';
@@ -104,6 +104,12 @@ export default function MyScoreAndTier(_: ScreenProps) {
   const mobile = device === 'mobile';
   const state = screenState as string;
   const s = STANDING[state] ?? STANDING.default;
+  // Review change: a new pro (prototype/newUser.ts) has no score yet: dashes, "Not rated yet", and how the score starts
+  const fresh = inProSetup() && state === 'default';
+  const score = fresh ? '—' : String(s.score);
+  const tierName = fresh ? 'Not rated yet' : s.tier;
+  const part = (i: number) => (fresh ? '—' : String(s.parts[i]));
+  const startNote = 'Your score starts with your first jobs: reply to requests within 4 hours, send complete proof photos and keep your insurance current.';
   const account = `${screenPath('V24', 'pro')}${keep}`;
   // ?via=score: Help's breadcrumb reads Account / My score and tier / Help and support
   const help = `${screenPath('V28', 'pro')}?${[from ? `from=${from}` : '', 'via=score'].filter(Boolean).join('&')}`;
@@ -131,8 +137,8 @@ export default function MyScoreAndTier(_: ScreenProps) {
   const badge = s.tier === 'Preferred' && <StatusPill label="Top performer" tone="success" />;
   const tiles = (
     <div className="hc-v36-tiles">
-      <StatTile label="Score" value={String(s.score)} meta={mobile ? undefined : 'of 100'} />
-      <StatTile label="Tier" value={s.tier} meta={mobile ? undefined : s.range} />
+      <StatTile label="Score" value={score} meta={mobile ? undefined : 'of 100'} />
+      <StatTile label="Tier" value={tierName} meta={mobile ? undefined : fresh ? 'after your first jobs' : s.range} />
     </div>
   );
   const proofNote = <p className="hc-small hc-muted">Clear, complete proof photos on every job earn Operations points.</p>;
@@ -145,12 +151,14 @@ export default function MyScoreAndTier(_: ScreenProps) {
         {notice}
         {tiles}
         {badge}
-        <ProKeyValues rows={WEIGHTS.map(([part, weight], i) => ({ key: `${part} (${weight})`, value: String(s.parts[i]) }))} />
-        <p className="hc-small hc-muted">{s.phone}</p>
+        <ProKeyValues rows={WEIGHTS.map(([name, weight], i) => ({ key: `${name} (${weight})`, value: part(i) }))} />
+        <p className="hc-small hc-muted">{fresh ? startNote : s.phone}</p>
         {proofNote}
-        <Link className="hc-v36-link hc-focus-ring hc-small" to={help}>
-          Disagree with an input? File it in Help.
-        </Link>
+        {!fresh && (
+          <Link className="hc-v36-link hc-focus-ring hc-small" to={help}>
+            Disagree with an input? File it in Help.
+          </Link>
+        )}
       </ProAppMobilePage>
     );
   }
@@ -160,7 +168,7 @@ export default function MyScoreAndTier(_: ScreenProps) {
     <ProAppWebPage
       active="account"
       title="My score and tier"
-      subtitle={`Score ${s.score} · ${s.tier} · updated daily`}
+      subtitle={fresh ? 'Not rated yet · starts with your first jobs' : `Score ${s.score} · ${s.tier} · updated daily`}
       breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="My score and tier" />}
     >
       {notice}
@@ -168,22 +176,24 @@ export default function MyScoreAndTier(_: ScreenProps) {
         <div className="hc-web__col">
           {tiles}
           {badge}
-          <ProTable head={['Part', 'Weight', 'You']} rows={WEIGHTS.map(([part, weight], i) => [part, String(weight), String(s.parts[i])])} />
+          <ProTable head={['Part', 'Weight', 'You']} rows={WEIGHTS.map(([name, weight], i) => [name, String(weight), part(i)])} />
         </div>
         <div className="hc-web__col">
           <ProCard title="What each tier unlocks">
             {UNLOCKS.map((u) => (
               <div key={u.tier} className="hc-v36-unlock">
                 <ListRow icon="check" title={u.title} description={u.description} />
-                {u.tier === s.tier && <StatusPill label="Your tier" tone="info" />}
+                {!fresh && u.tier === s.tier && <StatusPill label="Your tier" tone="info" />}
               </div>
             ))}
           </ProCard>
           <ProCard title="How to raise it">
-            <p className="hc-medium">{s.raise}</p>
-            <Link className="hc-v36-link hc-focus-ring hc-medium-semibold" to={help}>
-              Disagree with an input? File it in Help.
-            </Link>
+            <p className="hc-medium">{fresh ? startNote : s.raise}</p>
+            {!fresh && (
+              <Link className="hc-v36-link hc-focus-ring hc-medium-semibold" to={help}>
+                Disagree with an input? File it in Help.
+              </Link>
+            )}
           </ProCard>
         </div>
       </div>

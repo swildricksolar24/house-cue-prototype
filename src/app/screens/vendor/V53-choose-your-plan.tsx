@@ -16,7 +16,7 @@ const DEMO = { card: '•••• •••• •••• 4242', expiry: '12/
 
 /**
  * V53 Choose your plan — Figma J2 mobile 215:7844, web 215:8501 (B6 masters 211:17591 / 211:17592).
- * Review change: step 9 of 10, after V07 (opened from the checklist's Plan row); was step 2 in the J2 order (Figma draws "6 of 8"). Required; Free starts selected, as the subtitle says (the web frame
+ * Review change: an account setup step, opened from the go-live checklist's Plan row (was step 8 of 9); was step 2 in the J2 order (Figma draws "6 of 8"). Required; Free starts selected, as the subtitle says (the web frame
  * draws Pro selected to show its card and terms). Picking a card switches the plan; the choice is kept for the go-live
  * checklist (V07).
  * - Free: Continue with Free (web: in the header, as V04) goes on to V46.
@@ -80,7 +80,7 @@ export default function ChooseYourPlan(_: ScreenProps) {
     return (
       <ProMobilePage
         appTitle="Choose your plan"
-        step={9}
+       
         bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel={plan === 'pro' ? 'Continue with Pro' : 'Continue with Free'} onPrimary={go} />}
       >
         <h1 className="hc-visually-hidden">Choose your plan</h1>
@@ -106,7 +106,7 @@ export default function ChooseYourPlan(_: ScreenProps) {
   return (
     <ProWebPage
       title="Choose your plan"
-      subtitle="Step 9 of 10 · Required. Free is selected; you can switch later."
+      subtitle="Required. Free is selected; you can switch later."
     >
       {/* Review change: "Continue with Free" / "Continue with Pro" sit under the cards with Back (was the header row / the Pro card) */}
       <ProStack

@@ -8,14 +8,13 @@ import { Button } from '../../../components/Button/Button';
 import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
-import { money } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { WebCard } from './_onboarding';
-import { SpendLimit } from './_spend-limit';
+import { SpendCard } from './_spend-limit';
 import { Card } from '../../../components/Card/Card';
 import './C07-agent-spend-rules.css';
 
@@ -45,14 +44,11 @@ export default function AgentSpendRules(_: ScreenProps) {
   const [autoAccept, setAutoAccept] = useState(false);
   const [onCancel, setOnCancel] = useState<'ask' | 'rebook'>('ask');
 
+  // Review change: the limit and Auto-book are one card (SpendCard), the same as sign-up step 3 (C06)
+  const spend = <SpendCard value={limit} onChange={setLimit} autoBook={autoBook} onAutoBookChange={setAutoBook} />;
+
   const rules = (
     <>
-      <SettingRow
-        title="Auto-book within my limit"
-        description={autoBook ? `On: I book quotes up to ${money(limit)} and tell you right away.` : 'Off: I always ask you first.'}
-        checked={autoBook}
-        onCheckedChange={setAutoBook}
-      />
       <NumberStepper
         title="Quotes per request"
         helper="3–10 · default 5. Your agent contacts twice this many pros."
@@ -106,7 +102,7 @@ export default function AgentSpendRules(_: ScreenProps) {
         bottom={<BottomActions primaryLabel="Save" onPrimary={done} />}
       >
         <h1 className="hc-h3">{title}</h1>
-        <SpendLimit value={limit} onChange={setLimit} />
+        {spend}
         <p className="hc-medium hc-muted">
           At $0, every booking waits for your approval. The limit covers your total out-of-pocket: job price plus surcharges, trip
           and estimate fees.
@@ -123,8 +119,8 @@ export default function AgentSpendRules(_: ScreenProps) {
         <div className="hc-c07-home">
           <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} current="Agent spending" />
           <h1 className="hc-h2">{title}</h1>
+          {spend}
           <Card padding="large" gap={4}>
-            <SpendLimit value={limit} onChange={setLimit} />
             {rules}
             <Banner>
               Your limit is a ceiling on total out-of-pocket, including surcharges, trip and estimate fees. Category
@@ -149,7 +145,7 @@ export default function AgentSpendRules(_: ScreenProps) {
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
         <h1 className="hc-h2">{title}</h1>
-        <SpendLimit value={limit} onChange={setLimit} />
+        {spend}
         {rules}
         <Banner>
           Your limit is a ceiling on total out-of-pocket, including surcharges, trip and estimate fees. Category preferences can only

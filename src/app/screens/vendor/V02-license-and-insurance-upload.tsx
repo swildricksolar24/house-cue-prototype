@@ -37,7 +37,7 @@ const DEMO = {
 
 /**
  * V02 License and insurance upload — Figma J2 mobile 215:8601, web 215:8974 (B6 masters 211:17575 / 211:17576).
- * Step 3 of 10. Web is the form: fields start empty and "Pro Demo" fills in the Figma values; an insurance expiry within
+ * An account setup step, opened from the go-live checklist on the Account page (review change: was a sign-up step). Web is the form: fields start empty and "Pro Demo" fills in the Figma values; an insurance expiry within
  * 30 days shows the renewal error as drawn. Upload certificate (PDF) opens the file chooser and shows the file's name.
  * Mobile is the summary Figma draws (Manual review, Expires soon). Continue → V03.
  */
@@ -78,7 +78,7 @@ export default function LicenseAndInsurance(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <ProMobilePage appTitle="Verification" step={3} bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
+      <ProMobilePage appTitle="Verification" bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
         <h1 className="hc-h3">License and insurance</h1>
         <ProCard title="Plumbing license" aside={<StatusPill label="Manual review" tone="warning" />}>
           <ProKeyValues
@@ -113,7 +113,7 @@ export default function LicenseAndInsurance(_: ScreenProps) {
   return (
     <ProWebPage
       title="License and insurance"
-      subtitle="Step 3 of 10 · We verify each license on the state registry where we can; otherwise a person reviews it."
+      subtitle="We verify each license on the state registry where we can; otherwise a person reviews it."
     >
       <ProStack
         actions={

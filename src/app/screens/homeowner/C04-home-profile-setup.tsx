@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -12,8 +13,10 @@ import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { isNewUser, NEW_HOME_ADDRESS, setNewHome } from '../../prototype/newUser';
+import { addProperties, setSignupAddresses, splitAddress } from '../../prototype/portfolio';
 import type { ScreenProps } from '../registry';
-import { OnboardingStepper, TextLink, WebCard, WebStepHeader } from './_onboarding';
+import { getSavedHome, OnboardingStepper, saveHome, TextLink, WebCard, WebStepHeader } from './_onboarding';
 import './C04-home-profile-setup.css';
 
 type Option = { id: string; title: string; description: string; icon: IconName };
@@ -23,9 +26,10 @@ const ownerOptions: Option[] = [
   { id: 'care', title: 'Someone I help care for', description: 'A parent or relative. You choose who owns the account.', icon: 'users' },
 ];
 
+// Review change: Rental properties I own first (was second, under My home)
 const rentalOptions: Option[] = [
-  { id: 'mine', title: 'My home', description: 'I live here', icon: 'home' },
   { id: 'rental', title: 'Rental properties I own', description: 'Add one or several; tenants report issues to you', icon: 'home' },
+  { id: 'mine', title: 'My home', description: 'I live here', icon: 'home' },
   { id: 'help', title: 'A home I help with', description: 'Caregiver or co-owner', icon: 'home' },
 ];
 
@@ -88,25 +92,53 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
   const rental = variant === 'Home profile setup (rental owner)';
   const mobile = device === 'mobile';
 
-  const sampleAddress = rental ? '1418 E Roosevelt St, Phoenix, AZ 85006' : '2218 W Palm Ln, Phoenix, AZ 85015';
-  const [who, setWho] = useState(rental ? 'rental' : 'me');
+  // Review change: the new landlord fills in an address of their own (Add property uses the same one)
+  const sampleAddress = rental
+    ? isNewUser('landlord')
+      ? '2015 N Riverside Dr, Phoenix, AZ 85015'
+      : '1418 E Roosevelt St, Phoenix, AZ 85006'
+    : '2218 W Palm Ln, Phoenix, AZ 85015';
   // Coming back from the X05 location prompt with "Use my location" (?state=located): address filled and confirmed
   const located = !rental && (screenState as string) === 'located';
+  // Review change: back from step 3 (Your agent), the home they confirmed comes back: address confirmed, their house
+  // details as they left them, and on a phone the "Is this right?" part open. Opened from step 3 with nothing kept
+  // (step 3 opened directly), the demo home is filled in so the house details still show (?from=agent)
+  const [params] = useSearchParams();
+  const fromAgent = params.get('from') === 'agent';
+  const saved =
+    !rental && !located && screenState !== 'error'
+      ? (getSavedHome() ??
+        (fromAgent
+          ? {
+              address: isNewUser('homeowner') ? NEW_HOME_ADDRESS : sampleAddress,
+              details: Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value])),
+              who: 'me',
+            }
+          : null))
+      : null;
+  const [who, setWho] = useState(saved?.who ?? (rental ? 'rental' : 'me'));
   // Review decision: the address starts empty and is required; Continue stays disabled until it's filled
-  const [address, setAddress] = useState(located ? sampleAddress : '');
-  const [stage, setStage] = useState<'address' | 'confirm'>(!rental && screenState === 'error' ? 'confirm' : 'address');
-  const [details, setDetails] = useState<Record<string, string>>(() =>
-    Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value])),
+  const [address, setAddress] = useState(located ? sampleAddress : (saved?.address ?? ''));
+  const [stage, setStage] = useState<'address' | 'confirm'>((!rental && screenState === 'error') || saved ? 'confirm' : 'address');
+  const [details, setDetails] = useState<Record<string, string>>(
+    () => saved?.details ?? Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value])),
   );
   const [editing, setEditing] = useState<string | null>(null);
+  // Rental owner: the extra property addresses added with "Add another property"
+  const [moreAddresses, setMoreAddresses] = useState<string[]>([]);
   // "Setting this up for someone else?" opens the who options (Me is the default)
   const [showWho, setShowWho] = useState(false);
 
   // Review change: the address must be confirmed before "Who is this home for?" and "Is this right?" open;
   // the record details are only filled in once it's confirmed. Editing the address un-confirms it.
-  const [confirmed, setConfirmed] = useState((!rental && screenState === 'error') || located);
+  const [confirmed, setConfirmed] = useState((!rental && screenState === 'error') || located || !!saved);
   // X05 (location prompt) sits after this step in the journey as its branch, so Continue skips it to C06
-  const finish = () => flow.go('C06');
+  // Review change: the new homeowner's home is the address they confirmed here (prototype/newUser.ts)
+  const finish = () => {
+    if (isNewUser('homeowner')) setNewHome(address);
+    saveHome({ address, details, who });
+    flow.go('C06');
+  };
   const recordDefaults = () => Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value]));
   const changeAddress = (v: string) => {
     setAddress(v);
@@ -131,7 +163,8 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
       : rental
         ? // Review change: the landlord sign-up (rental owner) fills as the landlord demo
           [{ label: 'Landlord Demo', onClick: () => setAddress(sampleAddress) }]
-        : [{ label: 'Homeowner Demo', onClick: () => confirmAddress(sampleAddress) }],
+        : // the new homeowner (New homeowner on the panel) fills in their own address, not Marty's
+          [{ label: 'Homeowner Demo', onClick: () => confirmAddress(isNewUser('homeowner') ? NEW_HOME_ADDRESS : sampleAddress) }],
   );
 
   const options = (list: Option[]) => (
@@ -184,19 +217,54 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
   );
 
   /* ---------- Rental owner (landlord-portfolio step 1) ---------- */
+  // Review change: "Add another property" adds another address field under the first (was "Add several at once", which
+  // skipped ahead); each added field can be removed. The added fields are optional: Continue needs the first one only.
+  // Continue keeps every address typed here for Add properties (C80), which adds them all
+  // Review change: the new landlord (prototype/newUser.ts) goes straight to the Portfolio dashboard (C79), skipping Add
+  // property: every address typed here is added as one vacant unit (units, tenants and budget are set on each
+  // property's page), and the dashboard confirms how many were added
+  const continueRental = () => {
+    if (isNewUser('landlord')) {
+      const list = [address, ...moreAddresses].map((a) => a.trim()).filter((a) => a.length > 0);
+      const added = addProperties(
+        list.map((a) => ({ ...splitAddress(a), units: 1, doors: ['vacant' as const] })),
+        [],
+      );
+      flow.go('C79', `?added=${added}`);
+      return;
+    }
+    setSignupAddresses([address, ...moreAddresses]);
+    flow.goNext();
+  };
+  const addAnother = () => setMoreAddresses((list) => [...list, '']);
+  const moreInputs = moreAddresses.map((value, i) => (
+    <Input
+      key={i}
+      label={`Property ${i + 2} address`}
+      placeholder="Start typing an address"
+      value={value}
+      onValueChange={(v) => setMoreAddresses((list) => list.map((a, j) => (j === i ? v : a)))}
+      trailingAction={
+        <button type="button" className="hc-c04-done" onClick={() => setMoreAddresses((list) => list.filter((_, j) => j !== i))}>
+          Remove
+        </button>
+      }
+    />
+  ));
   if (rental) {
     if (mobile) {
       return (
         <MobileShell
           className="hc-onb-mobile"
-          header={{ title: 'Your home', step: '4 of 6', progress: 4 / 6 }}
+          header={{ title: 'Your home', step: '4 of 4', progress: 4 / 4 }}
           bottom={
-            <BottomActions primaryLabel="Continue" onPrimary={flow.goNext} primaryDisabled={!addressOk} secondaryLabel="Add several at once" onSecondary={flow.goNext} />
+            <BottomActions primaryLabel="Continue" onPrimary={continueRental} primaryDisabled={!addressOk} secondaryLabel="Add another property" onSecondary={addAnother} />
           }
         >
           <h1 className="hc-h4">Who is this home for?</h1>
           {options(rentalOptions)}
           {addressInput('First property address')}
+          {moreInputs}
           <Banner>Two or more rentals use the Portfolio plan: $9.99 a month + $2 per door.</Banner>
         </MobileShell>
       );
@@ -204,19 +272,20 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
     return (
       <WebShell layout="onboarding" className="hc-onb-web">
         <WebCard>
-          <WebStepHeader step={4} />
+          <WebStepHeader step={4} total={4} />
           <h1 className="hc-h2">Where’s your home?</h1>
           <h2 className="hc-medium-semibold">Who is this home for?</h2>
           {options(rentalOptions)}
           {addressInput('First property address')}
-          <Button variant="secondary" fullWidth onClick={flow.goNext}>
-            Add several at once
+          {moreInputs}
+          <Button variant="secondary" fullWidth onClick={addAnother}>
+            Add another property
           </Button>
           <Banner title="Portfolio plan">
             Two or more rentals use the Portfolio plan: $9.99 a month + $2 per door. One rental stays on membership with one tenant.
           </Banner>
           <div className="hc-onb-actions">
-            <Button fullWidth onClick={flow.goNext} disabled={!addressOk}>
+            <Button fullWidth onClick={continueRental} disabled={!addressOk}>
               Continue
             </Button>
           </div>

@@ -1,21 +1,20 @@
-import { useState, type KeyboardEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
-import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { ListRow } from '../../../components/ListRow/ListRow';
+import { DetailRow } from '../../../components/DetailRow/DetailRow';
+import { Icon } from '../../../components/Icon/Icon';
 import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { Switch } from '../../../components/Switch/Switch';
+import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { portfolioProperties, type PortfolioProperty } from '../../data/sample';
 import { useDemoActions } from '../../prototype/DemoTools';
-import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { getPropertyRules, useAddedProperties, withoutRemoved } from '../../prototype/portfolio';
+import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { AgentFab } from '../../shells/AgentFab';
 import { FormDialog } from '../../shells/EditDialog';
@@ -36,11 +35,21 @@ import {
   type Manager,
 } from './_managers';
 import { Card } from '../../../components/Card/Card';
-import { plural } from '../../format';
 import './C88-property-managers-and-permissions.css';
 
 const SUBTITLE = 'Managers act for you on the properties you choose. Removing a manager ends access at once; past actions stay in the log.';
 const firstName = (name: string) => name.split(/\s+/)[0];
+/** Review change: the manager's phone (their own, or the contact when they were invited by phone) and its tel: link */
+const phoneOf = (m: Manager) => m.phone ?? (isPhone(m.contact) ? m.contact : undefined);
+const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+/** "Corinne Vasquez" → "CV", for the avatar in the managers table */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
 
 /** The landlord's highest approval cap on these properties: a manager's limit per request can only be lower */
 function capOf(ids: string[], all: PortfolioProperty[]): number {
@@ -195,14 +204,21 @@ const EMPTY_INVITE = { name: '', contact: '', properties: [] as string[] };
  * landlord's caps. Remove ends access at once (past actions stay in the log). Kept for the visit (_managers.ts).
  */
 export default function PropertyManagersAndPermissions(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
-  const flow = useFlow();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data, until they invite
+  // someone: their own list (_managers.ts) then shows, with only the managers they invited
+  const newUserState = useNewUserState(rawState, ['landlord']);
+  const ownManagers = useManagers();
+  const screenState = newUserState === 'empty' && rawState === 'default' && ownManagers.length > 0 ? 'default' : newUserState;
   const mobile = device === 'mobile';
-  const fromSettings = useSearchParams()[0].get('from') === 'settings';
-  const back = () => (fromSettings ? flow.go('C34') : flow.go('C79'));
+  // Review change: this page is the Managers section of the landlord nav, however it's opened (the nav, the Portfolio's
+  // Property managers button or Account): Managers is highlighted, the breadcrumb starts at Managers, and a phone shows
+  // the tab bar (it used to keep Back and a breadcrumb to Portfolio or Account)
 
   const added = useAddedProperties();
-  const all = withoutRemoved([...portfolioProperties, ...added]);
+  // Review change: the new landlord (prototype/newUser.ts) picks from only the properties they added, not Biff's five
+  const newLandlord = useNewUser() === 'landlord';
+  const all = withoutRemoved([...(newLandlord ? [] : portfolioProperties), ...added]);
   const managers = useManagers();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = managers.find((m) => m.id === selectedId) ?? managers[0];
@@ -212,6 +228,9 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
   const [inviteKey, setInviteKey] = useState(0);
   const [editingProps, setEditingProps] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // Review change: the manager whose details are open (the Details button at the end of their row)
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewing = managers.find((m) => m.id === viewingId) ?? null;
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
 
   const openInvite = () => {
@@ -233,11 +252,6 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
       : [],
   );
 
-  const shortList = (ids: string[]) =>
-    ids
-      .map((id) => all.find((p) => p.id === id)?.short)
-      .filter(Boolean)
-      .join(', ');
 
   const state = screenState !== 'default' ? screenState : managers.length === 0 ? 'empty' : 'default';
 
@@ -261,56 +275,135 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
   );
 
   const select = (id: string) => setSelectedId(id);
-  const onRowKey = (id: string) => (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      select(id);
-    }
-  };
 
-  const mobileMeta = (m: Manager) =>
-    m.status === 'Invite pending'
-      ? `Invite pending · ${plural(m.properties.length, 'property', 'properties')}`
-      : `${plural(m.properties.length, 'property', 'properties')} · ${permSummary(m.perms).toLowerCase()} · limit $${m.limit}`;
-
-  // The selected manager's permissions: switches, spend limit per request, Remove
-  const panel = selected && (
-    <>
-      {PERM_ROWS.map((r) => (
-        <Switch
+  // Review change: the selected manager's card, redesigned: a header (name, contact, status), Properties as tags with
+  // Change, the permissions in two groups (Jobs; Tenants and account) with a line each and an "on" count, the spend
+  // limit with the landlord's cap, and a quieter Remove at the bottom (was a plain list of switches and a full-width
+  // red button)
+  const permGroup = (m: Manager, group: 'jobs' | 'admin', title: string) => (
+    <div className="hc-c88-perms__group" role="group" aria-label={title}>
+      <h4 className="hc-c88-perms__group-title">{title}</h4>
+      {PERM_ROWS.filter((r) => r.group === group).map((r) => (
+        <SettingRow
           key={r.key}
-          label={r.label}
-          checked={selected.perms[r.key]}
-          onCheckedChange={(on) => updateManager(selected.id, { perms: { ...selected.perms, [r.key]: on } })}
+          title={r.label}
+          description={r.hint}
+          checked={m.perms[r.key]}
+          onCheckedChange={(on) => updateManager(m.id, { perms: { ...m.perms, [r.key]: on } })}
         />
       ))}
-      <NumberStepper
-        className="hc-c88-limit"
-        title="Spend limit per request"
-        helper="Can only lower your caps"
-        value={selected.limit}
-        min={0}
-        max={capOf(selected.properties, all)}
-        step={LIMIT_STEP}
-        onValueChange={(v) => updateManager(selected.id, { limit: v })}
-      />
-      <Button variant="destructive" fullWidth onClick={() => setRemoving(true)}>
-        Remove manager
-      </Button>
-    </>
-  );
-
-  const propertiesLine = selected && (
-    <div className="hc-c88-props">
-      <p className="hc-small hc-muted">Properties: {shortList(selected.properties)}</p>
-      <Button variant="tertiary" size="tiny" onClick={() => setEditingProps(true)} aria-label={`Change ${firstName(selected.name)}’s properties`}>
-        Edit
-      </Button>
     </div>
   );
+  const managerCard = (m: Manager) => {
+    const cap = capOf(m.properties, all);
+    const onCount = PERM_ROWS.filter((r) => m.perms[r.key]).length;
+    return (
+      <>
+        {/* Review change: no header block here (the name, contact, status and Call): the list above shows the name,
+            phone (tap to call) and status */}
+
+        <section className="hc-c88-sec" aria-labelledby={`hc-c88-props-${m.id}`}>
+          <div className="hc-c88-sec__head">
+            <h3 id={`hc-c88-props-${m.id}`} className="hc-c88-sec__title">
+              Properties <span className="hc-muted">· {m.properties.length} of {all.length}</span>
+            </h3>
+            <Button variant="tertiary" size="tiny" onClick={() => setEditingProps(true)} aria-label={`Change ${firstName(m.name)}’s properties`}>
+              Change
+            </Button>
+          </div>
+          <ul className="hc-c88-tags">
+            {m.properties.map((id) => {
+              const p = all.find((x) => x.id === id);
+              return p ? (
+                <li key={id} className="hc-c88-tag">
+                  <Icon name="home" size={16} aria-hidden />
+                  {p.short}
+                </li>
+              ) : null;
+            })}
+          </ul>
+        </section>
+
+        <section className="hc-c88-sec" aria-labelledby={`hc-c88-perms-${m.id}`}>
+          <div className="hc-c88-sec__head">
+            <h3 id={`hc-c88-perms-${m.id}`} className="hc-c88-sec__title">
+              What {firstName(m.name)} can do <span className="hc-muted">· {onCount} of {PERM_ROWS.length} on</span>
+            </h3>
+          </div>
+          <div className="hc-c88-perms">
+            {permGroup(m, 'jobs', 'Jobs')}
+            {permGroup(m, 'admin', 'Tenants and account')}
+          </div>
+        </section>
+
+        <section className="hc-c88-sec" aria-label="Spend limit">
+          <NumberStepper
+            className="hc-c88-limit"
+            title="Spend limit per request"
+            helper={`Up to your own cap on these properties, $${cap}`}
+            value={m.limit}
+            min={0}
+            max={cap}
+            step={LIMIT_STEP}
+            onValueChange={(v) => updateManager(m.id, { limit: v })}
+          />
+        </section>
+
+        <footer className="hc-c88-card__foot">
+          <p className="hc-small hc-muted">Removing ends access at once. Past actions stay in the log.</p>
+          <Button variant="secondary" size="small" className="hc-c88-remove" onClick={() => setRemoving(true)}>
+            Remove manager
+          </Button>
+        </footer>
+      </>
+    );
+  };
 
   const dialogs = (
     <>
+      {viewing && (
+        // Review change: a manager's details: status, email, phone (tap to call), properties, what they can do, limit
+        <FormDialog
+          title={viewing.name}
+          description={viewing.company ? `Property manager · ${viewing.company}` : 'Property manager'}
+          fields={[]}
+          values={{}}
+          submitLabel="Done"
+          cancelLabel={null}
+          countsAsEdit={false}
+          onSave={() => setViewingId(null)}
+          onCancel={() => setViewingId(null)}
+        >
+          <div className="hc-c88-details">
+            <DetailRow
+              label="Status"
+              value={
+                viewing.status === 'Active'
+                  ? 'Active'
+                  : `Invite pending · sent to ${viewing.contact}`
+              }
+            />
+            {isEmail(viewing.contact) && <DetailRow label="Email" value={viewing.contact} />}
+            {phoneOf(viewing) && (
+              <DetailRow
+                label="Phone"
+                value={
+                  <a className="hc-c88-tel" href={telHref(phoneOf(viewing)!)} aria-label={`Call ${viewing.name}, ${phoneOf(viewing)}`}>
+                    {phoneOf(viewing)}
+                    <span className="hc-c88-tel__icon"><Icon name="phone" size={16} aria-hidden /></span>
+                  </a>
+                }
+              />
+            )}
+            <DetailRow
+              label={`Properties · ${viewing.properties.length} of ${all.length}`}
+              value={viewing.properties.map((id) => all.find((p) => p.id === id)?.short).filter(Boolean).join(', ') || 'None'}
+            />
+            <DetailRow label={`Can do · ${PERM_ROWS.filter((r) => viewing.perms[r.key]).length} of ${PERM_ROWS.length}`} value={permSummary(viewing.perms)} />
+            <DetailRow label="Spend limit per request" value={`$${viewing.limit}`} />
+          </div>
+        </FormDialog>
+      )}
       {inviting && (
         <InviteDialog
           key={inviteKey}
@@ -360,33 +453,77 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
 
   if (mobile) {
     return (
-      <MobileShell header={{ title: 'Property managers', onBack: back }} bottom={<BottomActions primaryLabel="Invite manager" onPrimary={openInvite} />}>
+      <MobileShell
+        header={{ title: 'Property managers', showBack: false }}
+        role="landlord"
+        tab="managers"
+      >
+        <Button fullWidth onClick={openInvite}>
+          Invite manager
+        </Button>
         {noticeBanner}
+        {/* Review change: one card: the managers list at the top, then the selected manager's details (were two cards) */}
         {stateBlock ?? (
-          <>
-            <div className="hc-c88-rows">
-              {managers.map((m) => (
-                <div
-                  key={m.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={m.id === selected?.id}
-                  className={`hc-c88-row${m.id === selected?.id ? ' hc-c88-row--selected' : ''}`}
-                  onClick={() => select(m.id)}
-                  onKeyDown={onRowKey(m.id)}
-                >
-                  <ListRow title={m.company ? `${m.name} · ${m.company}` : m.name} description={mobileMeta(m)} />
-                </div>
-              ))}
+          <Card className="hc-c88-card" aria-label="Property managers">
+            {/* Review change: the rows match the web table: initials avatar, the name (bigger), company and a
+                tap-to-call phone, then properties, permissions and limit, with the status at the right; the
+                selected row has a blue bar and a blue avatar (were HC/List Rows with one line of text) */}
+            <div className="hc-c88-rows" role="list" aria-label="Property managers">
+              {managers.map((m) => {
+                const phone = phoneOf(m);
+                const on = m.id === selected?.id;
+                return (
+                  <div key={m.id} role="listitem" className={`hc-c88-row${on ? ' hc-c88-row--selected' : ''}`} onClick={() => select(m.id)}>
+                    <span className="hc-c88-avatar" aria-hidden>
+                      {initials(m.name)}
+                    </span>
+                    <div className="hc-c88-row__body">
+                      <div className="hc-c88-row__top">
+                        <button type="button" className="hc-c88-table__pick" aria-pressed={on} onClick={() => select(m.id)}>
+                          {m.name}
+                        </button>
+                        <StatusPill label={m.status} tone={m.status === 'Active' ? 'success' : 'warning'} />
+                      </div>
+                      <span className="hc-c88-table__sub">
+                        {m.company ?? (phone ? null : m.contact)}
+                        {phone && (
+                          <>
+                            {m.company ? ' · ' : null}
+                            <a className="hc-c88-tel" href={telHref(phone)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${m.name}, ${phone}`}>
+                              {phone}
+                              <span className="hc-c88-tel__icon"><Icon name="phone" size={16} aria-hidden /></span>
+                            </a>
+                          </>
+                        )}
+                      </span>
+                      <div className="hc-c88-row__foot">
+                        <span className="hc-c88-row__meta">
+                          {m.properties.length} of {all.length} properties · {PERM_ROWS.filter((r) => m.perms[r.key]).length} of {PERM_ROWS.length} on · ${m.limit} per request
+                        </span>
+                        <Button
+                          variant="secondary"
+                          size="tiny"
+                          className="hc-c88-details-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewingId(m.id);
+                          }}
+                          aria-label={`View details about ${m.name}`}
+                        >
+                          Details
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
             {selected && (
-              <section className="hc-c88-panel" aria-label={`${firstName(selected.name)}’s permissions`}>
-                <h2 className="hc-c88-panel__title">{firstName(selected.name)}’s permissions</h2>
-                {propertiesLine}
-                {panel}
+              <section className="hc-c88-card__detail" aria-label={`${selected.name}’s permissions`}>
+                {managerCard(selected)}
               </section>
             )}
-          </>
+          </Card>
         )}
         {dialogs}
       </MobileShell>
@@ -394,31 +531,35 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
   }
 
   return (
-    <WebShell role="landlord" nav="portfolio">
+    <WebShell role="landlord" nav="managers">
       <div className="hc-web">
         <header className="hc-c88-web__head">
           <div className="hc-c88-web__title">
-            <ConsoleBreadcrumb
-              parent={fromSettings ? 'Account' : 'Portfolio'}
-              parentTo={screenPath(fromSettings ? 'C34' : 'C79')}
-              current="Property managers and permissions"
-            />
+            <ConsoleBreadcrumb parent="Managers" parentTo={screenPath('C88')} current="Property managers and permissions" />
             <h1 className="hc-h2">Property managers and permissions</h1>
             <p className="hc-medium hc-muted">{SUBTITLE}</p>
           </div>
           <Button onClick={openInvite}>Invite manager</Button>
         </header>
         {noticeBanner}
-        <div className="hc-web__cols">
-          <div className="hc-c88-web__main">
-            {stateBlock ?? (
+        {/* Review change: one card: the managers table at the top, then the selected manager's details (the table
+            was its own card above the details card) */}
+        <div className="hc-c88-web__main">
+          {stateBlock ?? (
+            <Card className="hc-c88-card">
               <div className="hc-c88-table" role="table" aria-label="Property managers">
+                {/* Review change: the rows redesigned: an initials avatar with the name and company or contact, the
+                    properties and permissions as counts with a line under each, the limit per request, and the status;
+                    the selected row has a blue bar at its left */}
                 <div className="hc-c88-table__row hc-c88-table__row--head" role="row">
                   <span role="columnheader">Manager</span>
                   <span role="columnheader">Properties</span>
-                  <span role="columnheader">Permissions</span>
+                  <span role="columnheader">Can do</span>
                   <span role="columnheader">Limit</span>
                   <span role="columnheader">Status</span>
+                  <span role="columnheader">
+                    <span className="hc-visually-hidden">Details</span>
+                  </span>
                 </div>
                 {managers.map((m) => (
                   // The row shows this manager's permissions in the card; the name is the keyboard target
@@ -428,32 +569,67 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
                     className={`hc-c88-table__row hc-c88-table__row--body${m.id === selected?.id ? ' hc-c88-table__row--selected' : ''}`}
                     onClick={() => select(m.id)}
                   >
-                    <span role="cell">
-                      <button type="button" className="hc-c88-table__pick hc-medium-semibold" aria-pressed={m.id === selected?.id} onClick={() => select(m.id)}>
-                        {m.name}
-                      </button>
+                    <span role="cell" className="hc-c88-table__who">
+                      <span className="hc-c88-avatar" aria-hidden>
+                        {initials(m.name)}
+                      </span>
+                      <span className="hc-c88-table__stack">
+                        <button type="button" className="hc-c88-table__pick" aria-pressed={m.id === selected?.id} onClick={() => select(m.id)}>
+                          {m.name}
+                        </button>
+                        <span className="hc-c88-table__sub">
+                          {m.company ?? (phoneOf(m) ? null : m.contact)}
+                          {phoneOf(m) && (
+                            <>
+                              {m.company ? ' · ' : null}
+                              <a className="hc-c88-tel" href={telHref(phoneOf(m)!)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${m.name}, ${phoneOf(m)}`}>
+                                {phoneOf(m)}
+                                <span className="hc-c88-tel__icon"><Icon name="phone" size={16} aria-hidden /></span>
+                              </a>
+                            </>
+                          )}
+                        </span>
+                      </span>
                     </span>
-                    <span role="cell">
-                      {m.properties.length} of {all.length}
+                    <span role="cell" className="hc-c88-table__stack">
+                      <span>
+                        {m.properties.length} of {all.length}
+                      </span>
                     </span>
-                    <span role="cell">{permSummary(m.perms)}</span>
-                    <span role="cell">${m.limit}</span>
+                    <span role="cell" className="hc-c88-table__stack" title={permSummary(m.perms)}>
+                      <span>
+                        {PERM_ROWS.filter((r) => m.perms[r.key]).length} of {PERM_ROWS.length}
+                      </span>
+                    </span>
+                    <span role="cell" className="hc-c88-table__stack">
+                      <span>${m.limit}</span>
+                    </span>
                     <span role="cell">
                       <StatusPill label={m.status} tone={m.status === 'Active' ? 'success' : 'warning'} />
+                    </span>
+                    <span role="cell" className="hc-c88-table__end">
+                      <Button
+                        variant="secondary"
+                        size="tiny"
+                        className="hc-c88-details-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setViewingId(m.id);
+                        }}
+                        aria-label={`View details about ${m.name}`}
+                      >
+                        Details
+                      </Button>
                     </span>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-          {!stateBlock && selected && (
-            <aside className="hc-c88-web__side">
-              <Card className="hc-c88-card" aria-label={`${selected.name}’s permissions`}>
-                <h2 className="hc-large-bold">{selected.name}</h2>
-                {propertiesLine}
-                {panel}
-              </Card>
-            </aside>
+              {selected && (
+                <section className="hc-c88-card__detail" aria-label={`${selected.name}’s permissions`}>
+                  {managerCard(selected)}
+                </section>
+              )}
+            </Card>
           )}
         </div>
       </div>

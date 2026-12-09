@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { getNewUser } from './newUser';
 
 export type Theme = 'light' | 'dark';
 /**
@@ -10,7 +11,7 @@ export type Theme = 'light' | 'dark';
 export type DeviceSetting = 'auto' | 'mobile' | 'web';
 export type Device = 'mobile' | 'web';
 /** Screen state frames drawn in Figma for list screens (#160) */
-type ScreenState = 'default' | 'empty' | 'loading' | 'error';
+export type ScreenState = 'default' | 'empty' | 'loading' | 'error';
 
 type PrototypeSettings = {
   theme: Theme;
@@ -89,7 +90,9 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
         setDeviceState(d);
         setParam('device', null);
       },
-      setScreenState: (s) => setParam('state', s === 'default' ? null : s),
+      // Review change: for a new user (prototype/newUser.ts) Default is kept in the URL, since no ?state= shows their
+      // empty pages
+      setScreenState: (s) => setParam('state', s === 'default' && !getNewUser() ? null : s),
     }),
     [theme, deviceSetting, device, screenState, setParam],
   );

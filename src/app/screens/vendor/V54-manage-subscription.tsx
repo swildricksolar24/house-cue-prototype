@@ -9,7 +9,7 @@ import { Input } from '../../../components/Input/Input';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
+import { getProPlan, inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
 import './V54-manage-subscription.css';
 
 /**
@@ -93,6 +93,9 @@ export default function ManageSubscription(_: ScreenProps) {
     </ProCard>
   );
 
+  // Review change: a new pro (prototype/newUser.ts) has paid no fees yet
+  const fresh = inProSetup();
+
   /* ---------------- On Free → Upgrade (card + minimum tick) ---------------- */
   if (!onPro) {
     const ready = card.trim() && expiry.trim() && cvc.trim() && accepted;
@@ -113,10 +116,14 @@ export default function ManageSubscription(_: ScreenProps) {
     const last90 = (
       <ProCard title="Last 90 days">
         <ProKeyValues
-          rows={[
-            { key: 'Fees on Free', value: '$192' },
-            { key: 'On Pro it would be', value: '$96 + $75 subscription' },
-          ]}
+          rows={
+            fresh
+              ? [{ key: 'Fees on Free', value: 'None yet · you pay only on completed jobs' }]
+              : [
+                  { key: 'Fees on Free', value: '$192' },
+                  { key: 'On Pro it would be', value: '$96 + $75 subscription' },
+                ]
+          }
         />
         <p className="hc-small hc-muted">Jobs already booked keep the rate locked at booking.</p>
       </ProCard>
@@ -159,8 +166,12 @@ export default function ManageSubscription(_: ScreenProps) {
           <ProKeyValues
             rows={[
               { key: 'Plan', value: 'Free · 5%' },
-              { key: 'Fees last 90 days', value: '$192 on Free' },
-              { key: 'On Pro it would be', value: '$96 + $75' },
+              ...(fresh
+                ? [{ key: 'Fees last 90 days', value: 'None yet' }]
+                : [
+                    { key: 'Fees last 90 days', value: '$192 on Free' },
+                    { key: 'On Pro it would be', value: '$96 + $75' },
+                  ]),
             ]}
           />
           {upgradeCard}
@@ -198,7 +209,7 @@ export default function ManageSubscription(_: ScreenProps) {
       You’re in the first 500: the promo covers the 3-month minimum. $25 a month after that.
     </Banner>
   );
-  const fees = upgraded ? '$0 so far' : promo ? '$96 + $0 subscription' : '$96 + $75 subscription';
+  const fees = upgraded || fresh ? '$0 so far' : promo ? '$96 + $0 subscription' : '$96 + $75 subscription';
 
   if (mobile) {
     return (
@@ -224,8 +235,8 @@ export default function ManageSubscription(_: ScreenProps) {
             { key: 'Plan', value: 'Pro · 2.5%' },
             { key: 'Next bill', value: promo ? `${nextBill} · $0` : `${nextBill} · $25` },
             { key: 'Minimum ends', value: minimumEnds },
-            { key: 'Fees last 90 days', value: upgraded ? '$0 so far' : '$96 on Pro' },
-            { key: 'On Free it would be', value: upgraded ? '$0' : '$192' },
+            { key: 'Fees last 90 days', value: upgraded || fresh ? '$0 so far' : '$96 on Pro' },
+            { key: 'On Free it would be', value: upgraded || fresh ? '$0' : '$192' },
           ]}
         />
         {confirmCard}
@@ -277,7 +288,7 @@ export default function ManageSubscription(_: ScreenProps) {
             <ProKeyValues
               rows={[
                 { key: 'Fees on Pro', value: fees },
-                { key: 'On Free it would be', value: upgraded ? '$0' : '$192' },
+                { key: 'On Free it would be', value: upgraded || fresh ? '$0' : '$192' },
               ]}
             />
             <p className="hc-small hc-muted">Jobs already booked keep the rate locked at booking.</p>

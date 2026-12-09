@@ -46,7 +46,7 @@
 /* Prototype shortcuts (DemoTools), review change: a floating panel, dragged by its header; × closes it and an edge
    tab reopens it. Starts in the middle of the left edge; once dragged it stays where it was put (inline left/top). */
 .hc-proto-demo {
-  --demo-card: 288px;
+  --demo-card: 264px;
   position: fixed;
   left: var(--hc-space-3);
   top: 50%;
@@ -58,7 +58,7 @@
 .hc-proto-demo__card {
   display: flex;
   flex-direction: column;
-  gap: var(--hc-space-4);
+  gap: var(--hc-space-3);
   width: var(--demo-card);
   /* Review change: never taller than the window; the card scrolls so its bottom (Other pages) stays reachable */
   max-height: calc(100vh - 16px);
@@ -101,12 +101,21 @@
 .hc-proto-demo__icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--hc-radius-md);
   background: var(--hc-selected);
   color: var(--hc-link);
 }
+/* Review change: smaller items in the menu: switch rows with 13px labels and the switch at 3/4 size (were 16px and full
+   size), 22px icon tiles with 16px icons (were 36px and 20px), 13px button labels (were 14px) and a narrower card (264px,
+   was 288px). Review change: then more padding: rows 36px, buttons 34px with 8px between them, 12px between items,
+   20px inside the card */
+.hc-proto-demo .hc-switch--label { min-height: 36px; font-size: 13px; line-height: 18px; }
+.hc-proto-demo .hc-switch__track { zoom: 0.75; }
+.hc-proto-demo__icon { zoom: 0.8; }
+.hc-proto-demo .hc-button--small { height: 34px; padding: 8px 16px; font-size: 12px; line-height: 16px; }
+.hc-proto-demo .hc-proto-demo__group { font-size: 12px; line-height: 16px; }
 /* Review change: a line between the menu's groups (switches / demo accounts / Sign out), like the one above Other pages */
 .hc-proto-demo__divider {
   flex: none;
@@ -114,33 +123,13 @@
   border: 0;
   border-top: 1px solid var(--hc-border);
 }
-/* Review change: New user / Current user, above the demo accounts */
-.hc-proto-demo__segmented {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-1);
-  border-radius: var(--hc-radius-md);
-  background: var(--hc-selected);
-}
-.hc-proto-demo__segment {
-  min-height: 36px;
-  padding: 0 var(--hc-space-2);
-  border: 0;
-  border-radius: var(--hc-radius-sm);
-  background: transparent;
-  color: var(--hc-text-muted);
+/* Review change: the users in two groups, New users and Current users, each under a small label (was a New user /
+   Current user switch) */
+.hc-proto-demo__group {
+  margin: 0;
   font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-.hc-proto-demo__segment:hover { color: var(--hc-text); }
-.hc-proto-demo__segment.is-selected {
-  background: var(--hc-card);
-  color: var(--hc-text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-.hc-proto-demo__segment:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-proto-demo__actions:empty { display: none; }
 .hc-proto-demo__actions {
   display: flex;
   flex-direction: column;
@@ -152,8 +141,8 @@
   width: 100%;
   gap: var(--hc-space-3);
 }
-/* Review change: half the card's 16px gap between one switch row and the next (rows keep their 44px touch height) */
-.hc-proto-demo .hc-switch + .hc-switch { margin-top: calc(var(--hc-space-2) * -1); }
+/* Review change: half the card's gap between one switch row and the next */
+.hc-proto-demo .hc-switch + .hc-switch { margin-top: 0; }
 /* Connections fail switch (review change): error icon tile + label, switch at the end */
 .hc-proto-demo .hc-proto-demo__fail { display: flex; width: 100%; gap: var(--hc-space-3); }
 .hc-proto-demo__fail-label { display: inline-flex; align-items: center; gap: var(--hc-space-2); }

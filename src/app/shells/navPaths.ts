@@ -34,6 +34,8 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
 export const landlordPaths: Record<LandlordNavKey, string> = paths({
   portfolio: 'C79',
   jobs: 'C86',
+  // Review change: Managers opens Property managers and permissions (C88)
+  managers: 'C88',
   // Review change: Account opens Settings (C34) with the landlord's profile and a Portfolio billing card (was C89 directly)
   account: 'C34',
 });

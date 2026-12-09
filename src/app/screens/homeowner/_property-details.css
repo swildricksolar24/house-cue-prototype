@@ -47,7 +47,6 @@
 .hc-pd__group-body { display: flex; flex-direction: column; gap: var(--hc-space-3); padding: var(--hc-space-1) var(--hc-space-4) var(--hc-space-4); }
 
 .hc-pd__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-4); align-items: start; }
-.hc-pd__stepper .hc-number-stepper { padding-top: 0; border-bottom: 0; }
 .hc-pd__label { display: inline-flex; align-items: center; gap: var(--hc-space-2); }
 .hc-pd__maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3); }
 

@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
-import { currentHome, demoAccount, homeowner, landlord, landlordDemoAccount } from '../../data/sample';
+import { demoAccount, homeowner, landlord, landlordDemoAccount } from '../../data/sample';
+import { useCurrentHome } from '../../prototype/HomeContext';
+import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { getActiveUser } from '../../prototype/journeys';
 import { firstName, rentalLabel, useTenantInvite } from '../../prototype/tenantInvite';
 import { personaTenant } from './_tenant-jobs';
+import { useManagers } from './_managers';
 import { setCompanyName, useCompanyName } from '../../prototype/portfolio';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -29,7 +32,9 @@ const themeLabels: Record<ThemePref, string> = { device: 'Match my device', ligh
  */
 export default function Settings(props: ScreenProps) {
   // A fresh page (profile, toggles) for each account, so the landlord's details never carry over to the homeowner's
-  return <SettingsPage key={getActiveUser()} {...props} />;
+  // Review change: and for a new user (prototype/newUser.ts), whose own details show
+  const newUser = useNewUser();
+  return <SettingsPage key={`${getActiveUser()}-${newUser ?? 'current'}`} {...props} />;
 }
 
 function SettingsPage(_: ScreenProps) {
@@ -43,7 +48,19 @@ function SettingsPage(_: ScreenProps) {
   const isTenant = getActiveUser() === 'tenant';
   const { persona } = useTenantInvite();
   const tenantMe = { firstName: firstName(persona.name), email: persona.email, phone: personaTenant(persona)?.phone ?? '' };
-  const me = isLandlord ? { ...landlord, phone: landlordDemoAccount.phone } : isTenant ? tenantMe : { ...homeowner, phone: demoAccount.phone };
+  // Review change: a new homeowner, landlord or tenant sees their own name, email and phone (prototype/newUser.ts)
+  const newUser = useNewUser();
+  const me =
+    isLandlord && newUser === 'landlord'
+      ? NEW_PEOPLE.landlord
+      : isLandlord
+        ? { ...landlord, phone: landlordDemoAccount.phone }
+        : isTenant
+          ? { ...tenantMe, phone: tenantMe.phone || (newUser === 'tenant' ? NEW_PEOPLE.tenant.phone : '') }
+          : newUser === 'homeowner'
+            ? NEW_PEOPLE.homeowner
+            : { ...homeowner, phone: demoAccount.phone };
+  const { home } = useCurrentHome();
   const role = isLandlord ? 'landlord' : isTenant ? 'tenant' : 'homeowner';
   const [pros, setPros] = useState(true);
   const tenantPrivacy = (
@@ -63,10 +80,10 @@ function SettingsPage(_: ScreenProps) {
   // Editable profile (prototype state only)
   const [name, setName] = useState(me.firstName);
   // Review change: Manage on the Sign-in card opens the Sign-in & security dialog; its changes update the card
-  // A tenant who just joined has one sign-in (the email code, this browser)
+  // A tenant who just joined has one sign-in (the email code, this browser); so does a new user (prototype/newUser.ts)
   const [signIn, setSignIn] = useState(() => {
     const d = defaultSignIn(isLandlord);
-    return isTenant ? { ...d, apple: false, sessions: d.sessions.slice(0, 1) } : d;
+    return isTenant || newUser ? { ...d, apple: false, sessions: d.sessions.slice(0, 1) } : d;
   });
   const [managingSignIn, setManagingSignIn] = useState(false);
   const [email, setEmail] = useState(me.email);
@@ -112,11 +129,19 @@ function SettingsPage(_: ScreenProps) {
     <DetailRow label="Export my data" value="ZIP with PDF and CSV files" actionLabel="Export" onAction={() => flow.go('C33', '?from=settings')} />
   );
   const deactivateHomeRow = (
-    <DetailRow label="Deactivate this home" value={currentHome.address} actionLabel="Deactivate" onAction={() => flow.go('C76', '?from=settings')} />
+    <DetailRow label="Deactivate this home" value={home.address} actionLabel="Deactivate" onAction={() => flow.go('C76', '?from=settings')} />
   );
   // Review change: the landlord's billing lives on its own page (C89); Settings shows a summary and opens it
   // Review change: the homeowner gets the same Billing card; Edit opens their combined Billing page (C29)
-  const billingRow = isLandlord ? (
+  // Review change: a new homeowner or landlord has no plan or payment method yet
+  const billingRow = newUser === 'homeowner' || newUser === 'landlord' ? (
+    <DetailRow
+      label={isLandlord ? `${company} · Portfolio plan` : 'Free plan'}
+      value="No payment method yet"
+      actionLabel="Edit"
+      onAction={() => flow.go(isLandlord ? 'C89' : 'C29', '?from=settings')}
+    />
+  ) : isLandlord ? (
     <DetailRow
       label={`${company} · Portfolio plan`}
       value="$27.99 / mo · next charge Dec 1 · Visa ending 4242"
@@ -133,8 +158,15 @@ function SettingsPage(_: ScreenProps) {
     />
   );
   // Review change: the landlord's property managers (C88), opened from Account with Back to settings
+  // Review change: the summary counts the landlord's managers (was fixed text, "2 managers · 1 invite pending")
+  const managers = useManagers();
+  const pending = managers.filter((m) => m.status === 'Invite pending').length;
+  const managersSummary =
+    managers.length === 0
+      ? 'Just you · invite a manager'
+      : `${managers.length} ${managers.length === 1 ? 'manager' : 'managers'}${pending > 0 ? ` · ${pending} invite pending` : ''}`;
   const managersRow = isLandlord ? (
-    <DetailRow label="Property managers" value="2 managers · 1 invite pending" actionLabel="Manage" onAction={() => flow.go('C88', '?from=settings')} />
+    <DetailRow label="Property managers" value={managersSummary} actionLabel="Manage" onAction={() => flow.go('C88')} />
   ) : null;
   const deleteLink = (
     <button type="button" className="hc-c34-delete hc-focus-ring" onClick={flow.goNext}>
@@ -287,9 +319,12 @@ function SettingsPage(_: ScreenProps) {
               {/* Review change: Connected accounts after Sign-in, above Billing and Privacy */}
               <Card padding="large" gap={1}>
                 <h2 className="hc-large-bold">Connected accounts</h2>
-                <DetailRow label="Email import" value="Gmail · syncing" actionLabel="Disconnect" onAction={() => flow.go('C44', '?from=settings')} />
+                {/* Review change: a new user has nothing connected yet */}
+                <DetailRow label="Email import" value={newUser ? 'Not connected' : 'Gmail · syncing'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C44', '?from=settings')} />
                 <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43', '?from=settings')} />
-                {!isLandlord && <DetailRow label="Smart home" value="Google Home" actionLabel="Disconnect" onAction={() => flow.go('C46', '?from=settings')} />}
+                {!isLandlord && (
+                  <DetailRow label="Smart home" value={newUser ? 'Not connected' : 'Google Home'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C46', '?from=settings')} />
+                )}
               </Card>
               {/* Review change: both accounts have the Billing card (was landlord only) */}
               {billingCard}

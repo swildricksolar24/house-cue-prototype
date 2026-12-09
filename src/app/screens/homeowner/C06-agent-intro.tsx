@@ -4,9 +4,7 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ConsentRow } from '../../../components/ConsentRow/ConsentRow';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
-import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { openLegal } from '../../data/legal';
-import { money } from '../../data/sample';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -14,7 +12,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { OnboardingStepper, WebCard } from './_onboarding';
-import { SpendLimit } from './_spend-limit';
+import { SpendCard } from './_spend-limit';
 import { Card } from '../../../components/Card/Card';
 import './C06-agent-intro.css';
 
@@ -65,24 +63,43 @@ export default function AgentIntro(_: ScreenProps) {
     </ul>
   );
 
+  // Review change: the spending limit redesigned as one card (SpendCard, shared with C07): the question with a short
+  // explainer, then the amount, the quick amounts, a line that says what the amount means and Auto-book. Review change:
+  // it was moved to Account (C34) and moved back here
   const spend = (
     <>
-      <h2 className="hc-h4">How much can I spend without asking?</h2>
-      <SpendLimit value={limit} onChange={setLimit} />
-      <SettingRow
-        title="Auto-book within my limit"
-        description={autoBook ? `On: I book quotes up to ${money(limit)} and tell you right away.` : 'Off: I always ask you first.'}
-        checked={autoBook}
-        onCheckedChange={setAutoBook}
-      />
-      <ConsentRow
-        checked={contact}
-        onChange={(e) => setContact(e.target.checked)}
-        linkLabel="Needed to request quotes · Learn more"
-        onLinkClick={() => openLegal('terms')}
-      >
-        Let my HouseCue agent call, text and email pros for me
-      </ConsentRow>
+      {/* Review change: no lines between the parts; the ability cards and the spend card already box them */}
+      <section className="hc-c06-spend" aria-labelledby="hc-c06-spend-title">
+        <div className="hc-c06-spend__head">
+          <h2 id="hc-c06-spend-title" className="hc-h4">
+            How much can I spend without asking?
+          </h2>
+          <p className="hc-small hc-muted">Per booking. Anything over it, I check with you first.</p>
+        </div>
+        <SpendCard value={limit} onChange={setLimit} autoBook={autoBook} onAutoBookChange={setAutoBook} />
+      </section>
+      {/* Review change: the agent-contact consent redesigned like the spending limit above it: a question with a short
+          explainer, then the consent in a card that turns blue when ticked (review change: the Email / Text / Call tiles
+          that were in the card are removed). "Needed to request quotes" moved from the link to the explainer. */}
+      <section className="hc-c06-spend" aria-labelledby="hc-c06-consent-title">
+        <div className="hc-c06-spend__head">
+          <h2 id="hc-c06-consent-title" className="hc-h4">
+            Can I contact pros for you?
+          </h2>
+          <p className="hc-small hc-muted">Needed to request quotes. I email pros first, and text or call once they reply.</p>
+        </div>
+        <Card className={`hc-c06-consent${contact ? ' is-on' : ''}`}>
+          <ConsentRow
+            className="hc-c06-consent__row"
+            checked={contact}
+            onChange={(e) => setContact(e.target.checked)}
+            linkLabel="Learn more"
+            onLinkClick={() => openLegal('terms')}
+          >
+            Let my HouseCue agent call, text and email pros for me
+          </ConsentRow>
+        </Card>
+      </section>
       <p className="hc-small hc-muted">
         Quotes per request, price negotiation, free estimates and what happens if a pro cancels start with our defaults. Change
         them any time in Agent preferences.
@@ -94,8 +111,9 @@ export default function AgentIntro(_: ScreenProps) {
     return (
       <MobileShell
         className="hc-onb-mobile"
-        // Back skips the X05 location prompt (a branch of C04) and returns to the address step
-        header={{ title: 'Your agent', onBack: () => flow.go('C04') }}
+        // Back skips the X05 location prompt (a branch of C04) and returns to the house details (review change: with the
+        // address and details as they were left, not an empty address)
+        header={{ title: 'Your agent', onBack: () => flow.go('C04', '?from=agent') }}
         bottom={<BottomActions primaryLabel="Finish setup" onPrimary={flow.goNext} primaryDisabled={!contact} />}
       >
         <OnboardingStepper step={3} />
@@ -117,6 +135,10 @@ export default function AgentIntro(_: ScreenProps) {
         <div className="hc-onb-actions">
           <Button fullWidth onClick={flow.goNext} disabled={!contact}>
             Finish setup
+          </Button>
+          {/* Review change: web had no way back; Back opens the house details (step 2) as they were left */}
+          <Button variant="secondary" fullWidth onClick={() => flow.go('C04', '?from=agent')}>
+            Back
           </Button>
         </div>
       </WebCard>

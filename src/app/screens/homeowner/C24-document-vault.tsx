@@ -7,6 +7,7 @@ import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { Upload } from '../../../components/Upload/Upload';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -67,7 +68,9 @@ const matches = (filter: string, d: Doc) => filter === 'All' || d.tag === filter
  * searching, found documents) instead of going to C44; the documents you keep go to the top of the list, "from email".
  */
 export default function DocumentVault(_: ScreenProps) {
-  const { device, screenState } = usePrototype();
+  const { device, screenState: rawState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['homeowner']);
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
   const [docs, setDocs] = useState(DOCS);

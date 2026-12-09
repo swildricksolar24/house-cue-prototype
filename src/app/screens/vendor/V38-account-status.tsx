@@ -6,7 +6,7 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, proSetupDone, useProFrom } from './_pro-signup';
 import './V38-account-status.css';
 
 /** "What happens now" rows (the phone leaves out New requests) */
@@ -45,6 +45,57 @@ export default function AccountStatus(_: ScreenProps) {
         to get new requests again.
       </Banner>
     ) : null;
+
+  // Review change: a new pro (prototype/newUser.ts) is setting up: not live yet, no warnings, and Finish setting up opens
+  // the go-live checklist
+  if (inProSetup() && state === 'default') {
+    const done = proSetupDone();
+    const setupRows = [
+      { key: 'New requests', value: 'Start once you go live' },
+      { key: 'Bookings', value: 'Not yet' },
+      { key: 'Payouts', value: done.includes('V06') ? 'Set up' : 'Not set up yet' },
+    ];
+    const setupBanner = (
+      <Banner tone="info" title="Setting up · not live yet">
+        Finish the go-live checklist and we check your license, insurance and background before you get requests.
+      </Banner>
+    );
+    const finish = <Button onClick={() => navigate(`${screenPath('V07', 'pro')}${keep}`)}>Finish setting up</Button>;
+    if (device === 'mobile') {
+      return (
+        <ProAppMobilePage appTitle="Account status" onBack={() => navigate(account)}>
+          <h1 className="hc-visually-hidden">Account status</h1>
+          {setupBanner}
+          <ProKeyValues rows={setupRows} />
+          {finish}
+        </ProAppMobilePage>
+      );
+    }
+    return (
+      <ProAppWebPage
+        title="Account status"
+        subtitle="Setting up · not live yet"
+        breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="Account status" />}
+      >
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
+            {setupBanner}
+            <ProCard title="What this means">
+              <ProKeyValues rows={setupRows} />
+            </ProCard>
+          </div>
+          <div className="hc-web__col hc-v38-web__side">
+            <ProCard title="Next steps">
+              {finish}
+            </ProCard>
+            <ProCard title="Warnings">
+              <p className="hc-medium hc-muted">None</p>
+            </ProCard>
+          </div>
+        </div>
+      </ProAppWebPage>
+    );
+  }
 
   // Review change: signed in as the Pro Demo (?from=signin) the pro is approved (V07 says so), so with no branch picked
   // the page shows them Active; the Figma "Suspended" frame is the ?state=suspended branch there (and stays the default

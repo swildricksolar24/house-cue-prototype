@@ -15,7 +15,16 @@ import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
 import { ProEmergencyCard } from './_pro-emergency';
 import { standingViewForPlan, useProLink } from './_pro-standing';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProChip, ProKeyValues, useProFrom } from './_pro-signup';
+import {
+  inProSetup,
+  ProAppMobilePage,
+  ProAppWebPage,
+  ProCard,
+  ProChip,
+  ProKeyValues,
+  ProNotLivePage,
+  useProFrom,
+} from './_pro-signup';
 import './V09-agent-outreach-inbox.css';
 
 type Tab = 'new' | 'quoted' | 'expired';
@@ -126,7 +135,12 @@ const RENTAL_PHONE = [
  * States: ?state=rental (rental request, access via tenant; Send quote / Ask the payer disabled), empty ("No requests
  * right now"), loading, error. Not drawn: Filled emergency, over daily limit, callback on own past work (V20).
  */
-export default function AgentOutreachInbox(_: ScreenProps) {
+/** Review change: a new pro who isn't live yet sees the tab empty (ProNotLivePage) instead of the sample data */
+export default function AgentOutreachInboxScreen(props: ScreenProps) {
+  return inProSetup() ? <ProNotLivePage active="requests" title="Requests" subtitle="Not live yet" emptyTitle="No requests yet" body="Once you go live, quote requests from homeowners’ agents show up here." /> : <AgentOutreachInbox {...props} />;
+}
+
+function AgentOutreachInbox(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const [params] = useSearchParams();
   const navigate = useNavigate();

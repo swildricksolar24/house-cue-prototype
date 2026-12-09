@@ -52,7 +52,7 @@ export const userTypes: UserType[] = [
     icon: 'service',
     summary: 'Gets job requests, sends quotes, runs jobs and gets paid. Pro members also see how their quote stands.',
     includes: 'Free and Pro plans.',
-    // Sign-up and go-live (V27, V01, V01b, V02–V07) are built; the rest of J2 is not yet
+    // Sign-up and go-live (V27, V01, V02–V07) are built; the rest of J2 is not yet
     start: stepPath('pro-sign-up', 1, 'pro'),
     figma: { label: 'J2 Vendor Journey', node: '213:3' },
     surfaces: 'Mobile app + web',

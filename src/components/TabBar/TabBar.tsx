@@ -13,8 +13,9 @@ export type NavItem<K extends string = string> = {
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 export type HomeownerNavKey = 'home' | 'plan' | 'agent' | 'jobs' | 'account';
-/** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items */
-export type LandlordNavKey = 'portfolio' | 'jobs' | 'account';
+/** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
+ * change: Managers (property managers and permissions) added after Jobs */
+export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account';
 export type TenantNavKey = 'home' | 'agent' | 'jobs' | 'account';
 
 export type RoleNavKey = {
@@ -39,6 +40,7 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   landlord: [
     { key: 'portfolio', label: 'Portfolio', icon: 'dashboard', to: '/landlord/portfolio' },
     { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/landlord/jobs' },
+    { key: 'managers', label: 'Managers', icon: 'users', to: '/landlord/managers' },
     { key: 'account', label: 'Account', icon: 'account', to: '/landlord/account' },
   ],
   tenant: [

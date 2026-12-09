@@ -5,7 +5,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
 import { getActiveUser } from '../../prototype/journeys';
-import { TenantJobsList } from './_tenant-jobs-list';
+import { TenantJobsList, useNoJobsYet } from './_tenant-jobs-list';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -46,7 +46,18 @@ export default function MyJobs(_: ScreenProps) {
       <SkeletonCard label="Loading jobs" />
     </>
   );
-  const stateContent = screenState === 'empty' ? empty : screenState === 'error' ? error : screenState === 'loading' ? loading : null;
+  // Review change: a new homeowner or tenant (prototype/newUser.ts) with nothing yet gets the empty state
+  const nothingYet = useNoJobsYet(!tenant);
+  const stateContent =
+    screenState === 'empty' || nothingYet ? empty : screenState === 'error' ? error : screenState === 'loading' ? loading : null;
+  const tenantEmpty = nothingYet && (
+    <StateBlock
+      title="No jobs yet"
+      body="Issues you report and the visits for them show up here."
+      actionLabel="Report an issue"
+      onAction={() => flow.go('C13', '?from=jobs')}
+    />
+  );
 
   /* ---------------- Tenant view (status only) ---------------- */
   // Review change: the list is shared with Home's Requests and visits card (_tenant-jobs-list.tsx), so they always match;
@@ -55,11 +66,15 @@ export default function MyJobs(_: ScreenProps) {
   if (tenant) {
     if (device === 'mobile') {
       return (
-        <MobileShell role="tenant" tab="jobs" header={{ title: 'Jobs', showBack: false }}>
-          {/* Review change: current jobs (Upcoming, Active), then Past jobs on their own */}
-          <TenantJobsList jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} />
-          <h2 className="hc-large-bold">Past jobs</h2>
-          <TenantJobsList jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} />
+        <MobileShell role="tenant" tab="jobs" header={{ title: 'Jobs', showBack: false }} background={tenantEmpty ? 'card' : 'page'}>
+          {tenantEmpty || (
+            <>
+              {/* Review change: current jobs (Upcoming, Active), then Past jobs on their own */}
+              <TenantJobsList jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} />
+              <h2 className="hc-large-bold">Past jobs</h2>
+              <TenantJobsList jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} />
+            </>
+          )}
         </MobileShell>
       );
     }
@@ -71,18 +86,26 @@ export default function MyJobs(_: ScreenProps) {
             <h1 className="hc-h2">Jobs</h1>
             <Button onClick={() => flow.go('C13', '?from=jobs')}>New job</Button>
           </header>
-          {/* Review change: the filters, table and note sit in one card, like Home's Requests and visits: current jobs
-              (Upcoming, Active); Past jobs have a card of their own below */}
-          <Card padding="large" gap={3} aria-label="Current jobs">
-            <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} />
-          </Card>
-          {/* Review change: done and not-covered jobs in their own card below the current ones */}
-          <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
-            <h2 id="hc-c40-past-title" className="hc-large-bold">
-              Past jobs
-            </h2>
-            <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
-          </Card>
+          {tenantEmpty ? (
+            <Card padding="large" gap={1}>
+              <div className="hc-c40-stack">{tenantEmpty}</div>
+            </Card>
+          ) : (
+            <>
+              {/* Review change: the filters, table and note sit in one card, like Home's Requests and visits: current
+                  jobs (Upcoming, Active); Past jobs have a card of their own below */}
+              <Card padding="large" gap={3} aria-label="Current jobs">
+                <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} />
+              </Card>
+              {/* Review change: done and not-covered jobs in their own card below the current ones */}
+              <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
+                <h2 id="hc-c40-past-title" className="hc-large-bold">
+                  Past jobs
+                </h2>
+                <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
+              </Card>
+            </>
+          )}
         </div>
       </WebShell>
     );

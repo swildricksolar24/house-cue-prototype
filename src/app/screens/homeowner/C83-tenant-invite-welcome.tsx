@@ -2,6 +2,7 @@ import { AgentCard } from '../../../components/AgentCard/AgentCard';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
+import { Icon } from '../../../components/Icon/Icon';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
 import { useFlow } from '../../prototype/flow';
@@ -52,20 +53,43 @@ export default function TenantInviteWelcome(_: ScreenProps) {
             Invited by {company} · {rental}, {persona.city} · works in your browser, no app needed
           </p>
         </div>
-        <Button variant="secondary" onClick={notMine}>
-          This isn’t my home
-        </Button>
-        <Button onClick={flow.goNext}>Accept and continue</Button>
       </header>
       <div className="hc-c83-web__cols hc-web__cols">
         <div className="hc-c83-web__col hc-c83-web__col--left">
           <AgentCard>Hi {first}. {company} invited you to HouseCue for {rental}. It takes about a minute.</AgentCard>
-          <Card>
-            <h2 className="hc-large-bold">What you can do</h2>
-            <ListRow title="Report an issue" description="Photos, video or voice. The agent triages it and sends it to your landlord." />
-            <ListRow title="Set access times" description="When a pro can visit, and whether they may enter when you’re out" />
-            <ListRow title="Track repairs" description="Status, vendor and visit times" />
-          </Card>
+          {/* Review change: What you can do as three boxes across, each with an icon (was one card with a list) */}
+          <section className="hc-c83-can" aria-labelledby="hc-c83-can-title">
+            <h2 id="hc-c83-can-title" className="hc-large-bold">What you can do</h2>
+            <ul className="hc-c83-can__grid">
+              <li>
+                <Card className="hc-c83-can__box">
+                  <span className="hc-c83-can__icon" aria-hidden>
+                    <Icon name="caution" size={24} />
+                  </span>
+                  <h3 className="hc-medium-semibold">Report an issue</h3>
+                  <p className="hc-small hc-muted">Photos, video or voice. The agent triages it and sends it to your landlord.</p>
+                </Card>
+              </li>
+              <li>
+                <Card className="hc-c83-can__box">
+                  <span className="hc-c83-can__icon" aria-hidden>
+                    <Icon name="clock" size={24} />
+                  </span>
+                  <h3 className="hc-medium-semibold">Set access times</h3>
+                  <p className="hc-small hc-muted">When a pro can visit, and whether they may enter when you’re out</p>
+                </Card>
+              </li>
+              <li>
+                <Card className="hc-c83-can__box">
+                  <span className="hc-c83-can__icon" aria-hidden>
+                    <Icon name="service" size={24} />
+                  </span>
+                  <h3 className="hc-medium-semibold">Track repairs</h3>
+                  <p className="hc-small hc-muted">Status, vendor and visit times</p>
+                </Card>
+              </li>
+            </ul>
+          </section>
         </div>
         <div className="hc-c83-web__col hc-c83-web__col--right">
           <Card>
@@ -86,6 +110,13 @@ export default function TenantInviteWelcome(_: ScreenProps) {
           </Card>
         </div>
       </div>
+      {/* Review change: the two buttons sit at the bottom of the page, under Three quick steps (were beside the title) */}
+      <footer className="hc-c83-web__actions">
+        <Button variant="secondary" onClick={notMine}>
+          This isn’t my home
+        </Button>
+        <Button onClick={flow.goNext}>Accept and continue</Button>
+      </footer>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { accountHomes, currentHome, homeowner } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
+import { getNewHome, NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
@@ -54,7 +55,84 @@ const HISTORY: { date: string; item: string; amount: string; status: string; ton
  * savings and Cancel membership. Settings' Billing card opens it (?from=settings adds Back to settings).
  * "Cancel membership" continues to C54 (choose the 10 items that stay active on Free).
  */
-export default function SubscriptionManagement(_: ScreenProps) {
+export default function SubscriptionManagement(props: ScreenProps) {
+  return useNewUser() === 'homeowner' ? <NewOwnerBilling /> : <MemberBilling {...props} />;
+}
+
+/**
+ * Review change: the new homeowner's Billing (prototype/newUser.ts): one home on the Free plan, no payment method, no
+ * payments yet and the free plan's 20 credits a month. Become a member opens Membership plans (C28); Add a payment
+ * method opens Payments (C30).
+ */
+function NewOwnerBilling() {
+  const { device } = usePrototype();
+  const flow = useFlow();
+  const fromSettings = useSearchParams()[0].get('from') === 'settings';
+  const person = NEW_PEOPLE.homeowner;
+  const [email, setEmail] = useState(person.email);
+  const home = getNewHome();
+  const back = () => flow.go('C34');
+  const credits = <CreditsMeter plan="free" balance="20 credits" level={1} onAction={() => flow.go('C28')} />;
+
+  if (device === 'mobile') {
+    return (
+      <MobileShell header={{ title: 'Billing', ...(fromSettings ? { onBack: back } : {}) }} tab="account">
+        <DetailRow label="Home" value={home?.address ?? ''} />
+        <DetailRow label="Plan" value="Free · $0" actionLabel="Become a member" onAction={() => flow.go('C28')} />
+        <DetailRow label="Payment method" value="None yet" actionLabel="Add" onAction={() => flow.go('C30')} />
+        <CreditsMeter size="compact" plan="free" balance="20 · usage in C50" onAction={() => flow.go('C50')} />
+        <p className="hc-medium hc-muted">No payments yet. Holds, charges and receipts show up here after your first booking.</p>
+      </MobileShell>
+    );
+  }
+
+  return (
+    <WebShell nav="account">
+      <div className="hc-c89-web hc-web">
+        {fromSettings && <PageBackButton label="Back to settings" onClick={back} />}
+        <header className="hc-c89-web__head">
+          <div className="hc-c89-web__title">
+            <h1 className="hc-h2">Billing</h1>
+            <p className="hc-medium hc-muted">
+              {person.firstName} {person.lastName} · membership is per home · billed on the web
+            </p>
+          </div>
+        </header>
+        <div className="hc-c89-web__stats">
+          <StatTile label="Yearly total" value="$0" meta="0 member homes · Free is $0" />
+          <StatTile label="Homes" value="0 of 1" meta="Member homes you own" />
+          <StatTile label="Agent credits" value="20" meta="20 a month on the Free plan" />
+          <StatTile label="Next charge" value="None" meta="No payment method yet" />
+        </div>
+        <div className="hc-web__cols">
+          <div className="hc-c89-web__main">
+            <h2 className="hc-large-bold">Payment history</h2>
+            <p className="hc-medium hc-muted">No payments yet. Holds, charges and receipts show up here after your first booking.</p>
+          </div>
+          <aside className="hc-c89-web__side">
+            <Card>
+              <h2 className="hc-large-bold">Plan</h2>
+              <DetailRow label={home ? `${home.address} · ${home.city}` : 'Your home'} value="Free · $0" actionLabel="Become a member" onAction={() => flow.go('C28')} />
+              <p className="hc-small hc-muted">Membership is per home: $4.99 a month or $49 a year (save 18%).</p>
+            </Card>
+            <Card>
+              <h2 className="hc-large-bold">Payment</h2>
+              <DetailRow label="Payment method" value="None yet" actionLabel="Add" onAction={() => flow.go('C30')} />
+              <EditableRow kind="email" label="Billing email" display={email} value={email} validate={isEmail} onSave={setEmail} />
+            </Card>
+            <Card>
+              <h2 className="hc-large-bold">Agent credits</h2>
+              {credits}
+            </Card>
+          </aside>
+        </div>
+      </div>
+      <AgentFab size="extended" to={screenPath('C09')} className="hc-c89-fab" />
+    </WebShell>
+  );
+}
+
+function MemberBilling(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const fromSettings = useSearchParams()[0].get('from') === 'settings';

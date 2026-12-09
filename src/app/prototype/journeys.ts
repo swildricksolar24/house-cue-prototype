@@ -72,7 +72,7 @@ export const userKeys: UserKey[] = ['homeowner', 'landlord', 'tenant', 'pro'];
 const ownJourneys: Record<string, { user: UserKey; slug: string }> = {
   'landlord-portfolio': { user: 'landlord', slug: 'portfolio' },
   tenant: { user: 'tenant', slug: 'home' },
-  // The pro's sign-up and go-live (J2): /pro/sign-up/1 … /11 (V27, V01, V01b, V02–V07, then V53 and V46)
+  // The pro's sign-up and go-live (J2): /pro/sign-up/1 … /10 (V27, V01, V02–V07, then V53 and V46)
   'pro-sign-up': { user: 'pro', slug: 'sign-up' },
   // The pro's home in the app (V08 Vendor home / today, the Today tab; V23 Notification center): /pro/today/1 … /2
   'pro-today': { user: 'pro', slug: 'today' },

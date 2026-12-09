@@ -15,6 +15,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { useNewUser } from '../../prototype/newUser';
 import type { ScreenProps } from '../registry';
 import { AskTenantDialog } from './_ask-tenant-dialog';
 import { DeclineDialog } from './_decline-dialog';
@@ -101,7 +102,10 @@ export function JobsBoard({
   /** Review change: on a property's page the first column shows the unit ("Unit A") instead of the address */
   placeLabel?: { header: string; cell: (property: string) => string };
 }) {
-  const { device, screenState } = usePrototype();
+  const { device, screenState: rawState } = usePrototype();
+  // Review change: the new landlord (prototype/newUser.ts) has no tenant reports or jobs yet: the empty state
+  const fresh = useNewUser() === 'landlord';
+  const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
   const flow = useFlow();
   /**
    * Review change: every job's status (tenant reports start Needs approval, Sam's fan report Waiting on tenant,
@@ -463,7 +467,7 @@ export function JobsBoard({
       // Review change: titled Jobs (was Approvals), with the Approval queue as the section under it
       <MobileShell header={{ title: 'Jobs', showBack: false }} role="landlord" tab="jobs">
         <h2 className="hc-large-bold hc-c86-queue-title">Approval queue</h2>
-        <p className="hc-medium hc-muted">3 tenant reports over your ceilings · all properties</p>
+        <p className="hc-medium hc-muted">{fresh ? 'No tenant reports yet' : '3 tenant reports over your ceilings · all properties'}</p>
         {stateBlock() ?? (
           <>
             {/* HC/Action Card always renders three buttons; Figma shows two, so the third (Reject) is hidden in CSS */}

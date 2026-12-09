@@ -21,7 +21,8 @@ import { EditableRow, isEmail } from './_editable-row';
 import { PaymentMethodEditor, SAMPLE_CARDS, usePaymentMethod } from './_payment-method-editor';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import './C89-portfolio-billing.css';
-import { setPortfolioPlan, useCompanyName, usePortfolioPlan } from '../../prototype/portfolio';
+import { setPortfolioPlan, useAddedProperties, useCompanyName, usePortfolioPlan, withoutRemoved } from '../../prototype/portfolio';
+import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { Card } from '../../../components/Card/Card';
 import { dollarsAndCents, dollarsMaybeCents, plural } from '../../format';
 
@@ -44,7 +45,12 @@ export default function PortfolioBilling(_: ScreenProps) {
   const company = useCompanyName();
   const { device } = usePrototype();
   const flow = useFlow();
-  const [email, setEmail] = useState('billing@mesaverde.example');
+  // Review change: the new landlord (prototype/newUser.ts) has no invoices or card yet, and is billed for the doors on
+  // the rentals they added
+  const fresh = useNewUser() === 'landlord';
+  const added = useAddedProperties();
+  const ownDoors = withoutRemoved(added).reduce((t, p) => t + (parseInt(p.units, 10) || 0), 0);
+  const [email, setEmail] = useState(fresh ? NEW_PEOPLE.landlord.email : 'billing@mesaverde.example');
   // Review change: the cards on file and the one charged; Edit opens the payment method editor inside the card
   const payment = usePaymentMethod(SAMPLE_CARDS);
   const { card, current } = payment;
@@ -54,11 +60,13 @@ export default function PortfolioBilling(_: ScreenProps) {
   // Review change: the plan is the account's (shared with Add property and the property pages, which link here to change it)
   const planKey: PlanKey = usePortfolioPlan();
   const setPlanKey = setPortfolioPlan;
-  const [doors, setDoors] = useState(9);
+  const [doors, setDoors] = useState(fresh ? ownDoors : 9);
   const plan = PLANS[planKey];
   const money = planKey === 'monthly' ? dollarsAndCents : dollarsMaybeCents;
   const doorsCost = plan.door * doors;
   const total = plan.base + doorsCost;
+
+  const noInvoices = 'No invoices yet. Your first one comes on Dec 1.';
 
   if (device === 'mobile') {
     return (
@@ -70,17 +78,21 @@ export default function PortfolioBilling(_: ScreenProps) {
           <h2 className="hc-large-bold">This month</h2>
           <MetricRow label="Plan" value="Portfolio" />
           <MetricRow label="Base" value="$9.99 / mo" />
-          <MetricRow label="Doors" value="9 × $2.00" />
-          <MetricRow label="Monthly total" value="$27.99" />
+          <MetricRow label="Doors" value={fresh ? `${doors} × $2.00` : '9 × $2.00'} />
+          <MetricRow label="Monthly total" value={fresh ? dollarsAndCents(9.99 + 2 * doors) : '$27.99'} />
           <MetricRow label="Next charge" value="Dec 1, 2026" />
         </Card>
-        <CreditsMeter size="compact" balance="212 credits" />
+        <CreditsMeter size="compact" balance={fresh ? '240 credits' : '212 credits'} />
         <h2 className="hc-c89-label">Invoices</h2>
-        <div>
-          {invoices.slice(0, 2).map((i) => (
-            <ListRow key={i.date} title={`${i.date} · ${i.amount}`} description={i.mobileMeta} />
-          ))}
-        </div>
+        {fresh ? (
+          <p className="hc-medium hc-muted">{noInvoices}</p>
+        ) : (
+          <div>
+            {invoices.slice(0, 2).map((i) => (
+              <ListRow key={i.date} title={`${i.date} · ${i.amount}`} description={i.mobileMeta} />
+            ))}
+          </div>
+        )}
       </MobileShell>
     );
   }
@@ -101,13 +113,16 @@ export default function PortfolioBilling(_: ScreenProps) {
         </header>
         <div className="hc-c89-web__stats">
           <StatTile label={plan.total} value={money(total)} meta={`${money(plan.base)} base + ${plural(doors, 'door')} × ${dollarsMaybeCents(plan.door)}`} />
-          <StatTile label="Doors billed" value={String(doors)} meta="+1 door Nov 18 · prorated daily" />
-          <StatTile label="Agent credits" value="212" meta="One 240 / yr pool · 300 cap" />
-          <StatTile label="Next charge" value="Dec 1" meta={card} />
+          <StatTile label="Doors billed" value={String(doors)} meta={fresh ? 'From the rentals you added' : '+1 door Nov 18 · prorated daily'} />
+          <StatTile label="Agent credits" value={fresh ? '240' : '212'} meta="One 240 / yr pool · 300 cap" />
+          <StatTile label="Next charge" value="Dec 1" meta={fresh ? 'No payment method yet' : card} />
         </div>
         <div className="hc-web__cols">
           <div className="hc-c89-web__main">
             <h2 className="hc-large-bold">Invoices</h2>
+            {fresh ? (
+              <p className="hc-medium hc-muted">{noInvoices}</p>
+            ) : (
             <div className="hc-c89-table" role="table" aria-label="Invoices">
               <div className="hc-c89-table__row hc-c89-table__row--head" role="row">
                 <span role="columnheader">Date</span>
@@ -128,6 +143,7 @@ export default function PortfolioBilling(_: ScreenProps) {
                 </div>
               ))}
             </div>
+            )}
             <Banner tone="warning" title="If a payment fails">
               You get a 7-day grace period. After that the account is read-only: no new routine requests or approvals. Tenant emergencies keep working
               under each property’s emergency ceiling (#191).
@@ -196,7 +212,9 @@ export default function PortfolioBilling(_: ScreenProps) {
               <h2 className="hc-large-bold">Payment</h2>
               {/* Review change: Edit opens the editor inside the card (a dropdown of cards, the email field), with Cancel
                   and Save, like Settings */}
-              {payment.editing ? (
+              {fresh ? (
+                <DetailRow label="Payment method" value="None yet · add one before Dec 1" />
+              ) : payment.editing ? (
                 <PaymentMethodEditor {...payment.editorProps} nextCharge={`${money(total)} on Dec 1`} />
               ) : (
                 <DetailRow label="Payment method" value={`${card} · Expires ${current.exp}`} actionLabel="Edit" onAction={payment.edit} />

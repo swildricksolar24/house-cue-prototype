@@ -11,7 +11,16 @@ import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import {
+  inProSetup,
+  ProAppMobilePage,
+  ProAppWebPage,
+  ProCard,
+  ProKeyValues,
+  ProNotLivePage,
+  ProTable,
+  useProFrom,
+} from './_pro-signup';
 import './V16-earnings-and-holdback-status.css';
 
 const PAUSED_TITLE = '1 payment paused · $240';
@@ -51,7 +60,12 @@ type State = (typeof STATES)[number] | 'default';
  * response; the paused-payment banner links Fee credits, V66), frozen (account frozen, V08's copy linking
  * V35; payouts and instant payout held). "Plan changed after booking → locked rate" is the Drain clearing row.
  */
-export default function EarningsAndHoldbackStatus(_: ScreenProps) {
+/** Review change: a new pro who isn't live yet sees the tab empty (ProNotLivePage) instead of the sample data */
+export default function EarningsAndHoldbackStatusScreen(props: ScreenProps) {
+  return inProSetup() ? <ProNotLivePage active="earnings" title="Earnings" subtitle="Not live yet" emptyTitle="No earnings yet" body="Once you go live, your payouts, what’s held and when it releases show up here." /> : <EarningsAndHoldbackStatus {...props} />;
+}
+
+function EarningsAndHoldbackStatus(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();

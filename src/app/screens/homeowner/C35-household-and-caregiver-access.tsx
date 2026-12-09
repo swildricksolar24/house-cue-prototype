@@ -7,6 +7,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { currentHome, homeowner } from '../../data/sample';
+import { getNewHome, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { FormDialog } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
@@ -120,10 +121,10 @@ function MemberDialog({
       title={invite ? 'Invite someone' : member.owner ? 'Edit your details' : `Edit ${full}`}
       description={
         invite
-          ? `They’ll get an email to join ${currentHome.address}. You can change their role and permissions anytime.`
+          ? `They’ll get an email to join ${getNewHome()?.address ?? currentHome.address}. You can change their role and permissions anytime.`
           : member.owner
             ? 'You’re the owner of this home, with full access.'
-            : `${member.name}’s details and what they can do at ${currentHome.address}.`
+            : `${member.name}’s details and what they can do at ${getNewHome()?.address ?? currentHome.address}.`
       }
       submitLabel={invite ? 'Send invite' : 'Save'}
       fields={[
@@ -185,7 +186,11 @@ function MemberDialog({
 
 /** C35 Household and caregiver access — Figma mobile 218:18093, web 218:18710 (J1 Household & access step 1) */
 export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState, ['homeowner']);
+  // Review change: the new homeowner's own home
+  const address = getNewHome()?.address ?? currentHome.address;
   const [removed, setRemoved] = useState<string[]>([]);
   const [members, setMembers] = useState(MEMBERS);
   const [perms, setPerms] = useState<Record<string, Perms>>(START_PERMS);
@@ -314,7 +319,7 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
           <Button onClick={invite}>Invite someone</Button>
         </header>
         <Card className="hc-c35-web__main" padding="large" gap={1}>
-          <h2 className="hc-large-bold">People at {currentHome.address}</h2>
+          <h2 className="hc-large-bold">People at {address}</h2>
           {stateBlock ?? rows}
           {!stateBlock && hint}
         </Card>

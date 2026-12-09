@@ -7,6 +7,18 @@ import './_onboarding.css';
  * component yet (reported as a library gap).
  */
 
+/**
+ * Review change: the home the homeowner confirmed on sign-up step 2 (C04), kept while they move between steps so that
+ * going back from step 3 (Your agent) opens their house details again instead of an empty address. Kept in memory
+ * only: a reload starts the sign-up fresh.
+ */
+export type SavedHome = { address: string; details: Record<string, string>; who: string };
+let savedHome: SavedHome | null = null;
+export const getSavedHome = () => savedHome;
+export const saveHome = (home: SavedHome) => {
+  savedHome = home;
+};
+
 /** "Step n of N" + 4px progress bar used at the top of web onboarding cards */
 export function WebStepHeader({ step, total = 6 }: { step: number; total?: number }) {
   return (

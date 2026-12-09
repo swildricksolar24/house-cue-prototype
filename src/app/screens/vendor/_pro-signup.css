@@ -38,13 +38,15 @@
   flex-shrink: 0;
 }
 
-/* Sign-up steps: one column of cards (ProStack), as wide as the Figma V01 left column, centred on the page */
+/* Sign-up steps: one column of cards (ProStack), centred on the page. Review change: 560px on every step, as wide as
+   the homeowner and landlord onboarding card (WebCard); was 520px (640px on V04) */
 .hc-pro-web__stack {
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
   margin-inline: auto;
 }
-.hc-pro-web__stack--wide { max-width: 640px; }
+/* Review change: the setup steps sit on the Account page (pro app), so the column lines up with the title on the left */
+.hc-pro-setup .hc-pro-web__stack { margin-inline: 0; }
 /* Sign-up steps: Cancel and the main button sit under the cards, on the right (review decision) */
 .hc-pro-col > .hc-pro-web__form-actions {
   align-self: flex-end;
@@ -151,6 +153,12 @@
   vertical-align: middle;
 }
 
+/* Review change: in the 560px sign-up column a table fits without scrolling (V04 Pricing by trade): headers may wrap
+   and the cells use 12px sides */
+.hc-pro-web__stack .hc-pro-table th { white-space: normal; }
+.hc-pro-web__stack .hc-pro-table th,
+.hc-pro-web__stack .hc-pro-table td { padding-inline: var(--hc-space-3); }
+
 /* Two inputs side by side (V05 Most jobs per day / Buffer between jobs) */
 .hc-pro-pair {
   display: grid;
@@ -229,3 +237,21 @@
 
 /* Phone stat tiles in the pro app (V16, V17) draw a 16px bold value; web keeps HC/Stat Tile's 24px */
 .hc-pro-mobile .hc-stat-tile__value { font: var(--hc-type-large-bold); letter-spacing: 0; }
+
+/* Review change: a title band on every card of the sign-up steps, web and phone (was V01 only, then all of V01, then the web): a little
+   darker than the card (halfway to the tint in light, halfway to the page colour in dark; the full tint / page colour was
+   too dark), edge to edge across the top, with 16px above and below the title (was 16px above, 8px below). */
+.hc-pro-web--centred .hc-pro-card > .hc-pro-card__head,
+.hc-pro-setup .hc-pro-card > .hc-pro-card__head,
+.hc-pro-signup-mobile .hc-pro-card > .hc-pro-card__head {
+  margin: calc(-1 * var(--hc-space-4)) calc(-1 * var(--hc-space-4)) var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border-bottom: var(--hc-hairline);
+  border-radius: calc(var(--hc-radius-lg) - 1px) calc(var(--hc-radius-lg) - 1px) 0 0;
+  background: color-mix(in srgb, var(--hc-card) 50%, var(--hc-tint));
+}
+[data-theme='dark'] .hc-pro-web--centred .hc-pro-card > .hc-pro-card__head,
+[data-theme='dark'] .hc-pro-setup .hc-pro-card > .hc-pro-card__head,
+[data-theme='dark'] .hc-pro-signup-mobile .hc-pro-card > .hc-pro-card__head {
+  background: color-mix(in srgb, var(--hc-card) 50%, var(--hc-page));
+}

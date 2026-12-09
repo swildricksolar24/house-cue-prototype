@@ -11,6 +11,7 @@ import { useTenantEmergency } from '../../prototype/tenantEmergency';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { useTenantRequests } from '../../prototype/tenantRequests';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
+import { useNewUser } from '../../prototype/newUser';
 import { ownerJobRow } from './_owner-jobs';
 import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
@@ -18,6 +19,20 @@ import { emergencyRow } from './_tenant-emergency';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { groupTone, OWNER_DIY_JOBS, ownerWording, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
 import './C40-my-jobs.css';
+
+/**
+ * Review change: a new homeowner or tenant (prototype/newUser.ts) with nothing of their own yet (no job they started, no
+ * request they sent, no emergency): Jobs shows its empty state and Home says there's nothing yet
+ */
+export function useNoJobsYet(owner: boolean): boolean {
+  const newUser = useNewUser();
+  const { persona } = useTenantInvite();
+  const requests = useTenantRequests(persona.tenantId);
+  const emergency = useTenantEmergency();
+  const { jobs } = useOwnerJobs();
+  if (newUser !== (owner ? 'homeowner' : 'tenant')) return false;
+  return !emergency && (owner ? jobs.length === 0 : requests.length === 0);
+}
 
 /** Status only: shown under the list on Jobs and Home */
 const TENANT_JOBS_NOTE =
@@ -74,13 +89,17 @@ export function TenantJobsList({
   const emergency = useTenantEmergency();
   // Review change: the homeowner's saved jobs (New job: drafts, finding pros, visit booked) come first, all of them
   const { jobs: ownerJobs, done: doneTasks } = useOwnerJobs();
+  // Review change: the new homeowner sees only the jobs they start, none of the sample ones
+  const freshOwner = useNewUser() === 'homeowner' && owner;
   const savedRows = owner ? ownerJobs.map((j) => ownerJobRow(j, from)) : [];
   const [filter, setFilter] = useState<'all' | TenantGroup>('all');
 
-  const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...tenantJobList(persona)].map((j) => (owner ? ownerWording(j) : j));
+  const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...(freshOwner ? [] : tenantJobList(persona))].map((j) =>
+    owner ? ownerWording(j) : j,
+  );
   // Review change: the homeowner's own DIY jobs (never on the tenant's lists)
   // Review change: a DIY job whose Plan task was marked done this visit is listed as done
-  if (owner)
+  if (owner && !freshOwner)
     list.push(
       ...OWNER_DIY_JOBS.map((j): TenantJob =>
         j.diy?.task && doneTasks.includes(j.diy.task) ? { ...j, status: 'Done by you', tone: 'success', kind: 'closed', next: 'Done today', when: 'Today' } : j,

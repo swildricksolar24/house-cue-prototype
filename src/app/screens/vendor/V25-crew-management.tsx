@@ -9,7 +9,8 @@ import { Select } from '../../../components/Select/Select';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, proSetupDone, ProTable, useProFrom } from './_pro-signup';
+import { NEW_PEOPLE } from '../../prototype/newUser';
 import './V25-crew-management.css';
 
 type Role = 'Owner' | 'Office' | 'Technician';
@@ -54,8 +55,23 @@ export default function CrewManagement(_: ScreenProps) {
   const mobile = device === 'mobile';
   const settings = `${screenPath('V24', 'pro')}${keep}`;
 
-  const [team, setTeam] = useState<Member[]>(TEAM);
-  const [contact, setContact] = useState('tech@copperwickpipe.example');
+  // Review change: a new pro (prototype/newUser.ts) has a crew of one: themselves, as the owner
+  const fresh = inProSetup();
+  const [team, setTeam] = useState<Member[]>(() =>
+    fresh
+      ? [
+          {
+            id: 'owner',
+            name: `${NEW_PEOPLE.pro.firstName} ${NEW_PEOPLE.pro.lastName}`,
+            role: 'Owner',
+            background: proSetupDone().includes('V03') ? 'In progress' : 'Not started',
+            jobs: '—',
+            phone: 'Everything, including payouts',
+          },
+        ]
+      : TEAM,
+  );
+  const [contact, setContact] = useState(fresh ? '' : 'tech@copperwickpipe.example');
   const [role, setRole] = useState<Exclude<Role, 'Owner'>>('Technician');
   const [inviting, setInviting] = useState((screenState as string) === 'invite');
   const [selected, setSelected] = useState<string | null>(null);

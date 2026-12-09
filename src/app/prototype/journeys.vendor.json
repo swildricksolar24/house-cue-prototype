@@ -18,10 +18,6 @@
         "web": "215:8345"
       },
       {
-        "code": "V01b",
-        "label": "Business details (review change: second half of V01)"
-      },
-      {
         "code": "V02",
         "label": "License and insurance upload",
         "mobile": "215:8601",

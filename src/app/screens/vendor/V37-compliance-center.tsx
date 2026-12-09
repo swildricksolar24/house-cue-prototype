@@ -8,7 +8,7 @@ import { useDemoActions } from '../../prototype/DemoTools';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProTable, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, proSetupDone, ProTable, useProFrom } from './_pro-signup';
 
 /**
  * V37 Compliance center — Figma J2 mobile 217:11062, web 217:12332 (masters 211:44864 / 211:44865), in "Reputation &
@@ -35,6 +35,62 @@ export default function ComplianceCenter(_: ScreenProps) {
       onClick: () => navigate(`${screenPath('V38', 'pro')}?state=paused${from ? `&from=${from}` : ''}`),
     },
   ]);
+
+  // Review change: a new pro (prototype/newUser.ts) sees what they've uploaded in setup: in review once the License and
+  // insurance or Background check step is done, otherwise not started, with a button to that step
+  if (inProSetup()) {
+    const done = proSetupDone();
+    const docs = done.includes('V02');
+    const check = done.includes('V03');
+    const background = `${screenPath('V03', 'pro')}${keep}`;
+    const rows: { name: string; status: string; tone: 'info' | 'neutral'; action?: string; to?: string }[] = [
+      { name: 'Trade license', status: docs ? 'In review' : 'Not uploaded', tone: docs ? 'info' : 'neutral', ...(docs ? {} : { action: 'Upload', to: renewal }) },
+      { name: 'General liability', status: docs ? 'In review' : 'Not uploaded', tone: docs ? 'info' : 'neutral', ...(docs ? {} : { action: 'Upload', to: renewal }) },
+      { name: 'Background check', status: check ? 'In progress' : 'Not started', tone: check ? 'info' : 'neutral', ...(check ? {} : { action: 'Start', to: background }) },
+    ];
+    const note = (
+      <Banner tone="info" title="Checked before you go live">
+        We verify each one before you get requests. Most checks take 1–2 business days.
+      </Banner>
+    );
+    if (device === 'mobile') {
+      return (
+        <ProAppMobilePage appTitle="Compliance" onBack={() => navigate(account)}>
+          <h1 className="hc-visually-hidden">Compliance center</h1>
+          {note}
+          <div>
+            {rows.map((r) => (
+              <DetailRow key={r.name} label={r.name} value={r.status} actionLabel={r.action} actionTo={r.to} />
+            ))}
+          </div>
+        </ProAppMobilePage>
+      );
+    }
+    return (
+      <ProAppWebPage
+        title="Compliance center"
+        subtitle="Licenses, insurance and background checks"
+        breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="Compliance center" />}
+      >
+        <ProTable
+          head={['Document', 'Status', 'Expires', 'Action']}
+          rows={rows.map((r) => [
+            r.name,
+            <StatusPill key="s" label={r.status} tone={r.tone} />,
+            '—',
+            r.to ? (
+              <Button key="a" onClick={() => navigate(r.to!)}>
+                {r.action}
+              </Button>
+            ) : (
+              ''
+            ),
+          ])}
+        />
+        {note}
+      </ProAppWebPage>
+    );
+  }
 
   if (device === 'mobile') {
     return (

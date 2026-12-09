@@ -4,6 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -40,10 +41,16 @@ export default function AiUsageAndCredits(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [params] = useSearchParams();
-  const free = params.get('state') === 'free';
+  // Review change: the new homeowner (prototype/newUser.ts) is on the Free plan with nothing used yet
+  const fresh = useNewUser() === 'homeowner';
+  const free = params.get('state') === 'free' || fresh;
+  const used = fresh ? 'Usage this year · no credits used yet' : 'Usage this year · 108 credits used';
   const [pack, setPack] = useState<number | null>(device === 'web' ? 40 : null);
 
-  const activity = (web: boolean) => (
+  const activity = (web: boolean) =>
+    fresh ? (
+      <p className="hc-small hc-muted">Nothing yet. Quote searches, voice and video coaching show up here.</p>
+    ) : (
     <>
       <TaskRow
         title="AC repair · quote search"
@@ -51,7 +58,7 @@ export default function AiUsageAndCredits(_: ScreenProps) {
       />
       <TaskRow title="Voice assistant · 6 min" meta="Nov 3 · 6 credits" />
     </>
-  );
+    );
 
   const upgrade = (
     <>
@@ -70,7 +77,7 @@ export default function AiUsageAndCredits(_: ScreenProps) {
           <div className="hc-c50-row">
             <div className="hc-c50-card">
               <p className="hc-small hc-muted">{free ? 'Included this month' : 'Included balance'}</p>
-              <p className="hc-large-bold">{free ? '0 of 20 left' : '132 credits'}</p>
+              <p className="hc-large-bold">{fresh ? '20 of 20 left' : free ? '0 of 20 left' : '132 credits'}</p>
             </div>
             <div className="hc-c50-card">
               <p className="hc-small hc-muted">Next +20</p>
@@ -78,8 +85,8 @@ export default function AiUsageAndCredits(_: ScreenProps) {
             </div>
           </div>
           <div className="hc-c50-card">
-            <p className="hc-small hc-muted">Usage this year · 108 credits used</p>
-            <UsageChart />
+            <p className="hc-small hc-muted">{used}</p>
+            {!fresh && <UsageChart />}
             <p className="hc-small hc-muted">
               {free ? 'Free plan: 20 credits a month · members get 240 included / yr, rolls over to 300' : '240 included / yr, rolls over to 300'}
             </p>
@@ -114,7 +121,7 @@ export default function AiUsageAndCredits(_: ScreenProps) {
       <div className="hc-web">
         <header className="hc-c50-web__head">
           <h1 className="hc-h2">AI usage &amp; credits</h1>
-          <p className="hc-medium hc-muted">240 included / yr, rolls over to 300 · emergencies are always free</p>
+          <p className="hc-medium hc-muted">{fresh ? 'Free plan: 20 credits a month' : '240 included / yr, rolls over to 300'} · emergencies are always free</p>
         </header>
         {!free && (
           <Banner tone="warning" title="You're out of included credits">
@@ -142,17 +149,19 @@ export default function AiUsageAndCredits(_: ScreenProps) {
             )}
           </section>
           <section className="hc-c50-card hc-c50-card--gap">
-            <h2 className="hc-large-bold">Usage this year · 108 credits used</h2>
-            <UsageChart web />
+            <h2 className="hc-large-bold">{used}</h2>
+            {!fresh && <UsageChart web />}
             <p className="hc-small hc-muted">
               {free
                 ? 'Free plan: 20 credits a month · members get 240 included / yr, rolls over to 300'
                 : '240 included / yr, rolls over to 300 · quote search 10 credits, voice 1 a minute, video coach 3 a minute, chat 1 per ~5 messages'}
             </p>
             <div>{activity(true)}</div>
-            <button type="button" className="hc-c50-link" disabled>
-              See all activity
-            </button>
+            {!fresh && (
+              <button type="button" className="hc-c50-link" disabled>
+                See all activity
+              </button>
+            )}
           </section>
         </div>
       </div>

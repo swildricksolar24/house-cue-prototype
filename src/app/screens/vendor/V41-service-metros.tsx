@@ -7,7 +7,8 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProChip, ProKeyValues, useProFrom } from './_pro-signup';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProChip, ProKeyValues, proSetupDone, ProTable, useProFrom } from './_pro-signup';
 import './V41-service-metros.css';
 
 type Metro = {
@@ -93,6 +94,50 @@ export default function ServiceMetros(_: ScreenProps) {
     })),
   ];
   const current = METROS.find((m) => m.name === selected) ?? METROS[1];
+
+  // Review change: a new pro (prototype/newUser.ts) has no metros until the Trades, area and pricing step is done; then
+  // only the area they set there (Tucson), whose leads start after the Phoenix beta
+  if (inProSetup() && screenState === 'default') {
+    const areaSet = proSetupDone().includes('V04');
+    const areaStep = `${screenPath('V04', 'pro')}${keep}`;
+    const body = areaSet ? null : (
+      <StateBlock
+        title="No service area yet"
+        body="Add your trades, area and prices in setup and your metro shows here."
+        actionLabel="Add your area"
+        onAction={() => navigate(areaStep)}
+      />
+    );
+    const note = <p className="hc-small hc-muted">Tucson leads start when Tucson booking opens after the Phoenix beta.</p>;
+    if (mobile) {
+      return (
+        <ProAppMobilePage active="account" appTitle="Service metros" onBack={() => navigate(account)}>
+          <h1 className="hc-visually-hidden">Service metros</h1>
+          {body ?? (
+            <>
+              <ListRow icon="location" title="Tucson · home metro" description="Signed up · areas and rates from setup" />
+              {note}
+            </>
+          )}
+        </ProAppMobilePage>
+      );
+    }
+    return (
+      <ProAppWebPage
+        active="account"
+        title="Service metros"
+        subtitle="Areas, rates and hours for each metro you serve"
+        breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="Service metros" />}
+      >
+        {body ?? (
+          <>
+            <ProTable head={['Metro', 'Status', 'Areas', 'Rates']} rows={[['Tucson', 'Signed up', 'From setup', 'Set']]} />
+            {note}
+          </>
+        )}
+      </ProAppWebPage>
+    );
+  }
   const lastAdded = added[added.length - 1];
 
   const add = () => {

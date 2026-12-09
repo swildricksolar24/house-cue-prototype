@@ -12,7 +12,7 @@ const DEMO_CARD = '•••• •••• •••• 4242';
 
 /**
  * V46 Vetting payment — Figma J2 mobile 215:8759, web 215:9184 (B6 masters 211:44870 / 211:44871).
- * Review change: the last step, 10 of 10 ("Vetting fee"), after V53 Choose your plan; was after V03, sharing its step
+ * Review change: an account setup step ("Vetting fee"), opened from the go-live checklist (was the last sign-up step); was after V03, sharing its step
  * (Figma draws "4 of 8"). The card starts empty; "Pro Demo" fills in the card Figma draws. Pay $39 and start the check
  * needs a card and goes back to the go-live checklist (V07). Web is one 640px column (Figma pads 400 at 1440); the stepper keeps the full width.
  */
@@ -28,7 +28,7 @@ export default function VettingPayment(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <ProMobilePage appTitle="Verification" step={10} bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel={pay} onPrimary={nav.next} primaryDisabled={!ready} />}>
+      <ProMobilePage appTitle="Verification" bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel={pay} onPrimary={nav.next} primaryDisabled={!ready} />}>
         <h1 className="hc-h3">Vetting fee</h1>
         <ProKeyValues
           rows={[
@@ -43,7 +43,7 @@ export default function VettingPayment(_: ScreenProps) {
   }
 
   return (
-    <ProWebPage title="Vetting fee" subtitle="Step 10 of 10 · You pay the provider’s cost; HouseCue adds nothing">
+    <ProWebPage title="Vetting fee" subtitle="You pay the provider’s cost; HouseCue adds nothing">
       {/* Review change: the pay button sits under the card with Back (was inside the card) */}
       <ProStack
         actions={

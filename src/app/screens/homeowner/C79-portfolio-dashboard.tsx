@@ -10,6 +10,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { findProperty, portfolioProperties, type PortfolioProperty, type SpendPeriod } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { removeProperty, revokeTenant, saveTenant, setDetails, tenancyOf, tenantsOf, useAddedProperties, useDetails, useCompanyName, useTenants, withoutRemoved } from '../../prototype/portfolio';
+import { useNewUser } from '../../prototype/newUser';
 import { FormDialog } from '../../shells/EditDialog';
 import { TenantAccessForm } from './_tenants-access-dialog';
 import { PropertyDetailsEditor } from './_property-details';
@@ -153,6 +154,19 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
   const flow = useFlow();
   const back = () => flow.go('C79');
   const details = useDetails(p.id);
+  // Review change: Details edits are a draft until Save (they used to save on every change); Save lights up once
+  // something changed and says Saved after. PropertyDetail is keyed per property, so the draft starts fresh for each
+  const [draft, setDraft] = useState(details);
+  const [justSaved, setJustSaved] = useState(false);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(details);
+  const editDraft = (next: typeof details) => {
+    setDraft(next);
+    setJustSaved(false);
+  };
+  const saveDetails = () => {
+    setDetails(p.id, draft);
+    setJustSaved(true);
+  };
 
   const notice =
     saved === 'rules' ? (
@@ -281,8 +295,8 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
   );
 
   /**
-   * Review change: Remove property at the bottom of the Details tab, on the right (was at the very bottom of the
-   * page), after a confirmation dialog: it comes off the
+   * Review change: Remove property at the bottom of the Details tab, on the left with Save on the right (review
+   * change: was alone on the right; earlier at the very bottom of the page), after a confirmation dialog: it comes off the
    * Portfolio (kept for the visit) and you're taken back there with a confirmation. Prototype only.
    */
   const [removing, setRemoving] = useState(false);
@@ -292,6 +306,16 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
       <Button variant="destructive" onClick={() => setRemoving(true)}>
         Remove property
       </Button>
+      <div className="hc-c79-remove__save">
+        {justSaved && !dirty && (
+          <span className="hc-small hc-muted" role="status">
+            Saved
+          </span>
+        )}
+        <Button onClick={saveDetails} disabled={!dirty}>
+          Save
+        </Button>
+      </div>
       {removing && (
         <FormDialog
           title={`Remove ${p.short}?`}
@@ -321,7 +345,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
   );
   const detailsContent = (
     <Card className="hc-c79-card hc-c79-tabcard">
-      <PropertyDetailsEditor value={details} onChange={(next) => setDetails(p.id, next)} address={p.short} inCard />
+      <PropertyDetailsEditor value={draft} onChange={editDraft} address={p.short} inCard />
       {removeArea}
     </Card>
   );
@@ -520,8 +544,11 @@ export default function PortfolioDashboard(_: ScreenProps) {
 
 function Dashboard() {
   const company = useCompanyName();
-  const { device, screenState } = usePrototype();
+  const { device, screenState: rawState } = usePrototype();
   const flow = useFlow();
+  // Review change: the new landlord (prototype/newUser.ts) has no sample portfolio: only the properties they add, zeros
+  // on the tiles, and Add your first rental until they add one
+  const fresh = useNewUser() === 'landlord';
   const [period, setPeriod] = useState<Period>('month');
   // Review change: the Spent tile has its own Month / Year option (this month, or the year to date)
   const [spentPeriod, setSpentPeriod] = useState<Period>('month');
@@ -530,8 +557,11 @@ function Dashboard() {
   // total include them, and ?added=<n> confirms what was just added
   const added = useAddedProperties();
   // Review change: properties removed this visit are left out
-  const properties = withoutRemoved([...portfolioProperties, ...added]);
+  const properties = withoutRemoved([...(fresh ? [] : portfolioProperties), ...added]);
   const doors = properties.reduce((t, p) => t + (parseInt(p.units, 10) || 0), 0);
+  const screenState = fresh && properties.length === 0 && rawState === 'default' ? 'empty' : rawState;
+  const occupied = properties.flatMap((p) => p.doors ?? []).filter((d) => d.tenancy === 'occupied').length;
+  const occupancy = doors ? `${Math.round((occupied / doors) * 100)}%` : '0%';
   const [params] = useSearchParams();
   const justAdded = Number(params.get('added') ?? -1);
   const justRemoved = params.get('removed');
@@ -595,10 +625,21 @@ function Dashboard() {
       <MobileShell header={{ title: 'Portfolio', showBack: false }} role="landlord" tab="portfolio">
         {addedNote}
         <div className="hc-c79-stats">
-          <StatTile label="Active" value="6" meta="2 urgent" />
-          <StatTile label="Awaiting you" value="3" meta="Oldest 26 h" />
-          <StatTile label="Spent · Nov" value="$1,184" meta="9 doors" />
-          <StatTile label="Upcoming" value="4" meta="Next 30 days" />
+          {fresh ? (
+            <>
+              <StatTile label="Active" value="0" meta="Nothing open" />
+              <StatTile label="Awaiting you" value="0" meta="Nothing waiting" />
+              <StatTile label="Spent · Nov" value="$0" meta={plural(doors, 'door')} />
+              <StatTile label="Upcoming" value="0" meta="Next 30 days" />
+            </>
+          ) : (
+            <>
+              <StatTile label="Active" value="6" meta="2 urgent" />
+              <StatTile label="Awaiting you" value="3" meta="Oldest 26 h" />
+              <StatTile label="Spent · Nov" value="$1,184" meta="9 doors" />
+              <StatTile label="Upcoming" value="4" meta="Next 30 days" />
+            </>
+          )}
         </div>
         <div className="hc-c79-section-head">
           <h2 className="hc-large-bold">Properties</h2>
@@ -627,14 +668,14 @@ function Dashboard() {
           <div className="hc-c79-web__title">
             <h1 className="hc-h2">Portfolio dashboard</h1>
             <p className="hc-medium hc-muted">
-              {company} · {properties.length} properties · {doors} doors
+              {company} · {plural(properties.length, 'property', 'properties')} · {plural(doors, 'door')}
             </p>
           </div>
           {/* Review change: Add property moved down to the Properties heading */}
           {/* Review change: Property managers (C88) beside Review approvals */}
           <div className="hc-c79-web__actions">
             <Button variant="secondary" onClick={() => flow.go('C88')}>Property managers</Button>
-            <Button onClick={() => flow.go('C86')}>Review approvals (3)</Button>
+            <Button onClick={() => flow.go('C86')}>{fresh ? 'Review approvals' : 'Review approvals (3)'}</Button>
           </div>
         </header>
         {addedNote}
@@ -652,14 +693,20 @@ function Dashboard() {
           {/* Review change: Occupancy in the Spent tile's format: Month / Year option, a headline figure, then the detail */}
           <StatTile
             label={<PeriodHead title="Occupancy" name="Occupancy period" period={occupancyPeriod} onChange={setOccupancyPeriod} />}
-            value={occupancyPeriod === 'month' ? '78%' : '91%'}
-            meta={occupancyPeriod === 'month' ? 'Of 9 doors · 7 occupied, 2 vacant' : 'Of 9 doors on average · January to November'}
+            value={fresh ? occupancy : occupancyPeriod === 'month' ? '78%' : '91%'}
+            meta={
+              fresh
+                ? `Of ${plural(doors, 'door')} · ${occupied} occupied, ${doors - occupied} vacant`
+                : occupancyPeriod === 'month'
+                  ? 'Of 9 doors · 7 occupied, 2 vacant'
+                  : 'Of 9 doors on average · January to November'
+            }
           />
         </div>
         <div className="hc-c79-web__stats">
-          <StatTile label="Active" value="6" meta="2 urgent" />
-          <StatTile label="Awaiting approval" value="3" meta="Oldest 26 h · C86" />
-          <StatTile label="Upcoming maintenance" value="4" meta="Next 30 days" />
+          <StatTile label="Active" value={fresh ? '0' : '6'} meta={fresh ? 'Nothing open' : '2 urgent'} />
+          <StatTile label="Awaiting approval" value={fresh ? '0' : '3'} meta={fresh ? 'Nothing waiting' : 'Oldest 26 h · C86'} />
+          <StatTile label="Upcoming maintenance" value={fresh ? '0' : '4'} meta="Next 30 days" />
         </div>
         {/* Review change: the display-only filter tags (All properties, Status: any, Category: any, Last 30 days) are
             removed; they didn't filter anything */}

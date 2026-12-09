@@ -5,50 +5,93 @@
 }
 
 /* Mobile: manager rows (HC/List Row) you tap to show their permissions below */
+/* Review change: an outlined list like the web table (avatar, name, lines, status) */
 .hc-c88-rows {
   display: flex;
   flex-direction: column;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+  overflow: hidden;
 }
 .hc-c88-row {
-  margin-inline: calc(-1 * var(--hc-space-2));
-  padding-inline: var(--hc-space-2);
-  border-radius: var(--hc-radius-lg);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4);
   cursor: pointer;
+}
+.hc-c88-row + .hc-c88-row {
+  border-top: var(--hc-hairline);
 }
 .hc-c88-row--selected {
   background: var(--hc-selected);
+  box-shadow: inset 3px 0 0 var(--hc-link);
 }
-.hc-c88-row:focus-visible {
-  outline: var(--hc-focus-outline);
-  outline-offset: var(--hc-focus-offset);
-}
-
-.hc-c88-panel {
+.hc-c88-row__body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--hc-space-4);
+  gap: 2px;
+  min-width: 0;
 }
-.hc-c88-panel__title {
-  margin: 0;
-  font: var(--hc-type-medium-bold);
-  color: var(--hc-text);
-}
-
-/* Properties line with its Edit button */
-.hc-c88-props {
+.hc-c88-row__top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--hc-space-2);
 }
-.hc-c88-props > p {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
+/* Review change: the summary line with the Details button at its end */
+.hc-c88-row__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hc-space-2);
+}
+.hc-c88-row__foot .hc-button {
+  flex: none;
+}
+/* Review change: Details looks like the call icon: white with a thin blue outline and blue text, filling blue on hover */
+.hc-c88-details-btn.hc-button {
+  height: 24px;
+  padding: 0 var(--hc-space-3);
+  border: 1px solid var(--hc-link);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-link);
+  font: var(--hc-type-small-semibold);
+}
+.hc-c88-details-btn.hc-button:hover {
+  background: var(--hc-link);
+  color: var(--hc-on-primary);
+}
+/* the Details button at the end of a table row */
+.hc-c88-table__row > .hc-c88-table__end {
+  justify-content: flex-end;
+}
+/* a manager's details dialog */
+.hc-c88-details {
+  display: flex;
+  flex-direction: column;
+}
+.hc-c88-row__meta {
+  margin-top: var(--hc-space-1);
+  font: var(--hc-type-small);
+  color: var(--hc-text);
 }
 
 /* The limit is in dollars (HC/Number Stepper shows a plain number) */
 .hc-c88-limit .hc-number-stepper__value::before {
   content: '$';
+}
+/* Review change: wide enough for the dollar amount; the card's lines replace the stepper's own bottom line */
+.hc-c88-limit.hc-number-stepper {
+  padding-block: 0;
+  border-bottom: 0;
+}
+.hc-c88-limit .hc-number-stepper__value {
+  width: auto;
+  min-width: 48px;
 }
 
 /* Property checkboxes in the dialogs */
@@ -85,27 +128,164 @@
   gap: var(--hc-space-1);
 }
 .hc-c88-web__main {
-  flex: 0 1 620px;
+  /* Review change: one column (the list and the details share a card) */
+  max-width: 880px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-4);
 }
-.hc-c88-web__side {
-  flex: 0 0 452px;
+
+/* Review change: one card: the managers list (table on web, rows on a phone) at the top, then the selected
+   manager's details below a line */
+.hc-c88-card {
+  gap: var(--hc-space-5);
+}
+.hc-c88-card__detail {
   display: flex;
   flex-direction: column;
-  gap: var(--hc-space-4);
+  gap: var(--hc-space-5);
+  padding-top: var(--hc-space-5);
+  border-top: var(--hc-hairline);
 }
-
-.hc-c88-card > h2 {
+.hc-c88-card > .hc-c88-table,
+.hc-c88-card > .hc-c88-rows {
+  border-radius: var(--hc-radius-md);
+}
+/* the details start with Properties: the card's line above is enough */
+.hc-c88-card__detail > .hc-c88-sec:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+/* Review change: the phone number with a phone icon after it; the number and icon are one tap-to-call link */
+.hc-c88-tel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  vertical-align: middle;
+  white-space: nowrap;
+  color: var(--hc-link);
+  text-decoration: none;
+}
+.hc-c88-tel__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--hc-link);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-link);
+}
+/* a 12px icon in the 20px circle (Icon's smallest size is 16) */
+.hc-c88-tel__icon .hc-icon,
+.hc-c88-tel__icon svg {
+  width: 12px;
+  height: 12px;
+}
+.hc-c88-tel:hover {
+  text-decoration: underline;
+}
+.hc-c88-tel:hover .hc-c88-tel__icon {
+  background: var(--hc-link);
+  color: var(--hc-on-primary);
+}
+.hc-c88-tel:focus-visible {
+  outline: var(--hc-focus-outline);
+  outline-offset: var(--hc-focus-offset);
+  border-radius: var(--hc-radius-sm);
+}
+.hc-c88-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding-top: var(--hc-space-5);
+  border-top: var(--hc-hairline);
+}
+.hc-c88-sec__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-2);
+}
+.hc-c88-sec__title {
   margin: 0;
+  font: var(--hc-type-medium-semibold);
+  color: var(--hc-text);
+}
+.hc-c88-sec__title .hc-muted {
+  font: var(--hc-type-small);
+}
+/* Properties as tags */
+.hc-c88-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-c88-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-1) var(--hc-space-3);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-fill-10);
+  font: var(--hc-type-small);
+  color: var(--hc-text);
+}
+.hc-c88-tag .hc-icon {
+  color: var(--hc-text-muted);
+}
+/* Permissions: two groups of switch rows in an outlined box */
+.hc-c88-perms {
+  display: flex;
+  flex-direction: column;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  overflow: hidden;
+}
+.hc-c88-perms__group {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--hc-space-4);
+}
+.hc-c88-perms__group + .hc-c88-perms__group {
+  border-top: var(--hc-hairline);
+}
+.hc-c88-perms__group-title {
+  margin: 0;
+  padding: var(--hc-space-3) 0 0;
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-c88-perms__group .hc-setting-row:last-child {
+  border-bottom: 0;
+}
+.hc-c88-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+  padding-top: var(--hc-space-5);
+  border-top: var(--hc-hairline);
+}
+.hc-c88-card__foot > p {
+  margin: 0;
+}
+.hc-c88-remove.hc-button {
+  flex: none;
+  color: var(--hc-danger);
 }
 
 .hc-c88-table {
   display: flex;
   flex-direction: column;
-  padding: var(--hc-space-1) 0;
+  padding: 0;
   border: var(--hc-hairline);
   border-radius: var(--hc-radius-lg);
   background: var(--hc-card);
@@ -113,10 +293,10 @@
 }
 .hc-c88-table__row {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) 70px 160px 56px 110px;
+  grid-template-columns: minmax(180px, 1fr) 72px 64px 64px 104px auto;
   gap: var(--hc-space-3);
   align-items: center;
-  padding: var(--hc-space-3) var(--hc-space-4);
+  padding: var(--hc-space-4);
   border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
   color: var(--hc-text);
@@ -126,8 +306,9 @@
   min-width: 0;
 }
 .hc-c88-table__row--head {
-  padding-block: var(--hc-space-2);
+  padding-block: var(--hc-space-3);
   border-top: 0;
+  background: var(--hc-tint);
   font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
@@ -140,8 +321,52 @@
 .hc-c88-table__row--selected,
 .hc-c88-table__row--selected:hover {
   background: var(--hc-selected);
+  box-shadow: inset 3px 0 0 var(--hc-link);
+}
+/* Review change: two-line cells (a value, then a muted line) and the manager's initials avatar */
+.hc-c88-table__row > .hc-c88-table__stack,
+.hc-c88-table__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hc-c88-table__sub {
+  overflow: hidden;
+  font: var(--hc-type-small);
+  color: var(--hc-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* the company and phone wrap rather than hide the number */
+.hc-c88-table__who .hc-c88-table__sub {
+  white-space: normal;
+}
+.hc-c88-table__row > .hc-c88-table__who {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+}
+.hc-c88-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-fill-10);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text);
+}
+.hc-c88-table__row--selected .hc-c88-avatar,
+.hc-c88-row--selected .hc-c88-avatar {
+  background: var(--hc-link);
+  color: var(--hc-on-primary);
 }
 .hc-c88-table__pick {
+  /* Review change: the manager's name is bigger (16px bold, was 14px) */
+  font: var(--hc-type-large-bold);
   padding: 0;
   border: 0;
   background: none;

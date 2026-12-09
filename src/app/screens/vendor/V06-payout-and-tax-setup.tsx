@@ -5,21 +5,47 @@ import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { Input } from '../../../components/Input/Input';
 import { pro } from '../../data/sample';
+import { useDemoActions } from '../../prototype/DemoTools';
+import { getNewProBusiness, NEW_PEOPLE, newPersonName } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProBack, ProCard, ProMobilePage, ProStack, ProWebPage, useProNav } from './_pro-signup';
+import { inProSetup, ProBack, ProCard, ProMobilePage, ProStack, ProWebPage, useProNav } from './_pro-signup';
 import './V06-payout-and-tax-setup.css';
 
 /**
  * V06 Payout and tax setup — Figma J2 mobile 215:9775, web 215:10951 (B6 masters 211:17583 / 211:17584).
- * Step 7 of 10 (J2 order; Figma draws "5 of 8"), drawn in its Verified state (payments partner onboarding done, W-9 on file). The payout schedule can be
- * picked. Change (bank) and Edit (W-9 classification) have no screen yet: shown disabled. Continue → V05.
+ * An account setup step, opened from the go-live checklist on the Account page (review change: was a sign-up step) (J2 order; Figma draws "5 of 8"), drawn in its Verified state (payments partner onboarding done, W-9 on file). The payout schedule can be
+ * picked. Change (bank) and Edit (W-9 classification) have no screen yet: shown disabled. Web starts with the Legal and tax card
+ * (review change: moved here from V01). Continue marks the step done and goes back to the checklist.
  */
 export default function PayoutAndTaxSetup(_: ScreenProps) {
   const { device } = usePrototype();
   const nav = useProNav();
   const [schedule, setSchedule] = useState<'standard' | 'instant'>('standard');
+  // Review change: the Legal and tax card moved here from V01 (web; the phone never asked). Fields start empty; Pro Demo
+  // fills them; Continue waits until they are filled
+  const [legalName, setLegalName] = useState('');
+  const [ein, setEin] = useState('');
+  const [address, setAddress] = useState('');
+  const [years, setYears] = useState('');
+  const [owner, setOwner] = useState('');
+  useDemoActions([
+    {
+      label: 'Pro Demo',
+      // A new pro (New pro on the shortcuts panel) fills in their own business, not Copperwick Pipe Co.
+      onClick: () => {
+        const business = getNewProBusiness() ?? NEW_PEOPLE.pro.business;
+        setLegalName(inProSetup() ? `${business} LLC` : pro.legalName);
+        setEin(pro.ein);
+        setAddress(inProSetup() ? '1955 Courthouse Sq, Tucson, AZ 85701' : pro.address);
+        setYears(inProSetup() ? '3' : pro.yearsInBusiness);
+        setOwner(inProSetup() ? newPersonName('pro') : `${pro.firstName} ${pro.lastName}`);
+      },
+    },
+  ]);
+  const legalReady = [legalName, ein, address, years, owner].every((v) => v.trim().length > 0);
 
   const scheduleOptions = (instantNote: string) => (
     <div className="hc-pro-options" role="radiogroup" aria-label="Payout schedule">
@@ -35,7 +61,7 @@ export default function PayoutAndTaxSetup(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <ProMobilePage appTitle="Get paid" step={7} bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
+      <ProMobilePage appTitle="Get paid" bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
         <h1 className="hc-h3">Get paid</h1>
         <Banner tone="info" title="No lead or quote fees">
           Your plan sets your job fee: 5% on Free, or 2.5% on Pro. It’s taken from each payout at the rate locked when the job
@@ -55,18 +81,25 @@ export default function PayoutAndTaxSetup(_: ScreenProps) {
   return (
     <ProWebPage
       title="Payout and tax setup"
-      subtitle="Step 7 of 10 · You can’t go live without a verified payout account and a W-9 on file."
+      subtitle="You can’t go live without a verified payout account and a W-9 on file."
     >
       <ProStack
         actions={
           <>
             <ProBack />
-            <Button onClick={nav.next}>
+            <Button onClick={nav.next} disabled={!legalReady}>
               Continue
             </Button>
           </>
         }
       >
+        <ProCard title="Legal and tax">
+          <Input label="Legal name" value={legalName} onValueChange={setLegalName} />
+          <Input label="EIN" value={ein} onValueChange={setEin} />
+          <Input label="Business address" value={address} onValueChange={setAddress} />
+          <Input label="Years in business" type="number" value={years} onValueChange={setYears} />
+          <Input label="Owner name" value={owner} onValueChange={setOwner} />
+        </ProCard>
         <ProCard title="Payout account">
           <div className="hc-v06-verified">
             <p className="hc-medium">Identity and bank verified with our payments partner</p>

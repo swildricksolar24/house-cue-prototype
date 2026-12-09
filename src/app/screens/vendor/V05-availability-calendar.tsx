@@ -21,7 +21,7 @@ const WEEK: [string, string, string, string][] = [
 
 /**
  * V05 Availability calendar — Figma J2 mobile 215:9529, web 215:10623 (B6 masters 211:17581 / 211:17582).
- * Step 6 of 10 (J2 order; Figma draws "7 of 8"). Weekly hours as drawn; most jobs per day and the
+ * An account setup step, opened from the go-live checklist on the Account page (review change: was a sign-up step) (J2 order; Figma draws "7 of 8"). Weekly hours as drawn; most jobs per day and the
  * buffer can be typed. Edit hours and Block days have no screen yet. Review change: Google / Microsoft / Apple (web) and
  * the phone's "Connect a calendar" row open V40 Vendor calendar connect (?via=v05, so it comes back here). Continue → V07.
  */
@@ -41,7 +41,7 @@ export default function AvailabilityCalendar(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <ProMobilePage appTitle="Working hours" step={6} bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
+      <ProMobilePage appTitle="Working hours" bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
         <h1 className="hc-h3">When can you work?</h1>
         <ProKeyValues
           rows={[
@@ -67,7 +67,7 @@ export default function AvailabilityCalendar(_: ScreenProps) {
   return (
     <ProWebPage
       title="Availability calendar"
-      subtitle="Step 6 of 10 · Your hours let the agent offer homeowners real time slots. Times use each job’s local time."
+      subtitle="Your hours let the agent offer homeowners real time slots. Times use each job’s local time."
     >
       <ProStack
         actions={

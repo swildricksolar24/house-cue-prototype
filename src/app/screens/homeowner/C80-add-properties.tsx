@@ -12,9 +12,10 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { Select } from '../../../components/Select/Select';
 import { Upload } from '../../../components/Upload/Upload';
 import { useDemoActions } from '../../prototype/DemoTools';
-import { portfolioProperties } from '../../data/sample';
+import { portfolioProperties as samplePortfolio } from '../../data/sample';
+import { isNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
-import { addProperties, BILLING_START_OPTIONS, doorName, EMPTY_DETAILS, resizeDoors, splitAddress, usePortfolioPlan, type DoorTenancy, type Invitee, type PropertyDetails } from '../../prototype/portfolio';
+import { addProperties, getAddedProperties, getSignupAddresses, setSignupAddresses, BILLING_START_OPTIONS, doorName, EMPTY_DETAILS, resizeDoors, splitAddress, usePortfolioPlan, type DoorTenancy, type Invitee, type PropertyDetails } from '../../prototype/portfolio';
 import { PropertyDetailsEditor } from './_property-details';
 import { isEmail } from './_editable-row';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -30,10 +31,14 @@ import './C80-add-properties.css';
 
 type Mode = 'one' | 'several';
 
-/** Doors on the Portfolio plan today (C89 Portfolio billing: $9.99 base + 9 × $2) */
-const PORTFOLIO_DOORS = 9;
+/**
+ * Doors on the Portfolio plan today: Biff's 9 (C89 Portfolio billing: $9.99 base + 9 × $2). Review change: the new
+ * landlord (prototype/newUser.ts) counts only the doors of the properties they added (none at sign-up), not Biff's 9
+ */
+const portfolioDoors = () =>
+  isNewUser('landlord') ? getAddedProperties().reduce((n, p) => n + (p.doors?.length ?? 0), 0) : 9;
 /** Next month's Portfolio bill with this property's units added: $9.99 + $2 a door */
-const nextCycle = (units: number) => `$${(9.99 + 2 * (PORTFOLIO_DOORS + units)).toFixed(2)}`;
+const nextCycle = (units: number, base: number) => `$${(9.99 + 2 * (base + units)).toFixed(2)}`;
 
 /**
  * Review change: the One property card's Plan and Billing starts drop-downs (invented options). Portfolio monthly is
@@ -48,9 +53,9 @@ const START_OPTIONS = BILLING_START_OPTIONS;
 /** Option label ↔ value, for the Fix this address dialog's drop-downs (FormDialog selects work on labels) */
 const labelOf = (options: { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? options[0].label;
 const valueOf = (options: { value: string; label: string }[], label: string) => options.find((o) => o.label === label)?.value ?? options[0].value;
-function billingNote(plan: BillingPlan, start: BillingStart, units: number) {
-  const doors = PORTFOLIO_DOORS + units;
-  const price = plan === 'monthly' ? `${nextCycle(units)} a month` : `${dollarsAndCents(99 + 20 * doors)} a year`;
+function billingNote(plan: BillingPlan, start: BillingStart, units: number, base: number) {
+  const doors = base + units;
+  const price = plan === 'monthly' ? `${nextCycle(units, base)} a month` : `${dollarsAndCents(99 + 20 * doors)} a year`;
   const nowAmount = plan === 'monthly' ? 2 * units * (11 / 30) : 20 * units * (43 / 365);
   const rest = plan === 'monthly' ? 'November' : 'this year';
   const today = start === 'today' ? ` Today you pay ${dollarsAndCents(nowAmount)} for the new ${units === 1 ? 'door' : 'doors'} for the rest of ${rest}.` : '';
@@ -58,7 +63,12 @@ function billingNote(plan: BillingPlan, start: BillingStart, units: number) {
 }
 
 /** The sample address Landlord Demo fills in (the journey's property) */
-const SAMPLE_ADDRESS = '1418 E Roosevelt St, Phoenix, AZ 85006';
+const DEMO_ADDRESS = '1418 E Roosevelt St, Phoenix, AZ 85006';
+/** Review change: the new landlord (New landlord on the panel, prototype/newUser.ts) fills in an address of their own */
+const NEW_LANDLORD_ADDRESS = '2015 N Riverside Dr, Phoenix, AZ 85015';
+const sampleAddress = () => (isNewUser('landlord') ? NEW_LANDLORD_ADDRESS : DEMO_ADDRESS);
+/** The portfolio added properties are checked against: Biff's five, or none for the new landlord */
+const existingProperties = () => (isNewUser('landlord') ? [] : samplePortfolio);
 
 /** The two tab cards at the top (review change: were radio OptionCards) */
 const MODES: { id: Mode; title: string; description: string; icon: IconName }[] = [
@@ -116,9 +126,21 @@ export default function AddProperties(_: ScreenProps) {
   // Save goes back there with a confirmation; in the landlord sign-up it carries on to the next step as before.
   const [params] = useSearchParams();
   const fromPortfolio = params.get('from') === 'portfolio';
+  // Review change: in the landlord sign-up, the addresses typed on the address step (C04) come along: the first fills the
+  // address here, the others are listed and added on Save with one vacant unit each (units and tenants are set later on
+  // each property's page)
+  const signup = fromPortfolio ? [] : getSignupAddresses();
+  const signupMore = signup.slice(1);
+  // Doors already on the plan, plus one for each sign-up address added with this one
+  const baseDoors = portfolioDoors() + signupMore.length;
   const saveOne = () => {
     const { address: street, city } = splitAddress(address);
-    const added = addProperties([{ address: street, city, units, doors, tenants: doors.map((d, i) => (d === 'occupied' ? invitees[i] : undefined)), budget: monthlyBudget, billing: { plan, start }, details }], portfolioProperties);
+    const more = signupMore.map((a) => ({ ...splitAddress(a), units: 1, doors: ['vacant' as DoorTenancy] }));
+    const added = addProperties(
+      [{ address: street, city, units, doors, tenants: doors.map((d, i) => (d === 'occupied' ? invitees[i] : undefined)), budget: monthlyBudget, billing: { plan, start }, details }, ...more],
+      existingProperties(),
+    );
+    if (signup.length) setSignupAddresses([]);
     if (fromPortfolio) flow.go('C79', "?added=" + added);
     else flow.goNext();
   };
@@ -132,15 +154,15 @@ export default function AddProperties(_: ScreenProps) {
         // A fixed home keeps the billing start chosen in its dialog (the plan is the account's)
         billing: h.start ? { plan, start: h.start } : undefined,
       })),
-      portfolioProperties,
+      existingProperties(),
     );
     flow.go('C79', "?added=" + added);
   };
   // Review change: the address starts empty (was pre-filled with 1418 E Roosevelt St); Confirm address waits for one, and
   // the shortcuts panel's Landlord Demo fills the sample address in
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState(signup[0] ?? '');
   const hasAddress = address.trim().length > 0;
-  useDemoActions(mode === 'one' ? [{ label: 'Landlord Demo', onClick: () => setAddress(SAMPLE_ADDRESS) }] : []);
+  useDemoActions(mode === 'one' ? [{ label: 'Landlord Demo', onClick: () => setAddress(sampleAddress()) }] : []);
   const [units, setUnits] = useState(2);
   // Review change: each door's tenancy (was one Occupied now toggle); the list follows the Units count, new doors vacant
   const [doors, setDoors] = useState<DoorTenancy[]>(['vacant', 'vacant']);
@@ -285,12 +307,17 @@ export default function AddProperties(_: ScreenProps) {
   const oneForm = (
     <>
       <Input label="Address" placeholder="Street address, city, ZIP" value={address} onValueChange={setAddress} />
+      {signupMore.length > 0 && (
+        <Banner tone="info" title={`Also adding ${plural(signupMore.length, 'more property', 'more properties')}`}>
+          {signupMore.join(' · ')}. Each starts as one vacant unit; set units and tenants on its page in your Portfolio.
+        </Banner>
+      )}
       {/* Review change: the doors count (portfolio doors plus these units) sits in the middle of the Units row (was after
           From next cycle) */}
       <div className="hc-c80-units">
         <NumberStepper title="Units (doors)" helper="Each rentable unit is one door" value={units} onValueChange={changeUnits} min={1} />
         <span className="hc-small hc-muted hc-c80-units__doors" aria-live="polite">
-          {PORTFOLIO_DOORS + units} doors on your plan
+          {baseDoors + units} doors on your plan
         </span>
       </div>
       {/* Review change: this address's monthly maintenance budget (what the Portfolio's Spent of budget measures against).
@@ -326,7 +353,7 @@ export default function AddProperties(_: ScreenProps) {
         <span className="hc-medium hc-muted">Billing starts</span>
         <Select label="Billing starts" hideLabel placeholder="" options={START_OPTIONS} value={start} onValueChange={(v) => setStart(v as BillingStart)} className="hc-c80-row__select" />
       </div>
-      <Banner tone="info">{billingNote(plan, start, units)}</Banner>
+      <Banner tone="info">{billingNote(plan, start, units, baseDoors)}</Banner>
     </>
   );
 

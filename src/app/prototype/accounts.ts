@@ -1,4 +1,5 @@
 import { sampleInvites, type InviteRole } from '../data/sample';
+import { clearNewUser } from './newUser';
 import { createSignal, loadJson, loadText, saveText } from './store';
 
 /**
@@ -33,6 +34,9 @@ function getSignedInAs(): SignedInAs {
 
 export function setSignedInAs(who: SignedInAs | null) {
   saveText('session', SIGNED_IN_KEY, who);
+  // Review change: a sign-in or sign-out ends the new user (prototype/newUser.ts), a new pro's setup included; the
+  // sign-ups start it again
+  clearNewUser();
   notify();
 }
 

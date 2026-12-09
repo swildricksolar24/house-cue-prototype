@@ -1,4 +1,7 @@
+import { clearNewUser, NEW_PEOPLE, startNewUser } from './newUser';
 import { createSignal, loadJson, saveJson } from './store';
+import { setTenantEmergency } from './tenantEmergency';
+import { clearTenantRequests } from './tenantRequests';
 import { portfolioProperties, type PortfolioProperty, type PropertyTenant, type SampleInvite } from '../data/sample';
 import { getAddedProperties, getCompanyName, saveTenant, tenantsOf } from './portfolio';
 
@@ -30,6 +33,13 @@ export type TenantInvite = {
 };
 
 const INVITE_KEY = 'hc-tenant-invite';
+/**
+ * Review change: the new tenant (New tenant on the shortcuts panel) isn't on the landlord's tenant list, so what they save
+ * on Access times (C85) is kept here for the visit; cleared when New tenant starts again
+ */
+const NEW_TENANT_KEY = 'hc-new-tenant-record';
+export const getNewTenantRecord = () => loadJson<PropertyTenant | null>('session', NEW_TENANT_KEY, null);
+export const saveNewTenantRecord = (t: PropertyTenant | null) => saveJson('session', NEW_TENANT_KEY, t);
 const PERSONA_KEY = 'hc-tenant-persona';
 
 const signal = createSignal();
@@ -96,8 +106,38 @@ export function acceptTenantInvite() {
   write(PERSONA_KEY, invite);
 }
 
+/**
+ * Review change: New tenant on the shortcuts panel: Jennifer Parker (prototype/newUser.ts), invited to the vacant
+ * Unit 4 at the Pima property. She becomes the tenant the tenant screens show, with nothing reported yet (reset on every
+ * click).
+ */
+export function startNewTenant() {
+  // Review change: every click on New tenant starts over: no issues reported, no emergency, no other new user's data
+  clearNewUser();
+  clearTenantRequests('new-tenant');
+  setTenantEmergency(null);
+  saveNewTenantRecord(null);
+  const p = portfolioProperties.find((x) => x.id === 'pima')!;
+  const person = NEW_PEOPLE.tenant;
+  const invite: TenantInvite = {
+    propertyId: p.id,
+    tenantId: 'new-tenant',
+    name: `${person.firstName} ${person.lastName}`,
+    email: person.email,
+    unit: '4',
+    short: p.short,
+    city: p.city,
+    zip: p.zip,
+  };
+  write(INVITE_KEY, invite);
+  write(PERSONA_KEY, invite);
+  startNewUser('tenant');
+}
+
 /** Tenant Demo: Marvin Berry, who joined from Mesa Verde Holdings' invite to 812 S 4th Ave (Active on the landlord side) */
 export function signInTenantDemo() {
+  // Review change: signing in as the Tenant Demo ends a new tenant
+  clearNewUser();
   write(INVITE_KEY, defaultInvite());
   acceptTenantInvite();
 }

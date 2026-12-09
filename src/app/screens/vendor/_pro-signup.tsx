@@ -1,16 +1,19 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { Chip } from '../../../components/Chip/Chip';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
+import { ListRow } from '../../../components/ListRow/ListRow';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { VendorTabBar, type VendorNavKey } from '../../../components/VendorTabBar/VendorTabBar';
 import { VendorWebSideNav } from '../../../components/VendorWebSideNav/VendorWebSideNav';
 import { useFlow } from '../../prototype/flow';
+import { getNewProBusiness, isNewUser, startNewUser } from '../../prototype/newUser';
+import { usePrototype } from '../../prototype/PrototypeContext';
 import { screenPath, stepPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { NOT_BUILT } from '../../shells/navPaths';
 import { WebShell } from '../../shells/WebShell';
-import { OnboardingStepper } from '../homeowner/_onboarding';
 import { Card } from '../../../components/Card/Card';
 import './_pro-signup.css';
 
@@ -20,28 +23,73 @@ import './_pro-signup.css';
  *
  * Web (Figma 1440×900): HC/Web Top Bar (onboarding; marketing on V27), then a centred 1024px column (same column as the
  * landing page): breadcrumb, header row (h1 + subtitle, optional buttons on the right), then the screen's cards.
- * Mobile: HC/App Bar (title, "n of 10"), the stepper, content, HC/Bottom Actions. Web: the breadcrumb, then the stepper (review change: was stepper first).
+ * Mobile: HC/App Bar (title), content, HC/Bottom Actions.
+ *
+ * Review change (review decision): the sign-up is one step (V01). The rest (V02–V06, V53 Choose your plan, V46 Vetting
+ * fee) moved onto the Account page: V01 signs the new pro in and opens Account (V24), whose "Finish setting up" row opens
+ * the Go-live checklist (V07); each step opens from the checklist, inside the pro app (web: side nav, Account active;
+ * phone: a back arrow, no tab bar), and its Continue marks it done and comes back to the checklist. No stepper.
  *
  * Breadcrumb (web): the path the pro took, carried in ?from=:
- * - from=for-pros: came from the landing page's For Pros page (Join as a pro) → "For pros" links back there
- * - otherwise "For pros" is the pro landing page V27
- * - from=signin: signed in as the pro (Pro Demo) → V07 is their home page, a one-level crumb; steps opened from it
- *   (Upload renewal → V02) show "Go-live checklist / <page>"
+ * - V27 / V01: from=for-pros came from the landing page's For Pros page (Join as a pro) → "For pros" links back there;
+ *   otherwise "For pros" is the pro landing page V27
+ * - the checklist: "Account / Go-live checklist"; a step: "Account / Go-live checklist / <page>"
  */
-
-/** Total steps in the counters ("1 of 10" … "10 of 10"). Review change: was 8 (Figma); V46 has a step of its own and V01 is split in two */
-const PRO_STEPS = 10;
 
 /**
- * Review change (review decision): a new pro goes V01 Sign up → V01b Business details → V02 → V03 → V04 → V05 → V06 → V07, then V53 Choose your plan
- * and V46 Vetting payment (opened from the checklist's Plan row). Was the Figma J2 journey order, with the plan second and
- * the vetting fee after V03 (sharing its step); Figma's own "n of 8" counters differ again. Not built:
- * V22 Portfolio and V40 Calendar connect (no step of their own here).
+ * The account setup steps, in order (review change: were sign-up steps 2–9 with a stepper; now opened from the go-live
+ * checklist, V07, on the Account page)
  */
-const PRO_STEP_LABELS = ['Sign up', 'Business', 'License', 'Background check', 'Trades and area', 'Hours', 'Payouts', 'Go live', 'Plan', 'Vetting fee'] as const;
+export const PRO_SETUP_STEPS = [
+  { code: 'V02', title: 'License and insurance' },
+  { code: 'V03', title: 'Background check' },
+  { code: 'V04', title: 'Trades, area and pricing' },
+  { code: 'V05', title: 'Working hours' },
+  { code: 'V06', title: 'Legal, payouts and tax' },
+  { code: 'V53', title: 'Plan' },
+  { code: 'V46', title: 'Vetting fee' },
+] as const;
+const SETUP_CODES: string[] = PRO_SETUP_STEPS.map((s) => s.code);
+/** Pages that live on the Account page: the checklist and its steps */
+const isAccountSetupPage = (code: string) => code === 'V07' || SETUP_CODES.includes(code);
 
-/** Each screen's step */
-const PRO_STEP_OF: Record<string, number> = { V01: 1, V01b: 2, V02: 3, V03: 4, V04: 5, V05: 6, V06: 7, V07: 8, V53: 9, V46: 10 };
+/**
+ * A pro who just joined at V01 is "setting up": the steps they have finished (sessionStorage, prototype only). Starts at
+ * V01's Continue; any sign-in or sign-out (accounts.setSignedInAs) ends it, so the Pro Demo sees the approved account.
+ */
+const SETUP_KEY = 'hc-pro-setup';
+/** Review change: the new pro (prototype/newUser.ts) is the one setting up; this key keeps which steps are done */
+export function startProSetup() {
+  startNewUser('pro');
+  try {
+    sessionStorage.setItem(SETUP_KEY, '[]');
+    // Review change: a pro who just joined hasn't picked a plan yet
+    sessionStorage.removeItem(PLAN_KEY);
+  } catch {
+    /* private mode */
+  }
+}
+export function inProSetup(): boolean {
+  return isNewUser('pro');
+}
+export function proSetupDone(): string[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(SETUP_KEY) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function markProSetupDone(code: string) {
+  if (!inProSetup()) return;
+  const done = proSetupDone();
+  if (done.includes(code)) return;
+  try {
+    sessionStorage.setItem(SETUP_KEY, JSON.stringify([...done, code]));
+  } catch {
+    /* private mode */
+  }
+}
 
 /** The plan picked on V53 (kept in this browser tab for the go-live checklist); Free until the pro picks */
 export type ProPlan = 'free' | 'pro';
@@ -70,13 +118,70 @@ export function setProPlan(plan: ProPlan) {
 }
 
 /**
- * Review change: a stepper at the top of every pro sign-up step (web and phone) so the pro sees where they are: done
- * steps show a check, the current one is filled. Same stepper as the homeowner sign-up. Not on V27 (not a step).
+ * "Finish setting up": while a new pro is setting up, the way into the go-live checklist and its steps. On Today (V08,
+ * where a new pro lands, review change) and on Account (V24).
  */
-function ProStepper({ compact }: { compact?: boolean }) {
-  const step = PRO_STEP_OF[useFlow().step.code];
-  if (!step) return null;
-  return <OnboardingStepper step={step} steps={PRO_STEP_LABELS} compact={compact} />;
+export function ProSetupCard() {
+  const { keep } = useProNav();
+  if (!inProSetup()) return null;
+  const done = proSetupDone().length;
+  return (
+    <ProCard title="Finish setting up">
+      <p className="hc-small hc-muted">Add your license, insurance, services, hours, payouts and plan to go live.</p>
+      <Link className="hc-pro-row-link" to={`${screenPath('V07', 'pro')}${keep}`}>
+        <ListRow icon="tasks" title="Go-live checklist" description={`${done} of ${PRO_SETUP_STEPS.length} steps done`} />
+      </Link>
+    </ProCard>
+  );
+}
+
+/**
+ * A tab's main page for a new pro who isn't live yet (review change): the tab's title, nothing in it, and a note with
+ * Finish setting up (opens the go-live checklist, V07). Requests (V09), Jobs (V11) and Earnings (V16) show it instead
+ * of the Pro Demo's sample data while the pro is setting up.
+ */
+export function ProNotLivePage({
+  active,
+  title,
+  subtitle,
+  emptyTitle,
+  body,
+}: {
+  active: VendorNavKey;
+  title: string;
+  subtitle: string;
+  emptyTitle: string;
+  body: string;
+}) {
+  const navigate = useNavigate();
+  const { keep } = useProNav();
+  const { device } = usePrototype();
+  const note = (
+    <StateBlock
+      title={emptyTitle}
+      body={body}
+      actionLabel="Finish setting up"
+      onAction={() => navigate(`${screenPath('V07', 'pro')}${keep}`)}
+    />
+  );
+  if (device === 'mobile') {
+    return (
+      <ProAppMobilePage active={active} appTitle={title}>
+        <h1 className="hc-visually-hidden">{title}</h1>
+        {note}
+      </ProAppMobilePage>
+    );
+  }
+  return (
+    <ProAppWebPage
+      active={active}
+      title={title}
+      subtitle={subtitle}
+      breadcrumb={<ConsoleBreadcrumb parent={title} current={null} />}
+    >
+      {note}
+    </ProAppWebPage>
+  );
 }
 
 /** The ?from= value, kept on every link through the sign-up */
@@ -90,9 +195,24 @@ export function useProNav() {
   const navigate = useNavigate();
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';
+  const code = flow.step.code;
+  const checklist = `${screenPath('V07', 'pro')}${keep}`;
   return {
-    next: () => navigate(`${flow.nextPath ?? screenPath('V07', 'pro')}${keep}`),
-    back: () => (flow.backPath ? navigate(`${flow.backPath}${keep}`) : navigate(-1)),
+    // Review change: a setup step's Continue marks it done and goes back to the checklist; its Back goes to the
+    // checklist; the checklist's Back goes to Account
+    next: () => {
+      if (SETUP_CODES.includes(code)) {
+        markProSetupDone(code);
+        return navigate(checklist);
+      }
+      if (code === 'V07') return navigate(`${screenPath('V53', 'pro')}${keep}`);
+      return navigate(`${flow.nextPath ?? checklist}${keep}`);
+    },
+    back: () => {
+      if (SETUP_CODES.includes(code)) return navigate(checklist);
+      if (code === 'V07') return navigate(`${screenPath('V24', 'pro')}${keep}`);
+      return flow.backPath ? navigate(`${flow.backPath}${keep}`) : navigate(-1);
+    },
     /** Step n of the pro journey (1 = V27 landing, 2 = V01 …) */
     step: (n: number) => navigate(`${stepPath('pro-sign-up', n, 'pro')}${keep}`),
     /** A pro screen by its code, wherever it sits in the order (e.g. V02 for Upload renewal) */
@@ -102,29 +222,26 @@ export function useProNav() {
 }
 
 /**
- * "For pros / Join as a pro / <page>" (shorter on V27 and V01). Signed in as the pro (?from=signin), V07 is their home:
- * "Go-live checklist" alone there, "Go-live checklist / <page>" on a step opened from it.
+ * V27: "Home / For pros"; V01: "For pros / Join HouseCue as a pro". The checklist and its steps sit on the Account page
+ * (review change): "Account / Go-live checklist" and "Account / Go-live checklist / <page>".
  */
 function ProBreadcrumb({ current }: { current: string }) {
   const from = useProFrom();
   const { keep } = useProNav();
   const code = useFlow().step.code;
-  if (from === 'signin') {
-    // Review change: the signed-in pro opens the checklist from Account (V24); it was their home page, a one-level crumb
-    if (code === 'V07') return <ConsoleBreadcrumb parent="Account" parentTo={`${screenPath('V24', 'pro')}${keep}`} current={current} />;
-    return <ConsoleBreadcrumb parent="Go-live checklist" parentTo={`${screenPath('V07', 'pro')}${keep}`} current={current} />;
-  }
+  const account = `${screenPath('V24', 'pro')}${keep}`;
+  if (code === 'V07') return <ConsoleBreadcrumb parent="Account" parentTo={account} current={current} />;
+  if (SETUP_CODES.includes(code))
+    return (
+      <ConsoleBreadcrumb
+        parent="Account"
+        parentTo={account}
+        trail={[{ label: 'Go-live checklist', to: `${screenPath('V07', 'pro')}${keep}` }]}
+        current={current}
+      />
+    );
   if (code === 'V27') return <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C39', 'homeowner')} current="For pros" />;
-  const forPros = forProsPath(from);
-  if (code === 'V01') return <ConsoleBreadcrumb parent="For pros" parentTo={forPros} current={current} />;
-  return (
-    <ConsoleBreadcrumb
-      parent="For pros"
-      parentTo={forPros}
-      trail={[{ label: 'Join as a pro', to: `${stepPath('pro-sign-up', 2, 'pro')}${keep}` }]}
-      current={current}
-    />
-  );
+  return <ConsoleBreadcrumb parent="For pros" parentTo={forProsPath(from)} current={current} />;
 }
 
 /** The "For pros" page: the landing page's For Pros view if the pro came from there, else the pro landing page V27 */
@@ -149,21 +266,32 @@ export function ProWebPage({
   topBar?: 'onboarding' | 'marketing';
   className?: string;
 }) {
-  // Review change: on a step (with the stepper) the breadcrumb sits above the stepper; on V27 (no stepper) it stays over
-  // the title
-  const stepped = !!PRO_STEP_OF[useFlow().step.code];
-  // Review change (review decision): on a step the title and subtitle are centred over the one column of cards
+  const code = useFlow().step.code;
+  // Review change: the checklist and its steps are on the Account page: the pro app (side nav, Account active)
+  if (isAccountSetupPage(code))
+    return (
+      <ProAppWebPage
+        title={title}
+        subtitle={subtitle}
+        breadcrumb={<ProBreadcrumb current={title} />}
+        actions={actions}
+        className={['hc-pro-setup', className].filter(Boolean).join(' ')}
+      >
+        {children}
+      </ProAppWebPage>
+    );
+  // Review change (review decision): on V01 the title and subtitle are centred over the one column of cards
+  const centred = code === 'V01';
   return (
-    <WebShell layout={topBar} className={['hc-pro-web', stepped && 'hc-pro-web--centred', className].filter(Boolean).join(' ')}>
-      {stepped && (
+    <WebShell layout={topBar} className={['hc-pro-web', centred && 'hc-pro-web--centred', className].filter(Boolean).join(' ')}>
+      {centred && (
         <div className="hc-pro-web__top">
           <ProBreadcrumb current={title} />
-          <ProStepper />
         </div>
       )}
       <div className="hc-pro-web__head">
         <div className="hc-pro-web__title">
-          {!stepped && <ProBreadcrumb current={title} />}
+          {!centred && <ProBreadcrumb current={title} />}
           <h1 className="hc-h2">{title}</h1>
           <p className="hc-medium hc-muted">{subtitle}</p>
         </div>
@@ -179,9 +307,9 @@ export function ProWebPage({
  * (`actions`, usually <ProBack /> and the main button) under them on the right. Was two columns, the main button in a
  * card or the header row.
  */
-export function ProStack({ actions, wide, children }: { actions?: ReactNode; /** 640px instead of 520px, for a wide table (V04) */ wide?: boolean; children: ReactNode }) {
+export function ProStack({ actions, children }: { actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className={['hc-pro-web__stack', wide && 'hc-pro-web__stack--wide'].filter(Boolean).join(' ')}>
+    <div className="hc-pro-web__stack">
       <ProCol>
         {children}
         {actions && <div className="hc-pro-web__form-actions">{actions}</div>}
@@ -232,17 +360,14 @@ export function ProCard({ title, aside, children, className }: { title?: ReactNo
   );
 }
 
-/** Mobile page: app bar with "n of 10" and progress, content, bottom actions */
+/** Mobile page: app bar (title, back), content, bottom actions. Review change: no step counter or stepper (the sign-up is one step) */
 export function ProMobilePage({
   appTitle,
-  step,
   bottom,
   children,
   className,
 }: {
   appTitle: string;
-  /** Step counter (1–9); omitted on pages without one */
-  step?: number;
   bottom?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -250,16 +375,13 @@ export function ProMobilePage({
   const nav = useProNav();
   return (
     <MobileShell
-      className={['hc-pro-mobile', className].filter(Boolean).join(' ')}
+      className={['hc-pro-mobile', 'hc-pro-signup-mobile', className].filter(Boolean).join(' ')}
       header={{
         title: appTitle,
         onBack: nav.back,
-        // Review change: the stepper below replaces the app bar's progress bar; "n of 10" stays
-        ...(step ? { step: `${step} of ${PRO_STEPS}` } : {}),
       }}
       bottom={bottom}
     >
-      <ProStepper compact />
       {children}
     </MobileShell>
   );
@@ -391,6 +513,8 @@ export function ProAppWebPage({
           active={navActive}
           helpActive={onHelp}
           paths={paths}
+          // Review change: a new pro sees the business they joined with
+          switcherValue={getNewProBusiness() ?? undefined}
           disabled={proNavDisabled(navActive)}
           disabledTitle={NOT_BUILT}
           // Review change: opens Today (V08), the pro's home, keeping ?from= (it opened the go-live checklist and dropped

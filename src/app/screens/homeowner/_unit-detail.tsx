@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SpendPeriod } from '../../data/sample';
 import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
+import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import type { PortfolioProperty } from '../../data/sample';
@@ -125,6 +126,11 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
   // Review change: the same tabs as the property page, for this unit
   const detailsKey = `${p.id}:${unit}`;
   const details = useDetails(detailsKey);
+  // Review change: the same Save as the property page's Details tab: edits are a draft until Save (they used to save on
+  // every change); Save is off until something changes and says Saved after. UnitDetail is keyed per unit
+  const [draft, setDraft] = useState(details);
+  const [justSaved, setJustSaved] = useState(false);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(details);
   const notices = useNotices(p, unit);
   const vendors = useVendors(p, unit);
   const TABS: PageTab[] = [
@@ -138,7 +144,33 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
       content: (
         <Card className="hc-c79-card hc-c79-tabcard">
           <p className="hc-small hc-muted">Details for {name} only (its own appliances, systems and history).</p>
-          <PropertyDetailsEditor value={details} onChange={(next) => setDetails(detailsKey, next)} address={unit === '—' ? p.short : `${p.short} · Unit ${unit}`} inCard />
+          <PropertyDetailsEditor
+            value={draft}
+            onChange={(next) => {
+              setDraft(next);
+              setJustSaved(false);
+            }}
+            address={unit === '—' ? p.short : `${p.short} · Unit ${unit}`}
+            inCard
+          />
+          <div className="hc-c79-remove hc-c79-remove--save-only">
+            <div className="hc-c79-remove__save">
+              {justSaved && !dirty && (
+                <span className="hc-small hc-muted" role="status">
+                  Saved
+                </span>
+              )}
+              <Button
+                onClick={() => {
+                  setDetails(detailsKey, draft);
+                  setJustSaved(true);
+                }}
+                disabled={!dirty}
+              >
+                Save
+              </Button>
+            </div>
+          </div>
         </Card>
       ),
     },

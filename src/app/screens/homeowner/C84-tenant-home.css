@@ -9,10 +9,10 @@
 /* Review change: the tenant Home uses the homeowner Home dashboard's layout (C08 cards); a bit more room inside cards */
 .hc-c84-card--gap { gap: var(--hc-space-3); }
 
-/* Review change: inside the Your rental card, the rental and access details sit in two columns (one column under 900px) */
+/* Review change: inside the Rental info and access card, the rental and access details are one column (were two
+   side by side) */
 .hc-c84-web__stack { display: flex; flex-direction: column; gap: var(--hc-space-4); }
-.hc-c84-web__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--hc-space-6); align-items: start; }
-@media (max-width: 900px) { .hc-c84-web__row { grid-template-columns: minmax(0, 1fr); } }
+.hc-c84-web__row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 
 /* Review change: the header layout (label beside the name, small lines) is shared with the homeowner Home: see
    C08-home-dashboard.css (hc-c08-web__title, __hello, __small, __subline) */

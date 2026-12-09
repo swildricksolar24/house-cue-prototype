@@ -32,7 +32,7 @@ const SUB_STEPS: SubStep[] = ['Trades', 'Area', 'Pricing', 'Emergency'];
 
 /**
  * V04 Trades, service area, pricing — Figma J2 mobile 215:9417, web 215:10405 (B6 masters 211:17579 / 211:17580).
- * Step 5 of 10 (J2 order; Figma draws "2 of 8"). Web shows everything on one page; mobile splits it into four sub-steps (Trades, Area, Pricing,
+ * An account setup step, opened from the go-live checklist on the Account page (review change: was a sign-up step) (J2 order; Figma draws "2 of 8"). Web shows everything on one page; mobile splits it into four sub-steps (Trades, Area, Pricing,
  * Emergency) behind chips, opening on Pricing as drawn (the other three are built from the web content). Plumbing and
  * Water heaters start picked (the mobile pills and the pricing table both list them; the web chip draws Water heaters
  * unpicked). Continue → V02.
@@ -66,7 +66,7 @@ export default function TradesServiceAreaPricing(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <ProMobilePage appTitle="Your services" step={5} bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
+      <ProMobilePage appTitle="Your services" bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Continue" onPrimary={nav.next} />}>
         <h1 className="hc-h3">What you do and charge</h1>
         <div className="hc-pro-chips" role="group" aria-label="Sections">
           {SUB_STEPS.map((s) => (
@@ -124,10 +124,9 @@ export default function TradesServiceAreaPricing(_: ScreenProps) {
   return (
     <ProWebPage
       title="Trades, service area and pricing"
-      subtitle="Step 5 of 10 · These rules decide which homeowner requests and emergencies reach you."
+      subtitle="These rules decide which homeowner requests and emergencies reach you."
     >
       <ProStack
-        wide
         actions={
           <>
             <ProBack />

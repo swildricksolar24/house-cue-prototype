@@ -10,7 +10,8 @@ import { clearPendingInvite, completePendingInvite, isPendingInvitee, setSignedI
 import { getActiveUser, screenPath, stepPath } from '../../prototype/journeys';
 import { acceptTenantInvite, getTenantInvite, signInTenantDemo, tenantInviteDetails } from '../../prototype/tenantInvite';
 import { useDemoActions, VERIFY_CODE } from '../../prototype/DemoTools';
-import { demoStartPath, getDemoUserKind } from '../../prototype/demoUser';
+import { openDemoUser } from '../../prototype/demoUser';
+import { isNewUser, NEW_PEOPLE, NEW_USER_LABEL, resetNewUser, startNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -51,12 +52,13 @@ type Mode = 'signup' | 'signin';
  * the landlord sign-up / sign in uses its own demo person, Biff Tannen (biff@example.com), not Marty.
  */
 const ACCOUNTS = {
-  homeowner: { demo: demoAccount, newEmail: 'new.homeowner@example.com', label: 'Homeowner Demo' },
-  landlord: { demo: landlordDemoAccount, newEmail: 'new.landlord@example.com', label: 'Landlord Demo' },
+  // Review change: the new users' emails are their own people's (prototype/newUser.ts), e.g. Lorraine Baines
+  homeowner: { demo: demoAccount, newEmail: NEW_PEOPLE.homeowner.email, label: 'Homeowner Demo' },
+  landlord: { demo: landlordDemoAccount, newEmail: NEW_PEOPLE.landlord.email, label: 'Landlord Demo' },
   // Review change: Tenant Demo (Marvin Berry) signs in on the tenant's sign in (/tenant/…)
-  tenant: { demo: tenantDemoAccount, newEmail: 'new.tenant@example.com', label: 'Tenant Demo' },
+  tenant: { demo: tenantDemoAccount, newEmail: NEW_PEOPLE.tenant.email, label: 'Tenant Demo' },
   // Pro Demo (Jordan Diaz, Copperwick Pipe Co.) signs in on the pro's sign in (/pro/onboarding/2)
-  pro: { demo: proDemoAccount, newEmail: 'new.pro@example.com', label: 'Pro Demo' },
+  pro: { demo: proDemoAccount, newEmail: NEW_PEOPLE.pro.email, label: 'Pro Demo' },
 };
 type AccountKey = keyof typeof ACCOUNTS;
 const ACCOUNT_KEYS = Object.keys(ACCOUNTS) as AccountKey[];
@@ -73,7 +75,9 @@ export default function SignUp(_: ScreenProps) {
   const signIn = mode === 'signin';
   // Homeowner onboarding is 3 steps with the agreement line here; the landlord sign-up keeps its 6 steps and C41
   const shortFlow = flow.journey.slug === 'onboarding';
-  const total = shortFlow ? 3 : 6;
+  // Review change: the landlord sign-up counts 4 steps (sign up, language, agreements, your home); it said "of 6" but
+  // has no step 5 or 6 (the address step goes on to Add property)
+  const total = shortFlow ? 3 : flow.journey.slug === 'landlord-portfolio' ? 4 : 6;
   const tenantSignIn = getActiveUser() === 'tenant';
   const routeKey: AccountKey =
     flow.journey.slug === 'landlord-portfolio' ? 'landlord' : tenantSignIn ? 'tenant' : getActiveUser() === 'pro' ? 'pro' : 'homeowner';
@@ -102,21 +106,24 @@ export default function SignUp(_: ScreenProps) {
     setMode(demo === 'new' ? 'signup' : 'signin');
     setStage('email');
     setEmail(demo === 'new' ? NEW_EMAIL : EXISTING_EMAIL);
-    if (demo === 'new') setPhone(account.demo.phone);
+    if (demo === 'new') setPhone(NEW_PEOPLE[routeKey].phone);
     setEmailError(null);
     setCode('');
     setCodeError(false);
-  }, [demo, EXISTING_EMAIL, NEW_EMAIL, account.demo.phone]);
+  }, [demo, EXISTING_EMAIL, NEW_EMAIL, routeKey]);
   const [code, setCode] = useState(wrongCode ? '482913' : '');
   const [codeError, setCodeError] = useState(wrongCode);
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-  // Review decision: Send code stays disabled until the required fields are filled in (sign in only asks for email)
-  const canSend = emailOk && (signIn || phone.replace(/\D/g, '').length >= 10);
 
   // Review change: an invite accepted from the prototype shortcuts waits for this sign-in (prototype/accounts.ts)
   const { pending, invitee } = useAccounts();
   const invite = pending && signIn ? (invitee ? tenantInviteDetails() : sampleInvites[pending]) : null;
+  // Review change: the tenant joining from the landlord's invite is new here, so they give a mobile number too (for
+  // account recovery), like the homeowner and landlord sign-up
+  const askPhone = !signIn || !!(invite && invitee);
+  // Review decision: Send code stays disabled until the required fields are filled in (sign in only asks for email)
+  const canSend = emailOk && (!askPhone || phone.replace(/\D/g, '').length >= 10);
   const { addHome } = useCurrentHome();
   const navigate = useNavigate();
 
@@ -153,6 +160,14 @@ export default function SignUp(_: ScreenProps) {
     // Review change: remember who signed in (Choose an account shows it at the top): Biff on the landlord journey,
     // Marty otherwise
     setSignedInAs(flow.journey.slug === 'landlord-portfolio' ? 'landlord' : 'homeowner');
+    // Review change: signing up makes this tab the new homeowner or landlord (prototype/newUser.ts): their pages start
+    // empty instead of showing Marty's or Biff's
+    if (!signIn && !invite) {
+      const role = flow.journey.slug === 'landlord-portfolio' ? 'landlord' : 'homeowner';
+      // Review change: a new sign-up starts fresh (nothing kept from an earlier new homeowner or landlord)
+      resetNewUser(role);
+      startNewUser(role);
+    }
     if (invite) {
       const joined = completePendingInvite();
       if (joined?.home) addHome(joined.home);
@@ -192,24 +207,34 @@ export default function SignUp(_: ScreenProps) {
   // page's own role switches to sign up with a new email and the demo phone; another role (and always Pro and Tenant,
   // who don't sign up here) goes to that role's sign-up. On the code step the panel has one button, Fill in 6-digit code: it
   // fills in the code; the page's Verify then signs in as the account whose email you used.
+  // Review change: all eight users of the panel are listed here. A new user of this page's role fills in the sign-up
+  // (their own email and phone); a new user of another role (and always the new pro and tenant) goes to that role's
+  // sign-up. A demo account fills in its sign in.
   useDemoActions(
     stage === 'email'
-      ? ACCOUNT_KEYS.map((k) => {
+      ? ACCOUNT_KEYS.flatMap((k) => {
           const a = ACCOUNTS[k];
-          return {
-            label: a.label,
-            onClick: () => {
-              if (getDemoUserKind() === 'new') {
-                if (k !== routeKey || k === 'pro' || k === 'tenant') return navigate(demoStartPath(k, 'new'));
+          return [
+            {
+              label: NEW_USER_LABEL[k],
+              onClick: () => {
+                // Review change: on the new tenant's invite sign-in, New tenant fills in their mobile number
+                if (k === 'tenant' && invitee && isNewUser('tenant')) return setPhone(NEW_PEOPLE.tenant.phone);
+                if (k !== routeKey || k === 'pro' || k === 'tenant') return navigate(openDemoUser(k, 'new'));
                 setMode('signup');
-                changeEmail(NEW_EMAIL);
-              } else {
+                changeEmail(NEW_PEOPLE[k].email);
+                setPhone(NEW_PEOPLE[k].phone);
+              },
+            },
+            {
+              label: a.label,
+              onClick: () => {
                 setMode('signin');
                 changeEmail(a.demo.email);
-              }
-              setPhone(a.demo.phone);
+                setPhone(a.demo.phone);
+              },
             },
-          };
+          ];
         })
       : [
           {
@@ -223,10 +248,14 @@ export default function SignUp(_: ScreenProps) {
         ],
   );
 
-  const title = signIn ? 'Welcome back' : 'Create your account';
-  const intro = signIn
-    ? 'Sign in with the account you used before. No password needed.'
-    : 'Use an account you already have, or sign in with your email. No password needed.';
+  // Review change: the tenant joining from the landlord's invite is new here, so not "Welcome back"
+  const tenantJoin = !!(invite && invitee);
+  const title = tenantJoin ? 'Create your account' : signIn ? 'Welcome back' : 'Create your account';
+  const intro = tenantJoin
+    ? `${invite.from} invited you with this email. Add your mobile number and we’ll email you a code. No password needed.`
+    : signIn
+      ? 'Sign in with the account you used before. No password needed.'
+      : 'Use an account you already have, or sign in with your email. No password needed.';
 
   const social = (
     <>
@@ -268,9 +297,9 @@ export default function SignUp(_: ScreenProps) {
           </Button>
         </div>
       )}
-      {!signIn && <Input label="Mobile number (for account recovery)" type="phone" value={phone} onValueChange={setPhone} />}
+      {askPhone && <Input label="Mobile number (for account recovery)" type="phone" value={phone} onValueChange={setPhone} />}
       <p className="hc-small hc-muted">
-        {signIn
+        {!askPhone
           ? 'We’ll email you a 6-digit code.'
           : 'We’ll email you a 6-digit code. Your mobile number is only used to text a backup code if you lose access to your email.'}
       </p>
@@ -345,8 +374,8 @@ export default function SignUp(_: ScreenProps) {
               primaryLabel="Send code"
               onPrimary={sendCode}
               primaryDisabled={!canSend}
-              secondaryLabel={otherMode.label}
-              onSecondary={otherMode.onClick}
+              secondaryLabel={tenantJoin ? undefined : otherMode.label}
+              onSecondary={tenantJoin ? undefined : otherMode.onClick}
             />
           ) : (
             <BottomActions primaryLabel="Verify" onPrimary={verify} primaryDisabled={code.length < 6} />
@@ -395,9 +424,12 @@ export default function SignUp(_: ScreenProps) {
               <Button fullWidth onClick={sendCode} disabled={!canSend}>
                 Send code
               </Button>
-              <TextLink underline={false} onClick={otherMode.onClick}>
-                {otherMode.label}
-              </TextLink>
+              {/* Review change: no "New to HouseCue? Create an account" for the invited tenant (this already creates it) */}
+              {!tenantJoin && (
+                <TextLink underline={false} onClick={otherMode.onClick}>
+                  {otherMode.label}
+                </TextLink>
+              )}
             </div>
           </>
         ) : (

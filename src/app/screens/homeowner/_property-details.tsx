@@ -3,12 +3,14 @@ import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
-import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { Select } from '../../../components/Select/Select';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import type { ApplianceItem, JobItem, PropertyDetails, VendorItem } from '../../prototype/portfolio';
 import { plural } from '../../format';
 import './_property-details.css';
+
+/** AC units drop-down: None, then 1 to 10 */
+const AC_UNITS = Array.from({ length: 11 }, (_, n) => ({ value: String(n), label: n === 0 ? 'None' : String(n) }));
 
 /**
  * Review change: the Property details section (Add property, under Doors; a property's page). More about the home, in
@@ -208,9 +210,14 @@ export function PropertyDetailsEditor({
       body: (
         <div className="hc-pd__grid">
           {select('hvac', 'HVAC', HVAC)}
-          <div className="hc-pd__stepper">
-            <NumberStepper title={label('AC units', 'acUnits')} helper="Outdoor condensers" value={d.acUnits} onValueChange={(v) => set('acUnits', v)} min={0} max={10} />
-          </div>
+          {/* Review change: AC units is a drop-down, None to 10 (was a − / + stepper) */}
+          <Select
+            label={label('AC units', 'acUnits')}
+            helper="Outdoor condensers"
+            options={AC_UNITS}
+            value={String(d.acUnits)}
+            onValueChange={(v) => set('acUnits', Number(v))}
+          />
           {select('gas', 'Gas line', YES_NO)}
           {select('solar', 'Solar', SOLAR)}
           {select('pool', 'Pool', POOL)}

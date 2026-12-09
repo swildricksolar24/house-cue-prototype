@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { accountHomes, type AccountHome } from '../data/sample';
+import { getNewHome, useNewUser } from './newUser';
 
 const STORAGE_KEY = 'hc-current-home';
 /** Review change: homes joined by accepting an invite (prototype shortcuts → Receive an invite) */
@@ -35,10 +36,13 @@ function loadJoined(): AccountHome[] {
 export function HomeProvider({ children }: { children: ReactNode }) {
   const [homeId, setId] = useState(() => load() ?? accountHomes[0].id);
   const [joined, setJoined] = useState<AccountHome[]>(loadJoined);
+  // Review change: the new homeowner (prototype/newUser.ts) has one home, the one they added on Your home (C04)
+  const newUser = useNewUser();
   const value = useMemo<HomeState>(() => {
-    const homes = [...accountHomes, ...joined.filter((j) => !accountHomes.some((h) => h.id === j.id))];
+    const newHome = newUser === 'homeowner' ? getNewHome() : null;
+    const homes = newHome ? [newHome] : [...accountHomes, ...joined.filter((j) => !accountHomes.some((h) => h.id === j.id))];
     return {
-      home: homes.find((h) => h.id === homeId) ?? accountHomes[0],
+      home: homes.find((h) => h.id === homeId) ?? homes[0],
       homes,
       setHomeId: (id) => {
         setId(id);
@@ -60,7 +64,7 @@ export function HomeProvider({ children }: { children: ReactNode }) {
           return next;
         }),
     };
-  }, [homeId, joined]);
+  }, [homeId, joined, newUser]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

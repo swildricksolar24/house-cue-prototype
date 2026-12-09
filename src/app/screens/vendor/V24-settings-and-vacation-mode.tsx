@@ -10,7 +10,17 @@ import { Switch } from '../../../components/Switch/Switch';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
+import {
+  getProPlan,
+  inProSetup,
+  PRO_SETUP_STEPS,
+  ProAppMobilePage,
+  ProAppWebPage,
+  ProCard,
+  proSetupDone,
+  ProSetupCard,
+  useProFrom,
+} from './_pro-signup';
 import './V24-settings-and-vacation-mode.css';
 
 /** "Today" for the date pickers: the prototype's Nov 18, 2026 */
@@ -31,6 +41,8 @@ const TODAY = new Date(2026, 10, 18);
  * Deactivate (the note: explainer + email code, blocked while jobs, disputes, clawbacks or payouts are open): the Pro
  * Demo has open items, so it lists them (Jobs, Chargeback J-20931, the paused payment) with links; ?state=
  * deactivate-clear has none, so it explains what happens and asks for the emailed code, then shows "Account deactivated".
+ * Review change: for a pro who just joined at V01, "Finish setting up" (top; also on Today, where they land) opens the go-live checklist (V07) with
+ * the setup steps that were sign-up steps 2–9.
  * States: ?state=vacation-off, ?state=deactivate-clear.
  */
 export default function SettingsAndVacationMode(_: ScreenProps) {
@@ -39,9 +51,13 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
   const keep = from ? `?from=${from}` : '';
   const mobile = device === 'mobile';
   const state = screenState as string;
-  const clear = state === 'deactivate-clear';
+  // Review change: a new pro (still setting up) has no sample data: vacation off, nothing open to block deactivating,
+  // no unread notifications, no plan, area, service plans, score or reviews yet
+  const setup = inProSetup();
+  const setupDone = proSetupDone();
+  const clear = state === 'deactivate-clear' || setup;
 
-  const [vacation, setVacation] = useState(state !== 'vacation-off');
+  const [vacation, setVacation] = useState(state !== 'vacation-off' && !setup);
   const [start, setStart] = useState('2026-12-22');
   const [end, setEnd] = useState('2027-01-02');
   const [emergencies, setEmergencies] = useState(false);
@@ -145,7 +161,7 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
             label="Enter the 6-digit code we emailed you"
             value={code}
             onValueChange={setCode}
-            helper="Sent to the email on file for Copperwick Pipe Co."
+            helper={setup ? 'Sent to the email you joined with.' : 'Sent to the email on file for Copperwick Pipe Co.'}
           />
           <div className="hc-pro-buttons">
             <Button disabled={code.length < 6} onClick={() => setDeactivated(true)}>
@@ -185,29 +201,34 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
   const profileRow = rowLink('V22', 'Profile and business details', 'Bio, photos, certifications and tags', 'account');
   const notificationsRow = (
     <Link className="hc-pro-row-link" to={`${screenPath('V23', 'pro')}?${from ? `from=${from}&` : ''}via=settings`}>
-      <ListRow icon="notification" title="Notifications" description="2 unread" />
+      <ListRow icon="notification" title="Notifications" description={setup ? 'Nothing new' : '2 unread'} />
     </Link>
   );
+  // Review change: a pro who just joined (V01) finishes the sign-up here: "Finish setting up" on top opens the go-live
+  // checklist, which lists the setup steps (they were sign-up steps 2–9)
+  const doneCount = setupDone.length;
+  const setupStatus = `${doneCount} of ${PRO_SETUP_STEPS.length} steps done`;
+  const setupCard = <ProSetupCard />;
   const standing = (
     <>
-      {rowLink('V38', 'Account status', 'Active · in good standing', 'success')}
+      {rowLink('V38', 'Account status', setup ? 'Setting up · not live yet' : 'Active · in good standing', 'success')}
       {rowLink('V37', 'Compliance center', 'Licenses, insurance and background checks', 'shield')}
-      {rowLink('V07', 'Go-live checklist', 'Approved · all steps done', 'tasks')}
+      {rowLink('V07', 'Go-live checklist', setup ? setupStatus : 'Approved · all steps done', 'tasks')}
     </>
   );
   // Review change: Business, Reviews and score, and Help rows added so every Account page has a way in
   const business = (
     <>
-      {rowLink('V54', 'Subscription', getProPlan() === 'pro' ? 'Pro · 2.5% fee' : 'Free · 5% fee', 'dollar-sign')}
-      {rowLink('V42', 'Service plans', 'Plumbing care plan · sell visits by the month or per visit', 'orders')}
-      {rowLink('V41', 'Service metros', 'Phoenix and Tucson', 'location')}
+      {rowLink('V54', 'Subscription', setup && !setupDone.includes('V53') ? 'No plan yet · choose one in setup' : getProPlan() === 'pro' ? 'Pro · 2.5% fee' : 'Free · 5% fee', 'dollar-sign')}
+      {rowLink('V42', 'Service plans', setup ? 'None yet · sell visits by the month or per visit' : 'Plumbing care plan · sell visits by the month or per visit', 'orders')}
+      {rowLink('V41', 'Service metros', setup && !setupDone.includes('V04') ? 'Not set yet · add your area in setup' : 'Phoenix and Tucson', 'location')}
       {rowLink('V25', 'Crew', 'Office staff and technicians', 'users')}
     </>
   );
   const reputation = (
     <>
-      {rowLink('V36', 'My score and tier', 'How your score is built and what each tier unlocks', 'star')}
-      {rowLink('V19', 'Reviews', 'What homeowners said and how you’re doing', 'review')}
+      {rowLink('V36', 'My score and tier', setup ? 'Your score starts with your first jobs' : 'How your score is built and what each tier unlocks', 'star')}
+      {rowLink('V19', 'Reviews', setup ? 'No reviews yet' : 'What homeowners said and how you’re doing', 'review')}
       {rowLink('V62', 'My contributions', 'Recommendations and guide suggestions', 'data')}
     </>
   );
@@ -219,6 +240,7 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
     return (
       <ProAppMobilePage appTitle="Settings">
         <h1 className="hc-visually-hidden">Settings</h1>
+        {setupCard}
         {deactivatedBanner}
         {vacationSwitch}
         <hr className="hc-v24-rule" />
@@ -250,6 +272,7 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
       {deactivatedBanner}
       <div className="hc-web__cols">
         <div className="hc-web__col">
+          {setupCard}
           <ProCard title="Vacation mode">
             {vacationSwitch}
             {vacationBody}

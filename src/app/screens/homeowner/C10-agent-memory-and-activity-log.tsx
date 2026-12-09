@@ -9,6 +9,7 @@ import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { currentHome } from '../../data/sample';
 import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
+import { getNewHome, useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -65,7 +66,12 @@ type Tab = 'Memory' | 'Activity';
 
 /** C10 Agent memory and activity log — Figma mobile 216:15466, web 216:17367 (J1 Home record step 5). States 110:3844… on B2. */
 export default function AgentMemory(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState);
+  // Review change: a new user's own home (or their rentals) instead of Marty's
+  const newUser = useNewUser();
+  const place = newUser === 'landlord' ? 'your rentals' : newUser === 'tenant' ? 'your home' : (getNewHome()?.address ?? currentHome.address);
   const flow = useFlow();
   // Review change: Ask the agent is greyed out while the agent is paused (shortcuts panel switch)
   const agentPaused = useAgentPaused();
@@ -162,6 +168,8 @@ export default function AgentMemory(_: ScreenProps) {
     </section>
   ));
   // Review change: Undo last change and Flag as wrong are gone from the log (wanted on the job itself instead)
+  // Review change: in the empty state (a new user's) the log is empty too
+  const logBody = screenState === 'empty' ? <p className="hc-medium hc-muted">Nothing yet. What your agent does for you is listed here.</p> : logRows;
 
   if (device === 'mobile') {
     return (
@@ -189,7 +197,7 @@ export default function AgentMemory(_: ScreenProps) {
           </>
         ) : (
           <>
-            <div>{logRows}</div>
+            <div>{logBody}</div>
           </>
         )}
       </MobileShell>
@@ -201,7 +209,7 @@ export default function AgentMemory(_: ScreenProps) {
       <div className="hc-web">
         <header className="hc-c10-web__head">
           <h1 className="hc-h2">Memory and activity log</h1>
-          <p className="hc-medium hc-muted">Everything your agent knows about {currentHome.address}, and everything it did for you.</p>
+          <p className="hc-medium hc-muted">Everything your agent knows about {place}, and everything it did for you.</p>
         </header>
         <div className="hc-web__cols">
           <Card className="hc-c10-web__know" padding="large" gap={1}>
@@ -210,7 +218,7 @@ export default function AgentMemory(_: ScreenProps) {
           </Card>
           <Card className="hc-c10-web__log" padding="large" gap={1}>
             <h2 className="hc-large-bold">Activity</h2>
-            {logRows}
+            {logBody}
           </Card>
         </div>
       </div>

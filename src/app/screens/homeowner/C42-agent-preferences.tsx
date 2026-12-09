@@ -5,6 +5,7 @@ import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { deviceRooms, homeDevices } from '../../data/sample';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { EditDialog, type EditDialogProps } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
@@ -48,7 +49,9 @@ export default function AgentPreferences(_: ScreenProps) {
   const [quotes, setQuotes] = useState(5);
   const [priority, setPriority] = useState('Balanced');
   const [estimateTimes, setEstimateTimes] = useState(ESTIMATE_TIMES[0]);
-  const [budget, setBudget] = useState('150');
+  // Review change: the new homeowner (prototype/newUser.ts) has no budget or devices yet
+  const fresh = useNewUser() === 'homeowner';
+  const [budget, setBudget] = useState(fresh ? '' : '150');
   // Urgency per device id (review change)
   const [urgency, setUrgency] = useState<Record<string, string>>(() => Object.fromEntries(homeDevices.map((d) => [d.id, defaultUrgency(d.name)])));
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -163,7 +166,8 @@ export default function AgentPreferences(_: ScreenProps) {
           {/* Review change: the "By category" card (HVAC, Plumbing, Pool, Electrical, + Add a category) is removed */}
           <Card className="hc-c42-card hc-c42-card--list hc-c42-card--side" padding="large" gap={3}>
             <h2 className="hc-large-bold">Urgency rules</h2>
-            {deviceRooms.map((room) => {
+            {fresh && <p className="hc-medium hc-muted">No devices yet. Connect a leak sensor or thermostat and set how fast your agent acts on each alert.</p>}
+            {!fresh && deviceRooms.map((room) => {
               const devices = homeDevices.filter((d) => d.room === room);
               if (!devices.length) return null;
               return (
@@ -186,7 +190,7 @@ export default function AgentPreferences(_: ScreenProps) {
                 </div>
               );
             })}
-            <p className="hc-small hc-muted">Anything not listed: This week.</p>
+            {!fresh && <p className="hc-small hc-muted">Anything not listed: This week.</p>}
           </Card>
         </div>
       </div>

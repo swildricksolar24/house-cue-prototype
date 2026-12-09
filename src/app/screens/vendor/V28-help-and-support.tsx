@@ -12,7 +12,7 @@ import { Switch } from '../../../components/Switch/Switch';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
 import { PRO_JOBS, proJobId, proJobPath } from './V12-job-detail';
 import { proHelpArticleBodies, proHelpArticles } from '../../data/helpArticles';
 import { useHelpArticles } from '../homeowner/_help-articles';
@@ -206,16 +206,24 @@ export default function HelpAndSupport(_: ScreenProps) {
         messages: [{ from: 'You', when: 'Today', text: 'Sent from Help and support. We reply here.' }],
       }
     : null;
+  // Review change: a new pro (prototype/newUser.ts) has no past tickets, only one they send now
+  const pastTickets = inProSetup() ? [] : PRO_TICKETS;
   const ticketList = useProTickets({
-    tickets: sentTicket ? [sentTicket, ...PRO_TICKETS] : PRO_TICKETS,
+    tickets: sentTicket ? [sentTicket, ...pastTickets] : pastTickets,
     perPage: mobile ? 3 : 5,
     columns: !mobile,
   });
   const tickets = (
     <ProCard title="Your tickets">
       <div className="hc-v28-articles hc-help-list--medium">
-        {ticketList.rows}
-        {ticketList.stepper}
+        {sentTicket || pastTickets.length ? (
+          <>
+            {ticketList.rows}
+            {ticketList.stepper}
+          </>
+        ) : (
+          <p className="hc-medium hc-muted">No tickets yet. Anything you send support shows here.</p>
+        )}
       </div>
     </ProCard>
   );

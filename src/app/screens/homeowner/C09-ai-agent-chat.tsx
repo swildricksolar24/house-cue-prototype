@@ -10,6 +10,7 @@ import { TabBar } from '../../../components/TabBar/TabBar';
 import { UserBubble } from '../../../components/UserBubble/UserBubble';
 import { agent, currentHome, findHomeItem, homeItems, landlord as landlordPerson, money, systems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
+import { getNewHome } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
@@ -183,7 +184,7 @@ export default function AiAgentChat(_: ScreenProps) {
         <ActionCard
           meta="Agent · now"
           title="Ask 5 pros for AC repair quotes"
-          body={`I’ll email 5 licensed HVAC pros near ${currentHome.address} and collect quotes by 6 PM. Nothing is booked or paid without your OK.`}
+          body={`I’ll email 5 licensed HVAC pros near ${getNewHome()?.address ?? currentHome.address} and collect quotes by 6 PM. Nothing is booked or paid without your OK.`}
           onApprove={flow.goNext}
           onEdit={flow.goNext}
           onReject={() => {

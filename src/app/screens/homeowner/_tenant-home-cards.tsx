@@ -1,12 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
+import { Icon } from '../../../components/Icon/Icon';
 import { portfolioProperties } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { stepPath } from '../../prototype/journeys';
 import { useCompanyName, useTenants } from '../../prototype/portfolio';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { personaTenant } from './_tenant-jobs';
-import { TenantJobsList } from './_tenant-jobs-list';
+import { TenantJobsList, useNoJobsYet } from './_tenant-jobs-list';
 import { Card } from '../../../components/Card/Card';
 import './C08-home-dashboard.css';
 import './C84-tenant-home.css';
@@ -20,12 +21,22 @@ import './C84-tenant-home.css';
  */
 export function RequestsVisitsCard({ device, owner = false }: { device: 'mobile' | 'web'; owner?: boolean }) {
   // Review change: `owner` (homeowner Home, C08) words the statuses for someone with no landlord
-  const list = <TenantJobsList owner={owner} device={device} from="home" newRequest={false} showNote={false} groups={['upcoming', 'active']} whenInJob jobIcons />;
+  // Review change: a new homeowner or tenant with nothing yet gets a line saying so, not an empty table
+  const nothingYet = useNoJobsYet(owner);
+  // Review change: on the tenant Home the card is called Jobs (the homeowner Home keeps Requests and visits)
+  const title = owner ? 'Requests and visits' : 'Jobs';
+  const list = nothingYet ? (
+    <p className="hc-medium hc-muted">
+      {owner ? 'No requests or visits yet. Jobs you start show up here.' : 'There are currently no jobs. Issues you report show up here.'}
+    </p>
+  ) : (
+    <TenantJobsList owner={owner} device={device} from="home" newRequest={false} showNote={false} groups={['upcoming', 'active']} whenInJob jobIcons />
+  );
   if (device === 'mobile') {
     return (
       <>
         {/* Review change: no All jobs link (Jobs is in the tab bar) */}
-        <h2 className="hc-large-bold">Requests and visits</h2>
+        <h2 className="hc-large-bold">{title}</h2>
         {list}
       </>
     );
@@ -33,7 +44,7 @@ export function RequestsVisitsCard({ device, owner = false }: { device: 'mobile'
   return (
     <Card className="hc-c84-card--gap" padding="large" gap={1}>
       {/* Review change: no All jobs link (Jobs is in the side menu) */}
-      <h2 className="hc-large-bold">Requests and visits</h2>
+      <h2 className="hc-large-bold">{title}</h2>
       {list}
     </Card>
   );
@@ -62,9 +73,9 @@ export function useTenantAccess() {
   const windows = me?.windows && me.windows !== 'Not set yet' ? me.windows : 'Not set yet';
   const access = (
     <>
-      <DetailRow label="Usual times" value={windows} actionLabel={windows === 'Not set yet' ? 'Set' : 'Edit'} onAction={() => goInJourney('C85')} />
+      <DetailRow icon={<Icon name="clock" size={20} />} label="Usual times" value={windows} actionLabel={windows === 'Not set yet' ? 'Set' : 'Edit'} onAction={() => goInJourney('C85')} />
       {/* Review change: no Next visit row (visits are on the Requests and visits card) */}
-      <DetailRow label="Entry when out" value={me?.entry ?? (isSample ? 'Allowed · lockbox' : 'Ask me first')} actionLabel="Edit" onAction={() => goInJourney('C85')} />
+      <DetailRow icon={<Icon name="lock" size={20} />} label="Entry when out" value={me?.entry ?? (isSample ? 'Allowed · lockbox' : 'Ask me first')} actionLabel="Edit" onAction={() => goInJourney('C85')} />
     </>
   );
   return { persona, rentalProperty, me, access };
@@ -79,9 +90,10 @@ export function RentalAccessCard() {
       <h2 className="hc-large-bold">Rental info and access</h2>
       <div className="hc-c84-web__row">
         <div>
-          <DetailRow label="Landlord" value={company} />
-          <DetailRow label="Move-in" value={me && /^[A-Z][a-z]{2} \d/.test(me.since) ? me.since : persona.moveIn ?? 'Not set yet'} />
-          <DetailRow label="Your costs" value="None. Your landlord pays for repairs." />
+          {/* Review change: each row has an icon */}
+          <DetailRow icon={<Icon name="account" size={20} />} label="Landlord" value={company} />
+          <DetailRow icon={<Icon name="calendar" size={20} />} label="Move-in" value={me && /^[A-Z][a-z]{2} \d/.test(me.since) ? me.since : persona.moveIn ?? 'Not set yet'} />
+          <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Your costs" value="None. Your landlord pays for repairs." />
         </div>
         <div>{access}</div>
       </div>

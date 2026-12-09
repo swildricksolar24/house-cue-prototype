@@ -1,3 +1,4 @@
+import { isNewUser, NEW_PEOPLE } from './newUser';
 import type { PortfolioProperty } from '../data/sample';
 import { createSignal, loadJson, loadText, saveJson, saveText } from './store';
 import { plural } from '../format';
@@ -39,15 +40,29 @@ export function setBilling(id: string, billing: Billing) {
 }
 
 const KEY = 'hc-added-properties';
+/** Review change: the new landlord's properties (prototype/newUser.ts) are kept apart from the ones Biff added */
+const NEW_KEY = 'hc-new-user-added';
+const addedKey = () => (isNewUser('landlord') ? NEW_KEY : KEY);
 const signal = createSignal();
 
 export function getAddedProperties(): PortfolioProperty[] {
-  return loadJson<PortfolioProperty[]>('session', KEY, []);
+  return loadJson<PortfolioProperty[]>('session', addedKey(), []);
 }
 
 function save(list: PortfolioProperty[]) {
-  saveJson('session', KEY, list);
+  saveJson('session', addedKey(), list);
   signal.emit();
+}
+
+/**
+ * Review change: the addresses a landlord typed on the sign-up address step (C04 rental owner: the first property and any
+ * added with "Add another property"). Add properties (C80) opens with the first filled in and, on Save, adds the others
+ * too (one vacant unit each). Kept in memory for the sign-up only.
+ */
+let signupAddresses: string[] = [];
+export const getSignupAddresses = () => signupAddresses;
+export function setSignupAddresses(list: string[]) {
+  signupAddresses = list.map((a) => a.trim()).filter((a) => a.length > 0);
 }
 
 /** "1418 E Roosevelt St, Phoenix, AZ 85006" → street and city (Phoenix when there's no city) */
@@ -161,12 +176,18 @@ export function setPropertyRules(id: string, rules: PropertyRules) {
 const DEFAULT_COMPANY = 'Mesa Verde Holdings';
 const COMPANY_KEY = 'hc-company-name';
 
+/* Review change: the new landlord (prototype/newUser.ts) has their own business, Brown Rentals until renamed, saved
+   apart so Biff's Mesa Verde Holdings (and any rename of it) stays his */
+const NEW_COMPANY_KEY = 'hc-new-user-company';
+
 export function getCompanyName(): string {
+  if (isNewUser('landlord')) return loadText('session', NEW_COMPANY_KEY) || NEW_PEOPLE.landlord.business || DEFAULT_COMPANY;
   return loadText('session', COMPANY_KEY) || DEFAULT_COMPANY;
 }
 
 export function setCompanyName(name: string) {
-  saveText('session', COMPANY_KEY, name.trim() && name.trim() !== DEFAULT_COMPANY ? name.trim() : null);
+  if (isNewUser('landlord')) saveText('session', NEW_COMPANY_KEY, name.trim() || null);
+  else saveText('session', COMPANY_KEY, name.trim() && name.trim() !== DEFAULT_COMPANY ? name.trim() : null);
   signal.emit();
 }
 

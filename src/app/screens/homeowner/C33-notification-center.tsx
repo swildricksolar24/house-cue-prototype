@@ -11,6 +11,7 @@ import { getCompanyName } from '../../prototype/portfolio';
 import { firstName, rentalLabel, useTenantInvite, type TenantInvite } from '../../prototype/tenantInvite';
 import { useTenantBack } from './_tenant-back';
 import { tenantJobs } from './_tenant-jobs';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -80,7 +81,9 @@ function tenantNotices(persona: TenantInvite): Notice[] {
 
 /** C33 Notification center — Figma mobile 218:22046, web 218:22964 (J1 Settings & account step 2). States: Empty / Loading / Error (B2 110:6515…110:7068). */
 export default function NotificationCenter(_: ScreenProps) {
-  const { device, screenState } = usePrototype();
+  const { device, screenState: rawState } = usePrototype();
+  // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
+  const screenState = useNewUserState(rawState);
   const flow = useFlow();
   const [filter, setFilter] = useState<Filter>('all');
   const [read, setRead] = useState(false);

@@ -23,7 +23,7 @@ const DEMO = {
 
 /**
  * V03 Background check consent — Figma J2 mobile 215:8692, web 215:9114 (B6 masters 211:17577 / 211:17578).
- * Step 4 of 10. FCRA disclosure (draft copy from Figma; counsel supplies the final text) and the owner's identity.
+ * An account setup step, opened from the go-live checklist on the Account page (review change: was a sign-up step). FCRA disclosure (draft copy from Figma; counsel supplies the final text) and the owner's identity.
  * Fields start empty and the box unticked; "Pro Demo" fills them in. Agree and continue needs every field and the tick.
  * Agree and continue goes on to V04 (review change: V46 Vetting payment now comes after V07). The disclosure links have no document yet:
  * disabled.
@@ -59,7 +59,7 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
     return (
       <ProMobilePage
         appTitle="Verification"
-        step={4}
+       
         bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Agree and continue" onPrimary={nav.next} primaryDisabled={!ready} />}
       >
         <h1 className="hc-h3">Background check</h1>
@@ -84,7 +84,7 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
   }
 
   return (
-    <ProWebPage title="Background check consent" subtitle="Step 4 of 10 · Consent only. You pay the vetting fee after you choose a plan.">
+    <ProWebPage title="Background check consent" subtitle="Consent only. You pay the vetting fee after you choose a plan.">
       <ProStack
         actions={
           <>
