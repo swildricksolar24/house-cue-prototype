@@ -1,40 +1,51 @@
 /* V28 Help and support */
 /* Figma: search and Popular on the left, Contact support on the right; signed-in pages stack them */
 
-.hc-v28-rows {
+/* Popular: the shared article rows (_help-articles.css), 4px apart as in the signed-out Help card, then the page stepper */
+.hc-v28-articles {
   display: flex;
   flex-direction: column;
+  gap: var(--hc-space-1);
 }
-/* Articles have no pages yet */
-.hc-v28-row-disabled { opacity: 0.6; cursor: not-allowed; }
 
+/* Your tickets: Contact by with its icon, and Open in the link colour so it stands out from Closed */
+.hc-ticket-channel { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+.hc-ticket-channel .hc-icon { flex: none; color: var(--hc-text-muted); }
+.hc-ticket-status--open { color: var(--hc-link); font-weight: 600; }
+
+/* Review change: 12px between the contact options (Chat, Email, Call me back); it was 8px */
 .hc-v28-channels {
   display: flex;
   flex-direction: column;
-  gap: var(--hc-space-2);
-}
-
-/* Attached: label over the object, Change at the end */
-.hc-v28-attached {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
   gap: var(--hc-space-3);
 }
-.hc-v28-attached p { margin: 0; }
 
-.hc-v28-rule { margin: 0; border: 0; border-top: var(--hc-hairline); }
+/* Review change: 16px either side of the line under the contact options (the 8px gap plus 8px margin); it was 8px */
+.hc-v28-rule { margin: var(--hc-space-2) 0; border: 0; border-top: var(--hc-hairline); }
 .hc-v28-heading { margin: 0; }
-.hc-v28-web__col p { margin: 0; }
-
-.hc-v28-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hc-link);
-  font: inherit;
-  cursor: pointer;
+/* Web: Contact support spaces its parts 16px apart (header, options, drop-down, line, button, note) */
+.hc-v28-contact.hc-card { gap: var(--hc-space-4); }
+/* Review change: on desktop widths (the card 600px or wider) the three contact options sit in one row across the top,
+   each with its icon top left, the radio top right and the title and description under them */
+.hc-v28-contact.hc-card { container-type: inline-size; }
+@container (min-width: 600px) {
+  .hc-v28-contact .hc-v28-channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hc-v28-contact .hc-v28-channels .hc-option-card {
+    display: grid;
+    grid-template-columns: 40px 1fr 20px;
+    grid-template-areas: 'icon . radio' 'text text text';
+    align-items: start;
+    row-gap: var(--hc-space-3);
+    height: 100%;
+  }
+  .hc-v28-contact .hc-v28-channels .hc-option-card__icon { grid-area: icon; }
+  .hc-v28-contact .hc-v28-channels .hc-option-card__text { grid-area: text; }
+  .hc-v28-contact .hc-v28-channels .hc-option-card__radio { grid-area: radio; }
 }
-.hc-v28-link:hover:not(:disabled) { text-decoration: underline; }
-.hc-v28-link:disabled { color: var(--hc-text-muted); cursor: default; }
+/* Phone: Contact support with the Urgent toggle at the right of the same row */
+.hc-v28-head > h2 { white-space: nowrap; }
+.hc-v28-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+/* The Urgent toggle at the top right: smaller label so it sits beside the heading */
+.hc-v28-urgent.hc-switch--label { min-height: 0; font-size: 14px; line-height: 20px; align-items: center; }
+.hc-v28-web__col p { margin: 0; }
 

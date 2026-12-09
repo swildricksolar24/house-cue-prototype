@@ -17,6 +17,8 @@ export type VendorWebSideNavProps = {
   /** Help row pinned at the bottom. Default route "/vendor/help" */
   helpTo?: string;
   onHelp?: () => void;
+  /** Highlight the Help row (you're on Help); leave `active` unset then */
+  helpActive?: boolean;
   logoTo?: string;
   className?: string;
 };
@@ -27,6 +29,7 @@ export function VendorWebSideNav({
   switcherValue = 'Copperwick Pipe Co.',
   helpTo = '/vendor/help',
   onHelp,
+  helpActive = false,
   ...props
 }: VendorWebSideNavProps) {
   return (
@@ -35,7 +38,7 @@ export function VendorWebSideNav({
       aria-label="Vendor"
       switcherLabel={switcherLabel}
       switcherValue={switcherValue}
-      footer={<SideNavFooterItem label="Help" icon="help" to={helpTo} onClick={onHelp} />}
+      footer={<SideNavFooterItem label="Help" icon="help" to={helpTo} onClick={onHelp} active={helpActive} />}
       {...props}
     />
   );

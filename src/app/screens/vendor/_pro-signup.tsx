@@ -353,7 +353,7 @@ export function ProJobsBreadcrumb({ current }: { current: string }) {
 }
 
 /** Greyed-out sections, except the one the page sits in */
-function proNavDisabled(active: VendorNavKey) {
+function proNavDisabled(active?: VendorNavKey) {
   return PRO_NAV_DISABLED.filter((k) => k !== active);
 }
 
@@ -370,7 +370,8 @@ export function ProAppWebPage({
   children,
   className,
 }: {
-  active?: VendorNavKey;
+  /** The highlighted nav item; 'help' highlights the Help row at the bottom instead (on Help and support, V28) */
+  active?: VendorNavKey | 'help';
   title: string;
   subtitle: ReactNode;
   breadcrumb: ReactNode;
@@ -381,13 +382,16 @@ export function ProAppWebPage({
 }) {
   const paths = useProNavPaths();
   const from = useProFrom();
+  const onHelp = active === 'help';
+  const navActive = onHelp ? undefined : active;
   return (
     <div className={['hc-web-shell hc-web-shell--app hc-web-shell--page hc-pro-app', className].filter(Boolean).join(' ')}>
       <div className="hc-web-shell__navcol">
         <VendorWebSideNav
-          active={active}
+          active={navActive}
+          helpActive={onHelp}
           paths={paths}
-          disabled={proNavDisabled(active)}
+          disabled={proNavDisabled(navActive)}
           disabledTitle={NOT_BUILT}
           // Review change: opens Today (V08), the pro's home, keeping ?from= (it opened the go-live checklist and dropped
           // ?from=, so the signed-in pro saw the new pro's "In review" checklist)

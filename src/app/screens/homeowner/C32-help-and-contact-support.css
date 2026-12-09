@@ -10,3 +10,77 @@
 
 .hc-c32-card--gap { gap: var(--hc-space-2); }
 .hc-c32-card h2 { margin: 0; }
+
+/* Talk to us: contact tiles. Stacked rows by default; side by side when the list has room (container) */
+.hc-c32-contacts { container-type: inline-size; }
+.hc-c32-contacts__list { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }
+.hc-c32-contact {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-page);
+}
+.hc-c32-contact__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+.hc-c32-contact__text { display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-c32-contact__action { flex-shrink: 0; }
+
+@container (min-width: 640px) {
+  .hc-c32-contacts__list--tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3); }
+  .hc-c32-contacts__list--tiles .hc-c32-contact { flex-direction: column; align-items: flex-start; padding: var(--hc-space-4); }
+  .hc-c32-contacts__list--tiles .hc-c32-contact__text { flex: 1 1 auto; }
+  .hc-c32-contacts__list--tiles .hc-c32-contact__action,
+  .hc-c32-contacts__list--tiles .hc-c32-contact__action > .hc-button { width: 100%; }
+}
+
+/* Talk to us team strip: overlapping initials (ringed in the card colour, or the page colour on the phone), who
+   they are and that they are online */
+.hc-c32-team { --hc-c32-ring: var(--hc-card); display: flex; align-items: center; gap: var(--hc-space-3); margin-bottom: var(--hc-space-2); }
+.hc-c32-team--page { --hc-c32-ring: var(--hc-page); margin-bottom: 0; }
+.hc-c32-team__faces { display: flex; flex-shrink: 0; }
+.hc-c32-team__face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--hc-radius-pill);
+  box-shadow: 0 0 0 2px var(--hc-c32-ring);
+  font: 600 12px/1 var(--hc-font);
+}
+.hc-c32-team__face + .hc-c32-team__face { margin-left: -8px; }
+/* The first face sits in front, the next ones tuck behind it */
+.hc-c32-team__face:nth-child(1) { z-index: 3; }
+.hc-c32-team__face:nth-child(2) { z-index: 2; }
+.hc-c32-team__face:nth-child(3) { z-index: 1; }
+.hc-c32-team__face > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.hc-c32-team__face--info { background: var(--hc-info-bg); color: var(--hc-link-on-tint); }
+.hc-c32-team__face--success { background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-c32-team__face--warning { background: var(--hc-warning-bg); color: var(--hc-warning); }
+.hc-c32-team__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-c32-team__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-success);
+  vertical-align: 1px;
+}
+
+/* Request account deletion hugs its label, at the start of the card */
+.hc-c32-delete { align-self: flex-start; }

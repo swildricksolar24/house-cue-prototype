@@ -1,0 +1,68 @@
+/* HC/Pagination — no Figma component yet. The control measures its own width (container) */
+.hc-pagination { container-type: inline-size; }
+
+/* Narrow (default): ‹ Page 2 of 3 › */
+.hc-pagination__inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hc-space-2);
+}
+.hc-pagination__pages,
+.hc-pagination__step-label { display: none; }
+.hc-pagination__status { font: var(--hc-type-medium-semibold); color: var(--hc-text); white-space: nowrap; }
+
+/* Previous / Next: link-coloured text button with an arrow */
+.hc-pagination__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  min-width: 36px;
+  height: 36px;
+  justify-content: center;
+  padding: 0 var(--hc-space-2);
+  border: 0;
+  border-radius: var(--hc-radius-md);
+  background: none;
+  color: var(--hc-link);
+  font: var(--hc-type-medium-semibold);
+  cursor: pointer;
+}
+.hc-pagination__step:hover:not(:disabled) { background: var(--hc-fill-10); }
+.hc-pagination__step:disabled { color: var(--hc-text-muted); opacity: 0.6; cursor: not-allowed; }
+.hc-pagination__arrow {
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: url('../AppBar/assets/back.svg') center / 20px 20px no-repeat;
+  mask: url('../AppBar/assets/back.svg') center / 20px 20px no-repeat;
+}
+.hc-pagination__step--next .hc-pagination__arrow { transform: scaleX(-1); }
+
+/* Page numbers; the current one has the selected fill, like a selected chip */
+.hc-pagination__pages { align-items: center; gap: var(--hc-space-1); margin: 0; padding: 0; list-style: none; }
+.hc-pagination__page {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 var(--hc-space-2);
+  border: 0;
+  border-radius: var(--hc-radius-md);
+  background: none;
+  color: var(--hc-text);
+  font: var(--hc-type-medium-semibold);
+  cursor: pointer;
+}
+.hc-pagination__page:hover { background: var(--hc-fill-10); }
+.hc-pagination__page--current,
+.hc-pagination__page--current:hover { background: var(--hc-selected); color: var(--hc-link); }
+.hc-pagination__gap { min-width: 24px; color: var(--hc-text-muted); font: var(--hc-type-medium-semibold); text-align: center; }
+
+.hc-pagination__step:focus-visible,
+.hc-pagination__page:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
+/* Wide: ‹ Previous 1 2 3 Next › */
+@container (min-width: 400px) {
+  .hc-pagination__pages { display: flex; }
+  .hc-pagination__step-label { display: inline; }
+  .hc-pagination__status { display: none; }
+}

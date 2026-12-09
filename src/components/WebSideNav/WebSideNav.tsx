@@ -22,6 +22,8 @@ export type SideNavFooterItemProps = {
   /** Greyed out and not clickable; `disabledTitle` is its tooltip */
   disabled?: boolean;
   disabledTitle?: string;
+  /** The current page (e.g. Help while you're on it): highlighted like an active item */
+  active?: boolean;
 };
 
 /** Pinned bottom row (Emergency / Help / Sign out). */
@@ -34,6 +36,7 @@ export function SideNavFooterItem({
   onClick,
   disabled = false,
   disabledTitle = 'Not available yet',
+  active = false,
 }: SideNavFooterItemProps) {
   const className = [
     'hc-side-nav__item',
@@ -41,9 +44,11 @@ export function SideNavFooterItem({
     `hc-side-nav__footer-item--${tone}`,
     iconTone === 'danger' && 'hc-side-nav__footer-item--danger-icon',
     disabled && 'hc-side-nav__item--disabled',
+    active && 'hc-side-nav__item--active',
   ]
     .filter(Boolean)
     .join(' ');
+  const current = active ? ('page' as const) : undefined;
   const content = (
     <>
       <Icon name={icon} size={24} />
@@ -57,11 +62,11 @@ export function SideNavFooterItem({
       </span>
     );
   return to ? (
-    <Link to={to} className={className} onClick={onClick}>
+    <Link to={to} className={className} onClick={onClick} aria-current={current}>
       {content}
     </Link>
   ) : (
-    <button type="button" className={className} onClick={onClick}>
+    <button type="button" className={className} onClick={onClick} aria-current={current}>
       {content}
     </button>
   );

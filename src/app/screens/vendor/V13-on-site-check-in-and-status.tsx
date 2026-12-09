@@ -155,7 +155,7 @@ export default function OnSiteCheckIn(_: ScreenProps) {
     </ProCard>
   );
   const safety = (
-    <Link className="hc-v13-link hc-focus-ring hc-medium-semibold hc-v13-link--danger" to={screenPath('V28', 'pro') + (from ? `?from=${from}` : '')}>
+    <Link className="hc-v13-link hc-focus-ring hc-medium-semibold hc-v13-link--danger" to={to('V28', 'via=onsite')}>
       Report a safety issue
     </Link>
   );

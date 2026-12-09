@@ -130,7 +130,7 @@ export default function ClaimYourProfile(_: ScreenProps) {
       title: 'Already claimed',
       body: `${picked.name} is already claimed by another account. Contact support to dispute it; setup stays paused until it’s resolved.`,
       action: 'Contact support',
-      go: () => navigate(`${screenPath('V28', 'pro')}${keep}`),
+      go: () => navigate(`${screenPath('V28', 'pro')}?${[from ? `from=${from}` : '', 'via=claim'].filter(Boolean).join('&')}`),
     },
     removed: {
       tone: 'error',

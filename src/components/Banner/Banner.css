@@ -17,6 +17,25 @@
   min-width: 0;
 }
 
+/* Optional × (onClose): top right, the same look as a dialog's close button */
+.hc-banner__close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -4px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-pill);
+  background: transparent;
+  color: var(--hc-text);
+  cursor: pointer;
+}
+.hc-banner__close:hover { background: var(--hc-fill-10); }
+.hc-banner__close:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+
 .hc-banner__title { margin: 0; font: 600 14px/20px var(--hc-font); }
 .hc-banner__body { margin: 0; font: 400 12px/18px var(--hc-font); }
 

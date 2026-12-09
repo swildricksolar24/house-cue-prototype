@@ -105,7 +105,8 @@ export default function MyScoreAndTier(_: ScreenProps) {
   const state = screenState as string;
   const s = STANDING[state] ?? STANDING.default;
   const account = `${screenPath('V24', 'pro')}${keep}`;
-  const help = `${screenPath('V28', 'pro')}${keep}`;
+  // ?via=score: Help's breadcrumb reads Account / My score and tier / Help and support
+  const help = `${screenPath('V28', 'pro')}?${[from ? `from=${from}` : '', 'via=score'].filter(Boolean).join('&')}`;
 
   const notice =
     state === 'tier-changed' ? (

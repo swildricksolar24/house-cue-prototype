@@ -10,6 +10,10 @@ export type BannerProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   title?: ReactNode;
   /** One short sentence that says what happened and what to do */
   children: ReactNode;
+  /** Shows a × at the top right that calls this, e.g. to dismiss Help's Emergency banner (not in Figma yet) */
+  onClose?: () => void;
+  /** Accessible name of the ×; default "Dismiss" */
+  closeLabel?: string;
 };
 
 const icons: Record<BannerTone, IconName> = {
@@ -20,7 +24,15 @@ const icons: Record<BannerTone, IconName> = {
 };
 
 /** HC/Banner (Figma 6:125) — inline message, Tone Info / Success / Warning / Error. Icon + title + body, so tone never relies on colour alone. */
-export function Banner({ tone = 'info', title, children, className, ...props }: BannerProps) {
+export function Banner({
+  tone = 'info',
+  title,
+  children,
+  onClose,
+  closeLabel = 'Dismiss',
+  className,
+  ...props
+}: BannerProps) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
@@ -32,6 +44,11 @@ export function Banner({ tone = 'info', title, children, className, ...props }: 
         {title && <p className="hc-banner__title">{title}</p>}
         <p className="hc-banner__body">{children}</p>
       </div>
+      {onClose && (
+        <button type="button" className="hc-banner__close" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
+          <Icon name="close-small" size={20} />
+        </button>
+      )}
     </div>
   );
 }

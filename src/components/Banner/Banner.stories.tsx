@@ -19,6 +19,8 @@ export const Success: Story = { args: { tone: 'success' }, parameters: { design:
 export const Warning: Story = { args: { tone: 'warning' }, parameters: { design: figma('6-113') } };
 export const ErrorTone: Story = { name: 'Error', args: { tone: 'error' }, parameters: { design: figma('6-119') } };
 export const NoTitle: Story = { args: { title: undefined } };
+/** Not in Figma yet: onClose adds a × at the top right (Help's Emergency banner) */
+export const Dismissible: Story = { args: { tone: 'error', title: 'Emergency?', onClose: () => {} } };
 
 export const AllVariants: Story = {
   render: (args) => (

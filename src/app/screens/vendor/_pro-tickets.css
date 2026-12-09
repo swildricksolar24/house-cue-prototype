@@ -1,0 +1,14 @@
+/* Review change: the ticket dialog (View on Your tickets) has a footer: a line above Done, 16px either side */
+.hc-edit-dialog__panel:has(.hc-ticket-read) .hc-edit-dialog__actions {
+  margin-top: 0;
+  padding-top: var(--hc-space-4);
+  border-top: var(--hc-hairline);
+}
+
+/* Review change: more room inside the ticket dialog: 24px above and below the messages and between them, 8px between
+   who wrote a message and its text */
+.hc-help-read.hc-ticket-read {
+  gap: var(--hc-space-5);
+  padding: var(--hc-space-5) 0;
+}
+.hc-ticket-read .hc-help-read__section { gap: var(--hc-space-2); }

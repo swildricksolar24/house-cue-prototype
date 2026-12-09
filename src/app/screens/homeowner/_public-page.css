@@ -1,6 +1,6 @@
 /* Signed-out pages from the top bar (How it works, Membership, For Pros, Help): one shared layout */
 
-/* Web: centred 1024px column (same as the landing page), 64 top / 40 bottom, 24 gap */
+/* Web: centred 1024px column (same as the landing page), 32 top / 40 bottom, 24 gap */
 .hc-public .hc-web-shell__main {
   display: flex;
   flex-direction: column;
@@ -8,7 +8,7 @@
   box-sizing: content-box;
   max-width: 1024px;
   margin: 0 auto;
-  padding: var(--hc-space-9) var(--hc-space-5) var(--hc-space-7);
+  padding: var(--hc-space-6) var(--hc-space-5) var(--hc-space-7);
 }
 
 /* Back to the landing page: arrow + label, above the title */

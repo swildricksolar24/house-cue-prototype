@@ -25,6 +25,8 @@ export const Requests: Story = { args: { active: 'requests' }, decorators: frame
 export const Jobs: Story = { args: { active: 'jobs' }, decorators: frame, parameters: { design: figma('76:406') } };
 export const Earnings: Story = { args: { active: 'earnings' }, decorators: frame, parameters: { design: figma('76:430') } };
 export const Account: Story = { args: { active: 'account' }, decorators: frame, parameters: { design: figma('76:454') } };
+/** You're on Help: the Help row is highlighted and no main item is (not in Figma yet) */
+export const Help: Story = { args: { helpActive: true }, decorators: frame };
 
 export const AllVariants: Story = {
   render: () => (

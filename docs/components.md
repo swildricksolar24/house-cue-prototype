@@ -23,18 +23,19 @@ All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has s
 
 ## Feedback
 - **StatusPill** `{ label, tone?: 'neutral'|'info'|'success'|'warning'|'danger' }` — tone defaults from the label via `toneForLabel(label)`.
-- **Banner** `{ tone?: 'info'|'success'|'warning'|'error', title?, children }`
+- **Banner** `{ tone?: 'info'|'success'|'warning'|'error', title?, children, onClose?, closeLabel? }` (onClose adds a × at the top right; not in Figma yet)
 - **StateBlock** `{ kind?: 'empty'|'error', title, body?, actionLabel?, onAction?, icon? }` — empty/error state frames.
 - **SkeletonCard** `{ avatar?=true, label? }` — loading state frames (stack 3–4).
 - **DisclosureNote** `{ variant?: 'note'|'info-icon', children?, learnMoreLabel?, onLearnMore?, onDismiss? }`
 - **MembersLock** `{ title?, body?, actionLabel?='Upgrade', onAction?, to? }`
 
 ## Navigation (screens normally get these through `MobileShell` / `WebShell`)
-- **StatusBar**, **HomeHeader**, **TabBar** (`role`, `active`, `paths`, `disabled`, `disabledTitle`), **VendorTabBar** (`active`, `paths`, `disabled`, `disabledTitle`), **WebTopBar** (`type: 'onboarding'|'marketing'`), **WebSideNav** (`role`, `active`, `disabled`, `emergencyDisabled`, `disabledTitle`, `hideSwitcher`, `itemNotes`), **VendorWebSideNav** (`active`, `paths`, `disabled`, `disabledTitle`, `logoTo`, `helpTo`), **ConsoleSideNav**, **ConsoleBreadcrumb** `{ parent, current, homeTo?, homeLabel? }`.
+- **StatusBar**, **HomeHeader**, **TabBar** (`role`, `active`, `paths`, `disabled`, `disabledTitle`), **VendorTabBar** (`active`, `paths`, `disabled`, `disabledTitle`), **WebTopBar** (`type: 'onboarding'|'marketing'`), **WebSideNav** (`role`, `active`, `disabled`, `emergencyDisabled`, `disabledTitle`, `hideSwitcher`, `itemNotes`), **VendorWebSideNav** (`active`, `paths`, `disabled`, `disabledTitle`, `logoTo`, `helpTo`, `helpActive`: highlights the Help row), **ConsoleSideNav**, **ConsoleBreadcrumb** `{ parent, current, homeTo?, homeLabel? }`.
 - **AppBar** `{ title, showBack?=true, backTo?, onBack?, step?, action?: ReactNode, progress?: 0–1 }` — onboarding steps show `step` ("2 of 7") and `progress`.
 - **BottomActions** `{ primaryLabel, primaryTo?, onPrimary?, primaryDisabled?, primaryLoading?, backLabel?, onBack?, secondaryLabel?, onSecondary?, showHomeIndicator? }` — pass as `MobileShell bottom`. `backLabel` adds a secondary Back button left of the primary (review change, pro sign-up).
 - **AgentFab** `{ size?: 'compact'|'extended', label?, to?, onClick? }` — landlord screens place it themselves (bottom-right).
 - **PushCard** `{ meta, title, body }` — notification previews.
+- **Pagination** `{ page, pageCount, onPageChange, label? }` — page stepper: Previous, page numbers (the current one filled; first, last and neighbours with … gaps past 7 pages), Next. Under 400px wide it shows the arrows and "Page 2 of 3". `page` counts from 1; `label` names it for screen readers ("Article pages"). No Figma component yet. Used on C32 Help.
 
 ## Content
 - **Card** `{ as?: 'section'|'div'|'article'|'li'|'aside', padding?: 'medium'|'large', gap?: 0|1|2|3|4 }` + element attrs — the plain content card (card fill, hairline border, 12px radius, children stacked; 16px padding and 8px gap by default, large = 24px). No Figma component yet.

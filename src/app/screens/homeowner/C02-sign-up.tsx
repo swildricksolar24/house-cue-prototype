@@ -190,7 +190,7 @@ export default function SignUp(_: ScreenProps) {
   // Review change: on the email step every demo account on the panel works, following the panel's New user / Current
   // user choice. Current user: sign in with that account's email (switching to sign in if needed). New user: this
   // page's own role switches to sign up with a new email and the demo phone; another role (and always Pro and Tenant,
-  // who don't sign up here) goes to that role's sign-up. On the code step the panel has one button, Verify code: it
+  // who don't sign up here) goes to that role's sign-up. On the code step the panel has one button, Fill in 6-digit code: it
   // fills in the code; the page's Verify then signs in as the account whose email you used.
   useDemoActions(
     stage === 'email'

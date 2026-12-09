@@ -49,7 +49,11 @@ export { SiteFooter };
 
 /** Bordered card used for every block on these pages */
 export function PublicCard({ children, featured = false }: { children: ReactNode; featured?: boolean }) {
-  return <section className={`hc-public-card${featured ? ' hc-public-card--featured' : ''}`}>{children}</section>;
+  return (
+    <Card className={featured ? 'hc-public-card hc-public-card--featured' : 'hc-public-card'} padding="large" gap={3}>
+      {children}
+    </Card>
+  );
 }
 
 /** Steps stacked top to bottom, each a card with a number badge, title and body (How it works, For Pros) */

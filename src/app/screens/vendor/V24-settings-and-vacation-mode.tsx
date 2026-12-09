@@ -101,8 +101,14 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
   );
 
   /* ---------------- Account rows ---------------- */
-  const rowLink = (code: string, title: string, description: string, icon: Parameters<typeof ListRow>[0]['icon']) => (
-    <Link className="hc-pro-row-link" to={to(code)}>
+  const rowLink = (
+    code: string,
+    title: string,
+    description: string,
+    icon: Parameters<typeof ListRow>[0]['icon'],
+    href = to(code),
+  ) => (
+    <Link className="hc-pro-row-link" to={href}>
       <ListRow icon={icon} title={title} description={description} />
     </Link>
   );
@@ -205,7 +211,8 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
       {rowLink('V62', 'My contributions', 'Recommendations and guide suggestions', 'data')}
     </>
   );
-  const helpRow = rowLink('V28', 'Help and support', 'Contact support or report a safety issue', 'help');
+  // ?via=account: Help's breadcrumb reads Account / Help and support
+  const helpRow = rowLink('V28', 'Help and support', 'Contact support or report a safety issue', 'help', `${screenPath('V28', 'pro')}?${[from ? `from=${from}` : '', 'via=account'].filter(Boolean).join('&')}`);
 
   /* ---------------- Phone ---------------- */
   if (mobile) {

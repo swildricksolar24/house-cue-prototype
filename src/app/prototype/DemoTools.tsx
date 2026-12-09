@@ -40,7 +40,8 @@ const DEMO_ACCOUNTS: { label: string; who: SignedInAs | 'tenant' }[] = [
  * Review change: the one shortcut on a code step (sign in's "Enter the 6-digit code"): fills in the code (the page's Verify signs in). While
  * a screen offers it, the demo account buttons are shown disabled, so this is the one button to use.
  */
-export const VERIFY_CODE = 'Verify code';
+// Review change: renamed from Verify code, which didn't read as the code button
+export const VERIFY_CODE = 'Fill in 6-digit code';
 
 /** Review change: every button on the shortcuts panel looks like Homeowner Demo (primary, default size, full width) */
 const PANEL_BUTTON = { fullWidth: true } as const;
@@ -441,7 +442,7 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
                 (this button again) and Verify, which lands on Home (Marty) or Portfolio (Biff)
               - otherwise (you're signed in) it's disabled: sign out first to switch accounts */}
           {DEMO_ACCOUNTS.map((account) => {
-            // Review change: on a code step the demo accounts stay listed but disabled; Verify code is the one to use
+            // Review change: on a code step the demo accounts stay listed but disabled; Fill in 6-digit code is the one to use
             if (codeStep)
               return (
                 <Button key={account.label} {...PANEL_BUTTON} disabled title="Verify the code first">
