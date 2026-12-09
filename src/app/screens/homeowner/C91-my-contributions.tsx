@@ -11,6 +11,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C91-my-contributions.css';
 
 type Tab = 'recs' | 'guides';
@@ -271,7 +272,7 @@ export default function MyContributions({ variant }: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c91-web">
+      <div className="hc-web">
         <button type="button" className="hc-c91-back" onClick={() => flow.go('C34')}>
           ‹ Account
         </button>
@@ -283,7 +284,7 @@ export default function MyContributions({ variant }: ScreenProps) {
           <Button onClick={() => flow.go('C90')}>Recommend a pro</Button>
         </header>
         {segmented}
-        <div className="hc-c91-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c91-web__main">{stateBlock() ?? items}</div>
           <aside className="hc-c91-web__side">
             {stats}
@@ -294,25 +295,25 @@ export default function MyContributions({ variant }: ScreenProps) {
                     <ListRow title="View guide: Replace HVAC filter" description="Your tip is credited on step 2" />
                   </button>
                 )}
-                <section className="hc-c91-card">
+                <Card padding="large" gap={3}>
                   <h2 className="hc-large-bold">How your recommendations count</h2>
                   <p className="hc-medium">• Counted: shown on the pro’s profile and quotes, and part of their Reputation score.</p>
                   <p className="hc-medium">• Waiting to join: the business was invited; it counts once they join.</p>
                   <p className="hc-medium">• Under review: checked for unusual patterns before it counts.</p>
                   <p className="hc-medium">• Not counted: removed by you or found to break the rules.</p>
-                </section>
+                </Card>
                 <Banner tone="info">If you delete your account, counted recommendations keep counting without your name.</Banner>
               </>
             ) : (
               <>
-                <section className="hc-c91-card">
+                <Card padding="large" gap={3}>
                   <h2 className="hc-large-bold">How guide credits work</h2>
                   <p className="hc-medium">
                     • The Care Library agent checks each suggestion for safety and accuracy; an admin approves or declines.
                   </p>
                   <p className="hc-medium">• Accepted changes carry a footnote: “Thanks to Marty M.”</p>
                   <p className="hc-medium">• If the credited text is later changed, your name comes off that footnote.</p>
-                </section>
+                </Card>
                 <Banner tone="info">Footnote credits show your first name and last initial only.</Banner>
               </>
             )}

@@ -59,7 +59,7 @@ export default function WebPayoutSetup(_: ScreenProps) {
         header={{ title: 'Get paid', showBack: false }}
         bottom={showContinue ? <BottomActions primaryLabel="Continue to payments partner" onPrimary={proceed} /> : undefined}
       >
-        <h1 className="hc-v48-sr">Get paid</h1>
+        <h1 className="hc-visually-hidden">Get paid</h1>
         {status}
         {setup === 'none' && (
           <p className="hc-medium">

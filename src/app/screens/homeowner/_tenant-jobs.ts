@@ -60,7 +60,7 @@ const SAMPLE_HISTORY: TenantJob[] = [
 ];
 
 /** Review change: a request the tenant sent with Report an issue, as a job: "With your landlord" until it's booked */
-export const requestJob = (r: TenantRequest): TenantJob =>
+const requestJob = (r: TenantRequest): TenantJob =>
   r.stage === 'booked'
     ? { id: r.id, title: r.title, status: 'Visit booked', tone: 'info', next: REQUEST_BOOKING.visit, kind: 'visit', vendor: REQUEST_BOOKING.pro, stage: 'scheduled' }
     : { id: r.id, title: r.title, status: 'With your landlord', tone: 'warning', next: 'Reported just now', kind: 'open', stage: 'approval' };

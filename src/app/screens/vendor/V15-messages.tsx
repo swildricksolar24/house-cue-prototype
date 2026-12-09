@@ -139,7 +139,7 @@ export default function Messages(_: ScreenProps) {
   const closedBanner = closed && (
     <Banner tone="info" title="This thread is closed">
       The warranty period for this job has ended. If the homeowner reports a problem, it comes in as a{' '}
-      <Link className="hc-v15-link" to={warranty}>
+      <Link className="hc-v15-link hc-focus-ring" to={warranty}>
         warranty callback
       </Link>
       .
@@ -188,7 +188,7 @@ export default function Messages(_: ScreenProps) {
           {spanish ? 'Show original' : 'Translate'}
         </Button>
       </div>
-      <Link className="hc-v15-link hc-small" to={report}>
+      <Link className="hc-v15-link hc-focus-ring hc-small" to={report}>
         Report
       </Link>
     </div>
@@ -217,10 +217,10 @@ export default function Messages(_: ScreenProps) {
     const job = PRO_JOBS[jobId];
     return (
       <ProAppMobilePage active="jobs" appTitle={special ? 'Messages' : thread.with} onBack={() => navigate(special ? screenPath('V11', 'pro') + (from ? `?from=${from}` : '') : jobLink)}>
-        <h1 className="hc-v15-sr">Messages</h1>
+        <h1 className="hc-visually-hidden">Messages</h1>
         {special ?? (
           <>
-            <Link className="hc-v15-link hc-small" to={jobLink}>
+            <Link className="hc-v15-link hc-focus-ring hc-small" to={jobLink}>
               {thread.job} · {job.when.split(' · ')[0]}
             </Link>
             {closedBanner}
@@ -254,7 +254,7 @@ export default function Messages(_: ScreenProps) {
                 <button
                   key="job"
                   type="button"
-                  className={`hc-v15-pick${t.id === thread.id ? ' hc-v15-pick--on' : ''}`}
+                  className={`hc-v15-pick hc-focus-ring${t.id === thread.id ? ' hc-v15-pick--on' : ''}`}
                   aria-current={t.id === thread.id ? 'true' : undefined}
                   onClick={() => setSelected(t.id)}
                 >
@@ -269,7 +269,7 @@ export default function Messages(_: ScreenProps) {
             <ProCard
               title={thread.job}
               aside={
-                <Link className="hc-v15-link hc-small" to={jobLink}>
+                <Link className="hc-v15-link hc-focus-ring hc-small" to={jobLink}>
                   Open job
                 </Link>
               }

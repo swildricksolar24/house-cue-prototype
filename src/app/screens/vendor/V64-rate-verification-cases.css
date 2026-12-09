@@ -4,11 +4,6 @@
 .hc-v64-viewer p { margin: 0; }
 
 /* Figma web: case left, today's count right; signed-in pages stack them (the shell's -web__cols rule) */
-.hc-v64-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
 .hc-v64-web__main,
 .hc-v64-web__side {
   display: flex;
@@ -114,12 +109,3 @@
   background: var(--hc-card);
 }
 
-/* Phone draws no page heading (the app bar says Rate cases); keep an h1 for screen readers */
-.hc-v64-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

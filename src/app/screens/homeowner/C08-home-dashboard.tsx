@@ -15,6 +15,7 @@ import type { ScreenProps } from '../registry';
 import { RoomIcon } from './_c63-room-icon';
 import { TaskIcon } from './_task-icon';
 import { RequestsVisitsCard } from './_tenant-home-cards';
+import { Card } from '../../../components/Card/Card';
 import './C08-home-dashboard.css';
 
 /** "Jan 1": the first of next month, when the agent's monthly budget resets */
@@ -135,7 +136,7 @@ export default function HomeDashboard(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c08-web">
+      <div className="hc-web">
         <header className="hc-c08-web__head">
           {/* Review change: the tenant Home's header layout, same content: the role ("Owner", "Caregiver") is a label
               beside the greeting (it follows the home switcher), and a small line with a house icon under it reads
@@ -152,14 +153,14 @@ export default function HomeDashboard(_: ScreenProps) {
           </div>
           {/* Review change: no Ask the agent button in the header (the agent is in the side nav) */}
         </header>
-        <div className="hc-c08-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c08-web__main">
             {/* Review change: the agent budget card is at the top (was the side column, now removed, so the cards run
                 the full width). The HouseCue agent tip and Systems cards were already removed from the web dashboard;
                 the mobile dashboard keeps the tip. */}
             {/* Review change: the budget card is expanded, with a title: Agent budget and what it means, Edit at the right,
                 a meter of the cap used, then Spent this month / Monthly cap / Left this month as HC/Stat Tiles */}
-            <section className="hc-c08-card hc-c08-budget" aria-labelledby="hc-c08-budget-title">
+            <Card className="hc-c08-budget" padding="large" gap={1} aria-labelledby="hc-c08-budget-title">
               <div className="hc-c08-budget__head">
                 <div className="hc-c08-budget__title">
                   <h2 className="hc-large-bold" id="hc-c08-budget-title">
@@ -190,15 +191,15 @@ export default function HomeDashboard(_: ScreenProps) {
                 <StatTile label="Monthly cap" value={money(agent.spendCap)} meta="Set by you" />
                 <StatTile label="Left this month" value={money(Math.max(0, agent.spendCap - agent.spentThisMonth))} meta={`Resets ${resetDate()}`} />
               </div>
-            </section>
+            </Card>
             {/* Review change: no Open plan link (Plan is in the side nav) */}
             {/* Review change: Your home (rooms, systems and appliances) is second, under the budget card; then the tenant
                 Home's Requests and visits card (was Due soon), same data, same UI (_tenant-home-cards.tsx), above the
                 setup checklist */}
-            <section className="hc-c08-card hc-c84-card--gap">
+            <Card className="hc-c84-card--gap" padding="large" gap={1}>
               <h2 className="hc-large-bold">Your home</h2>
               {homeTiles}
-            </section>
+            </Card>
             <RequestsVisitsCard owner device="web" />
             {checklist}
           </div>

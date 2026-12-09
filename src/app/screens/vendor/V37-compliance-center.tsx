@@ -9,7 +9,6 @@ import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProTable, useProFrom } from './_pro-signup';
-import './V37-compliance-center.css';
 
 /**
  * V37 Compliance center — Figma J2 mobile 217:11062, web 217:12332 (masters 211:44864 / 211:44865), in "Reputation &
@@ -40,7 +39,7 @@ export default function ComplianceCenter(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <ProAppMobilePage appTitle="Compliance" onBack={() => navigate(account)}>
-        <h1 className="hc-v37-sr">Compliance center</h1>
+        <h1 className="hc-visually-hidden">Compliance center</h1>
         <Banner tone="warning" title="Insurance expires Dec 1">
           Upload your renewal to keep getting requests.
         </Banner>

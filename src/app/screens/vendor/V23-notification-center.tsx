@@ -105,7 +105,7 @@ export default function NotificationCenter(_: ScreenProps) {
   const pushBanner = !pushOn && (
     <Banner tone="warning" title="Push notifications are off">
       Emergency requests need push: they close in minutes.{' '}
-      <button type="button" className="hc-v23-link" onClick={() => setPushOn(true)}>
+      <button type="button" className="hc-v23-link hc-focus-ring" onClick={() => setPushOn(true)}>
         Turn on push
       </button>
     </Banner>
@@ -127,7 +127,7 @@ export default function NotificationCenter(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active={viaSettings ? 'account' : 'today'} appTitle="Notifications" onBack={() => navigate(parent)}>
-        <h1 className="hc-v23-sr">Notifications</h1>
+        <h1 className="hc-visually-hidden">Notifications</h1>
         {stateContent ?? (
           <>
             {pushBanner}
@@ -141,7 +141,7 @@ export default function NotificationCenter(_: ScreenProps) {
                     onClick={() => setUnread((u) => u.filter((id) => id !== a.id))}
                   >
                     <PushCard meta={`${a.when} · ${a.kind}`.toUpperCase()} title={a.title} body={a.body} />
-                    {unread.includes(a.id) && <span className="hc-v23-sr">Unread</span>}
+                    {unread.includes(a.id) && <span className="hc-visually-hidden">Unread</span>}
                   </Link>
                 </li>
               ))}
@@ -207,7 +207,7 @@ export default function NotificationCenter(_: ScreenProps) {
                       <StatusPill label={a.kind} tone={TONE[a.kind]} />
                     </td>
                     <td>
-                      <button type="button" className="hc-v23-open" onClick={() => open(a)}>
+                      <button type="button" className="hc-v23-open hc-focus-ring" onClick={() => open(a)}>
                         {a.web}
                       </button>
                     </td>

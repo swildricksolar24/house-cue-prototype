@@ -135,7 +135,7 @@ export default function JobList(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="jobs" appTitle="Jobs">
-        <h1 className="hc-v11-sr">Jobs</h1>
+        <h1 className="hc-visually-hidden">Jobs</h1>
         {chips}
         {stateContent ?? (
           <>
@@ -175,7 +175,7 @@ export default function JobList(_: ScreenProps) {
               return [
                 j.when,
                 to ? (
-                  <Link key="j" className="hc-v11-link" to={to}>
+                  <Link key="j" className="hc-v11-link hc-focus-ring" to={to}>
                     {j.job}
                   </Link>
                 ) : (

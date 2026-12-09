@@ -18,27 +18,10 @@
 }
 
 /* Web 1440: header, then main column + 440px appeal card */
-.hc-c75-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c75-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c75-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
-.hc-c75-web__main {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
 }
 .hc-c75-web__side { width: 440px; flex-shrink: 0; }
 

@@ -7,12 +7,3 @@
 .hc-v48-head h1,
 .hc-v48-head p { margin: 0; }
 
-/* Phone draws no page heading (the app bar says Get paid); keep an h1 for screen readers */
-.hc-v48-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

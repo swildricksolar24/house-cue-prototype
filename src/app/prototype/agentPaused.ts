@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { createSignal, loadText, saveText } from './store';
 
 /**
  * Review change: "Agent paused" switch in the prototype shortcuts panel (DemoTools). When on, the agent is paused
@@ -10,35 +11,17 @@ import { useSearchParams } from 'react-router-dom';
 export const AGENT_PAUSED = 'Your agent is paused right now';
 
 const KEY = 'hc-proto-agent-paused';
-const listeners = new Set<() => void>();
-
-const read = () => {
-  try {
-    return sessionStorage.getItem(KEY) === '1';
-  } catch {
-    return false;
-  }
-};
-
-let paused = read();
-
-const subscribe = (fn: () => void) => {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-};
+const signal = createSignal();
+let paused = loadText('session', KEY) === '1';
 
 export function setAgentPaused(on: boolean) {
   paused = on;
-  try {
-    sessionStorage.setItem(KEY, on ? '1' : '0');
-  } catch {
-    /* storage unavailable */
-  }
-  listeners.forEach((fn) => fn());
+  saveText('session', KEY, on ? '1' : '0');
+  signal.emit();
 }
 
 export function useAgentPaused(): boolean {
-  return useSyncExternalStore(subscribe, () => paused, () => false);
+  return useSyncExternalStore(signal.subscribe, () => paused, () => false);
 }
 
 /**
@@ -61,7 +44,7 @@ export function useAgentPausedState(): boolean {
       setParams(next, { replace: true });
     }
     was.current = paused;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Deliberately runs only when paused changes, not when the URL does
   }, [paused]);
   return paused || fromUrl;
 }

@@ -70,7 +70,7 @@ export default function CancelJob(_: ScreenProps) {
   const partlyBanner = partlyDone && !cancelled && (
     <Banner tone="warning" title="Work already started">
       Part of the job is done, so cancelling isn’t the right step. Close it out with the homeowner, or{' '}
-      <Link className="hc-v34-link" to={dispute}>
+      <Link className="hc-v34-link hc-focus-ring" to={dispute}>
         open a dispute
       </Link>{' '}
       if you can’t agree.
@@ -79,7 +79,7 @@ export default function CancelJob(_: ScreenProps) {
   const doneBanner = cancelled && (
     <Banner tone="success" title="Job cancelled · faucet replacement">
       {HOLD_NOTE} We sent your notice.{' '}
-      <Link className="hc-v34-link" to={jobs}>
+      <Link className="hc-v34-link hc-focus-ring" to={jobs}>
         Back to Jobs
       </Link>
     </Banner>
@@ -126,7 +126,7 @@ export default function CancelJob(_: ScreenProps) {
           )
         }
       >
-        <h1 className="hc-v34-sr">Cancel job · faucet replacement</h1>
+        <h1 className="hc-visually-hidden">Cancel job · faucet replacement</h1>
         {doneBanner}
         {lateBanner}
         {partlyBanner}
@@ -149,8 +149,8 @@ export default function CancelJob(_: ScreenProps) {
       {doneBanner}
       {lateBanner}
       {partlyBanner}
-      <div className="hc-v34-web__cols">
-        <div className="hc-v34-web__col">
+      <div className="hc-v34-web__cols hc-web__cols">
+        <div className="hc-web__col">
           {!cancelled && (
             <ProCard title="Cancel this job">
               {form}
@@ -166,7 +166,7 @@ export default function CancelJob(_: ScreenProps) {
             </ProCard>
           )}
         </div>
-        <div className="hc-v34-web__col">
+        <div className="hc-web__col">
           <ProCard title="If the homeowner cancels instead">
             <p className="hc-medium">
               You see the cancellation and any fee due under your terms, plus the trip fee if you were on your way.

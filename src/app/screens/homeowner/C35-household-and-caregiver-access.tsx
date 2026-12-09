@@ -12,6 +12,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C35-household-and-caregiver-access.css';
 
 type Role = 'Owner' | 'Co-owner' | 'Household member' | 'Caregiver';
@@ -307,16 +308,16 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c35-web">
+      <div className="hc-web">
         <header className="hc-c35-web__head">
           <h1 className="hc-h2">Household and caregivers</h1>
           <Button onClick={invite}>Invite someone</Button>
         </header>
-        <section className="hc-c35-card hc-c35-web__main">
+        <Card className="hc-c35-web__main" padding="large" gap={1}>
           <h2 className="hc-large-bold">People at {currentHome.address}</h2>
           {stateBlock ?? rows}
           {!stateBlock && hint}
-        </section>
+        </Card>
       </div>
       {memberDialog}
       {inviteDialog}

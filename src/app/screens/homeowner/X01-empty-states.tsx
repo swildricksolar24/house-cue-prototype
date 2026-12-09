@@ -8,6 +8,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './X01-empty-states.css';
 
 /**
@@ -233,20 +234,19 @@ export default function EmptyStates(_: ScreenProps) {
       <MobileShell header="home" tab="jobs">
         {kindSwitch}
         <h1 className="hc-h3">My jobs</h1>
-        <div className="hc-x01-chips" role="radiogroup" aria-label="Show jobs">
+        <ChipGroup role="radiogroup" aria-label="Show jobs">
           {FILTERS.map((f) => (
-            <button
+            <Chip
               key={f.id}
-              type="button"
               role="radio"
               aria-checked={filter === f.id}
-              className={filter === f.id ? 'hc-x01-chip is-selected' : 'hc-x01-chip'}
+              selected={filter === f.id}
               onClick={() => setFilter(f.id)}
             >
               {f.label}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         {shown.length > 0 ? (
           <div className="hc-x01-list">
             {shown.map((j) => (
@@ -262,7 +262,7 @@ export default function EmptyStates(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-x01-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Empty states</h1>
         {kindSwitch}
         {emptyTable('hc-x01-jobs', 'My jobs (C40)', ['Job', 'Vendor', 'Status'], jobsEmpty)}

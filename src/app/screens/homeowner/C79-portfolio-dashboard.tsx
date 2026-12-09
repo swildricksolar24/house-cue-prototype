@@ -28,6 +28,8 @@ import { PageTabs, type PageTab } from './_page-tabs';
 import { NoticesList, useNotices, useVendors, VendorsList } from './_property-alerts-vendors';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { plural, wholeDollars } from '../../format';
 import './C79-portfolio-dashboard.css';
 
 type Period = SpendPeriod;
@@ -40,7 +42,6 @@ type Period = SpendPeriod;
 
 const sum = (list: PortfolioProperty[], p: Period, key: 'spent' | 'budget') => list.reduce((t, r) => t + r[key][p], 0);
 /** 1184 → "$1,184" */
-const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 /** Review change: each unit of a multi-unit building gets its own row under the building, with its tenant and tenancy */
 /**
@@ -67,7 +68,7 @@ function IssueTag({ issue }: { issue?: Issue }) {
     // the right of the dot); screen readers read the same text
     <span className={`hc-c79-issue hc-c79-issue--${issue.tone}`} tabIndex={0} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <span className="hc-c79-issue__dot" aria-hidden />
-      <span className="hc-c79-sr">
+      <span className="hc-visually-hidden">
         {issue.label} · {issue.detail}
       </span>
       <span className="hc-c79-tip" aria-hidden>
@@ -87,7 +88,7 @@ const buildingIssue = (p: PortfolioProperty): Issue | undefined => {
   if (!units.length) return ISSUES[p.id];
   const found = units.map((t) => ISSUES[`${p.id}-${t.unit}`]).filter(Boolean) as Issue[];
   if (!found.length) return undefined;
-  return { label: `${found.length} ${found.length === 1 ? 'issue' : 'issues'}`, detail: found.map((i) => i.detail).join('\n'), tone: found.some((i) => i.tone === 'danger') ? 'danger' : 'warning' };
+  return { label: `${plural(found.length, 'issue')}`, detail: found.map((i) => i.detail).join('\n'), tone: found.some((i) => i.tone === 'danger') ? 'danger' : 'warning' };
 };
 
 const unitsOf = (p: PortfolioProperty) => {
@@ -126,10 +127,10 @@ export function SpendCell({ label, spent, budget }: { label: string; spent: numb
       {/* Amount and % (or "Over by …") on one line, so every bar below runs the full column width */}
       <span className="hc-c79-spend__line">
         <span>
-          <span className="hc-medium-semibold">{usd(spent)}</span>
-          <span className="hc-muted"> of {usd(budget)}</span>
+          <span className="hc-medium-semibold">{wholeDollars(spent)}</span>
+          <span className="hc-muted"> of {wholeDollars(budget)}</span>
         </span>
-        <span className={['hc-small', over ? 'hc-c79-spend__over' : 'hc-muted'].join(' ')}>{over ? `Over by ${usd(spent - budget)}` : `${used}%`}</span>
+        <span className={['hc-small', over ? 'hc-c79-spend__over' : 'hc-muted'].join(' ')}>{over ? `Over by ${wholeDollars(spent - budget)}` : `${used}%`}</span>
       </span>
       <span className="hc-c79-spend__bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(used, 100)} aria-label={`${label}: ${used}% of budget`}>
         <span style={{ width: `${Math.min(used, 100)}%` }} />
@@ -165,7 +166,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
     <div className="hc-c79-detail__glance">
       {/* Review change: spent this month and this year share one card with a Month / Year toggle, like the dashboard
           (were two cards); first in the row (review change) */}
-      <section className="hc-c79-card hc-c79-detail__spent">
+      <Card className="hc-c79-card hc-c79-detail__spent">
         <p className="hc-small hc-muted">
           <PeriodHead title="Spent" name="Spent period" period={spentPeriod} onChange={setSpentPeriod} />
         </p>
@@ -174,16 +175,16 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
           spent={p.spent[spentPeriod]}
           budget={p.budget[spentPeriod]}
         />
-      </section>
-      <section className="hc-c79-card">
+      </Card>
+      <Card className="hc-c79-card">
         <p className="hc-small hc-muted">Tenancy</p>
         <StatusPill label={tenancyOf(p)[0]} tone={tenancyOf(p)[1]} />
-      </section>
-      <section className="hc-c79-card">
+      </Card>
+      <Card className="hc-c79-card">
         <p className="hc-small hc-muted">Open</p>
         {/* Review change: Nothing open is a neutral badge too (was plain text) */}
         {typeof p.open === 'string' ? <StatusPill label={p.open} tone="neutral" /> : <StatusPill label={p.open[0]} tone={p.open[1]} />}
-      </section>
+      </Card>
     </div>
   );
 
@@ -294,7 +295,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
       {removing && (
         <FormDialog
           title={`Remove ${p.short}?`}
-          description={`It comes off your portfolio. Its tenants lose access to HouseCue for this home (they’re told by email), open jobs are cancelled, and your Portfolio bill drops by ${doorCount} ${doorCount === 1 ? 'door' : 'doors'} from Dec 1. Its history is kept for 90 days.`}
+          description={`It comes off your portfolio. Its tenants lose access to HouseCue for this home (they’re told by email), open jobs are cancelled, and your Portfolio bill drops by ${plural(doorCount, 'door')} from Dec 1. Its history is kept for 90 days.`}
           fields={[]}
           values={{}}
           submitLabel="Remove property"
@@ -313,16 +314,16 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
 
   // Review change: Rules and Details are tabs now (were collapsible cards with Show / Hide)
   const rulesContent = (
-    <section className="hc-c79-card hc-c79-tabcard">
+    <Card className="hc-c79-card hc-c79-tabcard">
       <p className="hc-small hc-muted">Inherits your portfolio defaults; changes here apply to {p.short} only.</p>
       <PropertyRulesPanel key={p.id} property={p} />
-    </section>
+    </Card>
   );
   const detailsContent = (
-    <section className="hc-c79-card hc-c79-tabcard">
+    <Card className="hc-c79-card hc-c79-tabcard">
       <PropertyDetailsEditor value={details} onChange={(next) => setDetails(p.id, next)} address={p.short} inCard />
       {removeArea}
-    </section>
+    </Card>
   );
 
   // Review change: no Plan & billing card here any more (the plan is set on Account › Billing)
@@ -334,7 +335,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
    */
   const jobs = portfolioJobs().filter((j) => p.address.startsWith(jobPlace(j.property).street));
   const maintenance = (
-    <section className="hc-c79-card hc-c79-jobs" aria-label="Jobs">
+    <Card className="hc-c79-card hc-c79-jobs" aria-label="Jobs">
       {/* Review change: no "Jobs" heading (the tab names it) and no Open Jobs button (the jobs work in place) */}
       {jobs.length && device !== 'mobile' ? (
         // Review change: on the web, the Jobs page's own sections and rows for this property, working the same (open a
@@ -412,7 +413,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
       ) : (
         <p className="hc-medium hc-muted">No jobs at {p.short} right now.</p>
       )}
-    </section>
+    </Card>
   );
 
   /**
@@ -432,7 +433,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
   const soleTenant = allTenants.find((t) => t.name !== 'No tenant');
   const [tenantSaved, setTenantSaved] = useState<{ title: string; body: string } | null>(null);
   const oneTenantCard = (
-    <section className="hc-c79-card hc-c79-unit__tenant hc-c79-tabcard" aria-label="Tenant">
+    <Card className="hc-c79-card hc-c79-unit__tenant hc-c79-tabcard" aria-label="Tenant">
       {tenantSaved && (
         <Banner tone="success" title={tenantSaved.title}>
           {tenantSaved.body}
@@ -453,14 +454,14 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
           setTenantSaved(null);
         }}
       />
-    </section>
+    </Card>
   );
   const TABS: PageTab[] = [
     // Review change: a one-door home has one Tenant tab with the tenant form showing (like a unit page's)
     oneDoor ? { id: 'tenant', label: 'Tenant', content: oneTenantCard } : { id: 'tenants', label: 'Tenants', count: people, content: tenantsTable },
     { id: 'jobs', label: 'Jobs', count: jobs.length, content: maintenance },
-    { id: 'notices', label: 'Lifecycle Notices', count: notices.length, content: <section className="hc-c79-card hc-c79-tabcard"><NoticesList property={p} /></section> },
-    { id: 'vendors', label: 'Vendors & Contractors', count: vendors.length, content: <section className="hc-c79-card hc-c79-tabcard"><VendorsList property={p} /></section> },
+    { id: 'notices', label: 'Lifecycle Notices', count: notices.length, content: <Card className="hc-c79-card hc-c79-tabcard"><NoticesList property={p} /></Card> },
+    { id: 'vendors', label: 'Vendors & Contractors', count: vendors.length, content: <Card className="hc-c79-card hc-c79-tabcard"><VendorsList property={p} /></Card> },
     // Review change: Details second to last, Rules last
     { id: 'details', label: 'Details', content: detailsContent },
     { id: 'rules', label: 'Rules', content: rulesContent },
@@ -540,7 +541,7 @@ function Dashboard() {
       </Banner>
     ) :
     justAdded > 0 ? (
-      <Banner tone="success" title={`Added ${justAdded} ${justAdded === 1 ? 'property' : 'properties'} to your portfolio`}>
+      <Banner tone="success" title={`Added ${plural(justAdded, 'property', 'properties')} to your portfolio`}>
         {justAdded === 1 ? 'It’s' : 'They’re'} at the end of the list below. Open one to invite tenants and set its rules.
       </Banner>
     ) : justAdded === 0 ? (
@@ -641,11 +642,11 @@ function Dashboard() {
         <div className="hc-c79-web__stats hc-c79-web__stats--two">
           <StatTile
             label={<PeriodHead title="Spent" name="Spent period" period={spentPeriod} onChange={setSpentPeriod} />}
-            value={usd(sum(properties, spentPeriod, 'spent'))}
+            value={wholeDollars(sum(properties, spentPeriod, 'spent'))}
             meta={
               spentPeriod === 'month'
-                ? `Of ${usd(sum(properties, 'month', 'budget'))} budget · year to date ${usd(sum(properties, 'year', 'spent'))}`
-                : `Of ${usd(sum(properties, 'year', 'budget'))} budget · January to November`
+                ? `Of ${wholeDollars(sum(properties, 'month', 'budget'))} budget · year to date ${wholeDollars(sum(properties, 'year', 'spent'))}`
+                : `Of ${wholeDollars(sum(properties, 'year', 'budget'))} budget · January to November`
             }
           />
           {/* Review change: Occupancy in the Spent tile's format: Month / Year option, a headline figure, then the detail */}
@@ -662,7 +663,7 @@ function Dashboard() {
         </div>
         {/* Review change: the display-only filter tags (All properties, Status: any, Category: any, Last 30 days) are
             removed; they didn't filter anything */}
-        <div className="hc-c79-web__cols hc-c79-web__cols--full">
+        <div className="hc-web__cols hc-c79-web__cols--full">
           <div className="hc-c79-web__main">
             {/* Review change: Properties and Spent by property are one card. Month / Year switches the Spent column and
                 the total. */}

@@ -10,6 +10,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C90-recommend-vendor.css';
 
 type Source = 'jobs' | 'outside';
@@ -132,7 +133,7 @@ export default function RecommendVendor(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c90-web">
+      <div className="hc-web">
         <button type="button" className="hc-c90-back" onClick={() => flow.go('C91')}>
           ‹ Account · My contributions
         </button>
@@ -142,8 +143,8 @@ export default function RecommendVendor(_: ScreenProps) {
             Your recommendation shows as “Recommended by N HouseCue homeowners” on their profile and quotes, and feeds their reputation. One per pro.
           </p>
         </header>
-        <div className="hc-c90-web__cols">
-          <section className="hc-c90-card hc-c90-card--main">
+        <div className="hc-web__cols">
+          <Card className="hc-c90-card--main" padding="large" gap={0}>
             <h2 className="hc-large-bold">Who do you recommend?</h2>
             {segmented}
             {source === 'jobs' ? fromJobs : outside}
@@ -159,16 +160,16 @@ export default function RecommendVendor(_: ScreenProps) {
                 Cancel
               </Button>
             </div>
-          </section>
+          </Card>
           <aside className="hc-c90-web__side">
-            <section className="hc-c90-card hc-c90-card--side">
+            <Card className="hc-c90-card--side" padding="large" gap={0}>
               <h2 className="hc-large-bold">How recommendations work</h2>
               <p className="hc-medium">• Shown as a count on the pro’s profile and quote cards.</p>
               <p className="hc-medium">
                 • Counts toward their Reputation score. Homeowners with a verified home and completed HouseCue jobs count fully; others count partly.
               </p>
               <p className="hc-medium">• One per pro. Remove it any time in My contributions.</p>
-            </section>
+            </Card>
             <Banner tone="info" title="Your name stays private">
               Pros see “A homeowner in 85254, Nov 2026”. If you later delete your account, the recommendation keeps counting, de-identified.
             </Banner>

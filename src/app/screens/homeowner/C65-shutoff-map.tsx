@@ -10,6 +10,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C65-shutoff-map.css';
 
 type Shutoff = { id: string; title: string; how: string };
@@ -64,21 +65,21 @@ export default function ShutoffMap(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c65-web">
+      <div className="hc-web">
         <header className="hc-c65-web__head">
           <h1 className="hc-h2">Shutoff map</h1>
           <p className="hc-medium hc-muted">Water, gas and power shutoffs, pinned to rooms · available offline</p>
         </header>
-        <div className="hc-c65-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c65-web__main">
             {map}
-            <section className="hc-c65-card">
+            <Card>
               <h2 className="hc-large-bold">Shutoffs</h2>
               {rows(WEB_SHUTOFFS)}
-            </section>
+            </Card>
           </div>
           <aside className="hc-c65-web__side">
-            <section className="hc-c65-card">
+            <Card>
               <h2 className="hc-large-bold">Breaker panel · Laundry</h2>
               {circuits.map((c) =>
                 editing ? (
@@ -94,7 +95,7 @@ export default function ShutoffMap(_: ScreenProps) {
                   <MetricRow key={c.id} label={`${c.id} · ${c.name}`} value={c.amps} />
                 ),
               )}
-            </section>
+            </Card>
             <div className="hc-c65-actions">
               <Button onClick={flow.goNext}>Add a shutoff</Button>
               <Button variant="secondary" aria-pressed={editing} onClick={() => setEditing((e) => !e)}>

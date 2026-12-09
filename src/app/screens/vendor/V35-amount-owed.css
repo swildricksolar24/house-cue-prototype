@@ -1,17 +1,5 @@
 /* V35 Amount owed */
 /* Figma: details column, then a 420px side column; in the signed-in 1024 area they stack like V17 / V18 */
-.hc-v35-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v35-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v35-web__side { flex: 0 0 420px; }
 
 .hc-v35-options {
@@ -20,16 +8,5 @@
   gap: var(--hc-space-2);
 }
 
-/* Phone draws no page heading (the app bar says Amount owed); keep an h1 for screen readers */
-.hc-v35-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* Figma "Branch: Clawback freeze": "your account freezes" opens V38 Account status (frozen); underlined in running text */
 .hc-v35-link { color: var(--hc-link); text-decoration: underline; }
-.hc-v35-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

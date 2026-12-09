@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C62-check-up-result.css';
 
 /**
@@ -62,7 +63,7 @@ export default function CheckUpResult(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c62-web">
+      <div className="hc-web">
         <header className="hc-c62-web__head">
           <h1 className="hc-h2">Check-up result · water heater</h1>
           <p className="hc-medium hc-muted">Compared with May 4 and the manufacturer’s manual</p>
@@ -70,9 +71,9 @@ export default function CheckUpResult(_: ScreenProps) {
         <Banner tone="error" title="Problem found">
           Active leak at the drain valve. Urgency: this week.
         </Banner>
-        <div className="hc-c62-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c62-web__photos">{compare(180)}</div>
-          <section className="hc-c62-card">
+          <Card className="hc-c62-card">
             <h2 className="hc-large-bold">What to do</h2>
             <div className="hc-c62-card__actions">
               <Button onClick={() => flow.go('C13')}>Get quotes</Button>
@@ -84,7 +85,7 @@ export default function CheckUpResult(_: ScreenProps) {
               </Button>
             </div>
             <p className="hc-small hc-muted">Quotes are pre-filled with the photos and the finding.</p>
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

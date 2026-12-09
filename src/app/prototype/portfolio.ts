@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from 'react';
 import type { PortfolioProperty } from '../data/sample';
+import { createSignal, loadJson, loadText, saveJson, saveText } from './store';
+import { plural } from '../format';
 
 /**
  * Review change: properties added on Add property (C80), so they show on the landlord Portfolio (C79), its property
@@ -13,7 +14,7 @@ export type DoorTenancy = 'vacant' | 'occupied';
 /** Review change: a tenant invited on an occupied door on Add property (they're emailed to join) */
 export type Invitee = { name: string; email: string };
 /** tenants: the tenant invited on each door, by door index (occupied doors only) */
-export type NewProperty = { address: string; city: string; units: number; doors: DoorTenancy[]; tenants?: (Invitee | undefined)[]; budget?: number; billing?: Billing; details?: PropertyDetails };
+type NewProperty = { address: string; city: string; units: number; doors: DoorTenancy[]; tenants?: (Invitee | undefined)[]; budget?: number; billing?: Billing; details?: PropertyDetails };
 /** Door names: A, B, C … */
 export const doorName = (i: number) => String.fromCharCode(65 + (i % 26));
 /** Resize a door list to a new count (new doors start vacant) */
@@ -29,43 +30,24 @@ export type Billing = { plan: 'monthly' | 'yearly'; start: 'next' | 'today' };
 const BILLING_KEY = 'hc-property-billing';
 
 function getBillingMap(): Record<string, Billing> {
-  try {
-    return JSON.parse(sessionStorage.getItem(BILLING_KEY) ?? '{}') as Record<string, Billing>;
-  } catch {
-    return {};
-  }
+  return loadJson<Record<string, Billing>>('session', BILLING_KEY, {});
 }
 
 export function setBilling(id: string, billing: Billing) {
-  try {
-    sessionStorage.setItem(BILLING_KEY, JSON.stringify({ ...getBillingMap(), [id]: billing }));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', BILLING_KEY, { ...getBillingMap(), [id]: billing });
+  signal.emit();
 }
 
 const KEY = 'hc-added-properties';
-const listeners = new Set<() => void>();
-let version = 0;
+const signal = createSignal();
 
 export function getAddedProperties(): PortfolioProperty[] {
-  try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as PortfolioProperty[];
-  } catch {
-    return [];
-  }
+  return loadJson<PortfolioProperty[]>('session', KEY, []);
 }
 
 function save(list: PortfolioProperty[]) {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', KEY, list);
+  signal.emit();
 }
 
 /** "1418 E Roosevelt St, Phoenix, AZ 85006" → street and city (Phoenix when there's no city) */
@@ -75,7 +57,7 @@ export function splitAddress(full: string): { address: string; city: string } {
 }
 
 function toProperty(p: NewProperty, index: number): PortfolioProperty {
-  const units = `${p.units} ${p.units === 1 ? 'unit' : 'units'}`;
+  const units = `${plural(p.units, 'unit')}`;
   const doors = resizeDoors(p.doors, p.units);
   const occupied = doors.filter((d) => d === 'occupied').length;
   return {
@@ -124,43 +106,22 @@ export function addProperties(list: NewProperty[], existing: PortfolioProperty[]
  */
 export type PortfolioPlan = Billing['plan'];
 const PLAN_KEY = 'hc-portfolio-plan';
-export function getPortfolioPlan(): PortfolioPlan {
-  try {
-    return sessionStorage.getItem(PLAN_KEY) === 'yearly' ? 'yearly' : 'monthly';
-  } catch {
-    return 'monthly';
-  }
+function getPortfolioPlan(): PortfolioPlan {
+  return loadText('session', PLAN_KEY) === 'yearly' ? 'yearly' : 'monthly';
 }
 export function setPortfolioPlan(plan: PortfolioPlan) {
-  try {
-    sessionStorage.setItem(PLAN_KEY, plan);
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveText('session', PLAN_KEY, plan);
+  signal.emit();
 }
 /** The account's plan; re-renders when it changes */
 export function usePortfolioPlan(): PortfolioPlan {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return getPortfolioPlan();
 }
 
 /** The added properties; re-renders when one is added */
 export function useAddedProperties(): PortfolioProperty[] {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return getAddedProperties();
 }
 
@@ -175,15 +136,11 @@ export const BILLING_START_OPTIONS = [
  * detail page. Kept for the visit; a property with none saved uses the rules in the sample data.
  */
 /** Review change: allowed (report categories) and showCosts are saved too, from the rules on the property page */
-export type PropertyRules = { routine: number; emergency: number; emergencyRules: boolean; allowed?: string[]; showCosts?: boolean };
+type PropertyRules = { routine: number; emergency: number; emergencyRules: boolean; allowed?: string[]; showCosts?: boolean };
 const RULES_KEY = 'hc-property-rules';
 
 function getRulesMap(): Record<string, PropertyRules> {
-  try {
-    return JSON.parse(sessionStorage.getItem(RULES_KEY) ?? '{}') as Record<string, PropertyRules>;
-  } catch {
-    return {};
-  }
+  return loadJson<Record<string, PropertyRules>>('session', RULES_KEY, {});
 }
 
 export function getPropertyRules(id: string): PropertyRules | undefined {
@@ -191,13 +148,8 @@ export function getPropertyRules(id: string): PropertyRules | undefined {
 }
 
 export function setPropertyRules(id: string, rules: PropertyRules) {
-  try {
-    sessionStorage.setItem(RULES_KEY, JSON.stringify({ ...getRulesMap(), [id]: rules }));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', RULES_KEY, { ...getRulesMap(), [id]: rules });
+  signal.emit();
 }
 
 
@@ -206,37 +158,21 @@ export function setPropertyRules(id: string, rules: PropertyRules) {
  * landlord's Settings (C34). Every screen that names the business reads it, landlord and tenant side, so a rename shows
  * everywhere for the visit (sessionStorage). Prototype only.
  */
-export const DEFAULT_COMPANY = 'Mesa Verde Holdings';
+const DEFAULT_COMPANY = 'Mesa Verde Holdings';
 const COMPANY_KEY = 'hc-company-name';
 
 export function getCompanyName(): string {
-  try {
-    return sessionStorage.getItem(COMPANY_KEY) || DEFAULT_COMPANY;
-  } catch {
-    return DEFAULT_COMPANY;
-  }
+  return loadText('session', COMPANY_KEY) || DEFAULT_COMPANY;
 }
 
 export function setCompanyName(name: string) {
-  try {
-    if (name.trim() && name.trim() !== DEFAULT_COMPANY) sessionStorage.setItem(COMPANY_KEY, name.trim());
-    else sessionStorage.removeItem(COMPANY_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveText('session', COMPANY_KEY, name.trim() && name.trim() !== DEFAULT_COMPANY ? name.trim() : null);
+  signal.emit();
 }
 
 /** The business name; re-renders when it changes */
 export function useCompanyName(): string {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return getCompanyName();
 }
 
@@ -289,33 +225,18 @@ export const EMPTY_DETAILS: PropertyDetails = {
 };
 const DETAILS_KEY = 'hc-property-details';
 function getDetailsMap(): Record<string, PropertyDetails> {
-  try {
-    return JSON.parse(sessionStorage.getItem(DETAILS_KEY) ?? '{}') as Record<string, PropertyDetails>;
-  } catch {
-    return {};
-  }
+  return loadJson<Record<string, PropertyDetails>>('session', DETAILS_KEY, {});
 }
-export function getDetails(id: string): PropertyDetails {
+function getDetails(id: string): PropertyDetails {
   return { ...EMPTY_DETAILS, ...getDetailsMap()[id] };
 }
 export function setDetails(id: string, details: PropertyDetails) {
-  try {
-    sessionStorage.setItem(DETAILS_KEY, JSON.stringify({ ...getDetailsMap(), [id]: details }));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', DETAILS_KEY, { ...getDetailsMap(), [id]: details });
+  signal.emit();
 }
 /** A property's details; re-renders when they change */
 export function useDetails(id: string): PropertyDetails {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return getDetails(id);
 }
 
@@ -324,27 +245,18 @@ export function useDetails(id: string): PropertyDetails {
  * visit by property id so the property page's Tenants table, the Portfolio and the unit page all show them.
  */
 type Tenant = PortfolioProperty['tenants'][number];
-export type TenantChanges = { edited: Record<string, Tenant>; added: Tenant[]; revoked: string[] };
+type TenantChanges = { edited: Record<string, Tenant>; added: Tenant[]; revoked: string[] };
 const TENANTS_KEY = 'hc-tenant-changes';
 function getTenantChangesMap(): Record<string, TenantChanges> {
-  try {
-    return JSON.parse(sessionStorage.getItem(TENANTS_KEY) ?? '{}') as Record<string, TenantChanges>;
-  } catch {
-    return {};
-  }
+  return loadJson<Record<string, TenantChanges>>('session', TENANTS_KEY, {});
 }
-export function getTenantChanges(id: string): TenantChanges {
+function getTenantChanges(id: string): TenantChanges {
   const c: Partial<TenantChanges> = getTenantChangesMap()[id] ?? {};
   return { edited: c.edited ?? {}, added: c.added ?? [], revoked: c.revoked ?? [] };
 }
-export function setTenantChanges(id: string, changes: TenantChanges) {
-  try {
-    sessionStorage.setItem(TENANTS_KEY, JSON.stringify({ ...getTenantChangesMap(), [id]: changes }));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+function setTenantChanges(id: string, changes: TenantChanges) {
+  saveJson('session', TENANTS_KEY, { ...getTenantChangesMap(), [id]: changes });
+  signal.emit();
 }
 /** A property's tenants with this visit's changes applied */
 export function tenantsOf(p: PortfolioProperty): Tenant[] {
@@ -371,13 +283,7 @@ export function tenancyOf(p: PortfolioProperty): PortfolioProperty['tenancy'] {
 }
 /** A property's tenants (with changes); re-renders when they change */
 export function useTenants(p: PortfolioProperty): Tenant[] {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return tenantsOf(p);
 }
 
@@ -386,24 +292,15 @@ export function useTenants(p: PortfolioProperty): Tenant[] {
  * out of the added list; one of the sample five is remembered as removed so the Portfolio leaves it out.
  */
 const REMOVED_KEY = 'hc-removed-properties';
-export function getRemovedProperties(): string[] {
-  try {
-    return JSON.parse(sessionStorage.getItem(REMOVED_KEY) ?? '[]') as string[];
-  } catch {
-    return [];
-  }
+function getRemovedProperties(): string[] {
+  return loadJson<string[]>('session', REMOVED_KEY, []);
 }
 export function removeProperty(id: string) {
   const added = getAddedProperties();
   if (added.some((p) => p.id === id)) save(added.filter((p) => p.id !== id));
   else {
-    try {
-      sessionStorage.setItem(REMOVED_KEY, JSON.stringify([...new Set([...getRemovedProperties(), id])]));
-    } catch {
-      /* storage unavailable */
-    }
-    version++;
-    listeners.forEach((fn) => fn());
+    saveJson('session', REMOVED_KEY, [...new Set([...getRemovedProperties(), id])]);
+    signal.emit();
   }
 }
 /** Hide properties removed this visit */

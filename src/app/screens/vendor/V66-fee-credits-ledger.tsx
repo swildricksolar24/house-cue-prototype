@@ -123,7 +123,7 @@ export default function FeeCreditsLedger(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="earnings" appTitle="Fee credits" onBack={() => navigate(earnings)}>
-        <h1 className="hc-v66-sr">Fee credits</h1>
+        <h1 className="hc-visually-hidden">Fee credits</h1>
         {loading ? (
           skeleton
         ) : (
@@ -150,11 +150,11 @@ export default function FeeCreditsLedger(_: ScreenProps) {
         skeleton
       ) : (
         <div className="hc-v66-web__cols">
-          <div className="hc-v66-web__col hc-v66-web__side">
+          <div className="hc-web__col hc-v66-web__side">
             {balance}
             {earnMore}
           </div>
-          <div className="hc-v66-web__col">
+          <div className="hc-web__col">
             {expiry}
             <ProCard title="Activity">{activity}</ProCard>
           </div>

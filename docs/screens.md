@@ -38,6 +38,12 @@ export default function HomeDashboard({ variant }: ScreenProps) {
 - **Interactive:** inputs accept typing, toggles toggle, tabs switch, sheets open and close. Nothing posts anywhere; keep state in the component.
 - **Components first:** use the HC components in `src/components/` (Button, Input, Select, Checkbox, Radio, Switch, Banner, StatusPill, ListRow, DetailRow, TaskRow, OptionCard, AgentCard, QuoteRow, TimelineStep, CreditsMeter, …). Do not restyle them per screen. If a screen needs something the library lacks and it appears on more than one screen, report it instead of building it inline.
 - **Tokens only:** colours, spacing, radius via `var(--hc-*)`; text via `.hc-h1…h4`, `.hc-large-bold`, `.hc-large`, `.hc-medium-semibold`, `.hc-medium`, `.hc-small`, `.hc-muted`, `.hc-link`.
+- **Shared classes, not copies:** don't redefine these in a screen's CSS.
+  - `.hc-visually-hidden` (tokens.css): text for screen readers only, e.g. the `<h1>` on a phone page whose app bar carries the title.
+  - `.hc-focus-ring` (tokens.css): the keyboard focus ring for text links and small buttons; add it next to the element's own class.
+  - `.hc-web` / `.hc-web__cols` / `.hc-web__col` (shells.css): the web page column (24px between sections), the main + side column row, and a column in it that takes the free width. Add a screen class beside them only for what differs, e.g. `className="hc-web__col hc-c08-side"` for a fixed-width side column. The pro screens use `ProCols` / `ProCol` instead.
+  - Plain cards and chips are components, not classes: use `Card` and `Chip` / `ChipGroup` (docs/components.md). Add a screen class beside them only for what differs.
+  - Text helpers live in `src/app/format.ts` (`plural`, `listJoin`, the dollar formats); month names come from `DatePicker` (`MONTHS`, `MONTHS_SHORT`). A prototype store keeps its state with `src/app/prototype/store.ts` (`loadJson` / `saveJson`, `createSignal`), not its own try/catch and listener set.
 - **Copy:** use the Figma copy verbatim. Note cards on the batch pages are designer notes, not UI.
 
 ## Done means

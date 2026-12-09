@@ -29,7 +29,7 @@ export function WebStepHeader({ step, total = 6 }: { step: number; total?: numbe
 }
 
 /** The homeowner sign-up's three steps (shorter onboarding, Option A) */
-export const ONBOARDING_STEPS = ['Account', 'Your home', 'Your agent'] as const;
+const ONBOARDING_STEPS = ['Account', 'Your home', 'Your agent'] as const;
 
 /**
  * Review change: a labelled stepper for the homeowner onboarding (replaces "Step n of 3" + the progress bar on
@@ -139,7 +139,7 @@ export function TextLink({
   return (
     <button
       type="button"
-      className={`hc-onb-text-link hc-onb-text-link--${align}${underline ? ' hc-onb-text-link--underline' : ''}`}
+      className={`hc-onb-text-link hc-focus-ring hc-onb-text-link--${align}${underline ? ' hc-onb-text-link--underline' : ''}`}
       onClick={onClick}
       disabled={!onClick}
     >

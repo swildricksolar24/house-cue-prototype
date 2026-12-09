@@ -106,14 +106,6 @@
   background: var(--hc-success-bg);
   color: var(--hc-success);
 }
-.hc-setup-checklist__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* Meta as a tag next to the label, and an Edit button at the row's end (review change) */
 .hc-setup-checklist__label--tagged {

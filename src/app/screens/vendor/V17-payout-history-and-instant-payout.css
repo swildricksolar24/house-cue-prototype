@@ -1,17 +1,5 @@
 /* V17 Payout history and instant payout */
 /* Figma: table column, then a 440px side column; in the signed-in 1024 area they stack like V22 / V40 */
-.hc-v17-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v17-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v17-web__side { flex: 0 0 440px; }
 
 /* Phone: Available now / Held side by side */
@@ -21,17 +9,6 @@
   gap: var(--hc-space-3);
 }
 
-/* Phone draws no page heading (the app bar says Payouts); keep an h1 for screen readers */
-.hc-v17-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* Review change: the clawback period opens V35 Amount owed */
 .hc-v17-link { color: var(--hc-link); text-decoration: none; }
 .hc-v17-link:hover { text-decoration: underline; }
-.hc-v17-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

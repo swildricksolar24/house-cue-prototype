@@ -61,7 +61,7 @@ function BlockedLayout({ illustration, title, body, webBody, details, banner, pr
             <Button fullWidth onClick={onPrimary}>
               {primaryLabel}
             </Button>
-            <button type="button" className="hc-x09-link" onClick={onSecondary}>
+            <button type="button" className="hc-x09-link hc-focus-ring" onClick={onSecondary}>
               {secondaryLabel}
             </button>
           </div>

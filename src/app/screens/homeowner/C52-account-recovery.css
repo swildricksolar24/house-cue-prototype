@@ -6,11 +6,6 @@
 }
 
 /* Web: 640px column (48px top padding as Figma "body") */
-.hc-c52-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c52-web__head {
   display: flex;
   flex-direction: column;

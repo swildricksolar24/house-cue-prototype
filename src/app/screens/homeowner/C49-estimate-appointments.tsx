@@ -16,6 +16,9 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { findPro, homeTimesParam, isNewJob, jobTrail, prosForTask } from './_finding-pros';
 import { getOwnerJob, updateOwnerJob } from '../../prototype/ownerJobs';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { listJoin } from '../../format';
 import './C49-estimate-appointments.css';
 
 const SLOTS = [
@@ -70,7 +73,6 @@ function homeSlots(earliest: string | undefined, home: string[]) {
   }
   return picked.sort((a, b) => a.d - b.d || found.indexOf(a) - found.indexOf(b)).slice(0, 3);
 }
-const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 const WHO = ['You', 'Someone in your household'];
 /** Review change: how the pro gets in, picked from a dropdown (was a fixed row with a disabled Edit) */
@@ -105,20 +107,13 @@ export default function EstimateAppointments(_: ScreenProps) {
   const [slot, setSlot] = useState(proSlots[0].id);
 
   const slots = (
-    <div className="hc-c49-slots" role="radiogroup" aria-label="Estimate visit time">
+    <ChipGroup role="radiogroup" aria-label="Estimate visit time">
       {proSlots.map((s) => (
-        <button
-          key={s.id}
-          type="button"
-          role="radio"
-          aria-checked={slot === s.id}
-          className={['hc-c49-slot', slot === s.id && 'hc-c49-slot--selected'].filter(Boolean).join(' ')}
-          onClick={() => setSlot(s.id)}
-        >
+        <Chip key={s.id} role="radio" aria-checked={slot === s.id} className="hc-c49-slot" selected={slot === s.id} onClick={() => setSlot(s.id)}>
           {mobile ? s.mobile : s.web}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   // Review change: Who will be home is a dropdown (HC/Select) with the choices (was a row whose Edit stepped through them)
@@ -222,7 +217,7 @@ export default function EstimateAppointments(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'Estimate visits' }} tab="jobs">
         <h2 className="hc-large-bold">Needs your answer</h2>
-        <section className="hc-c49-card">
+        <Card gap={3}>
           <div className="hc-c49-request">
             <p className="hc-medium-semibold">{pro.name}</p>
             <p className="hc-small hc-muted">{job} · {currentHome.address}</p>
@@ -243,7 +238,7 @@ export default function EstimateAppointments(_: ScreenProps) {
               <Button onClick={() => setBooking('confirm')}>Accept</Button>
             </div>
           )}
-        </section>
+        </Card>
         <h2 className="hc-large-bold hc-c49-confirmed-title">Confirmed</h2>
         <div>{confirmed}</div>
         {bookingDialog}
@@ -253,7 +248,7 @@ export default function EstimateAppointments(_: ScreenProps) {
 
   return (
     <WebShell nav={jt.nav}>
-      <div className="hc-c49-web">
+      <div className="hc-web">
         {/* Review change: the breadcrumb follows the path here: My jobs / New job / Finding pros / <pro> / Estimate visits
             from the New job page (?from=jobs), otherwise Jobs / Finding pros / <pro> / Estimate visits (was the automatic
             Jobs / Estimate visits) */}
@@ -270,8 +265,8 @@ export default function EstimateAppointments(_: ScreenProps) {
           />
           <h1 className="hc-h2">Estimate visits</h1>
         </div>
-        <div className="hc-c49-web__cols">
-          <section className="hc-c49-card hc-c49-card--web hc-c49-web__main">
+        <div className="hc-web__cols">
+          <Card className="hc-c49-card--web hc-c49-web__main" gap={3}>
             <h2 className="hc-large-bold">Needs your answer</h2>
             <p className="hc-medium-semibold">{pro.name} · {job}</p>
             <div className="hc-c49-times">
@@ -296,12 +291,12 @@ export default function EstimateAppointments(_: ScreenProps) {
                 <Button onClick={() => setBooking('confirm')}>Accept</Button>
               </div>
             )}
-          </section>
+          </Card>
           <aside className="hc-c49-web__side">
-            <section className="hc-c49-card hc-c49-card--web hc-c49-card--confirmed">
+            <Card className="hc-c49-card--web hc-c49-card--confirmed" gap={3}>
               <h2 className="hc-large-bold">Confirmed</h2>
               {confirmed}
-            </section>
+            </Card>
             <Banner tone="success" title="Calendar connected">
               Google Calendar. Confirmed visits are added for you.
             </Banner>

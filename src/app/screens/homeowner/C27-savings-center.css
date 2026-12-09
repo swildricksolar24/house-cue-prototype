@@ -12,15 +12,6 @@
 }
 .hc-c27-row > * { flex: 1 1 0; min-width: 0; }
 
-.hc-c27-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4); /* 16 with the 1px stroke */
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c27-card--stat { gap: var(--hc-space-1); }
 
 /* Rebate rows open the claim (C68); HC/List Row has no click target of its own */
@@ -36,7 +27,6 @@
   cursor: pointer;
 }
 .hc-c27-rowbtn:hover .hc-list-row__title { text-decoration: underline; }
-.hc-c27-rowbtn:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 /* Web rebates table */
 .hc-c27-table {
@@ -66,27 +56,10 @@
 .hc-c27-table tbody tr:hover td:first-child { text-decoration: underline; }
 .hc-c27-table tbody tr:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 
-.hc-c27-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c27-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c27-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
-.hc-c27-web__main {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
 }
 .hc-c27-web__side {
   flex: 0 0 440px;

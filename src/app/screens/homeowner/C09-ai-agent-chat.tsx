@@ -22,6 +22,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { answerFor, type AgentAnswer } from './_agent-answer';
 import { useCurrentHome } from '../../prototype/HomeContext';
+import { Card } from '../../../components/Card/Card';
 import './C09-ai-agent-chat.css';
 
 /**
@@ -416,7 +417,7 @@ export default function AiAgentChat(_: ScreenProps) {
 
 function WebLayout({ chat, composer, side, onLog, crumbs }: { chat: ReactNode; composer: ReactNode; side: ReactNode; onLog?: () => void; crumbs?: ReactNode }) {
   return (
-    <div className="hc-c09-web">
+    <div className="hc-web">
       {crumbs}
       <header className="hc-c09-web__head">
         <h1 className="hc-h2">Agent</h1>
@@ -426,11 +427,11 @@ function WebLayout({ chat, composer, side, onLog, crumbs }: { chat: ReactNode; c
           </Button>
         )}
       </header>
-      <div className="hc-c09-web__cols">
-        <section className="hc-c09-card hc-c09-card--chat">
+      <div className="hc-web__cols">
+        <Card className="hc-c09-card--chat" padding="large" gap={0}>
           {chat}
           {composer}
-        </section>
+        </Card>
         {side && <aside className="hc-c09-web__side">{side}</aside>}
       </div>
     </div>

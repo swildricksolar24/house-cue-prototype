@@ -4,6 +4,7 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { useConnectFail } from '../../prototype/connectFail';
 import { AccountConfirmDialog } from '../../shells/AccountConfirmDialog';
 import { FormDialog } from '../../shells/EditDialog';
+import { plural } from '../../format';
 
 /**
  * Review change: C24 Documents' "Import from email" runs here in dialogs instead of opening C44:
@@ -21,7 +22,7 @@ const PROVIDERS = [
   { id: 'other', title: 'Other provider', short: 'email' },
 ];
 
-export type FoundDocument = { id: string; title: string; type: string; linked: string; detail: string };
+type FoundDocument = { id: string; title: string; type: string; linked: string; detail: string };
 
 const FOUND: FoundDocument[] = [
   { id: 'dishwasher', title: 'Dishwasher receipt', type: 'Receipt', linked: 'Whole home', detail: 'Desert Appliance Co. · $649 · Oct 2, 2026' },
@@ -103,7 +104,7 @@ export function EmailImportDialog({ onAdd, onClose }: { onAdd: (docs: FoundDocum
         description={`In ${account}. Untick anything you don’t want in your vault.`}
         fields={[]}
         values={{}}
-        submitLabel={chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? 'document' : 'documents'}` : 'Add documents'}
+        submitLabel={chosen.length ? `Add ${plural(chosen.length, 'document')}` : 'Add documents'}
         cancelLabel="Not now"
         beforeSave={() => chosen.length > 0}
         onSave={() => onAdd(chosen, account)}

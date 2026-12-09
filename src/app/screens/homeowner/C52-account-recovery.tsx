@@ -44,7 +44,7 @@ export default function AccountRecovery(_: ScreenProps) {
 
   return (
     <WebShell layout="onboarding" width="narrow">
-      <div className="hc-c52-web">
+      <div className="hc-web">
         <header className="hc-c52-web__head">
           <h1 className="hc-h2">Recover your account</h1>
           <p className="hc-medium hc-muted">For when you can’t get an email code or a text-message code</p>

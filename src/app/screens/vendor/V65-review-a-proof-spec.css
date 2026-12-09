@@ -3,11 +3,6 @@
 .hc-v65-shot p { margin: 0; }
 
 /* Figma web: shots left, pass criteria and the pro question right; signed-in pages stack them (the shell's -web__cols rule) */
-.hc-v65-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
 .hc-v65-web__main,
 .hc-v65-web__side {
   display: flex;
@@ -51,7 +46,6 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.hc-v65-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 .hc-v65-list {
   display: flex;
@@ -61,12 +55,3 @@
   padding-left: var(--hc-space-5);
 }
 
-/* Phone draws no page heading (the app bar says Review a spec); keep an h1 for screen readers */
-.hc-v65-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

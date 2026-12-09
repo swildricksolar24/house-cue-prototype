@@ -1,9 +1,4 @@
 /* V47 Web job page (signed out, from a texted link) */
-.hc-v47-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-v47-web__head {
   display: flex;
   align-items: flex-start;
@@ -12,18 +7,6 @@
 }
 .hc-v47-web__head h1,
 .hc-v47-web__head p { margin: 0; }
-.hc-v47-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v47-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v47-web__col:first-child { flex-grow: 1.6; }
 .hc-v47-web p { margin: 0; }
 @media (max-width: 900px) {

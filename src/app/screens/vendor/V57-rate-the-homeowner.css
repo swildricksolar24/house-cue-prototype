@@ -1,17 +1,5 @@
 /* V57 Rate the homeowner */
 /* Figma web: the form, then Private / How ratings are used / Review window; signed-in pages stack them */
-.hc-v57-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v57-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 
 .hc-v57-question {
   display: flex;
@@ -45,14 +33,4 @@
 }
 
 .hc-v57-link { color: var(--hc-link); text-decoration: underline; }
-.hc-v57-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-/* Phone draws no page heading (the app bar says Rate the homeowner); keep an h1 for screen readers */
-.hc-v57-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

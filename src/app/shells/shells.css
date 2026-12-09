@@ -70,7 +70,13 @@
   max-width: none;
   padding-right: 0;
 }
-/* Every screen's main/side column wrapper is named "hc-<code>-web__cols": stack its columns in reading order and let
+/* Shared web page layout (phase 3 cleanup: replaces each screen's own copy). hc-web is the page column (title,
+   then sections, 24px apart); hc-web__cols is the main + side column row; hc-web__col is a column in it that takes
+   the free width. A screen adds its own class next to these only for what differs (a side column's width, …). */
+.hc-web { display: flex; flex-direction: column; gap: var(--hc-space-5); }
+.hc-web__cols { display: flex; align-items: flex-start; gap: var(--hc-space-5); }
+.hc-web__col { display: flex; flex-direction: column; flex: 1 1 0; gap: var(--hc-space-4); min-width: 0; }
+/* Every screen's main/side column wrapper is named "hc-web__cols" or "hc-<code>-web__cols": stack its columns in reading order and let
    each take the full width (side panels lose their fixed widths). Card grids inside the columns are left alone. */
 .hc-web-shell--app [class*='-web__cols'] {
   display: flex !important;

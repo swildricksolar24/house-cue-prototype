@@ -35,11 +35,3 @@
 .hc-timeline-step__meta { font: 400 12px/18px var(--hc-font); color: var(--hc-text-muted); }
 .hc-timeline-step--upcoming .hc-timeline-step__title { font-weight: 400; color: var(--hc-text-muted); }
 
-.hc-timeline-step__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

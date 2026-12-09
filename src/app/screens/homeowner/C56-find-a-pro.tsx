@@ -6,6 +6,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C56-find-a-pro.css';
 
 /** C56 Find a pro (coming soon) — Figma mobile 216:19249, web 216:20663 (J1 Request quotes step 7) */
@@ -40,21 +41,21 @@ export default function FindAPro(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c56-web">
+      <div className="hc-web">
         <header className="hc-c56-web__head">
           <h1 className="hc-h2">Find a pro</h1>
           <p className="hc-medium hc-muted">Coming soon to Flagstaff</p>
         </header>
         <div className="hc-c56-web__cols">
-          <section className="hc-c56-card">
+          <Card>
             <h2 className="hc-large-bold">You’re on the waitlist</h2>
             <MetricRow label="Area" value="Flagstaff, AZ" />
             <MetricRow label="Homes waiting" value="1,240" />
-          </section>
-          <section className="hc-c56-card">
+          </Card>
+          <Card>
             <h2 className="hc-large-bold">Meanwhile</h2>
             {options}
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

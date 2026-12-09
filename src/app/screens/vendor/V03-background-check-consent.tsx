@@ -71,7 +71,7 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
             the sex offender registry and, for driving jobs, your motor vehicle record. You can ask for a copy of any report
             we get and a summary of your rights under the Fair Credit Reporting Act.
           </p>
-          <button type="button" className="hc-pro-link" disabled>
+          <button type="button" className="hc-pro-link hc-focus-ring" disabled>
             Read the full disclosure
           </button>
         </ProCard>
@@ -105,7 +105,7 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
             Credit Reporting Act. The name and contact details of the consumer reporting agency are shown on the next screen.
           </p>
           <ImagePlaceholder label="Full disclosure text (scrolls)" height={260} />
-          <button type="button" className="hc-pro-link" disabled>
+          <button type="button" className="hc-pro-link hc-focus-ring" disabled>
             Download a copy (PDF)
           </button>
         </ProCard>

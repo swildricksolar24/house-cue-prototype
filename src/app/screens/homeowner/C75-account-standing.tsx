@@ -40,13 +40,13 @@ export default function AccountStanding(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c75-web">
+      <div className="hc-web">
         <header className="hc-c75-web__head">
           <h1 className="hc-h2">Account standing</h1>
           <p className="hc-medium hc-muted">Suspended until Dec 18, 2026</p>
         </header>
-        <div className="hc-c75-web__cols">
-          <div className="hc-c75-web__main">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
             <Banner tone="error" title="Suspended until Dec 18">
               After a trust and safety review of repeated disputes on Oct 30.
             </Banner>

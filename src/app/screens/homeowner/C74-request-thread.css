@@ -1,10 +1,5 @@
 /* C74 Request thread (homeowner) */
 /* Web 1440: title row, chat card + 380px quote card */
-.hc-c74-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 /* Review change: the breadcrumb sits right above the title row */
 .hc-c74-web__title {
   display: flex;
@@ -17,15 +12,6 @@
   gap: var(--hc-space-5);
 }
 .hc-c74-web__head > h1 { flex: 1; }
-.hc-c74-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 
 /* Review change: the pro's page shows their whole profile (as on Vendor profile, C15): a profile card (logo, pills,
    rating, their quote, the checks, then Choose and Message at the bottom), Reviews, Past work, Your history, then the chat */

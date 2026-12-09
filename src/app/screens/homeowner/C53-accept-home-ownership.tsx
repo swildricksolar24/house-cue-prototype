@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C53-accept-home-ownership.css';
 
 /** C53 Accept home ownership — Figma mobile 218:18169, web 218:18791 (J1 Household & access step 2) */
@@ -56,12 +57,12 @@ export default function AcceptHomeOwnership(_: ScreenProps) {
 
   return (
     <WebShell layout="onboarding" width="narrow">
-      <div className="hc-c53-web">
+      <div className="hc-web">
         <header className="hc-c53-web__head">
           <h1 className="hc-h2">Your home on HouseCue</h1>
           <p className="hc-medium hc-muted">Large text and voice are on. This works on the web without the app.</p>
         </header>
-        <section className="hc-c53-card">
+        <Card>
           <p className="hc-medium">A family member invited you to own the home record for 5530 E Saguaro Dr, Tucson.</p>
           <MetricRow
             label="They can"
@@ -72,7 +73,7 @@ export default function AcceptHomeOwnership(_: ScreenProps) {
           <Button className="hc-c53-cta" onClick={flow.goNext} disabled={!agreed}>
             Accept and continue
           </Button>
-        </section>
+        </Card>
       </div>
     </WebShell>
   );

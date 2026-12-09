@@ -22,11 +22,6 @@
   outline-offset: var(--hc-focus-offset);
 }
 
-.hc-c56-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c56-web__head {
   display: flex;
   flex-direction: column;
@@ -37,13 +32,4 @@
   grid-template-columns: 1fr 1fr;
   align-items: start;
   gap: var(--hc-space-5);
-}
-.hc-c56-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
 }

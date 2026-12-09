@@ -110,7 +110,7 @@ export default function JobCompletion(_: ScreenProps) {
   const allShots = (
     <Banner tone="success" title="All 10 shots in">
       The photos go to review when you submit.{' '}
-      <Link className="hc-v14-link" to={shots}>
+      <Link className="hc-v14-link hc-focus-ring" to={shots}>
         See the shot list
       </Link>
     </Banner>
@@ -128,11 +128,11 @@ export default function JobCompletion(_: ScreenProps) {
     ) : state === 'problem' ? (
       <Banner tone="warning" title="The homeowner reported a problem">
         “Still no hot water upstairs.” Offer a{' '}
-        <Link className="hc-v14-link" to={returnVisit}>
+        <Link className="hc-v14-link hc-focus-ring" to={returnVisit}>
           return visit
         </Link>{' '}
         or{' '}
-        <Link className="hc-v14-link" to={dispute}>
+        <Link className="hc-v14-link hc-focus-ring" to={dispute}>
           respond in a dispute
         </Link>
         . Payment stays held until it’s settled.
@@ -144,14 +144,14 @@ export default function JobCompletion(_: ScreenProps) {
       <Banner tone="success" title="Submitted for sign-off">
         The homeowner signs off on their job tracker. If they don’t, payment releases after 72 hours once the photos are
         consistent with the spec; the clock pauses while a person reviews photos.{' '}
-        <Link className="hc-v14-link" to={jobs}>
+        <Link className="hc-v14-link hc-focus-ring" to={jobs}>
           Back to Jobs
         </Link>
       </Banner>
     ) : submitted === 'partial' ? (
       <Banner tone="success" title="Partial invoice sent · $373">
         The homeowner signs off on the work done. Reason: {partialReason}.{' '}
-        <Link className="hc-v14-link" to={jobs}>
+        <Link className="hc-v14-link hc-focus-ring" to={jobs}>
           Back to Jobs
         </Link>
       </Banner>
@@ -160,7 +160,7 @@ export default function JobCompletion(_: ScreenProps) {
   const lockedNote = reason && !shotsDone && (
     <Banner tone="warning" title="3 shots still needed · submit locked">
       Missing: T&amp;P valve and discharge · Expansion tank · Hot water temperature. Capture them from the{' '}
-      <Link className="hc-v14-link" to={shots}>
+      <Link className="hc-v14-link hc-focus-ring" to={shots}>
         shot list
       </Link>
       . Payment releases on sign-off, or after 72 h once photos are consistent with the spec.
@@ -229,7 +229,7 @@ export default function JobCompletion(_: ScreenProps) {
           )
         }
       >
-        <h1 className="hc-v14-sr">Complete job · water heater repair</h1>
+        <h1 className="hc-visually-hidden">Complete job · water heater repair</h1>
         {submittedBanner}
         {stateBanner}
         <div>{shadow}</div>
@@ -275,8 +275,8 @@ export default function JobCompletion(_: ScreenProps) {
         </p>
       )}
       {partialCard}
-      <div className="hc-v14-web__cols">
-        <div className="hc-v14-web__col">
+      <div className="hc-v14-web__cols hc-web__cols">
+        <div className="hc-web__col">
           <ProCard
             title={`Proof photos · repair set (reduced set pending) · ${shotsDone ? '10 of 10' : '6 of 10, 1 retake'}`}
           >
@@ -292,7 +292,7 @@ export default function JobCompletion(_: ScreenProps) {
           <ProCard title="Checklist (from the Care Library task)">{checklist}</ProCard>
           <div>{shadow}</div>
         </div>
-        <div className="hc-v14-web__col">
+        <div className="hc-web__col">
           <ProCard title="Final invoice">
             <ProKeyValues rows={invoiceRows('Final total')} />
           </ProCard>

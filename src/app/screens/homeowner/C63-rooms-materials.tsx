@@ -9,6 +9,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { RoomIcon } from './_c63-room-icon';
+import { plural } from '../../format';
 import './C63-rooms-materials.css';
 
 // Review change: no Walls (column and dialog field removed)
@@ -62,7 +63,7 @@ export default function RoomsMaterials(_: ScreenProps) {
                   name: v.name,
                   floor: v.floor,
                   // Keep the fuller description unless the floor changed
-                  summary: v.floor === r.floor ? r.summary : `${v.floor} · ${r.items} ${r.items === 1 ? 'item' : 'items'}`,
+                  summary: v.floor === r.floor ? r.summary : `${v.floor} · ${plural(r.items, 'item')}`,
                 }
               : r,
           ),
@@ -144,7 +145,7 @@ export default function RoomsMaterials(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c63-web">
+      <div className="hc-web">
         <header className="hc-c63-web__head">
           <div>
             <h1 className="hc-h2">Rooms and materials</h1>
@@ -159,7 +160,7 @@ export default function RoomsMaterials(_: ScreenProps) {
             <span role="columnheader">Floor</span>
             {/* Review change: "Items" → "Connected items" */}
             <span role="columnheader">Connected items</span>
-            <span role="columnheader" className="hc-c63-sr">
+            <span role="columnheader" className="hc-visually-hidden">
               Actions
             </span>
           </div>
@@ -168,7 +169,7 @@ export default function RoomsMaterials(_: ScreenProps) {
               <div key={r.id} className="hc-c63-table__row" role="row">
                 <span role="cell" className="hc-c63-table__room">
                   <RoomIcon name={r.name} />
-                  <button type="button" className="hc-c63-table__name" onClick={openRoom}>
+                  <button type="button" className="hc-c63-table__name hc-focus-ring" onClick={openRoom}>
                     {r.name}
                   </button>
                 </span>

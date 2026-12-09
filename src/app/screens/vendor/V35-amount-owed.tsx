@@ -48,10 +48,10 @@ export default function AmountOwed(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <ProAppMobilePage active="earnings" appTitle="Amount owed" onBack={() => navigate(payouts)}>
-        <h1 className="hc-v35-sr">Amount owed</h1>
+        <h1 className="hc-visually-hidden">Amount owed</h1>
         <Banner tone="error" title="Pay by Wed, Nov 19">
           If unpaid after 3 business days,{' '}
-          <Link className="hc-v35-link" to={frozen}>
+          <Link className="hc-v35-link hc-focus-ring" to={frozen}>
             your account freezes
           </Link>
           : no new requests, payouts held.
@@ -93,8 +93,8 @@ export default function AmountOwed(_: ScreenProps) {
         </Button>
       }
     >
-      <div className="hc-v35-web__cols">
-        <div className="hc-v35-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="Clawback">
             <ProKeyValues
               rows={[
@@ -112,7 +112,7 @@ export default function AmountOwed(_: ScreenProps) {
             </p>
           </ProCard>
         </div>
-        <div className="hc-v35-web__col hc-v35-web__side">
+        <div className="hc-web__col hc-v35-web__side">
           <ProCard title="How it’s recovered">
             <div className="hc-v35-options" role="radiogroup" aria-label="How it’s recovered">
               <OptionCard

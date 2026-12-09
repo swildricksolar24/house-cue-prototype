@@ -4,7 +4,7 @@ import { homeowner } from '../data/sample';
 import { FormDialog } from './EditDialog';
 import './AccountConfirmDialog.css';
 
-export type AccountConfirmDialogProps = {
+type AccountConfirmDialogProps = {
   /** Who you sign in with: "Google", "Microsoft", "Amazon", "Apple"; or "email" for another provider */
   provider: string;
   /** What's being connected, e.g. "Google Calendar" */

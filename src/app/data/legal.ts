@@ -8,7 +8,7 @@ export const legalPdf = {
   privacy: `${import.meta.env.BASE_URL}legal/housecue-privacy-policy.pdf`,
 } as const;
 
-export type LegalDoc = keyof typeof legalPdf;
+type LegalDoc = keyof typeof legalPdf;
 
 /** Open a legal PDF in a new tab (for buttons; use legalPdf with an <a target="_blank"> for links) */
 export function openLegal(doc: LegalDoc) {

@@ -1,17 +1,5 @@
 /* V61 Post-decision standing */
 /* Figma web: Line items, then a 420px Final standing column; signed-in pages stack them */
-.hc-v61-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v61-web__main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v61-web__side {
   display: flex;
   flex-direction: column;
@@ -28,12 +16,3 @@
 
 .hc-v61-rule { margin: 0; border: 0; border-top: var(--hc-hairline); }
 
-/* Phone draws no page heading (the app bar says Quote history); keep an h1 for screen readers */
-.hc-v61-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

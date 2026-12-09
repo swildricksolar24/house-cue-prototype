@@ -11,7 +11,6 @@
   cursor: pointer;
 }
 .hc-v20-pick:hover { text-decoration: underline; }
-.hc-v20-pick:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 .hc-v20-options {
   display: flex;
@@ -20,14 +19,4 @@
 }
 
 .hc-v20-link { color: var(--hc-link); text-decoration: underline; }
-.hc-v20-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-/* Phone draws no page heading (the app bar says Warranty callback); keep an h1 for screen readers */
-.hc-v20-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

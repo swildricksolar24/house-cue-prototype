@@ -11,6 +11,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C78-your-customer-score.css';
 
 /**
@@ -43,7 +44,7 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
   const landlord = view === 'landlord';
 
   const scoreCard = (
-    <section className="hc-c78-card">
+    <Card>
       <p className="hc-c78-eyebrow">{landlord ? 'Your landlord account score' : 'Your customer score'}</p>
       {view === 'new' ? (
         <>
@@ -69,11 +70,11 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
           {web && <p className="hc-small hc-muted">Based on 7 rated jobs · updated Nov 6</p>}
         </>
       )}
-    </section>
+    </Card>
   );
 
   const feeds = (
-    <section className="hc-c78-card">
+    <Card>
       <h2 className="hc-large-bold">What feeds your score</h2>
       {web && <p className="hc-small hc-muted">Only you see this list. No individual rating, job or pro is shown.</p>}
       <ListRow title="Pros’ private ratings after each job" description="Access, communication and payment, 1–5 each" />
@@ -86,14 +87,14 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
           Doesn’t count: disputes you raise, chargebacks, reviews you write, your plan, home or neighborhood.
         </p>
       )}
-    </section>
+    </Card>
   );
 
   const doesNotCount = (
-    <section className="hc-c78-card">
+    <Card>
       <h2 className="hc-large-bold">What doesn’t count</h2>
       <p className="hc-medium hc-muted">{DOES_NOT_COUNT}</p>
-    </section>
+    </Card>
   );
 
   const tipsList = TIPS.map((t) => (
@@ -131,22 +132,22 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
 
   return (
     <WebShell role={landlord ? 'landlord' : 'homeowner'} nav="account">
-      <div className="hc-c78-web">
+      <div className="hc-web">
         <header className="hc-c78-web__head">
           <h1 className="hc-h2">Your customer score</h1>
           <p className="hc-medium hc-muted">Pros see one overall number before they quote. Only you see what feeds it.</p>
         </header>
-        <div className="hc-c78-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c78-web__main">
             {scoreCard}
             {feeds}
           </div>
           <div className="hc-c78-web__side">
             {doesNotCount}
-            <section className="hc-c78-card">
+            <Card>
               <h2 className="hc-large-bold">How to improve</h2>
               {tipsList}
-            </section>
+            </Card>
             <Banner tone="info" title="No appeal">
               If something looks wrong, like a cancellation that wasn’t yours, contact support and we’ll check the record.
             </Banner>

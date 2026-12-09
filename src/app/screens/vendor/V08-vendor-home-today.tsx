@@ -67,7 +67,7 @@ export default function VendorHomeToday(_: ScreenProps) {
   };
 
   const earnings = (
-    <Link className="hc-v08-link" to={`${screenPath('V16', 'pro')}${keep}`}>
+    <Link className="hc-v08-link hc-focus-ring" to={`${screenPath('V16', 'pro')}${keep}`}>
       Next payout Fri
     </Link>
   );
@@ -80,7 +80,7 @@ export default function VendorHomeToday(_: ScreenProps) {
     ) : state === 'frozen' ? (
       <Banner tone="error" title="Account frozen: $120 owed">
         A clawback wasn’t paid within 3 business days. No new requests, and payouts are held until it’s{' '}
-        <Link className="hc-v08-link" to={`${screenPath('V35', 'pro')}${keep}`}>
+        <Link className="hc-v08-link hc-focus-ring" to={`${screenPath('V35', 'pro')}${keep}`}>
           paid in full
         </Link>
         .
@@ -100,7 +100,7 @@ export default function VendorHomeToday(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="today" appTitle="Today">
-        <h1 className="hc-v08-sr">Today</h1>
+        <h1 className="hc-visually-hidden">Today</h1>
         {branch}
         <Link className="hc-pro-row-link" to={notifications}>
           <ListRow icon="notification" title="Notifications" description="2 unread" />
@@ -168,7 +168,7 @@ export default function VendorHomeToday(_: ScreenProps) {
                 key={j.time}
                 state={i === 0 ? 'current' : 'upcoming'}
                 title={
-                  <Link className="hc-v08-link" to={jobTo(j)}>
+                  <Link className="hc-v08-link hc-focus-ring" to={jobTo(j)}>
                     {j.time} · {j.title}
                   </Link>
                 }
@@ -178,7 +178,7 @@ export default function VendorHomeToday(_: ScreenProps) {
           </ol>
           <p className="hc-small">
             Free from 11 am to 1 pm.{' '}
-            <Link className="hc-v08-link" to={routeFill}>
+            <Link className="hc-v08-link hc-focus-ring" to={routeFill}>
               See requests that fit the gap
             </Link>
           </p>

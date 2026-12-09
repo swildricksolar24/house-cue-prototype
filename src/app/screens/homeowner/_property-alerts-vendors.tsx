@@ -5,9 +5,9 @@ import { useFlow } from '../../prototype/flow';
 import { useDetails, useTenants } from '../../prototype/portfolio';
 import { jobPlace, OTHER_JOBS, portfolioJobs, reports } from './_jobs';
 import { KNOWN_VENDORS } from './_known-vendor-dialog';
+import { plural, wholeDollars } from '../../format';
 import './_property-alerts-vendors.css';
 
-const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 /** unit: the unit it's about ('A', '—' for a one-unit home), none for the whole property (budget) */
 type Alert = { id: string; tone: StatusTone; level: string; title: string; detail: string; unit?: string; action?: { label: string; onClick: () => void } };
@@ -40,7 +40,7 @@ export function useNotices(p: PortfolioProperty, unit?: string): Alert[] {
     else if (j.stage === 'disputed') job('Heads up', 'info', 'Payment frozen while the dispute is open');
   }
   const over = p.spent.month - p.budget.month;
-  if (over > 0) alerts.push({ id: 'budget', tone: 'danger', level: 'Budget', title: `Over budget by ${usd(over)} this month`, detail: `${usd(p.spent.month)} spent of ${usd(p.budget.month)} in November` });
+  if (over > 0) alerts.push({ id: 'budget', tone: 'danger', level: 'Budget', title: `Over budget by ${wholeDollars(over)} this month`, detail: `${wholeDollars(p.spent.month)} spent of ${wholeDollars(p.budget.month)} in November` });
   for (const t of tenants) {
     const unit = t.unit === '—' ? '' : `Unit ${t.unit} · `;
     if (/^Moving out/.test(t.status))
@@ -150,7 +150,7 @@ export function useVendors(p: PortfolioProperty, unit?: string): VendorRow[] {
   for (const trade of trades) {
     for (const v of KNOWN_VENDORS[trade]) {
       if (rows.has(v.name)) continue;
-      rows.set(v.name, { name: v.name, trade, rating: v.rating, phone: PRO_INFO[v.name]?.phone ?? '—', note: `${v.jobs} ${v.jobs === 1 ? 'job' : 'jobs'} for you · usually ${v.usual}`, group: 'usual' });
+      rows.set(v.name, { name: v.name, trade, rating: v.rating, phone: PRO_INFO[v.name]?.phone ?? '—', note: `${plural(v.jobs, 'job')} for you · usually ${v.usual}`, group: 'usual' });
     }
   }
   return [...rows.values()];

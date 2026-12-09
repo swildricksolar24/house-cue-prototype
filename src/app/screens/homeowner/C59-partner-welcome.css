@@ -4,15 +4,6 @@
   gap: var(--hc-space-3);
 }
 
-.hc-c59-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c59-card__row {
   display: flex;
   align-items: center;
@@ -31,11 +22,6 @@
 .hc-c59-kv dd { margin: 0; text-align: right; }
 
 /* Web: 640 column under the onboarding top bar (Figma body 48 / 400 padding) */
-.hc-c59-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c59-web__head {
   display: flex;
   flex-direction: column;

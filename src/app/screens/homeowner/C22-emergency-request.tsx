@@ -13,6 +13,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { TenantEmergencyScreen } from './_tenant-emergency';
+import { Card } from '../../../components/Card/Card';
 import './C22-emergency-request.css';
 
 const KINDS = [
@@ -87,14 +88,14 @@ function HomeownerEmergency(_: ScreenProps) {
     </div>
   );
   const stepsCard = (
-    <section className="hc-c22-card">
+    <Card className="hc-c22-card" padding="large">
       <h2 className="hc-large-bold">Do this now</h2>
       {STEPS.map((s) => (
         <p key={s} className="hc-medium">
           {s}
         </p>
       ))}
-    </section>
+    </Card>
   );
 
   if (device === 'mobile') {
@@ -145,14 +146,14 @@ function HomeownerEmergency(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c22-web">
+      <div className="hc-web">
         <header className="hc-c22-web__head">
           <h1 className="hc-h2">Water leak · started 2:14 AM</h1>
           <Button variant="secondary" onClick={() => flow.go('C32')}>
             Get help from a person
           </Button>
         </header>
-        <div className="hc-c22-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c22-web__left">
             {paused && gasBanner}
             {stepsCard}
@@ -162,7 +163,7 @@ function HomeownerEmergency(_: ScreenProps) {
               </Banner>
             )}
           </div>
-          <section className="hc-c22-card hc-c22-web__right">
+          <Card className="hc-c22-card hc-c22-web__right" padding="large">
             {paused ? (
               <>
                 {pausedBanner}
@@ -192,7 +193,7 @@ function HomeownerEmergency(_: ScreenProps) {
                 ))}
               </>
             )}
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

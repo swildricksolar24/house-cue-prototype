@@ -44,7 +44,6 @@
 }
 
 .hc-v30-link { color: var(--hc-link); text-decoration: underline; }
-.hc-v30-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 .hc-v30-text-button {
   padding: 0;
   border: 0;

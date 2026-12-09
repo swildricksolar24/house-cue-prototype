@@ -5,13 +5,6 @@
   gap: var(--hc-space-4);
   align-items: flex-start;
 }
-.hc-v66-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v66-web__side { flex: 0 0 380px; }
 
 .hc-v66-balance p { margin: 0; }
@@ -37,12 +30,3 @@
   flex-direction: column;
 }
 
-/* Phone draws no page heading (the app bar says Fee credits); keep an h1 for screen readers */
-.hc-v66-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

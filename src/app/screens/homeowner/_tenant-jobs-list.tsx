@@ -3,6 +3,7 @@ import { onActivateKey } from '../../shells/DialogClose';
 import { useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
 import { useRepairAnswers } from '../../prototype/tenantConfirmations';
@@ -19,7 +20,7 @@ import { groupTone, OWNER_DIY_JOBS, ownerWording, TENANT_GROUPS, tenantGroup, te
 import './C40-my-jobs.css';
 
 /** Status only: shown under the list on Jobs and Home */
-export const TENANT_JOBS_NOTE =
+const TENANT_JOBS_NOTE =
   'Your landlord shows job status only. Prices and invoices aren’t shown, and earlier tenants’ requests are never shown.';
 
 /**
@@ -119,22 +120,22 @@ export function TenantJobsList({
   const rowClass = (j: TenantJob, base: string) => [base, j.kind === 'closed' && 'hc-c40-row--done'].filter(Boolean).join(' ');
 
   const chips = (counts: boolean) => (
-    <div className="hc-c40-chips" role="radiogroup" aria-label="Show jobs">
+    <ChipGroup role="radiogroup" aria-label="Show jobs">
       {[{ key: 'all' as const, label: 'All' }, ...TENANT_GROUPS.filter((g) => groups.includes(g.key))].map((f) => (
-        <button
+        <Chip
           key={f.key}
-          type="button"
           role="radio"
           aria-checked={filter === f.key}
           // Each group's button is tinted in its status colour (All stays plain)
-          className={['hc-c40-chip', f.key !== 'all' && `hc-c40-chip--${f.key}`, filter === f.key && 'hc-c40-chip--selected'].filter(Boolean).join(' ')}
+          className={f.key !== 'all' ? `hc-c40-chip--${f.key}` : undefined}
+          selected={filter === f.key}
           onClick={() => setFilter(f.key)}
         >
           {f.label}
           {counts && <span className="hc-c40-chip__count">{count(f.key)}</span>}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
   const empty = <p className="hc-medium hc-muted">Nothing here right now.</p>;
   const note = showNote ? <Banner tone="info">{TENANT_JOBS_NOTE}</Banner> : null;

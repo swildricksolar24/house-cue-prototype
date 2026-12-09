@@ -10,6 +10,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C26-diy-video-coach.css';
 
 /** Figma draws an empty (zero-width space) meta line under upcoming steps, which keeps their height */
@@ -119,29 +120,29 @@ export default function DiyVideoCoach(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c26-web">
+      <div className="hc-web">
         <header className="hc-c26-web__head">
           <h1 className="hc-h2">DIY video coach</h1>
           <p className="hc-medium hc-muted">{coach.subject} · live guidance, step by step</p>
         </header>
-        <div className="hc-c26-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c26-web__main">
             {camera}
-            <section className="hc-c26-card">
+            <Card className="hc-c26-card">
               <h2 className="hc-large-bold">Steps</h2>
               {steps(coach.steps.length)}
-            </section>
+            </Card>
           </div>
           <div className="hc-c26-web__side">
             <Banner tone="warning" title="Safety check">
               {coach.safety}
             </Banner>
             {coach.part && (
-              <section className="hc-c26-card">
+              <Card className="hc-c26-card">
                 <h2 className="hc-large-bold">Need a part?</h2>
                 <DetailRow label={coach.part.label} value={coach.part.value} actionLabel="Buy from partner" actionDisabled />
                 <p className="hc-small hc-muted">You buy on the partner’s site. Returns are handled there.</p>
-              </section>
+              </Card>
             )}
             <div className="hc-c26-web__actions">
               <Button variant="secondary" onClick={() => flow.go('C13')}>

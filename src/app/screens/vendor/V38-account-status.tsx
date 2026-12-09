@@ -39,7 +39,7 @@ export default function AccountStatus(_: ScreenProps) {
     ) : state === 'paused' ? (
       <Banner tone="warning" title="Paused: insurance expired">
         Your general liability certificate expired Nov 2. Upload a renewal in the{' '}
-        <Link className="hc-v38-link" to={`${screenPath('V37', 'pro')}${keep}`}>
+        <Link className="hc-v38-link hc-focus-ring" to={`${screenPath('V37', 'pro')}${keep}`}>
           Compliance center
         </Link>{' '}
         to get new requests again.
@@ -63,7 +63,7 @@ export default function AccountStatus(_: ScreenProps) {
     if (device === 'mobile') {
       return (
         <ProAppMobilePage appTitle="Account status" onBack={() => navigate(account)}>
-          <h1 className="hc-v38-sr">Account status</h1>
+          <h1 className="hc-visually-hidden">Account status</h1>
           {activeBanner}
           <ProKeyValues rows={activeRows} />
         </ProAppMobilePage>
@@ -75,14 +75,14 @@ export default function AccountStatus(_: ScreenProps) {
         subtitle="Active · in good standing"
         breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="Account status" />}
       >
-        <div className="hc-v38-web__cols">
-          <div className="hc-v38-web__col">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
             {activeBanner}
             <ProCard title="What this means">
               <ProKeyValues rows={activeRows} />
             </ProCard>
           </div>
-          <div className="hc-v38-web__col hc-v38-web__side">
+          <div className="hc-web__col hc-v38-web__side">
             <ProCard title="Warnings">
               <ListRow title="Off-platform payment · Oct 12" description="Written warning · conversion fee $18 paid" />
             </ProCard>
@@ -104,7 +104,7 @@ export default function AccountStatus(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <ProAppMobilePage appTitle="Account status" onBack={() => navigate(account)}>
-        <h1 className="hc-v38-sr">Account status</h1>
+        <h1 className="hc-visually-hidden">Account status</h1>
         {branch}
         <Banner tone="error" title="Suspended">
           Your insurance re-check failed on Nov 18.
@@ -122,8 +122,8 @@ export default function AccountStatus(_: ScreenProps) {
       subtitle="Suspended since Nov 18, 2026"
       breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="Account status" />}
     >
-      <div className="hc-v38-web__cols">
-        <div className="hc-v38-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           {branch}
           <Banner tone="error" title="Suspended">
             Your general liability re-check failed on Nov 18. This is automatic; it lifts when a valid policy is verified.
@@ -132,7 +132,7 @@ export default function AccountStatus(_: ScreenProps) {
             <ProKeyValues rows={[{ key: 'New requests', value: 'Paused' }, BOOKED, HELD]} />
           </ProCard>
         </div>
-        <div className="hc-v38-web__col hc-v38-web__side">
+        <div className="hc-web__col hc-v38-web__side">
           <ProCard title="Next steps">
             {buttons}
             <p className="hc-small hc-muted">Appeals are free. A senior reviewer recommends; an admin decides.</p>

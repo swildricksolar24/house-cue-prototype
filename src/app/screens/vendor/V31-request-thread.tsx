@@ -159,7 +159,7 @@ export default function RequestThread(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="requests" appTitle="Questions" onBack={() => navigate(requests)}>
-        <h1 className="hc-v31-sr">Questions · water heater not heating</h1>
+        <h1 className="hc-visually-hidden">Questions · water heater not heating</h1>
         <p className="hc-medium-semibold">Water heater not heating · Phoenix 85016</p>
         {declinedBanner}
         {offPlatform && rule}
@@ -193,7 +193,7 @@ export default function RequestThread(_: ScreenProps) {
         </>
       }
     >
-      <div className="hc-v31-web__cols">
+      <div className="hc-web__cols">
         <div className="hc-v31-web__side">
           <ProCard title="Request">
             <ProKeyValues
@@ -207,7 +207,7 @@ export default function RequestThread(_: ScreenProps) {
           </ProCard>
           {rule}
         </div>
-        <div className="hc-v31-web__main">
+        <div className="hc-web__col">
           {declinedBanner}
           {thread}
           {logForm}

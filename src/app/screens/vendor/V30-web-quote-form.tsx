@@ -106,7 +106,7 @@ export default function WebQuoteForm(_: ScreenProps) {
     done === 'sent' ? (
       <Banner tone="success" title="Quote sent">
         The homeowner sees it marked “Not on HouseCue yet”, with what we verified: your business name and contact. We email
-        you if you win. <Link className="hc-v30-link" to={join}>Join HouseCue</Link> to get requests in the app.
+        you if you win. <Link className="hc-v30-link hc-focus-ring" to={join}>Join HouseCue</Link> to get requests in the app.
       </Banner>
     ) : done === 'opted-out' ? (
       <Banner tone="info" title="You won’t hear from us again">
@@ -115,7 +115,7 @@ export default function WebQuoteForm(_: ScreenProps) {
     ) : won ? (
       <Banner tone="success" title="You won this job">
         The homeowner booked your quote. Set up payouts to get paid, or{' '}
-        <Link className="hc-v30-link" to={join}>join HouseCue</Link> to manage it in the app.
+        <Link className="hc-v30-link hc-focus-ring" to={join}>join HouseCue</Link> to manage it in the app.
       </Banner>
     ) : closed ? (
       <Banner tone="info" title="This quote window closed">
@@ -248,7 +248,7 @@ export default function WebQuoteForm(_: ScreenProps) {
                       Send quote
                     </Button>
                   </div>
-                  <button type="button" className="hc-v30-link hc-v30-text-button" onClick={() => setDone('opted-out')}>
+                  <button type="button" className="hc-v30-link hc-focus-ring hc-v30-text-button" onClick={() => setDone('opted-out')}>
                     Not interested · stop contacting me
                   </button>
                 </div>

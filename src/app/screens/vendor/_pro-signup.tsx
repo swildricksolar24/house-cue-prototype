@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
+import { Chip } from '../../../components/Chip/Chip';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { VendorTabBar, type VendorNavKey } from '../../../components/VendorTabBar/VendorTabBar';
 import { VendorWebSideNav } from '../../../components/VendorWebSideNav/VendorWebSideNav';
@@ -10,6 +11,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { NOT_BUILT } from '../../shells/navPaths';
 import { WebShell } from '../../shells/WebShell';
 import { OnboardingStepper } from '../homeowner/_onboarding';
+import { Card } from '../../../components/Card/Card';
 import './_pro-signup.css';
 
 /**
@@ -28,7 +30,7 @@ import './_pro-signup.css';
  */
 
 /** Total steps in the counters ("1 of 10" … "10 of 10"). Review change: was 8 (Figma); V46 has a step of its own and V01 is split in two */
-export const PRO_STEPS = 10;
+const PRO_STEPS = 10;
 
 /**
  * Review change (review decision): a new pro goes V01 Sign up → V01b Business details → V02 → V03 → V04 → V05 → V06 → V07, then V53 Choose your plan
@@ -103,7 +105,7 @@ export function useProNav() {
  * "For pros / Join as a pro / <page>" (shorter on V27 and V01). Signed in as the pro (?from=signin), V07 is their home:
  * "Go-live checklist" alone there, "Go-live checklist / <page>" on a step opened from it.
  */
-export function ProBreadcrumb({ current }: { current: string }) {
+function ProBreadcrumb({ current }: { current: string }) {
   const from = useProFrom();
   const { keep } = useProNav();
   const code = useFlow().step.code;
@@ -218,7 +220,7 @@ export function ProCol({ children }: { children: ReactNode }) {
 /** Bordered card with a Large/Bold title (Figma "card": card fill, 1px border, radius 12, padding 16, gap 8) */
 export function ProCard({ title, aside, children, className }: { title?: ReactNode; aside?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <section className={['hc-pro-card', className].filter(Boolean).join(' ')}>
+    <Card className={['hc-pro-card', className].filter(Boolean).join(' ')}>
       {(title || aside) && (
         <div className="hc-pro-card__head">
           {title && <h2 className="hc-large-bold">{title}</h2>}
@@ -226,7 +228,7 @@ export function ProCard({ title, aside, children, className }: { title?: ReactNo
         </div>
       )}
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -263,18 +265,12 @@ export function ProMobilePage({
   );
 }
 
-/** Selectable pill (Figma chips: trades, languages, sub-steps). Shared-component gap: Chip / filter chip. */
+/** Selectable pill (Figma chips: trades, languages, sub-steps): HC Chip, plus the pro screens' hover border */
 export function ProChip({ label, selected, onClick }: { label: string; selected?: boolean; onClick?: () => void }) {
   return (
-    <button
-      type="button"
-      className={`hc-pro-chip${selected ? ' is-selected' : ''}`}
-      aria-pressed={selected}
-      onClick={onClick}
-      disabled={!onClick}
-    >
+    <Chip className="hc-pro-chip" selected={!!selected} aria-pressed={selected} onClick={onClick} disabled={!onClick}>
       {label}
-    </button>
+    </Chip>
   );
 }
 

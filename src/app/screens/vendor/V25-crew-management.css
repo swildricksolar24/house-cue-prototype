@@ -1,17 +1,5 @@
 /* V25 Crew management */
 /* Figma: the team table on the left, Invite and the removal note on the right; signed-in pages stack them */
-.hc-v25-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v25-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v25-web__col p,
 .hc-v25-rows ~ * p { margin: 0; }
 
@@ -26,7 +14,6 @@
   cursor: pointer;
 }
 .hc-v25-pick:hover { text-decoration: underline; }
-.hc-v25-pick:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 /* Phone: a row per member, each a button styled as the shared row link */
 .hc-v25-rows {
@@ -43,12 +30,3 @@
   cursor: pointer;
 }
 
-/* Phone draws no page heading (the app bar says Team); keep an h1 for screen readers */
-.hc-v25-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

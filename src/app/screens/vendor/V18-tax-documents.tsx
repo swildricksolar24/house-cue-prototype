@@ -50,7 +50,7 @@ export default function TaxDocuments(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <ProAppMobilePage active="earnings" appTitle="Tax documents" onBack={() => navigate(earnings)}>
-        <h1 className="hc-v18-sr">Tax documents</h1>
+        <h1 className="hc-visually-hidden">Tax documents</h1>
         {FORM_ROWS.map((r) => (
           <ListRow key={r.title} title={r.title} description={r.description} />
         ))}
@@ -67,12 +67,12 @@ export default function TaxDocuments(_: ScreenProps) {
       subtitle="1099 forms from the payments platform and the annual export"
       breadcrumb={<ConsoleBreadcrumb parent="Earnings" parentTo={earnings} current="Tax documents" />}
     >
-      <div className="hc-v18-web__cols">
-        <div className="hc-v18-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProTable head={['Form', 'Tax year', 'Issued', 'Status']} rows={FORMS} />
           <div className="hc-pro-buttons">{download(false)}</div>
         </div>
-        <div className="hc-v18-web__col hc-v18-web__side">
+        <div className="hc-web__col hc-v18-web__side">
           <ProCard title="Tax details">
             {w9}
             <p className="hc-small hc-muted">Corrections to your W-9 are made in Payout and tax setup.</p>

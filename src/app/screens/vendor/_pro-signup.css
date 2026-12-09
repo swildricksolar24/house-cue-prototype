@@ -74,17 +74,10 @@
 .hc-pro-col > .hc-pro-card,
 .hc-pro-col > .hc-banner { align-self: stretch; }
 
-/* Card: card fill, 1px border, radius 12, padding 16, gap 8 */
+/* Pro card: HC Card, plus */
 .hc-pro-card {
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
   align-items: stretch;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
 }
 .hc-pro-card__head {
   display: flex;
@@ -100,29 +93,13 @@
 /* Sub-label inside a card (Medium/Semi-Bold, e.g. "Languages spoken", "Workers’ compensation") */
 .hc-pro-sublabel { margin: var(--hc-space-1) 0 0; color: var(--hc-text); }
 
-/* Chips (shared-component gap: Chip / filter chip) */
+/* A row of ProChips (each one is HC Chip) */
 .hc-pro-chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--hc-space-2);
 }
-.hc-pro-chip {
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
 .hc-pro-chip:hover:not(:disabled) { border-color: var(--hc-border-strong); }
-.hc-pro-chip.is-selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-pro-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-pro-chip:disabled { cursor: default; }
 
 /* Option cards stacked (service area, workers' comp, payout schedule) */
 .hc-pro-options {
@@ -201,7 +178,6 @@
 }
 .hc-pro-link:hover:not(:disabled) { text-decoration: underline; }
 .hc-pro-link:disabled { color: var(--hc-text-muted); cursor: default; }
-.hc-pro-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 /* Mobile: content keeps its height while the body scrolls */
 .hc-pro-mobile .hc-mobile-shell__body > * { flex-shrink: 0; }

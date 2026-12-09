@@ -8,4 +8,3 @@
 .hc-v51-head p { margin: 0; }
 
 .hc-v51-link { color: var(--hc-link); text-decoration: underline; }
-.hc-v51-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

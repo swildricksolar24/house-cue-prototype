@@ -62,7 +62,7 @@ export default function TenantHome(_: ScreenProps) {
 
   return (
     <WebShell role="tenant" nav="home">
-      <div className="hc-c08-web">
+      <div className="hc-web">
         <header className="hc-c08-web__head hc-c84-web__head">
           <div className="hc-c08-web__title">
             {/* Review change: Managed by sits above the greeting */}

@@ -63,7 +63,7 @@ export default function PhotoCheckUpCapture(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c61-web">
+      <div className="hc-web">
         <header className="hc-c61-web__head">
           <div>
             <h1 className="hc-h2">Check-up · {c.subject.toLowerCase()}</h1>
@@ -71,11 +71,11 @@ export default function PhotoCheckUpCapture(_: ScreenProps) {
           </div>
           <Button onClick={upload}>Upload photos</Button>
         </header>
-        <div className="hc-c61-web__cols">
-          <div className="hc-c61-web__col">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
             <ImagePlaceholder label={c.example} height={260} />
           </div>
-          <div className="hc-c61-web__col">
+          <div className="hc-web__col">
             <ImagePlaceholder label="Drop up to 3 photos" height={260} />
             <p className="hc-small hc-muted">{c.tip}</p>
           </div>

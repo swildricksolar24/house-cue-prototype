@@ -23,22 +23,12 @@
 .hc-c18-row > * { flex: 1 1 0; min-width: 0; }
 
 /* Web 1440: header row, optional banner, status card + 400px side column */
-.hc-c18-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c18-web__head {
   display: flex;
   align-items: center;
   gap: var(--hc-space-3);
 }
 .hc-c18-web__head > h1 { flex: 1; }
-.hc-c18-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c18-web__main { flex: 1; min-width: 0; }
 .hc-c18-web__side {
   display: flex;
@@ -50,15 +40,6 @@
 .hc-c18-web__tenant-main { display: flex; flex-direction: column; gap: var(--hc-space-4); width: 560px; flex-shrink: 0; }
 .hc-c18-web__side--fill { flex: 1; width: auto; min-width: 0; }
 
-.hc-c18-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c18-card--compact {
   gap: var(--hc-space-2);
   padding: var(--hc-space-4);

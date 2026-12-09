@@ -8,6 +8,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './X03-errors-and-offline.css';
 
 /**
@@ -71,7 +72,7 @@ export default function ErrorsAndOffline(_: ScreenProps) {
     </Banner>
   );
   const serverError = (
-    <section className="hc-x03-card" aria-labelledby="hc-x03-server-title">
+    <Card className="hc-x03-card" padding="large" gap={3} aria-labelledby="hc-x03-server-title">
       <ImagePlaceholder label="Illustration: unplugged cable" height={device === 'mobile' ? 120 : 160} />
       <h2 id="hc-x03-server-title" className="hc-large-bold">
         Something went wrong on our end
@@ -86,7 +87,7 @@ export default function ErrorsAndOffline(_: ScreenProps) {
       <Button variant="link" className="hc-x03-support" onClick={() => flow.go('C32')}>
         Contact support
       </Button>
-    </section>
+    </Card>
   );
 
   if (device === 'mobile') {
@@ -101,7 +102,7 @@ export default function ErrorsAndOffline(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-x03-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Errors and offline</h1>
         {/* Figma's two columns stack into the 800px column in reading order: messages and field, then the server error */}
         <div className="hc-x03-col">

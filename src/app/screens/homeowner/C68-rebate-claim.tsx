@@ -8,6 +8,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C68-rebate-claim.css';
 
 const PROOF = [
@@ -28,12 +29,12 @@ export default function RebateClaim(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'Rebate claim' }} tab="plan" background="page">
         <div className="hc-c68-stack">
-          <section className="hc-c68-card">
+          <Card>
             <h2 className="hc-large-bold">SRP AC rebate · $400</h2>
             <MetricRow label="Sponsor" value="SRP" />
             <MetricRow label="Deadline" value="Mar 31, 2027" />
             <MetricRow label="Status" value="Ready to submit" />
-          </section>
+          </Card>
           <h3 className="hc-medium-semibold">Proof checklist</h3>
           <div>{proof(PROOF.slice(0, 3))}</div>
           <Button fullWidth onClick={flow.goNext}>
@@ -47,31 +48,31 @@ export default function RebateClaim(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c68-web">
+      <div className="hc-web">
         <header className="hc-c68-web__head">
           <h1 className="hc-h2">Rebate claim</h1>
           <p className="hc-medium hc-muted">SRP AC rebate · $400 · deadline Mar 31, 2027</p>
         </header>
-        <div className="hc-c68-web__cols">
-          <div className="hc-c68-web__main">
-            <section className="hc-c68-card">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
+            <Card>
               <h2 className="hc-large-bold">Proof checklist</h2>
               {proof(PROOF)}
-            </section>
+            </Card>
             <div className="hc-c68-actions">
               <Button onClick={flow.goNext}>Submit with agent</Button>
               <Button variant="secondary">Download claim pack</Button>
             </div>
           </div>
           <div className="hc-c68-web__side">
-            <section className="hc-c68-card">
+            <Card>
               <h2 className="hc-large-bold">Status</h2>
               <ol className="hc-c68-timeline">
                 <TimelineStep state="current" title="Ready to submit" meta="Checklist complete" />
                 <TimelineStep state="upcoming" title="Approved" />
                 <TimelineStep state="upcoming" title="Paid" meta="Added to Money saved" />
               </ol>
-            </section>
+            </Card>
             <Banner>Denied claims show the reason, with an option to resubmit.</Banner>
           </div>
         </div>

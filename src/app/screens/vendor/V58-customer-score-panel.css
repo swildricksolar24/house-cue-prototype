@@ -26,14 +26,4 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.hc-v58-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-/* Phone draws no page heading (the app bar says Request); keep an h1 for screen readers */
-.hc-v58-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

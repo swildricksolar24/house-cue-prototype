@@ -21,14 +21,4 @@
 
 /* "Next payout Fri" (Released this week) opens Earnings; "paid in full" in the frozen banner opens V35 */
 .hc-v08-link { color: var(--hc-link); text-decoration: underline; }
-.hc-v08-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-/* Phone draws no page heading (the app bar says Today); keep an h1 for screen readers */
-.hc-v08-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

@@ -1,13 +1,4 @@
 /* C49 Estimate appointments */
-.hc-c49-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c49-card--web {
   gap: var(--hc-space-3);
   padding: var(--hc-space-5);
@@ -21,30 +12,15 @@
 }
 .hc-c49-confirmed-title { margin-top: var(--hc-space-2); }
 
-/* Time slots: single-choice pills */
-.hc-c49-slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-c49-slot {
+/* Visit time chips (HC Chip): 44px tall, and an outline focus ring */
+.hc-chip.hc-c49-slot {
   min-height: 44px;
   padding: var(--hc-space-2) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
 }
-.hc-c49-slot--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-c49-slot:focus-visible {
+.hc-chip.hc-c49-slot:focus-visible {
   outline: var(--hc-focus-outline);
   outline-offset: var(--hc-focus-offset);
+  box-shadow: none;
 }
 
 .hc-c49-times {
@@ -62,21 +38,11 @@
 .hc-c49-actions--end { flex-wrap: wrap; justify-content: flex-end; }
 
 /* Web 1440: request card + 420px side column */
-.hc-c49-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 /* Review change: the breadcrumb sits right above the title */
 .hc-c49-web__title {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c49-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
 }
 .hc-c49-web__main { flex: 1; min-width: 0; }
 .hc-c49-web__side {

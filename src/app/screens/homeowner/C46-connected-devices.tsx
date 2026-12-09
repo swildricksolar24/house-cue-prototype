@@ -17,6 +17,7 @@ import { useSetupFlow } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { DeviceIcon } from './_c46-device-icon';
+import { plural } from '../../format';
 import './C46-connected-devices.css';
 
 type Platform = {
@@ -266,7 +267,7 @@ export default function ConnectedDevices(_: ScreenProps) {
             <h3 className="hc-c46-room__head">
               <span className="hc-medium-semibold">{room}</span>
               <span className="hc-small hc-muted">
-                {devices.length} {devices.length === 1 ? 'device' : 'devices'}
+                {plural(devices.length, 'device')}
               </span>
             </h3>
             <ul className="hc-c46-room__devices">
@@ -288,15 +289,15 @@ export default function ConnectedDevices(_: ScreenProps) {
                       {paused && (
                         <span className="hc-c46-device__fix">
                           {platform && (
-                            <button type="button" className="hc-c46-link" onClick={() => act(platform)}>
+                            <button type="button" className="hc-c46-link hc-focus-ring" onClick={() => act(platform)}>
                               Sign in again
                             </button>
                           )}
                           {account && (
-                            <a className="hc-c46-link" href={account.url} target="_blank" rel="noopener noreferrer">
+                            <a className="hc-c46-link hc-focus-ring" href={account.url} target="_blank" rel="noopener noreferrer">
                               {device === 'mobile' ? `Open the ${account.app} app` : `Open your ${account.web}`}
                               <span aria-hidden> ↗</span>
-                              <span className="hc-c46-sr"> (opens in a new tab)</span>
+                              <span className="hc-visually-hidden"> (opens in a new tab)</span>
                             </a>
                           )}
                         </span>
@@ -361,7 +362,7 @@ export default function ConnectedDevices(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c46-web">
+      <div className="hc-web">
         <header className="hc-c46-web__head">
           <h1 className="hc-h2">Connected devices</h1>
           <p className="hc-medium hc-muted">Smart-home links are free on all plans</p>

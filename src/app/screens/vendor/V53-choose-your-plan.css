@@ -2,12 +2,3 @@
 /* Figma: 16 between the plan cards on web, 12 on the phone */
 .hc-v53-options { gap: var(--hc-space-4); }
 .hc-pro-mobile .hc-v53-options { gap: var(--hc-space-3); }
-/* Phone draws no page heading (the app bar names the page); keep an h1 for screen readers */
-.hc-v53-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

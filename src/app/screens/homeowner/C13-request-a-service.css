@@ -19,16 +19,6 @@
 }
 
 /* Web 1440: title, main column + 400px side column */
-.hc-c13-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
-.hc-c13-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c13-web__main,
 .hc-c13-web__side {
   display: flex;
@@ -38,15 +28,6 @@
 .hc-c13-web__main { flex: 1; min-width: 0; }
 .hc-c13-web__side { width: 400px; flex-shrink: 0; }
 
-.hc-c13-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c13-card--rows { gap: var(--hc-space-1); }
 .hc-c13-card--rows > :last-child { margin-top: var(--hc-space-3); }
 
@@ -140,14 +121,6 @@
   padding-top: var(--hc-space-1);
 }
 .hc-c13-step__title p { margin: 0; }
-.hc-c13-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* Review change: New job, the 4-second preloader after Continue with the agent (over a dimmed page; inside the phone on mobile) */
 .hc-c13-preload {
@@ -220,18 +193,8 @@
 .hc-c13-timing { gap: var(--hc-space-4); }
 .hc-c13-timing__group { display: flex; flex-direction: column; gap: var(--hc-space-2); }
 .hc-c13-optional { margin-left: var(--hc-space-1); font-weight: 400; color: var(--hc-text-muted); }
-.hc-c13-chips { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
-.hc-c13-chip {
-  padding: var(--hc-space-2) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c13-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-c13-chip--selected { border-color: var(--hc-link); background: var(--hc-selected); color: var(--hc-link); }
+/* HC Chip, a little shorter here (8px top and bottom) */
+.hc-c13-chip { padding: var(--hc-space-2) var(--hc-space-4); }
 .hc-c13-timing__summary {
   display: flex;
   align-items: flex-start;

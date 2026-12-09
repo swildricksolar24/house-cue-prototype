@@ -7,7 +7,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { CreditsMeter } from '../../../components/CreditsMeter/CreditsMeter';
-import { formatIsoDate, toIsoDate } from '../../../components/DatePicker/DatePicker';
+import { formatIsoDate, MONTHS_SHORT, toIsoDate } from '../../../components/DatePicker/DatePicker';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
@@ -30,6 +30,9 @@ import { loadJobMedia, saveJobMedia } from '../../prototype/jobMedia';
 import { ThreeMonthPicker } from './_three-month-picker';
 import './C13-request-a-service.css';
 import { useCompanyName } from '../../prototype/portfolio';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { plural, listJoin } from '../../format';
 
 const TENANT_VARIANT = 'Report an issue (tenant mode)';
 
@@ -44,18 +47,16 @@ const CATEGORIES = ['Plumbing', 'HVAC', 'Electrical', 'Appliances', 'Pests', 'Lo
  * More options choice was removed).
  */
 const HOME_TIMES = ['Mornings', 'Afternoons', 'Evenings', 'Weekends'];
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** A Plan task's due ("Dec 3 · every 12 months") as YYYY-MM-DD; '' when overdue. The plan runs Nov 2026 to Apr 2027. */
 function dueIso(due: string) {
   const m = /^([A-Z][a-z]{2}) (\d{1,2})\b/.exec(due);
-  const mi = m ? MON.indexOf(m[1]) : -1;
+  const mi = m ? MONTHS_SHORT.indexOf(m[1]) : -1;
   return m && mi >= 0 ? toIsoDate(new Date(mi >= 10 ? 2026 : 2027, mi, Number(m[2]))) : '';
 }
 /** "2026-12-03" → "Dec 3" */
 const shortDate = (iso: string) => formatIsoDate(iso).replace(/, \d{4}$/, '');
 /** Quote time (the quoteWindow index: 0 = 24 hours, 1 = 12 hours, 2 = 48 hours) as "Quotes …"; the search starts 9 AM */
 const QUOTES_BY = ['by 9 AM tomorrow', 'by 9 PM today', 'by 9 AM in 2 days'];
-const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 const items = [
   ...systems
@@ -111,7 +112,7 @@ function AgentPreloader({ itemName, onDone }: { itemName?: string; onDone: () =>
     const ticks = steps.slice(1).map((_, i) => window.setTimeout(() => setAt(i + 1), ((i + 1) * PRELOAD_MS) / steps.length));
     const done = window.setTimeout(onDone, PRELOAD_MS);
     return () => [...ticks, done].forEach((t) => window.clearTimeout(t));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Deliberately runs once: the timers start when the preloader opens
   }, []);
   return (
     <div className="hc-c13-preload">
@@ -158,7 +159,7 @@ function StepHead({ n, of = 3, title, done, locked, hint }: { n: number; of?: nu
       </span>
       <div className="hc-c13-step__title">
         <h2 className="hc-large-bold">
-          <span className="hc-c13-sr">{`Step ${n} of ${of}: `}</span>
+          <span className="hc-visually-hidden">{`Step ${n} of ${of}: `}</span>
           {title}
         </h2>
         {locked && <p className="hc-small hc-muted">{hint}</p>}
@@ -452,19 +453,18 @@ function HomeownerRequest() {
         <p id="hc-c13-home" className="hc-input__label">
           When are you usually home? <span className="hc-c13-optional">Optional</span>
         </p>
-        <div className="hc-c13-chips" role="group" aria-labelledby="hc-c13-home">
+        <ChipGroup role="group" aria-labelledby="hc-c13-home">
           {HOME_TIMES.map((h) => (
-            <button
+            <Chip
               key={h}
-              type="button"
               aria-pressed={homeTimes.includes(h)}
-              className={`hc-c13-chip${homeTimes.includes(h) ? ' hc-c13-chip--selected' : ''}`}
+              className="hc-c13-chip" selected={homeTimes.includes(h)}
               onClick={() => toggleHome(h)}
             >
               {h}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         <p className="hc-small hc-muted">Your agent offers visit times that fit.</p>
       </div>
       <p className="hc-c13-timing__summary hc-small" aria-live="polite">
@@ -590,7 +590,7 @@ function HomeownerRequest() {
 
   return (
     <WebShell nav={task ? origin.nav : fromPlan ? 'plan' : fromJobs ? 'jobs' : 'plan'}>
-      <div className="hc-c13-web">
+      <div className="hc-web">
         {fromJobs ? (
           <div className="hc-c13-web__title">
             {task ? (
@@ -609,13 +609,13 @@ function HomeownerRequest() {
         ) : (
           <h1 className="hc-h2">New request</h1>
         )}
-        <div className="hc-c13-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c13-web__main">
-            <section className={`hc-c13-card ${stepClass(false)}`}>
+            <Card className={`${stepClass(false)}`} padding="large" gap={3}>
               {task ? null : fromJobs ? <StepHead n={1} title="Which item?" done={step1Done} locked={false} hint="" /> : <h2 className="hc-large-bold">Which item?</h2>}
               {fromJobs ? roomPicker : optionCards(items)}
-            </section>
-            <section className={`hc-c13-card ${stepClass(locked2)}`} inert={locked2}>
+            </Card>
+            <Card className={`${stepClass(locked2)}`} inert={locked2} padding="large" gap={3}>
               {fromJobs ? (
                 <StepHead n={stepN(2)} of={stepOf} title="What’s happening?" done={step2Done} locked={locked2} hint={HINT2} />
               ) : (
@@ -634,16 +634,16 @@ function HomeownerRequest() {
                 )}
               </div>
               {fromJobs && mediaList}
-            </section>
+            </Card>
           </div>
           <aside className="hc-c13-web__side">
             {fromJobs ? (
-              <section className={`hc-c13-card ${planTiming ? 'hc-c13-timing' : 'hc-c13-card--rows'} ${stepClass(locked3)}`} inert={locked3}>
+              <Card className={`${planTiming ? 'hc-c13-timing' : 'hc-c13-card--rows'} ${stepClass(locked3)}`} inert={locked3} padding="large" gap={3}>
                 <StepHead n={stepN(3)} of={stepOf} title={timingTitle} done={step3Done} locked={locked3} hint={HINT3} />
                 {rows}
-              </section>
+              </Card>
             ) : (
-              <section className="hc-c13-card hc-c13-card--rows">{rows}</section>
+              <Card className="hc-c13-card--rows" padding="large" gap={3}>{rows}</Card>
             )}
             <Banner title="What happens next">
               Your agent asks up to 3 questions, then drafts a brief for you to check. Nothing goes to pros until you tap Find
@@ -704,7 +704,7 @@ function TenantReport() {
   // of the form, so Back from there doesn't return to a form already sent (tenantRequests.ts, C18 ?request=)
   const send = () => {
     const from = fromJobs ? 'jobs' : fromAgent ? 'agent' : 'home';
-    const attachments = files ? `${files.length} ${files.length === 1 ? 'file' : 'files'}` : described ? 'None' : '3 photos · 1 video';
+    const attachments = files ? `${plural(files.length, 'file')}` : described ? 'None' : '3 photos · 1 video';
     const r = addTenantRequest({ tenantId: persona.tenantId, title: requestTitle(issue, room), description: issue.trim(), room: room.trim(), category, attachments, from });
     navigate(`${screenPath('C18')}?request=${r.id}&from=${from}`, { replace: true });
   };
@@ -716,20 +716,19 @@ function TenantReport() {
       <p className="hc-medium-semibold" id="hc-c13-category-label">
         {label}
       </p>
-      <div className="hc-c13-chips" role="radiogroup" aria-labelledby="hc-c13-category-label">
+      <ChipGroup role="radiogroup" aria-labelledby="hc-c13-category-label">
         {CATEGORIES.map((c) => (
-          <button
+          <Chip
             key={c}
-            type="button"
             role="radio"
             aria-checked={category === c}
-            className={['hc-c13-chip', category === c && 'hc-c13-chip--selected'].filter(Boolean).join(' ')}
+            className="hc-c13-chip" selected={category === c}
             onClick={() => setCategory(c)}
           >
             {c}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </ChipGroup>
     </div>
   );
 
@@ -739,7 +738,7 @@ function TenantReport() {
       <Upload
         state="done"
         fileName={files ? files[0].name : 'sink-leak.jpg'}
-        meta={files ? `${files.length} ${files.length === 1 ? 'file' : 'files'}` : '3 photos · 1 video'}
+        meta={files ? `${plural(files.length, 'file')}` : '3 photos · 1 video'}
         onReplace={() => setFiles(null)}
       />
     ) : (
@@ -764,7 +763,7 @@ function TenantReport() {
   return (
     <WebShell role="tenant" nav={crumbParent.nav}>
       {/* Review change (Figma 5. Tenant, T7): one card: what's wrong, room, category, photos, where it goes, Send */}
-      <div className="hc-c13-web">
+      <div className="hc-web">
         {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
         <ConsoleBreadcrumb
           parent={crumbParent.label}
@@ -772,7 +771,7 @@ function TenantReport() {
           current="Report an issue"
         />
         <h1 className="hc-h2">Report an issue</h1>
-        <section className="hc-c13-card hc-c13-tenant-form">
+        <Card className="hc-c13-tenant-form" padding="large" gap={3}>
           {issueField}
           <Input label="Room or item" placeholder="e.g. Kitchen · faucet" value={room} onValueChange={setRoom} />
           {categories('Category (allowed by your landlord)')}
@@ -783,7 +782,7 @@ function TenantReport() {
           <div className="hc-c13-tenant-form__actions">
             <Button onClick={send}>Send to {company}</Button>
           </div>
-        </section>
+        </Card>
       </div>
     </WebShell>
   );

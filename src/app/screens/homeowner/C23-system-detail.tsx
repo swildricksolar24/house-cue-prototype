@@ -18,6 +18,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C40-my-jobs.css';
 import './C23-system-detail.css';
 
@@ -162,7 +164,7 @@ export default function SystemDetail(_: ScreenProps) {
     );
   const empty = (text: string) => <p className="hc-medium hc-muted">{text}</p>;
   const more = (label: string, code: string) => (
-    <button type="button" className="hc-c23-link" onClick={() => flow.go(code)}>
+    <button type="button" className="hc-c23-link hc-focus-ring" onClick={() => flow.go(code)}>
       {label} ›
     </button>
   );
@@ -290,28 +292,28 @@ export default function SystemDetail(_: ScreenProps) {
   // Review change: the section tabs and their content share one card; each tab shows its content below the tabs (was
   // chips above the cards, with Warranty, Documents and Live data opening their own pages)
   const sections = (
-    <section className="hc-c23-card hc-c23-sections" aria-label={`${item.name} details`}>
-      <div className="hc-c23-chips" role="tablist" aria-label="Sections" onKeyDown={onTabKey}>
+    <Card className="hc-c23-sections" padding="large" gap={1} aria-label={`${item.name} details`}>
+      <ChipGroup className="hc-c23-chips" role="tablist" aria-label="Sections" onKeyDown={onTabKey}>
         {tabs.map((t) => (
-          <button
+          <Chip
             key={t}
             id={tabId(t)}
-            type="button"
-            role="tab"
             className="hc-c23-chip"
+            role="tab"
+            selected={tab === t}
             aria-selected={tab === t}
             aria-controls="hc-c23-panel"
             tabIndex={tab === t ? 0 : -1}
             onClick={() => setTab(t)}
           >
             {t}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </ChipGroup>
       <div id="hc-c23-panel" className="hc-c23-panel" role="tabpanel" aria-labelledby={tabId(tab)}>
         {panel[tab]}
       </div>
-    </section>
+    </Card>
   );
 
   const field = (key: keyof typeof facts, label: string) =>
@@ -369,7 +371,7 @@ export default function SystemDetail(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c23-web">
+      <div className="hc-web">
         {/* Review change: opened from Systems and appliances the breadcrumb goes through it (Home / Systems and
             appliances / <item>); otherwise it's the automatic Home / <item> */}
         {fromList && <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} trail={[{ label: 'Your home', to: screenPath('C08') }, { label: 'Systems and appliances', onClick: back.go }]} current={item.name} />}
@@ -387,8 +389,8 @@ export default function SystemDetail(_: ScreenProps) {
           {/* Review change: Ask the agent opens the agent with this item's details filled in (was an empty chat) */}
           <Button onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>Ask the agent</Button>
         </div>
-        <div className="hc-c23-web__cols">
-          <section className="hc-c23-card hc-c23-web__facts">
+        <div className="hc-web__cols">
+          <Card className="hc-c23-web__facts" padding="large" gap={1}>
             <ImagePlaceholder label="Photo of the unit" height={180} />
             {/* Review change: the details two to a row (was one per row), also while editing */}
             <div className="hc-c23-facts">
@@ -399,7 +401,7 @@ export default function SystemDetail(_: ScreenProps) {
               {webField('location', 'Location')}
               <DetailRow label="Warranty" value={warranty ? `${warranty.title} · ${warranty.meta.split(' · ')[1]}` : 'Not added'} />
             </div>
-          </section>
+          </Card>
           <div className="hc-c23-web__main">
             {sections}
           </div>

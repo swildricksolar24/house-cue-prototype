@@ -33,34 +33,14 @@
   cursor: pointer;
 }
 .hc-c66-link:hover { text-decoration: underline; }
-.hc-c66-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-.hc-c66-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c66-actions { display: flex; gap: var(--hc-space-3); }
 
 /* Web 1440: header, then table column + 440px side column */
-.hc-c66-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c66-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c66-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
 }
 .hc-c66-web__main {
   flex: 1;

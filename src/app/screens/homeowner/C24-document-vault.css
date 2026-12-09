@@ -1,29 +1,4 @@
-/* Figma chips row does not wrap; it scrolls sideways when it overflows */
-.hc-c24-chips {
-  display: flex;
-  gap: var(--hc-space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.hc-c24-chips::-webkit-scrollbar { display: none; }
-/* Review change: smaller filter chips, about 32px tall (were about 46px) */
-.hc-c24-chip {
-  flex-shrink: 0;
-  padding: var(--hc-space-1) var(--hc-space-3);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-small-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.hc-c24-chip--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-c24-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+/* Filter chips are HC Chip, size small (review change: about 32px tall, were about 46px), in a row that scrolls sideways */
 
 /* Workaround: HC/Task Row has no Neutral tag tone (Figma uses HC/Status Pill Tone=Neutral for "Permit") */
 .hc-c24 .hc-task-row__tag--neutral {
@@ -33,11 +8,6 @@
 }
 
 /* Web */
-.hc-c24-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c24-web__head {
   display: flex;
   align-items: center;
@@ -51,26 +21,12 @@
 }
 .hc-c24-web__search { flex: 1; min-width: 0; }
 .hc-c24-web__filters > .hc-c24-chips { flex-wrap: nowrap; flex-shrink: 0; }
-.hc-c24-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c24-web__side {
   width: 360px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-4);
-}
-.hc-c24-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
 }
 .hc-c24-card--list {
   flex: 1 1 0;

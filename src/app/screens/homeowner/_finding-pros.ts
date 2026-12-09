@@ -277,7 +277,7 @@ export function taskOrigin(params: URLSearchParams) {
  * Review change: "When are you usually home?" on the New job page rides along the job's pages as ?home=mornings,weekends
  * (in jobTrail's search), so Estimate visits offers times that fit and New job keeps them when you go back to it
  */
-export const HOME_TIME_KEYS = ['mornings', 'afternoons', 'evenings', 'weekends'];
+const HOME_TIME_KEYS = ['mornings', 'afternoons', 'evenings', 'weekends'];
 export const homeTimesParam = (params: URLSearchParams) => {
   const picked = (params.get('home') ?? '').split(',');
   return HOME_TIME_KEYS.filter((k) => picked.includes(k));

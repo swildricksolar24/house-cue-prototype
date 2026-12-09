@@ -16,7 +16,7 @@ type Base = {
 };
 type TextRow = Base & { kind: 'text' | 'email' | 'phone'; validate?: (v: string) => boolean };
 type SelectRow = Base & { kind: 'select'; options: { value: string; label: string }[] };
-export type EditableRowProps = TextRow | SelectRow;
+type EditableRowProps = TextRow | SelectRow;
 
 /**
  * A DetailRow whose Edit opens an inline editor (Input or Select) with Save and Cancel.

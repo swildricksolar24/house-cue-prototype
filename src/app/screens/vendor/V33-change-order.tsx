@@ -69,7 +69,7 @@ export default function ChangeOrder(_: ScreenProps) {
     ) : state === 'declined' ? (
       <Banner tone="warning" title="Declined · original scope">
         The homeowner declined the thermostat. Finish the quoted work for $373, or{' '}
-        <Link className="hc-v33-link" to={jobDetail}>
+        <Link className="hc-v33-link hc-focus-ring" to={jobDetail}>
           talk it through from the job
         </Link>
         .
@@ -89,7 +89,7 @@ export default function ChangeOrder(_: ScreenProps) {
       {partsNeeded
         ? `${parts}. The homeowner picks a time for the return visit on their job tracker.`
         : 'They approve or decline on their job tracker. You can’t charge the extra until they approve.'}{' '}
-      <Link className="hc-v33-link" to={jobDetail}>
+      <Link className="hc-v33-link hc-focus-ring" to={jobDetail}>
         Back to the job
       </Link>
     </Banner>
@@ -115,7 +115,7 @@ export default function ChangeOrder(_: ScreenProps) {
           )
         }
       >
-        <h1 className="hc-v33-sr">Change order · water heater repair</h1>
+        <h1 className="hc-visually-hidden">Change order · water heater repair</h1>
         {sentBanner}
         {statusBanner}
         <p className="hc-medium-semibold">Water heater repair · in progress</p>
@@ -155,14 +155,14 @@ export default function ChangeOrder(_: ScreenProps) {
     >
       {sentBanner}
       {statusBanner}
-      <div className="hc-v33-web__cols">
-        <div className="hc-v33-web__col">
+      <div className="hc-v33-web__cols hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="What changed and why">
             <Input label="Description" value={description} onValueChange={setDescription} disabled={locked} />
             <ImagePlaceholder label="Photos (2)" height={106} />
           </ProCard>
         </div>
-        <div className="hc-v33-web__col">
+        <div className="hc-web__col">
           <ProCard title="New line items">
             <ProTable head={['Item', 'Amount']} rows={LINES.map((l) => [l.item, `$${l.amount}`])} />
             <ProKeyValues

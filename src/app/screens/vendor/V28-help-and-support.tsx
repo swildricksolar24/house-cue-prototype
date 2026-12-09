@@ -110,7 +110,7 @@ export default function HelpAndSupport(_: ScreenProps) {
           <p className="hc-small hc-muted">Attached</p>
           <p className="hc-medium">{attached}</p>
         </div>
-        <button type="button" className="hc-v28-link" aria-expanded={changing} onClick={() => setChanging((c) => !c)} disabled={!!sent}>
+        <button type="button" className="hc-v28-link hc-focus-ring" aria-expanded={changing} onClick={() => setChanging((c) => !c)} disabled={!!sent}>
           Change
         </button>
       </div>
@@ -163,7 +163,7 @@ export default function HelpAndSupport(_: ScreenProps) {
         onBack={() => navigate(settings)}
         bottom={sent ? undefined : <BottomActions primaryLabel={current.action} onPrimary={send} />}
       >
-        <h1 className="hc-v28-sr">Help and support</h1>
+        <h1 className="hc-visually-hidden">Help and support</h1>
         {sentBanner}
         {search}
         {articleRows}
@@ -187,13 +187,13 @@ export default function HelpAndSupport(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={settings} current="Help and support" />}
     >
       {sentBanner}
-      <div className="hc-v28-web__cols">
-        <div className="hc-v28-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-v28-web__col hc-web__col">
           {search}
           <ProCard title="Popular">{articleRows}</ProCard>
           {tickets}
         </div>
-        <div className="hc-v28-web__col">
+        <div className="hc-v28-web__col hc-web__col">
           <ProCard title="Contact support">
             {channelCards}
             {attachment}
@@ -208,7 +208,7 @@ export default function HelpAndSupport(_: ScreenProps) {
             </div>
             <p className="hc-small hc-muted">
               Disagree with a score input or a profile claim?{' '}
-              <button type="button" className="hc-v28-link" disabled={!!sent} onClick={() => setTopic('score')}>
+              <button type="button" className="hc-v28-link hc-focus-ring" disabled={!!sent} onClick={() => setTopic('score')}>
                 File it here.
               </button>
             </p>

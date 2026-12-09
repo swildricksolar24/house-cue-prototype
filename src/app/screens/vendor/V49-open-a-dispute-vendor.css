@@ -1,17 +1,5 @@
 /* V49 Open a dispute (vendor) */
 /* Figma: a 400px Issue column, then the Details column; in the signed-in 1024 area they stack like V52 */
-.hc-v49-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v49-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v49-web__issues { flex: 0 0 400px; }
 
 .hc-v49-options {
@@ -20,12 +8,3 @@
   gap: var(--hc-space-2);
 }
 
-/* Phone draws no page heading (the app bar says Report a problem); keep an h1 for screen readers */
-.hc-v49-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

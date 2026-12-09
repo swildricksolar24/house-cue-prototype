@@ -11,6 +11,7 @@ import type { ScreenProps } from '../registry';
 import './C83-tenant-invite-welcome.css';
 import { useCompanyName } from '../../prototype/portfolio';
 import { firstName, rentalLabel, useTenantInvite } from '../../prototype/tenantInvite';
+import { Card } from '../../../components/Card/Card';
 
 /** C83 Tenant invite accept and welcome — Figma mobile 272:33818, web 272:34637 (J1 Tenant step 1). The web frame has no side nav or top bar. */
 export default function TenantInviteWelcome(_: ScreenProps) {
@@ -56,25 +57,25 @@ export default function TenantInviteWelcome(_: ScreenProps) {
         </Button>
         <Button onClick={flow.goNext}>Accept and continue</Button>
       </header>
-      <div className="hc-c83-web__cols">
+      <div className="hc-c83-web__cols hc-web__cols">
         <div className="hc-c83-web__col hc-c83-web__col--left">
           <AgentCard>Hi {first}. {company} invited you to HouseCue for {rental}. It takes about a minute.</AgentCard>
-          <section className="hc-c83-card">
+          <Card>
             <h2 className="hc-large-bold">What you can do</h2>
             <ListRow title="Report an issue" description="Photos, video or voice. The agent triages it and sends it to your landlord." />
             <ListRow title="Set access times" description="When a pro can visit, and whether they may enter when you’re out" />
             <ListRow title="Track repairs" description="Status, vendor and visit times" />
-          </section>
+          </Card>
         </div>
         <div className="hc-c83-web__col hc-c83-web__col--right">
-          <section className="hc-c83-card">
+          <Card>
             <h2 className="hc-large-bold">Your tenancy</h2>
             <DetailRow label="Property" value={rental} />
             <DetailRow label="Landlord" value={company} />
             <DetailRow label="Move-in" value={persona.moveIn ?? 'Not set yet'} />
             <DetailRow label="Your costs" value="None. Your landlord pays for repairs." />
-          </section>
-          <section className="hc-c83-card">
+          </Card>
+          <Card>
             <h2 className="hc-large-bold">Three quick steps</h2>
             <p className="hc-medium hc-muted">You’re signed in. Next: agree to the tenant terms, then set when pros can visit.</p>
             <ol className="hc-c83-steps">
@@ -82,7 +83,7 @@ export default function TenantInviteWelcome(_: ScreenProps) {
               <TimelineStep state="current" title="Tenant consents" meta="Terms, vendor contact for access, entry notices" />
               <TimelineStep state="upcoming" title="Access times" meta="Optional, asked again at first visit" />
             </ol>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

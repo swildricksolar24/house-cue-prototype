@@ -39,15 +39,6 @@
 /* Mobile: keep children from shrinking when the page scrolls */
 .hc-public-mobile .hc-mobile-shell__body > * { flex-shrink: 0; }
 
-.hc-public-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-public-card--featured { border-color: var(--hc-link); }
 
 .hc-public-steps {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { homeowner } from '../../data/sample';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { FormDialog } from '../../shells/EditDialog';
+import { plural, dollarsAndCents } from '../../format';
 
 /**
  * Review change: C30 Payments' "Download receipts" (it had no action). Two dialogs:
@@ -28,7 +29,6 @@ const PERIODS = [THIS_YEAR, 'Last 12 months', 'Last 30 days', 'All time'];
 const INCLUDES = ['All receipts', 'Home jobs', 'Membership and credits'];
 const FORMATS = ['PDF', 'CSV spreadsheet'];
 
-const money = (n: number) => `$${n.toFixed(2)}`;
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 function pick(period: string, include: string) {
@@ -117,9 +117,9 @@ export function ReceiptsDownload({ onClose }: { onClose: () => void }) {
             `${homeowner.firstName} ${homeowner.lastName} - ${home.address}, ${home.city}`,
             `${options.period} - ${options.include}`,
             '',
-            ...rows.map((r) => `${day(r.date)}    ${r.title}    ${money(r.amount)}    ${r.status}`),
+            ...rows.map((r) => `${day(r.date)}    ${r.title}    ${dollarsAndCents(r.amount)}    ${r.status}`),
             '',
-            `Total: ${money(total)}`,
+            `Total: ${dollarsAndCents(total)}`,
             '',
             'Prototype export: sample data only.',
           ]),
@@ -138,7 +138,7 @@ export function ReceiptsDownload({ onClose }: { onClose: () => void }) {
     return (
       <FormDialog
         title="Receipts downloaded"
-        description={`${result.file} · ${result.rows.length} ${result.rows.length === 1 ? 'receipt' : 'receipts'} · ${money(result.total)}`}
+        description={`${result.file} · ${plural(result.rows.length, 'receipt')} · ${dollarsAndCents(result.total)}`}
         fields={[]}
         values={{}}
         submitLabel="Done"
@@ -152,7 +152,7 @@ export function ReceiptsDownload({ onClose }: { onClose: () => void }) {
             <li key={r.id}>
               <span className="hc-medium">{r.title}</span>
               <span className="hc-small hc-muted">
-                {day(r.date)} · {money(r.amount)} · {r.status}
+                {day(r.date)} · {dollarsAndCents(r.amount)} · {r.status}
               </span>
             </li>
           ))}

@@ -15,13 +15,8 @@
 }
 
 .hc-c06-card {
-  display: flex;
   align-items: flex-start;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
+  flex-direction: row;
 }
 .hc-c06-card__icon {
   display: grid;

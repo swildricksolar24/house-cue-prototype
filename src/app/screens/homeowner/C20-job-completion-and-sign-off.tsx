@@ -15,6 +15,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C20-job-completion-and-sign-off.css';
 
 const AUTO_APPROVE = 'No answer in 72 hours? The job is approved automatically.';
@@ -63,11 +64,11 @@ function HomeownerSignOff() {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c20-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Check the work and sign off</h1>
-        <div className="hc-c20-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c20-web__main">
-            <section className="hc-c20-card hc-c20-card--gap-3">
+            <Card className="hc-c20-card--gap-3" padding="large" gap={0}>
               <h2 className="hc-large-bold">Photos and checklist</h2>
               <div className="hc-c20-photos">
                 <ImagePlaceholder label="Before" height={140} />
@@ -77,13 +78,13 @@ function HomeownerSignOff() {
               <p className="hc-medium">✓ Replaced the run capacitor</p>
               <p className="hc-medium">✓ Checked refrigerant pressure</p>
               <p className="hc-medium">✓ Tested cooling upstairs: 58°F at the vents</p>
-            </section>
-            <section className="hc-c20-card hc-c20-card--gap-1">
+            </Card>
+            <Card className="hc-c20-card--gap-1" padding="large" gap={0}>
               <h2 className="hc-large-bold">Invoice</h2>
               <DetailRow label="Quoted price" value="$189" />
               <DetailRow label="Approved change order" value="+$185 run capacitor" />
               <DetailRow label="Final price" value="$374" actionLabel="View invoice" actionDisabled />
-            </section>
+            </Card>
           </div>
           <aside className="hc-c20-web__side">
             <HoldExplainer
@@ -94,7 +95,7 @@ function HomeownerSignOff() {
                 '10% is held for 30 days in case something goes wrong.',
               ]}
             />
-            <section className="hc-c20-card hc-c20-card--gap-3">
+            <Card className="hc-c20-card--gap-3" padding="large" gap={0}>
               <Button fullWidth onClick={flow.goNext}>
                 Approve and pay $374
               </Button>
@@ -102,7 +103,7 @@ function HomeownerSignOff() {
                 Report a problem
               </Button>
               <p className="hc-small hc-muted">{AUTO_APPROVE}</p>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>
@@ -161,22 +162,22 @@ function LandlordSignOff() {
 
   return (
     <WebShell role="landlord" nav="jobs">
-      <div className="hc-c20-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Check the work and sign off</h1>
-        <div className="hc-c20-web__cols hc-c20-web__cols--landlord">
+        <div className="hc-web__cols hc-c20-web__cols--landlord">
           <div className="hc-c20-web__col540">
             <Banner tone="success" title="Tenant confirmed">
               Clara Clayton confirmed the repair Nov 13, 10:42 AM. Auto-approves in 72 h if you don’t act.
             </Banner>
-            <section className="hc-c20-card hc-c20-card--compact">
+            <Card className="hc-c20-card--compact" padding="large" gap={0}>
               <h2 className="hc-large-bold">Invoice · Copperwick Pipe Co.</h2>
               <MetricRow label="Kitchen sink repair" value="$190.00" />
               <MetricRow label="Parts (P-trap)" value="$24.00" />
               <MetricRow label="Total held on your Visa" value="$214.00" />
-            </section>
+            </Card>
           </div>
           <div className="hc-c20-web__main">
-            <section className="hc-c20-card hc-c20-card--compact">
+            <Card className="hc-c20-card--compact" padding="large" gap={0}>
               <h2 className="hc-large-bold">Likely tenant-caused</h2>
               <p className="hc-medium">
                 Vendor note: P-trap cracked by impact. Photos show a dent in the trap and a dropped pan nearby.
@@ -186,7 +187,7 @@ function LandlordSignOff() {
                 Download damage record (PDF)
               </Button>
               <p className="hc-small hc-muted">Only you and managers see this. HouseCue does not bill or contact the tenant.</p>
-            </section>
+            </Card>
             {/* Web frame has no primary button; sign-off continues the journey from here */}
             <Button onClick={flow.goNext} className="hc-c20-web__cta">
               Sign off and release $214
@@ -250,7 +251,7 @@ function TenantConfirm() {
 
   return (
     <WebShell role="tenant" nav="jobs">
-      <div className="hc-c20-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Confirm the repair</h1>
         <div className="hc-c20-web__body">
           {body}

@@ -1,4 +1,5 @@
 import { money } from '../../data/sample';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './_spend-limit.css';
 
 const PRESETS = [0, 150, 300, 500];
@@ -23,20 +24,19 @@ export function SpendLimit({ value, onChange }: { value: number; onChange: (v: n
           +
         </button>
       </div>
-      <div className="hc-onb-chips" role="radiogroup" aria-label="Quick amounts">
+      <ChipGroup role="radiogroup" aria-label="Quick amounts">
         {PRESETS.map((p) => (
-          <button
+          <Chip
             key={p}
-            type="button"
             role="radio"
             aria-checked={value === p}
-            className={`hc-onb-chip${value === p ? ' hc-onb-chip--selected' : ''}`}
+            selected={value === p}
             onClick={() => onChange(p)}
           >
             {money(p)}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </ChipGroup>
     </>
   );
 }

@@ -2,7 +2,7 @@ import type { IconName } from '../../components/Icon/Icon';
 import { stepPath } from './journeys';
 
 /** The people HouseCue is designed for (Figma cover page and journey pages J1–J4). */
-export type UserType = {
+type UserType = {
   id: string;
   name: string;
   icon: IconName;

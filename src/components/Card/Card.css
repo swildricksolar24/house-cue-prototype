@@ -1,0 +1,15 @@
+/* HC/Card — no Figma component yet; the plain content card the screens drew, in one place */
+.hc-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-card--large { padding: var(--hc-space-5); }
+.hc-card--gap-0 { gap: normal; } /* no gap between children (normal = 0 in a flex column) */
+.hc-card--gap-1 { gap: var(--hc-space-1); }
+.hc-card--gap-3 { gap: var(--hc-space-3); }
+.hc-card--gap-4 { gap: var(--hc-space-4); }

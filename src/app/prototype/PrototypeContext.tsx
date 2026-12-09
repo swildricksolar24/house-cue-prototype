@@ -10,7 +10,7 @@ export type Theme = 'light' | 'dark';
 export type DeviceSetting = 'auto' | 'mobile' | 'web';
 export type Device = 'mobile' | 'web';
 /** Screen state frames drawn in Figma for list screens (#160) */
-export type ScreenState = 'default' | 'empty' | 'loading' | 'error';
+type ScreenState = 'default' | 'empty' | 'loading' | 'error';
 
 type PrototypeSettings = {
   theme: Theme;

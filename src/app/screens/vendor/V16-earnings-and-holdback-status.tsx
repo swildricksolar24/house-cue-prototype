@@ -86,7 +86,7 @@ export default function EarningsAndHoldbackStatus(_: ScreenProps) {
   const evidence = (
     <Banner tone="error" title="Send evidence by Dec 2">
       A homeowner’s bank reversed $373 for job{' '}
-      <Link className="hc-v16-link" to={chargeback}>
+      <Link className="hc-v16-link hc-focus-ring" to={chargeback}>
         J-20931
       </Link>
       .
@@ -106,21 +106,21 @@ export default function EarningsAndHoldbackStatus(_: ScreenProps) {
     ) : state === 'dispute' ? (
       <Banner tone="warning" title="Dispute open: water heater repair">
         Nothing from this job is released until the ruling: $361.80 on hold and $42.10 held.{' '}
-        <Link className="hc-v16-link" to={disputeResponse}>
+        <Link className="hc-v16-link hc-focus-ring" to={disputeResponse}>
           Respond to the dispute
         </Link>
       </Banner>
     ) : state === 'failed-charge' ? (
       <Banner tone="warning" title="Pro plan charge failed · $25">
         Your card was declined for this month’s Pro plan, so $25 comes out of your next payout (Fri, Nov 21).{' '}
-        <Link className="hc-v16-link" to={billing}>
+        <Link className="hc-v16-link hc-focus-ring" to={billing}>
           See subscription billing
         </Link>
       </Banner>
     ) : state === 'frozen' ? (
       <Banner tone="error" title="Account frozen: $120 owed">
         A clawback wasn’t paid within 3 business days. No new requests, and payouts are held until it’s{' '}
-        <Link className="hc-v16-link" to={owed}>
+        <Link className="hc-v16-link hc-focus-ring" to={owed}>
           paid in full
         </Link>
         .
@@ -133,7 +133,7 @@ export default function EarningsAndHoldbackStatus(_: ScreenProps) {
       {evidence}
       <Banner tone="info" title={PAUSED_TITLE}>
         {PAUSED_BODY}{' '}
-        <Link className="hc-v16-link" to={credits}>
+        <Link className="hc-v16-link hc-focus-ring" to={credits}>
           Fee credits
         </Link>
       </Banner>
@@ -175,7 +175,7 @@ export default function EarningsAndHoldbackStatus(_: ScreenProps) {
           : { label: 'Approved', tone: 'success' };
     return (
       <ProAppMobilePage active="earnings" appTitle="Earnings">
-        <h1 className="hc-v16-sr">Earnings</h1>
+        <h1 className="hc-visually-hidden">Earnings</h1>
         {loading ? (
           loadingBlock
         ) : error ? (
@@ -209,11 +209,11 @@ export default function EarningsAndHoldbackStatus(_: ScreenProps) {
                 </ProCard>
                 <TaskRow title="Faucet replacement" meta="Auto-approved after 72 h · photos consistent · $189" />
                 {!frozen && (
-                  <Link className="hc-v16-link hc-medium-semibold" to={payouts}>
+                  <Link className="hc-v16-link hc-focus-ring hc-medium-semibold" to={payouts}>
                     Instant payout (2.5%) · released funds only
                   </Link>
                 )}
-                <Link className="hc-v16-link hc-medium-semibold" to={tax}>
+                <Link className="hc-v16-link hc-focus-ring hc-medium-semibold" to={tax}>
                   Tax documents
                 </Link>
               </>

@@ -7,6 +7,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C71-replacement-budget.css';
 
 type Item = { id: string; name: string; year: string; cost: string; age: string; mobileMeta?: string };
@@ -47,7 +48,7 @@ export default function ReplacementBudget(_: ScreenProps) {
   );
 
   const assumptions = (
-    <section className="hc-c71-card" aria-label="Assumptions">
+    <Card aria-label="Assumptions">
       <h2 className="hc-large-bold">Assumptions</h2>
       <Input label="AC condenser lifespan" type="number" value={lifespan} onValueChange={setLifespan} />
       <Input label="Already saved" type="number" value={saved} onValueChange={setSaved} />
@@ -55,7 +56,7 @@ export default function ReplacementBudget(_: ScreenProps) {
       <div className="hc-c71-actions">
         <Button onClick={flow.goNext}>Save</Button>
       </div>
-    </section>
+    </Card>
   );
 
   if (device === 'mobile') {
@@ -68,7 +69,7 @@ export default function ReplacementBudget(_: ScreenProps) {
           ))}
           <button
             type="button"
-            className="hc-c71-link"
+            className="hc-c71-link hc-focus-ring"
             aria-expanded={showAssumptions}
             onClick={() => setShowAssumptions((s) => !s)}
           >
@@ -82,12 +83,12 @@ export default function ReplacementBudget(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c71-web">
+      <div className="hc-web">
         <header className="hc-c71-web__head">
           <h1 className="hc-h2">Replacement budget</h1>
           <p className="hc-medium hc-muted">When big items are due and what to set aside each month</p>
         </header>
-        <div className="hc-c71-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c71-web__main">
             <table className="hc-c71-table">
               <thead>

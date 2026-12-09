@@ -16,6 +16,8 @@ import type { ScreenProps } from '../registry';
 import { TaskIcon, type TaskIconKind } from './_task-icon';
 import { markTaskDone, useOwnerJobs } from '../../prototype/ownerJobs';
 import { OWNER_STAGE_LABEL, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
+import { Card } from '../../../components/Card/Card';
+import { plural } from '../../format';
 import './C40-my-jobs.css';
 import './C11-maintenance-calendar.css';
 
@@ -257,7 +259,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
                       .join(' '),
                   )}
                   aria-pressed={pickedDay === day}
-                  aria-label={`${month} ${day}: ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}`}
+                  aria-label={`${month} ${day}: ${plural(jobs.length, 'job')}`}
                   onClick={() => setPicked(pickedDay === day ? null : `${month}-${day}`)}
                 >
                   {day}
@@ -364,10 +366,10 @@ export default function MaintenanceCalendar(_: ScreenProps) {
         {(i === 0 || yearOf(months[i - 1]) !== yearOf(m)) && (
           <h2 className={['hc-c11-yearbreak hc-medium-semibold', i === 0 && 'hc-c11-yearbreak--first'].filter(Boolean).join(' ')}>{yearOf(m)}</h2>
         )}
-        <section className={['hc-c11-card hc-c11-card--table', device === 'mobile' && 'hc-c11-card--mobile'].filter(Boolean).join(' ')} aria-label={`${m} ${yearOf(m)}`}>
+        <Card className={['hc-c11-card--table', device === 'mobile' && 'hc-c11-card--mobile'].filter(Boolean).join(' ')} aria-label={`${m} ${yearOf(m)}`} padding="large" gap={1}>
           <h3 className="hc-large-bold">{m}</h3>
           {view === 'calendar' ? calendar(m) : rows(m)}
-        </section>
+        </Card>
       </Fragment>
     ));
   };
@@ -381,7 +383,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
           New job
         </Button>
         {/* Review change: the List / Calendar toggle is its own card on the phone too */}
-        {screenState === 'default' && <div className="hc-c11-card hc-c11-viewcard">{toggle}</div>}
+        {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
         {sections()}
       </MobileShell>
     );
@@ -389,7 +391,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c11-web">
+      <div className="hc-web">
         <header className="hc-c11-web__head">
           <h1 className="hc-h2">Plan</h1>
           {/* Review change: New job at the right of the title, like My jobs; opens the New job page under Plan */}
@@ -397,7 +399,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
         </header>
         {doneBanner}
         {/* Review change: "This year" sits at the top as three stat tiles across the column, in its own card */}
-        <section className="hc-c11-card hc-c11-year" aria-labelledby="hc-c11-year-title">
+        <Card className="hc-c11-year" padding="large" gap={1} aria-labelledby="hc-c11-year-title">
           <h2 id="hc-c11-year-title" className="hc-large-bold">
             This year
           </h2>
@@ -409,13 +411,13 @@ export default function MaintenanceCalendar(_: ScreenProps) {
             {/* Review change: Due this month sits at the right end, on a red background */}
             <StatTile label="Due this month" value="4" meta="tasks" className="hc-c11-year__due" />
           </div>
-        </section>
+        </Card>
         {/* Review change: the List / Calendar toggle is its own card, under the This year card */}
-        {screenState === 'default' && <div className="hc-c11-card hc-c11-viewcard">{toggle}</div>}
-        <div className="hc-c11-web__cols">
+        {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
+        <div className="hc-web__cols">
           {/* Review change: no card around the months; each month is its own card */}
           <div className="hc-c11-web__main">
-            {screenState === 'default' ? sections() : <section className="hc-c11-card">{sections()}</section>}
+            {screenState === 'default' ? sections() : <Card padding="large" gap={1}>{sections()}</Card>}
           </div>
           <aside className="hc-c11-web__side">
             <Banner title="Bundle 2 HVAC tasks?">

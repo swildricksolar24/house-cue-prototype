@@ -5,6 +5,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C51-money-saved.css';
 
 const SAVINGS = [{ date: 'Aug 30', source: 'Warranty claim · dishwasher pump', amount: '$86' }];
@@ -18,14 +19,14 @@ export default function MoneySaved(_: ScreenProps) {
       <MobileShell header={{ title: 'Money saved' }} tab="home">
         <div className="hc-c51-stack">
           <div className="hc-c51-row">
-            <div className="hc-c51-card">
+            <Card as="div" gap={1}>
               <p className="hc-small hc-muted">Saved this year</p>
               <p className="hc-large-bold">$86</p>
-            </div>
-            <div className="hc-c51-card">
+            </Card>
+            <Card as="div" gap={1}>
               <p className="hc-small hc-muted">Guarantee</p>
               <p className="hc-large-bold">$49 a year</p>
-            </div>
+            </Card>
           </div>
           <div className="hc-c51-details">
             <MetricRow label="Warranty claims paid" value="$86" />
@@ -40,24 +41,24 @@ export default function MoneySaved(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c51-web">
+      <div className="hc-web">
         <header className="hc-c51-web__head">
           <h1 className="hc-h2">Money saved</h1>
           <p className="hc-medium hc-muted">{currentHome.address} · membership year ends Mar 15, 2027</p>
         </header>
-        <div className="hc-c51-web__cols">
-          <div className="hc-c51-web__main">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
             <div className="hc-c51-row">
-              <div className="hc-c51-card">
+              <Card as="div" gap={1}>
                 <p className="hc-small hc-muted">Saved this year</p>
                 <p className="hc-h3">$86</p>
                 <p className="hc-small hc-muted">Warranty claims</p>
-              </div>
-              <div className="hc-c51-card">
+              </Card>
+              <Card as="div" gap={1}>
                 <p className="hc-small hc-muted">Guarantee</p>
                 <p className="hc-h3">$49</p>
                 <p className="hc-small hc-muted">Annual members</p>
-              </div>
+              </Card>
             </div>
             <table className="hc-c51-table">
               <thead>
@@ -78,14 +79,14 @@ export default function MoneySaved(_: ScreenProps) {
               </tbody>
             </table>
           </div>
-          <section className="hc-c51-card hc-c51-card--gap hc-c51-web__side">
+          <Card className="hc-c51-card--gap hc-c51-web__side" gap={1}>
             <h2 className="hc-large-bold">Savings guarantee</h2>
             <p className="hc-medium">At renewal, if you saved less than $49, you can claim the difference.</p>
             <Button variant="secondary">
               Claim refund
             </Button>
             <p className="hc-small hc-muted">Shows at the end of the annual term. Disagree with a saving? Contact support.</p>
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

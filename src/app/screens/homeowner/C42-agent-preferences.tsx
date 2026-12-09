@@ -11,6 +11,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { DeviceIcon } from './_c46-device-icon';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { Card } from '../../../components/Card/Card';
 import './C42-agent-preferences.css';
 
 const PRIORITIES = ['Lowest price', 'Balanced', 'Best quality'];
@@ -106,20 +108,19 @@ export default function AgentPreferences(_: ScreenProps) {
         max={10}
       />
       <h3 className="hc-medium-semibold">Price vs quality</h3>
-      <div className="hc-c42-chips" role="radiogroup" aria-label="Price vs quality">
+      <ChipGroup scroll role="radiogroup" aria-label="Price vs quality">
         {PRIORITIES.map((p) => (
-          <button
+          <Chip
             key={p}
-            type="button"
             role="radio"
             aria-checked={priority === p}
-            className={['hc-c42-chip', priority === p && 'hc-c42-chip--selected'].filter(Boolean).join(' ')}
+            selected={priority === p}
             onClick={() => setPriority(p)}
           >
             {p}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </ChipGroup>
       <DetailRow label="Estimate times" value={estimateTimes} actionLabel="Edit" onAction={editEstimateTimes} />
       <SettingRow title="Include pros I’ve used" description={web ? 'Ask them for quotes too' : 'Ask them too'} defaultChecked />
       <SettingRow
@@ -149,18 +150,18 @@ export default function AgentPreferences(_: ScreenProps) {
 
   return (
     <WebShell nav="agent">
-      <div className="hc-c42-web">
+      <div className="hc-web">
         <header className="hc-c42-web__head">
           <h1 className="hc-h2">Agent preferences</h1>
           <p className="hc-medium hc-muted">Your agent follows these when it asks pros for quotes. Your spend cap is always the ceiling.</p>
         </header>
-        <div className="hc-c42-web__cols">
-          <section className="hc-c42-card hc-c42-card--main">
+        <div className="hc-web__cols">
+          <Card className="hc-c42-card hc-c42-card--main" padding="large" gap={3}>
             {general}
             <DetailRow label="Monthly budget (optional)" value={budget ? `$${budget}` : 'Not set'} actionLabel="Edit" onAction={editBudget} />
-          </section>
+          </Card>
           {/* Review change: the "By category" card (HVAC, Plumbing, Pool, Electrical, + Add a category) is removed */}
-          <section className="hc-c42-card hc-c42-card--list hc-c42-card--side">
+          <Card className="hc-c42-card hc-c42-card--list hc-c42-card--side" padding="large" gap={3}>
             <h2 className="hc-large-bold">Urgency rules</h2>
             {deviceRooms.map((room) => {
               const devices = homeDevices.filter((d) => d.room === room);
@@ -186,7 +187,7 @@ export default function AgentPreferences(_: ScreenProps) {
               );
             })}
             <p className="hc-small hc-muted">Anything not listed: This week.</p>
-          </section>
+          </Card>
         </div>
       </div>
       {dialog}

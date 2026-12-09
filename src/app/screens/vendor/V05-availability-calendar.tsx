@@ -50,7 +50,7 @@ export default function AvailabilityCalendar(_: ScreenProps) {
             { key: 'Sunday', value: 'Off' },
           ]}
         />
-        <button type="button" className="hc-pro-link" disabled>
+        <button type="button" className="hc-pro-link hc-focus-ring" disabled>
           Edit hours
         </button>
         {perDayInput}

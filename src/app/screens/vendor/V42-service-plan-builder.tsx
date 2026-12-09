@@ -74,7 +74,7 @@ export default function ServicePlanBuilder(_: ScreenProps) {
     done === 'published' ? (
       <Banner tone="success" title={`Published: ${name}`}>
         It shows on your profile and we offer it to your past customers.{' '}
-        <Link className="hc-v42-link" to={subscribers}>
+        <Link className="hc-v42-link hc-focus-ring" to={subscribers}>
           See subscribers
         </Link>
       </Banner>
@@ -101,7 +101,7 @@ export default function ServicePlanBuilder(_: ScreenProps) {
   ) : live && !done ? (
     <Banner tone="info" title="Published · 38 subscribers">
       Changes to cadence apply to new subscribers only. A price change applies at renewal, and each homeowner approves it.{' '}
-      <Link className="hc-v42-link" to={subscribers}>
+      <Link className="hc-v42-link hc-focus-ring" to={subscribers}>
         See subscribers
       </Link>
     </Banner>
@@ -183,7 +183,7 @@ export default function ServicePlanBuilder(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="account" appTitle={live ? name : 'New service plan'} onBack={() => navigate(account)}>
-        <h1 className="hc-v42-sr">{live ? name : 'New service plan'}</h1>
+        <h1 className="hc-visually-hidden">{live ? name : 'New service plan'}</h1>
         {banner}
         {stateBanner}
         {field('Plan name', name, setName)}
@@ -213,8 +213,8 @@ export default function ServicePlanBuilder(_: ScreenProps) {
     >
       {banner}
       {stateBanner}
-      <div className="hc-v42-web__cols">
-        <div className="hc-v42-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           {field('Plan name', name, setName)}
           {field('Trades and items covered', trades, setTrades)}
           <p className="hc-medium-semibold hc-pro-sublabel">Billing cadence (homeowners see this before buying)</p>
@@ -224,7 +224,7 @@ export default function ServicePlanBuilder(_: ScreenProps) {
           {tasks}
           {field('Cancellation terms', cancellation, setCancellation)}
         </div>
-        <div className="hc-v42-web__col hc-v42-web__side">
+        <div className="hc-web__col hc-v42-web__side">
           <ProCard title="Price and term">
             {field(cadence === 'monthly' ? 'Price' : 'Price per visit', price, setPrice)}
             {field('Term', term, setTerm)}

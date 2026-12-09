@@ -103,7 +103,7 @@ export default function MyContributionsVendor(_: ScreenProps) {
   );
 
   const profileLink = (
-    <button type="button" className="hc-v62-link" disabled title={NOT_BUILT}>
+    <button type="button" className="hc-v62-link hc-focus-ring" disabled title={NOT_BUILT}>
       See public profile ›
     </button>
   );
@@ -129,7 +129,7 @@ export default function MyContributionsVendor(_: ScreenProps) {
               aria-hidden="true"
             />
             <span className="hc-small hc-muted">{m.month}</span>
-            <span className="hc-v62-sr">
+            <span className="hc-visually-hidden">
               {m.month}: {m.count}
               {m.recent ? ', last 90 days' : ''}
             </span>
@@ -220,10 +220,10 @@ export default function MyContributionsVendor(_: ScreenProps) {
             <p className="hc-small">{s.body}</p>
             {s.pending && (
               <div className="hc-v62-actions">
-                <button type="button" className="hc-v62-link" disabled title={NOT_BUILT}>
+                <button type="button" className="hc-v62-link hc-focus-ring" disabled title={NOT_BUILT}>
                   Edit
                 </button>
-                <button type="button" className="hc-v62-link" onClick={() => setWithdrawn((w) => [...w, s.id])}>
+                <button type="button" className="hc-v62-link hc-focus-ring" onClick={() => setWithdrawn((w) => [...w, s.id])}>
                   Withdraw
                 </button>
               </div>
@@ -264,7 +264,7 @@ export default function MyContributionsVendor(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="account" appTitle="My contributions" onBack={() => navigate(settings)}>
-        <h1 className="hc-v62-sr">My contributions</h1>
+        <h1 className="hc-visually-hidden">My contributions</h1>
         {tabs}
         {loading ? (
           skeleton
@@ -307,8 +307,8 @@ export default function MyContributionsVendor(_: ScreenProps) {
         skeleton
       ) : guide ? (
         <div className="hc-v62-web__cols">
-          <div className="hc-v62-web__col">{guideMain}</div>
-          <div className="hc-v62-web__col hc-v62-web__side">
+          <div className="hc-web__col">{guideMain}</div>
+          <div className="hc-web__col hc-v62-web__side">
             {guideTiles}
             {howItWorks}
           </div>
@@ -326,13 +326,13 @@ export default function MyContributionsVendor(_: ScreenProps) {
             <StatTile label="Credited guide edits" value="1" meta="1 credit removed Nov 18" />
           </div>
           <div className="hc-v62-web__cols">
-            <div className="hc-v62-web__col">
+            <div className="hc-web__col">
               <ProCard title="Recommendations per month">{chart}</ProCard>
               <ProCard title="Recent recommendations">
                 <ul className="hc-v62-recs">{RECENT.map(recRow)}</ul>
               </ProCard>
             </div>
-            <div className="hc-v62-web__col hc-v62-web__side">
+            <div className="hc-web__col hc-v62-web__side">
               <ProCard title="How it feeds your score">
                 {scoreRows}
                 <p className="hc-small hc-muted">

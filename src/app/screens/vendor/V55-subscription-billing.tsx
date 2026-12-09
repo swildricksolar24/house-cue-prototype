@@ -128,7 +128,7 @@ export default function SubscriptionBilling(_: ScreenProps) {
   );
 
   const updateLink = (
-    <button type="button" className="hc-v55-link" onClick={() => setEditing(true)} disabled={editing}>
+    <button type="button" className="hc-v55-link hc-focus-ring" onClick={() => setEditing(true)} disabled={editing}>
       Update
     </button>
   );
@@ -137,7 +137,7 @@ export default function SubscriptionBilling(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="account" appTitle="Billing" onBack={() => navigate(subscription)}>
-        <h1 className="hc-v55-sr">Subscription billing</h1>
+        <h1 className="hc-visually-hidden">Subscription billing</h1>
         {banner}
         {owed && !editing && (
           <div>
@@ -185,7 +185,7 @@ export default function SubscriptionBilling(_: ScreenProps) {
     >
       {banner}
       <div className="hc-v55-web__cols">
-        <div className="hc-v55-web__col hc-v55-web__col--card">
+        <div className="hc-web__col hc-v55-web__col--card">
           <ProCard title="Card">
             <div className="hc-v55-card-row">
               <div>
@@ -202,7 +202,7 @@ export default function SubscriptionBilling(_: ScreenProps) {
           </ProCard>
           {form}
         </div>
-        <div className="hc-v55-web__col">
+        <div className="hc-web__col">
           <ProTable
             head={['Date', 'Item', 'Amount', 'Status']}
             rows={rows.map(([date, status, amount]) => [

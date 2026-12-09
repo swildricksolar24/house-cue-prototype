@@ -18,6 +18,7 @@ import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C82-tenants-access.css';
 
 type Tenant = PropertyTenant;
@@ -151,7 +152,7 @@ export default function TenantsAccess(_: ScreenProps) {
 
   return (
     <WebShell role="landlord" nav="portfolio">
-      <div className="hc-c82-web">
+      <div className="hc-web">
         <header className="hc-c82-web__head">
           <div className="hc-c82-web__title">
             <ConsoleBreadcrumb
@@ -169,7 +170,7 @@ export default function TenantsAccess(_: ScreenProps) {
             </Button>
           )}
         </header>
-        <div className="hc-c82-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c82-web__main">
             {sentBanner}
             {stateBlock(3) ?? noTenants ?? (
@@ -210,13 +211,13 @@ export default function TenantsAccess(_: ScreenProps) {
             )}
           </div>
           <aside className="hc-c82-web__side">
-            <section className="hc-c82-card">
+            <Card>
               <h2 className="hc-large-bold">Invite a tenant</h2>
               {inviteFields}
               <Button fullWidth onClick={sendInvite}>
                 Send invite
               </Button>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

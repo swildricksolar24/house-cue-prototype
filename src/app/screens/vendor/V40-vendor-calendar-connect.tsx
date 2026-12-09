@@ -110,7 +110,7 @@ export default function VendorCalendarConnect(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage appTitle="Connect calendar" onBack={back}>
-        <h1 className="hc-v40-sr">Vendor calendar connect</h1>
+        <h1 className="hc-visually-hidden">Vendor calendar connect</h1>
         {options}
         {writeBackSwitch('Write-back')}
         <p className="hc-small hc-muted">We only read when you’re busy, never event details.</p>
@@ -134,12 +134,12 @@ export default function VendorCalendarConnect(_: ScreenProps) {
 
   return (
     <ProAppWebPage title="Vendor calendar connect" subtitle="Optional · your V05 hours work without it" breadcrumb={breadcrumb}>
-      <div className="hc-v40-web__cols">
-        <div className="hc-v40-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="Choose a calendar">{options}</ProCard>
           {writeBackSwitch('Jobs and estimate visits are written back')}
         </div>
-        <div className="hc-v40-web__col hc-v40-web__side">
+        <div className="hc-web__col hc-v40-web__side">
           <ProCard title="Count these as busy">
             <Switch
               className="hc-v40-toggle"

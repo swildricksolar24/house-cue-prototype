@@ -1,9 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { formatIsoDate, fromIsoDate, toIsoDate } from '../../../components/DatePicker/DatePicker';
+import { formatIsoDate, fromIsoDate, MONTHS, toIsoDate } from '../../../components/DatePicker/DatePicker';
 import '../../../components/DatePicker/DatePicker.css';
 import './_three-month-picker.css';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const monthStart = (d: Date, add = 0) => new Date(d.getFullYear(), d.getMonth() + add, 1);
 const same = (a: Date | null, b: Date | null) => !!a && !!b && toIsoDate(a) === toIsoDate(b);
@@ -87,7 +86,7 @@ export function ThreeMonthPicker({ label, value, onValueChange, helper, error, t
   const range = count === 1 ? title(months[0]) : `${title(months[0])} to ${title(months[count - 1])}`;
   return (
     <div className={['hc-input', 'hc-3mp', error && 'hc-input--error'].filter(Boolean).join(' ')}>
-      <p id={labelId} className={hideLabel ? 'hc-c13-sr' : 'hc-input__label'}>
+      <p id={labelId} className={hideLabel ? 'hc-visually-hidden' : 'hc-input__label'}>
         {label}
       </p>
       <div
@@ -107,7 +106,7 @@ export function ThreeMonthPicker({ label, value, onValueChange, helper, error, t
             onClick={() => setStart((s) => (monthStart(s, -1) < first ? first : monthStart(s, -1)))}
           />
           <span className="hc-3mp__range" aria-live="polite">
-            <span className="hc-c13-sr">{range}</span>
+            <span className="hc-visually-hidden">{range}</span>
           </span>
           <button type="button" className="hc-date-picker__nav hc-date-picker__nav--next" aria-label="Next month" onClick={() => setStart((s) => monthStart(s, 1))} />
         </div>

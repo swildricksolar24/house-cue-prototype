@@ -10,7 +10,7 @@ import './EditDialog.css';
 /** Form controls the dialog focuses (a drop zone's hidden file input isn't one) */
 const FIELD_SELECTOR = 'input:not([type=file]), select, textarea';
 
-export type EditField =
+type EditField =
   | { kind: 'select'; options: string[] }
   /** Review change: a day from the HC/Date Picker calendar; its value is YYYY-MM-DD */
   | { kind: 'date'; placeholder?: string }
@@ -26,7 +26,7 @@ export type FormDialogField = {
   validate?: (value: string) => string | undefined;
 };
 
-export type FormDialogProps = {
+type FormDialogProps = {
   /** Dialog title, e.g. "Add a room" */
   title: string;
   /** Optional line under the title */

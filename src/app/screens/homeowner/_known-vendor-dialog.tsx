@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { FormDialog } from '../../shells/EditDialog';
+import { plural } from '../../format';
 import './_known-vendor-dialog.css';
 
 export type KnownVendorTrade = 'Plumbing' | 'Electrical' | 'Appliances';
@@ -49,7 +50,7 @@ export function approvalLimits(estimate: string) {
   return [`$${top} (top of the estimate)`, `$${step}`, `$${step + 50}`];
 }
 
-export type KnownVendorApproval = { vendor: string; limit: string; visit: string; tellTenant: boolean };
+type KnownVendorApproval = { vendor: string; limit: string; visit: string; tellTenant: boolean };
 
 /**
  * Review change: "Approve a known vendor" on a C86 job opens this dialog. It lists pros you've hired before for that
@@ -109,7 +110,7 @@ export function KnownVendorDialog({
             key={v.id}
             icon="service"
             title={i === 0 ? `${v.name} · most used` : v.name}
-            description={`★ ${v.rating} · ${v.jobs} ${v.jobs === 1 ? 'job' : 'jobs'} for you · usually ${v.usual} · next opening ${v.next}`}
+            description={`★ ${v.rating} · ${plural(v.jobs, 'job')} for you · usually ${v.usual} · next opening ${v.next}`}
             selected={v.id === vendorId}
             onClick={() => setVendorId(v.id)}
           />

@@ -68,7 +68,7 @@ export default function MapDevices(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c47-web">
+      <div className="hc-web">
         <header className="hc-c47-web__head">
           <div>
             <h1 className="hc-h2">Link your devices to items</h1>

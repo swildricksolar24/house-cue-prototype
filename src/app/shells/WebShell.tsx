@@ -15,13 +15,11 @@ import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupBackButton, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
 import { MenuButton, SiteMenu, type SiteMenuLink } from './SiteMenu';
 import {
+  disabledNavFor,
   emergencyDisabled,
-  homeownerPaths,
-  landlordPaths,
   logoPaths,
-  navDisabled,
   NOT_BUILT,
-  tenantPaths,
+  rolePaths,
   topBarPaths,
   utilityPaths,
 } from './navPaths';
@@ -36,9 +34,7 @@ const signedInNote: Partial<Record<AppRole, string>> = {
   tenant: 'Tenant',
 };
 
-const rolePaths = { homeowner: homeownerPaths, landlord: landlordPaths, tenant: tenantPaths };
-
-export type WebShellProps<R extends AppRole = 'homeowner'> = {
+type WebShellProps<R extends AppRole = 'homeowner'> = {
   /**
    * - "app": signed-in app with the 248px HC/Web Side Nav (needs `nav`)
    * - "onboarding" / "marketing": HC/Web Top Bar over the page
@@ -214,9 +210,9 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: nav items whose flow isn't built for this role (navDisabled, e.g. the landlord's Home and Plan) and a
   // landlord's Emergency are greyed out and can't be clicked, here and in the ☰ menu
   // Review change: while the agent is paused, Agent is disabled too (tooltip says the agent is paused)
-  const disabledNav = [...(navDisabled[r] as string[]), ...(agentPaused ? ['agent'] : [])];
+  const disabledNav = disabledNavFor(r, agentPaused);
   const disabledTitle = agentPaused ? AGENT_PAUSED : NOT_BUILT;
-  const appLinks: SiteMenuLink[] = (roleNavItems[r] as { key: string; label: string }[]).map((item) => ({
+  const appLinks: SiteMenuLink[] = (roleNavItems[r] as { key: RoleNavKey[AppRole]; label: string }[]).map((item) => ({
     label: item.label,
     current: item.key === activeNav,
     disabled: disabledNav.includes(item.key),
@@ -231,14 +227,10 @@ export function WebShell<R extends AppRole = 'homeowner'>({
           (sticky inside this cell) instead of sliding over it */}
       <div className="hc-web-shell__navcol">
       <WebSideNav
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        role={r as any}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        active={activeNav as any}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        paths={rolePaths[r] as any}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        disabled={disabledNav as any}
+        role={r}
+        active={activeNav}
+        paths={rolePaths[r]}
+        disabled={disabledNav}
         disabledTitle={disabledTitle}
         emergencyDisabled={emergencyDisabled[r]}
         switcherValue={r === 'homeowner' ? `${home.address}, ${home.city}` : undefined}
@@ -250,8 +242,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         // phone-width ☰ menu keeps its home switcher)
         hideSwitcher
         // Review change: under Account, the kind of account you're signed in as (Homeowner or Landlord)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        itemNotes={(signedInNote[r] ? { account: signedInNote[r] } : undefined) as any}
+        itemNotes={signedInNote[r] ? { account: signedInNote[r] } : undefined}
         emergencyTo={utilityPaths.emergency}
         logoTo={logoPaths[r]}
         className="hc-web-shell__nav"

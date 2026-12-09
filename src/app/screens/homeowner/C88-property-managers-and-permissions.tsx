@@ -35,11 +35,12 @@ import {
   useManagers,
   type Manager,
 } from './_managers';
+import { Card } from '../../../components/Card/Card';
+import { plural } from '../../format';
 import './C88-property-managers-and-permissions.css';
 
 const SUBTITLE = 'Managers act for you on the properties you choose. Removing a manager ends access at once; past actions stay in the log.';
 const firstName = (name: string) => name.split(/\s+/)[0];
-const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word === 'property' ? 'properties' : `${word}s`}`}`;
 
 /** The landlord's highest approval cap on these properties: a manager's limit per request can only be lower */
 function capOf(ids: string[], all: PortfolioProperty[]): number {
@@ -269,8 +270,8 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
 
   const mobileMeta = (m: Manager) =>
     m.status === 'Invite pending'
-      ? `Invite pending · ${plural(m.properties.length, 'property')}`
-      : `${plural(m.properties.length, 'property')} · ${permSummary(m.perms).toLowerCase()} · limit $${m.limit}`;
+      ? `Invite pending · ${plural(m.properties.length, 'property', 'properties')}`
+      : `${plural(m.properties.length, 'property', 'properties')} · ${permSummary(m.perms).toLowerCase()} · limit $${m.limit}`;
 
   // The selected manager's permissions: switches, spend limit per request, Remove
   const panel = selected && (
@@ -394,7 +395,7 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
 
   return (
     <WebShell role="landlord" nav="portfolio">
-      <div className="hc-c88-web">
+      <div className="hc-web">
         <header className="hc-c88-web__head">
           <div className="hc-c88-web__title">
             <ConsoleBreadcrumb
@@ -408,7 +409,7 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
           <Button onClick={openInvite}>Invite manager</Button>
         </header>
         {noticeBanner}
-        <div className="hc-c88-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c88-web__main">
             {stateBlock ?? (
               <div className="hc-c88-table" role="table" aria-label="Property managers">
@@ -447,11 +448,11 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
           </div>
           {!stateBlock && selected && (
             <aside className="hc-c88-web__side">
-              <section className="hc-c88-card" aria-label={`${selected.name}’s permissions`}>
+              <Card className="hc-c88-card" aria-label={`${selected.name}’s permissions`}>
                 <h2 className="hc-large-bold">{selected.name}</h2>
                 {propertiesLine}
                 {panel}
-              </section>
+              </Card>
             </aside>
           )}
         </div>

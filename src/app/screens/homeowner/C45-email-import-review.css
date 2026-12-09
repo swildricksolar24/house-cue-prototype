@@ -4,41 +4,6 @@
   gap: var(--hc-space-3);
 }
 
-/* Figma chips row does not wrap; it scrolls sideways when it overflows */
-.hc-c45-chips {
-  display: flex;
-  gap: var(--hc-space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.hc-c45-chips::-webkit-scrollbar { display: none; }
-.hc-c45-chip {
-  flex-shrink: 0;
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.hc-c45-chip--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-c45-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-
-.hc-c45-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c45-card__row {
   display: flex;
   align-items: center;
@@ -52,11 +17,6 @@
 }
 
 /* Web */
-.hc-c45-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c45-web__head {
   display: flex;
   align-items: center;

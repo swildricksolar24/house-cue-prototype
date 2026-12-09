@@ -8,6 +8,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C57-shareable-job-brief.css';
 
 const TITLE = 'Water heater not heating';
@@ -33,14 +34,14 @@ export default function ShareableJobBrief(_: ScreenProps) {
           />
         }
       >
-        <section className="hc-c57-card">
+        <Card>
           <h2 className="hc-large-bold">{TITLE}</h2>
           <MetricRow label="Item" value="Rheem 50 gal · 9 yrs" />
           <MetricRow label="Error code" value="F28" />
           <MetricRow label="Last service" value="Flush, Mar 2025" />
           <ImagePlaceholder label="Photos (3)" height={100} />
           <p className="hc-small hc-muted">{SCOPE}</p>
-        </section>
+        </Card>
         <p className="hc-small hc-muted">The link shows this brief only, not your home record.</p>
       </MobileShell>
     );
@@ -48,7 +49,7 @@ export default function ShareableJobBrief(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c57-web">
+      <div className="hc-web">
         <header className="hc-c57-web__head">
           <div>
             <h1 className="hc-h2">Shareable job brief</h1>
@@ -62,15 +63,15 @@ export default function ShareableJobBrief(_: ScreenProps) {
           </Button>
           <Button onClick={flow.goNext}>Share link</Button>
         </header>
-        <div className="hc-c57-web__cols">
-          <section className="hc-c57-card hc-c57-web__main">
+        <div className="hc-web__cols">
+          <Card className="hc-c57-web__main">
             <h2 className="hc-large-bold">{TITLE}</h2>
             <MetricRow label="Item" value="Rheem 50 gal electric · 9 yrs" />
             <MetricRow label="Error code" value="F28" />
             <MetricRow label="Last service" value="Flush, Mar 2025" />
             <MetricRow label="Home" value="Flagstaff, AZ" />
             <p className="hc-medium">{SCOPE}</p>
-          </section>
+          </Card>
           <aside className="hc-c57-web__side">
             <ImagePlaceholder label="Photos (3)" height={220} />
             <p className="hc-small hc-muted">Anyone with the link sees this brief only. Link expires in 30 days (assumption).</p>

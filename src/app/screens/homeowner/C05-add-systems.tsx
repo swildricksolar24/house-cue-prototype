@@ -19,6 +19,9 @@ import { MobileShell } from '../../shells/MobileShell';
 import { requestSetupSave, useSetupFlow } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { plural } from '../../format';
 import './C40-my-jobs.css';
 import './C05-add-systems.css';
 
@@ -127,7 +130,7 @@ export default function AddSystems(_: ScreenProps) {
     <header className="hc-c05-room__head">
       <h2 className="hc-large-bold">{g.place}</h2>
       <span className="hc-small hc-muted">
-        {g.items.length} {g.items.length === 1 ? 'item' : 'items'}
+        {plural(g.items.length, 'item')}
       </span>
     </header>
   );
@@ -165,7 +168,7 @@ export default function AddSystems(_: ScreenProps) {
     }
     return (
       <WebShell nav="home">
-        <div className="hc-c05-web">
+        <div className="hc-web">
           {/* Review change: the breadcrumb goes through Home's Your home card: Home / Your home / Systems and appliances
               (was the automatic Home / Systems and appliances) */}
           <div className="hc-c05-web__title">
@@ -178,7 +181,7 @@ export default function AddSystems(_: ScreenProps) {
           {/* One card per room, each with the Jobs table format (C40-my-jobs.css): Item (icon, name, model under it) ·
               Where · Installed · Status; fixed column widths so the columns line up from card to card */}
           {groups.map((g) => (
-            <section key={g.place} className="hc-c40-jobs-card hc-c05-room">
+            <Card key={g.place} className="hc-c05-room" padding="large" gap={3}>
               {groupHead(g)}
               <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
                 <table className="hc-c40-table hc-c40-table--tenant hc-c05-items-table">
@@ -212,7 +215,7 @@ export default function AddSystems(_: ScreenProps) {
                   </tbody>
                 </table>
               </div>
-            </section>
+            </Card>
           ))}
         </div>
       </WebShell>
@@ -268,20 +271,19 @@ export default function AddSystems(_: ScreenProps) {
         <p className="hc-medium hc-muted hc-c05-center">
           Line up the rating plate inside the frame. We’ll read the brand, model and serial.
         </p>
-        <div className="hc-c05-chips" role="radiogroup" aria-label="Item type">
+        <ChipGroup role="radiogroup" aria-label="Item type">
           {CATEGORIES.map((c) => (
-            <button
+            <Chip
               key={c}
-              type="button"
               role="radio"
               aria-checked={category === c}
-              className={['hc-c05-chip', category === c && 'hc-c05-chip--selected'].filter(Boolean).join(' ')}
+              selected={category === c}
               onClick={() => setCategory(c)}
             >
               {c}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         {/* Review change: in the setup flow its Cancel / Save bar replaces the bottom actions, so they sit here instead */}
         {fromSetup && (
           <div className="hc-c05-inline-actions">
@@ -299,7 +301,7 @@ export default function AddSystems(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c05-web">
+      <div className="hc-web">
         {/* Review change: opened from Systems and appliances the breadcrumb shows the way back through it
             (Home / Your home / Systems and appliances / Add an item); elsewhere it's the automatic Home / Add an item */}
         <div className="hc-c05-web__title">
@@ -312,7 +314,7 @@ export default function AddSystems(_: ScreenProps) {
             the upload card's title), then the actions outside the cards at the right: Save item (and Cancel when opened
             from Systems and appliances). In the setup flow Save item does the step's Save (checks the fields, marks it
             done, next step); from the list it goes back to the list. */}
-        <section className="hc-c05-card">
+        <Card className="hc-c05-card" padding="large" gap={3}>
           <h2 className="hc-large-bold">Pick from the Care Library</h2>
           {/* Review change: Room comes first; every dropdown in this form shows its label (Room, Category, Brand) */}
           <Select label="Room" placeholder="" options={roomOptions} value={room} onValueChange={setRoom} />
@@ -333,12 +335,12 @@ export default function AddSystems(_: ScreenProps) {
           />
           <Input label="Model number" defaultValue="NL-50G-T2" />
           <Input label="Serial number (optional)" defaultValue="Q1018 4512 3" />
-        </section>
-        <section className="hc-c05-card">
+        </Card>
+        <Card className="hc-c05-card" padding="large" gap={3}>
           <h2 className="hc-large-bold">Or upload a label photo</h2>
           <ImagePlaceholder label="Drop a photo of the rating plate here, or browse" height={240} />
           <p className="hc-small hc-muted">JPG, PNG or HEIC, up to 20 MB. We read brand, model and serial.</p>
-        </section>
+        </Card>
         <div className="hc-c05-web__actions">
           {adding && (
             <Button variant="secondary" onClick={backToList}>

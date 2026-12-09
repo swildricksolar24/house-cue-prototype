@@ -1,13 +1,4 @@
 /* C29 Subscription management */
-.hc-c29-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-4); /* 16 with the 1px stroke */
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c29-card--saved { border-color: var(--hc-link); }
 
 .hc-c29-cancel {

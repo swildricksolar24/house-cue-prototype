@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -6,13 +6,14 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { useConnectFail } from '../../prototype/connectFail';
+import { useConnectFlow } from '../../prototype/connectFail';
 import { AccountConfirmDialog } from '../../shells/AccountConfirmDialog';
 import { ConnectFailed } from '../../shells/ConnectFailed';
 import { MobileShell } from '../../shells/MobileShell';
 import { useSetupFlow } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C44-email-import-setup.css';
 
 const PROVIDERS = [
@@ -43,20 +44,7 @@ export default function EmailImportSetup(_: ScreenProps) {
   const [provider, setProvider] = useState('google');
   const current = PROVIDERS.find((p) => p.id === provider)!;
   const { fromSetup } = useSetupFlow();
-  const [connected, setConnected] = useState<string | null>(null);
-  const [connecting, setConnecting] = useState(false);
-  // Review change: "Connections fail" (prototype shortcuts panel) makes connecting end in the failure panel
-  const fail = useConnectFail();
-  const [failedFor, setFailedFor] = useState<string | null>(null);
-  useEffect(() => {
-    if (!connecting) return;
-    const t = setTimeout(() => {
-      if (fail) setFailedFor(provider);
-      else setConnected(provider);
-      setConnecting(false);
-    }, 900);
-    return () => clearTimeout(t);
-  }, [connecting, provider, fail]);
+  const { connected, setConnected, connecting, setConnecting, failedFor, setFailedFor } = useConnectFlow(provider);
 
   // Confirm the account first; then connect here (setup flow) or go on to the next journey step
   const [signingIn, setSigningIn] = useState<'mine' | 'other' | null>(null);
@@ -144,13 +132,13 @@ export default function EmailImportSetup(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c44-web">
+      <div className="hc-web">
         <header className="hc-c44-web__head">
           <h1 className="hc-h2">Import from email</h1>
           <p className="hc-medium hc-muted">Files what we find into your document vault, linked to your items</p>
         </header>
-        <div className="hc-c44-web__cols">
-          <section className="hc-c44-card">
+        <div className="hc-web__cols">
+          <Card className="hc-c44-card">
             <h2 className="hc-large-bold">Choose your email provider</h2>
             <div className="hc-c44-options" role="radiogroup" aria-label="Email provider">
               {card(PROVIDERS[0])}
@@ -166,8 +154,8 @@ export default function EmailImportSetup(_: ScreenProps) {
                 <Button onClick={skip ? flow.goNext : signIn}>{skip ? 'Continue without email' : 'Continue'}</Button>
               </div>
             )}
-          </section>
-          <section className="hc-c44-card">
+          </Card>
+          <Card className="hc-c44-card">
             <h2 className="hc-large-bold">What we look for</h2>
             <dl className="hc-c44-kv">
               <div>
@@ -184,7 +172,7 @@ export default function EmailImportSetup(_: ScreenProps) {
               </div>
             </dl>
             <p className="hc-small hc-muted">Turn it off anytime in Settings.</p>
-          </section>
+          </Card>
         </div>
       </div>
       {signInDialog}

@@ -173,7 +173,7 @@ export default function ClaimYourProfile(_: ScreenProps) {
   const licenseNote = method === 'license' && <p className="hc-small hc-muted">You upload it in the License step.</p>;
   const cantVerify = (
     <p className="hc-small hc-muted">
-      <button type="button" className="hc-v29-link" onClick={() => setToReview(true)}>
+      <button type="button" className="hc-v29-link hc-focus-ring" onClick={() => setToReview(true)}>
         Can’t verify?
       </button>{' '}
       We send your claim to review and you keep setting up meanwhile.
@@ -208,7 +208,7 @@ export default function ClaimYourProfile(_: ScreenProps) {
           {licenseNote}
           {cantVerify}
           <p className="hc-medium">
-            <button type="button" className="hc-v29-link" onClick={signUp}>
+            <button type="button" className="hc-v29-link hc-focus-ring" onClick={signUp}>
               None of these is my business
             </button>
           </p>
@@ -222,7 +222,7 @@ export default function ClaimYourProfile(_: ScreenProps) {
         header={{ title: 'Is this your business?', onBack: () => navigate(`${stepPath('pro-sign-up', 1, 'pro')}${keep}`) }}
         bottom={bottom}
       >
-        <h1 className="hc-v29-sr">Is this your business?</h1>
+        <h1 className="hc-visually-hidden">Is this your business?</h1>
         {body}
       </MobileShell>
     );

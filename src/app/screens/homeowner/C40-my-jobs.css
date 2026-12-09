@@ -1,24 +1,4 @@
-/* C40 My jobs — filter chips (Figma "chips": 12/16 padding, pill, selected = selected fill + link stroke) */
-.hc-c40-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-c40-chip {
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c40-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-c40-chip--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
+/* C40 My jobs: the filter chips are HC Chip; their status tints are further down */
 
 .hc-c40-stack {
   display: flex;
@@ -28,11 +8,6 @@
 }
 
 /* Web 1440: title · chips · New request, then Jobs card + 400px side card */
-.hc-c40-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 /* Title takes the spare width; the filter chips sit right next to "New request" (review change: no gap after Past) */
 .hc-c40-web__head {
   display: flex;
@@ -41,15 +16,6 @@
 }
 .hc-c40-web__head > h1 { flex: 1 1 0; min-width: 0; }
 
-.hc-c40-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 
 /* Tenant web: status-only table */
 .hc-c40-table-wrap {
@@ -81,7 +47,7 @@
 /* Review change: tenant Jobs — counts on the filter chips, vendor details under the vendor's name, and the phone's rows
    (title, date and vendor, vendor details, status pill on the right) */
 .hc-c40-chip__count { margin-left: var(--hc-space-2); font-weight: 400; color: var(--hc-text-muted); }
-.hc-c40-chip--selected .hc-c40-chip__count { color: inherit; }
+.hc-chip--selected .hc-c40-chip__count { color: inherit; }
 .hc-c40-vendor { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 230px; }
 .hc-c40-vendor > .hc-small { white-space: nowrap; }
 .hc-c40-tenant-list { display: flex; flex-direction: column; }
@@ -100,9 +66,9 @@
 .hc-c40-chip--upcoming { background: var(--hc-info-bg); color: var(--hc-info); border-color: transparent; }
 .hc-c40-chip--active { background: var(--hc-success-bg); color: var(--hc-success); border-color: transparent; }
 .hc-c40-chip--past { background: var(--hc-tint); color: var(--hc-text-muted); }
-.hc-c40-chip--upcoming.hc-c40-chip--selected { border-color: var(--hc-info); background: var(--hc-info-bg); color: var(--hc-info); }
-.hc-c40-chip--active.hc-c40-chip--selected { border-color: var(--hc-success); background: var(--hc-success-bg); color: var(--hc-success); }
-.hc-c40-chip--past.hc-c40-chip--selected { border-color: var(--hc-text-muted); background: var(--hc-tint); color: var(--hc-text); }
+.hc-c40-chip--upcoming.hc-chip--selected { border-color: var(--hc-info); background: var(--hc-info-bg); color: var(--hc-info); }
+.hc-c40-chip--active.hc-chip--selected { border-color: var(--hc-success); background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-c40-chip--past.hc-chip--selected { border-color: var(--hc-text-muted); background: var(--hc-tint); color: var(--hc-text); }
 .hc-c40-chip--upcoming .hc-c40-chip__count,
 .hc-c40-chip--active .hc-c40-chip__count { color: inherit; opacity: 0.8; }
 .hc-c40-unbooked { white-space: nowrap; }
@@ -119,15 +85,6 @@
 /* Review change: in a narrow space (the tenant Home card) the tenant table scrolls sideways instead of clipping */
 .hc-c40-table-wrap:has(.hc-c40-table--tenant) { overflow-x: auto; }
 /* Review change: the tenant Jobs list sits in a card, the same as Home's Requests and visits card (hc-c08-card hc-c84-card--gap) */
-.hc-c40-jobs-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 /* Review change: in the tenant Jobs and Home cards the table has no border of its own and runs edge to edge across
    the card (the card's 20px padding); first and last columns keep that inset so text lines up with the filters */
 .hc-c40-table-wrap--flush {

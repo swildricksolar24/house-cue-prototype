@@ -35,13 +35,6 @@
   gap: var(--hc-space-4);
   align-items: flex-start;
 }
-.hc-v62-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v62-web__side { flex: 0 0 350px; }
 
 /* Bar chart: counts over bars, months under; the last 90 days in the dark (primary) bars */
@@ -109,14 +102,4 @@
   cursor: pointer;
 }
 .hc-v62-link:disabled { color: var(--hc-text-muted); cursor: not-allowed; }
-.hc-v62-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-/* Phone draws no page heading (the app bar says My contributions); keep an h1 for screen readers */
-.hc-v62-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

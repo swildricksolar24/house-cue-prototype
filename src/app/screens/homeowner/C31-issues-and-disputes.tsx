@@ -13,6 +13,8 @@ import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C31-issues-and-disputes.css';
 
 /**
@@ -35,20 +37,19 @@ export default function IssuesAndDisputes(_: ScreenProps) {
   const [appealed, setAppealed] = useState(false);
 
   const chips = (
-    <div className="hc-c31-chips" role="radiogroup" aria-label="Filter issues">
+    <ChipGroup role="radiogroup" aria-label="Filter issues">
       {(['open', 'closed'] as const).map((f) => (
-        <button
+        <Chip
           key={f}
-          type="button"
           role="radio"
           aria-checked={filter === f}
-          className={['hc-c31-chip', filter === f && 'hc-c31-chip--selected'].filter(Boolean).join(' ')}
+          selected={filter === f}
           onClick={() => setFilter(f)}
         >
           {f === 'open' ? 'Open' : 'Closed'}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   const outcome = appealed && (
@@ -58,7 +59,7 @@ export default function IssuesAndDisputes(_: ScreenProps) {
   );
 
   const appealStep = (
-    <button type="button" className="hc-c31-step-link" onClick={() => setAppealOpen(true)}>
+    <button type="button" className="hc-c31-step-link hc-focus-ring" onClick={() => setAppealOpen(true)}>
       Appeal to a person
     </button>
   );
@@ -138,14 +139,14 @@ export default function IssuesAndDisputes(_: ScreenProps) {
         <div className="hc-c31-mobile">
           {outcome}
           {chips}
-          <section className="hc-c31-card hc-c31-card--compact">
+          <Card className="hc-c31-card hc-c31-card--compact" padding="large">
             <h2 className="hc-medium-semibold">Garage door spring</h2>
             <p className="hc-small hc-muted">Larkspur Door Co. · incomplete work</p>
             <div>
               <StatusPill label={PRO_STATUS} tone="warning" />
             </div>
             <DetailRow label="You asked for" value="Partial refund, $120" />
-          </section>
+          </Card>
           {list}
           <Button variant="secondary" fullWidth onClick={flow.goNext}>
             Add evidence
@@ -158,14 +159,14 @@ export default function IssuesAndDisputes(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c31-web">
+      <div className="hc-c31-web hc-web">
         <header className="hc-c31-web__head">
           <h1 className="hc-h2">Issues and disputes</h1>
           <Button onClick={flow.goNext}>Report a new issue</Button>
         </header>
         {outcome}
-        <div className="hc-c31-web__cols">
-          <section className="hc-c31-card hc-c31-web__main">
+        <div className="hc-web__cols">
+          <Card className="hc-c31-card hc-c31-web__main" padding="large">
             <div className="hc-c31-web__title-row">
               <h2 className="hc-large-bold">Garage door spring · Larkspur Door Co.</h2>
               <StatusPill label={PRO_STATUS} tone="warning" />
@@ -179,15 +180,15 @@ export default function IssuesAndDisputes(_: ScreenProps) {
                 <ImagePlaceholder key={n} label="Photo" height={100} />
               ))}
             </div>
-          </section>
+          </Card>
           <aside className="hc-c31-web__side">
-            <section className="hc-c31-card">
+            <Card className="hc-c31-card" padding="large">
               <h2 className="hc-large-bold">If you disagree with the ruling</h2>
               <p className="hc-small">
                 A person can review it. Appeals cost $250, refunded if you win, and are free when less than $500 is in
                 dispute. This one would be free ($120 in dispute).
               </p>
-            </section>
+            </Card>
             <Banner tone="warning" title="Need help now?">
               For safety or conduct problems on site, contact support and mark it urgent.
             </Banner>

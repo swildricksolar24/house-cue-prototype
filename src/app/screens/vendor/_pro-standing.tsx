@@ -29,7 +29,7 @@ export function useProLink() {
   };
 }
 
-export type StandingView = 'standing' | 'below-floor' | 'locked';
+type StandingView = 'standing' | 'below-floor' | 'locked';
 
 /** Which panel the signed-in pro gets: Free (the default plan) sees the locked preview (V60); Pro sees V59 */
 export function standingViewForPlan(belowFloor = false): StandingView {
@@ -190,7 +190,7 @@ export function ProSentQuote({ panel, hiddenNote = false, code }: { panel: React
     ) : withdrawn ? (
       <Banner tone="info" title="Quote withdrawn">
         The homeowner no longer sees it.{' '}
-        <button type="button" className="hc-pro-standing__link" onClick={() => navigate(requests)}>
+        <button type="button" className="hc-pro-standing__link hc-focus-ring" onClick={() => navigate(requests)}>
           Back to requests
         </button>
       </Banner>
@@ -199,7 +199,7 @@ export function ProSentQuote({ panel, hiddenNote = false, code }: { panel: React
   if (mobile) {
     return (
       <ProAppMobilePage active="requests" appTitle="Your quote" onBack={() => navigate(requests)}>
-        <h1 className="hc-pro-standing__sr">Your quote</h1>
+        <h1 className="hc-visually-hidden">Your quote</h1>
         {banner}
         {hidden}
         <p className="hc-medium-semibold">Water heater not heating · Phoenix 85016</p>

@@ -38,20 +38,10 @@
 .hc-c62-link:focus-visible { box-shadow: var(--hc-focus-ring); }
 
 /* Web 1440: header, banner, then photos + 360px "What to do" card */
-.hc-c62-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c62-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c62-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
 }
 .hc-c62-web__photos {
   flex: 1 1 0;
@@ -62,13 +52,6 @@
 .hc-c62-card {
   width: 360px;
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
 }
 .hc-c62-card__actions {
   display: flex;

@@ -81,7 +81,7 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
       {!clear && (
         <Banner tone="warning" title="2 booked jobs fall in your pause">
           {mobile ? 'Keep them or reschedule.' : 'Keep them or reschedule each one.'}{' '}
-          <Link className="hc-v24-link" to={to('V11')}>
+          <Link className="hc-v24-link hc-focus-ring" to={to('V11')}>
             See them in Jobs
           </Link>
         </Banner>
@@ -211,7 +211,7 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage appTitle="Settings">
-        <h1 className="hc-v24-sr">Settings</h1>
+        <h1 className="hc-visually-hidden">Settings</h1>
         {deactivatedBanner}
         {vacationSwitch}
         <hr className="hc-v24-rule" />
@@ -241,8 +241,8 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Account" current={null} />}
     >
       {deactivatedBanner}
-      <div className="hc-v24-web__cols">
-        <div className="hc-v24-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="Vacation mode">
             {vacationSwitch}
             {vacationBody}
@@ -250,7 +250,7 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
           <ProCard title="Business">{business}</ProCard>
           <ProCard title="Reviews and score">{reputation}</ProCard>
         </div>
-        <div className="hc-v24-web__col">
+        <div className="hc-web__col">
           {contact}
           <ProCard title="Account">
             {profileRow}

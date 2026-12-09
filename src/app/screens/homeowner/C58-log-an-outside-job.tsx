@@ -63,7 +63,7 @@ export default function LogAnOutsideJob(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c58-web">
+      <div className="hc-web">
         <header className="hc-c58-web__head">
           <div>
             <h1 className="hc-h2">Log an outside job</h1>

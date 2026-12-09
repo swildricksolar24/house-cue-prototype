@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C69-service-plan-offer.css';
 
 /** C69 Service plan offer — Figma mobile 218:20139, web 218:21609 (J1 Membership & credits step 8) */
@@ -29,14 +30,14 @@ export default function ServicePlanOffer(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'Service plan offer' }} tab="plan" background="page">
         <div className="hc-c69-stack">
-          <section className="hc-c69-card">
+          <Card>
             <h2 className="hc-large-bold">Desert Air · HVAC care plan</h2>
             <MetricRow label="Visits" value="2 a year" />
             <MetricRow label="Price" value="$15 a month" />
             <MetricRow label="Billing" value="Billed monthly · set by Desert Air" />
             <MetricRow label="Term" value="12 months" />
             <MetricRow label="Repair discount" value="10%" />
-          </section>
+          </Card>
           <div>
             <ListRow title="AC tune-up · spring" description="Covers your C11 AC task" />
             <ListRow title="Furnace safety check · fall" />
@@ -52,30 +53,30 @@ export default function ServicePlanOffer(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c69-web">
+      <div className="hc-web">
         <header className="hc-c69-web__head">
           <h1 className="hc-h2">Service plan offer</h1>
           <p className="hc-medium hc-muted">Desert Air · HVAC care plan · offered after your Nov 2 tune-up</p>
         </header>
-        <div className="hc-c69-web__cols">
-          <div className="hc-c69-web__main">
-            <section className="hc-c69-card">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
+            <Card>
               <h2 className="hc-large-bold">What’s included</h2>
               <ListRow title="AC tune-up · spring" description="Covers your AC maintenance task" />
               <ListRow title="Furnace safety check · fall" description="Covers your furnace task" />
               <MetricRow label="Repair discount" value="10%" />
               <p className="hc-small hc-muted">The vendor’s contract governs cancellation: 30 days’ notice.</p>
-            </section>
+            </Card>
             {fields}
           </div>
           <div className="hc-c69-web__side">
-            <section className="hc-c69-card">
+            <Card>
               <h2 className="hc-large-bold">Desert Air · HVAC care plan</h2>
               <MetricRow label="Price" value="$15 a month" />
               <MetricRow label="Billing" value="Billed monthly · set by Desert Air" />
               <MetricRow label="Term" value="12 months" />
               <MetricRow label="Rating" value="★ 4.8 · Preferred" />
-            </section>
+            </Card>
             <Banner>Desert Air bills this plan monthly: $15 covers both visits. On per-visit plans, each visit is held and paid at sign-off.</Banner>
             <Button className="hc-c69-start" onClick={flow.goNext}>
               Subscribe

@@ -24,6 +24,8 @@ import { FormDialog } from '../../shells/EditDialog';
 import { PageBackButton } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { plural, dollarsAndCents } from '../../format';
 import './C80-add-properties.css';
 
 type Mode = 'one' | 'several';
@@ -46,13 +48,12 @@ const START_OPTIONS = BILLING_START_OPTIONS;
 /** Option label ↔ value, for the Fix this address dialog's drop-downs (FormDialog selects work on labels) */
 const labelOf = (options: { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? options[0].label;
 const valueOf = (options: { value: string; label: string }[], label: string) => options.find((o) => o.label === label)?.value ?? options[0].value;
-const money = (n: number) => `$${n.toFixed(2)}`;
 function billingNote(plan: BillingPlan, start: BillingStart, units: number) {
   const doors = PORTFOLIO_DOORS + units;
-  const price = plan === 'monthly' ? `${nextCycle(units)} a month` : `${money(99 + 20 * doors)} a year`;
+  const price = plan === 'monthly' ? `${nextCycle(units)} a month` : `${dollarsAndCents(99 + 20 * doors)} a year`;
   const nowAmount = plan === 'monthly' ? 2 * units * (11 / 30) : 20 * units * (43 / 365);
   const rest = plan === 'monthly' ? 'November' : 'this year';
-  const today = start === 'today' ? ` Today you pay ${money(nowAmount)} for the new ${units === 1 ? 'door' : 'doors'} for the rest of ${rest}.` : '';
+  const today = start === 'today' ? ` Today you pay ${dollarsAndCents(nowAmount)} for the new ${units === 1 ? 'door' : 'doors'} for the rest of ${rest}.` : '';
   return `You’ll pay ${price} for ${doors} doors, starting ${start === 'next' ? 'Dec 1' : 'today'}.${today}`;
 }
 
@@ -423,7 +424,7 @@ export default function AddProperties(_: ScreenProps) {
       accept=".csv,.txt"
       hint="CSV with address and unit count"
       fileName={csv?.name}
-      meta={csv ? `Uploaded · ${csv.rows} ${csv.rows === 1 ? 'row' : 'rows'} · ${Math.max(1, Math.round(csv.size / 1024))} KB` : undefined}
+      meta={csv ? `Uploaded · ${plural(csv.rows, 'row')} · ${Math.max(1, Math.round(csv.size / 1024))} KB` : undefined}
       onFiles={(files) => {
         const file = files[0];
         if (!file) return;
@@ -470,10 +471,10 @@ export default function AddProperties(_: ScreenProps) {
           ['Doors added', imported.reduce((t, h) => t + h.units, 0)],
           ['Needs a fix', needFix],
         ].map(([label, value]) => (
-          <div key={label} className="hc-c80-card hc-c80-import__count">
+          <Card key={label} className="hc-c80-import__count" as="div">
             <span className="hc-small hc-muted">{label}</span>
             <span className="hc-h4">{value}</span>
-          </div>
+          </Card>
         ))}
       </div>
       <h2 id="hc-c80-import-title" className="hc-medium-semibold">
@@ -485,7 +486,7 @@ export default function AddProperties(_: ScreenProps) {
             <span className="hc-c80-import__home">
               <span className="hc-medium-semibold">{h.address}</span>
               <span className="hc-small hc-muted">
-                {h.city} · {h.units} {h.units === 1 ? 'unit' : 'units'} · Occupied {h.occupied}
+                {h.city} · {plural(h.units, 'unit')} · Occupied {h.occupied}
                 {/* Review change: a fixed row shows the billing start chosen in the dialog */}
                 {h.fixed && h.start && ` · billing starts ${h.start === 'today' ? 'today' : 'Dec 1'}`}
               </span>
@@ -553,7 +554,7 @@ export default function AddProperties(_: ScreenProps) {
 
   return (
     <WebShell role="landlord" nav="portfolio">
-      <div className="hc-c80-web">
+      <div className="hc-web">
         {/* Review change: a Back to portfolio button always at the top, like Back to plan on the Plan sub-pages */}
         <PageBackButton label="Back to portfolio" onClick={toPortfolio} />
         <header className="hc-c80-web__head">
@@ -563,7 +564,7 @@ export default function AddProperties(_: ScreenProps) {
             One at a time, or paste a list / upload a CSV with address and unit count. Each address gets a short confirm step.
           </p>
         </header>
-        <div className="hc-c80-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c80-web__main">
             {modeCards}
             {/* Review change: the content for the selected tab; it fades in when the tab changes */}
@@ -572,7 +573,7 @@ export default function AddProperties(_: ScreenProps) {
               {/* Review change: Address, Units, Plan and Billing starts in one card, the Doors table in its own under it */}
               {mode === 'one' ? (
                 <>
-                  <section className="hc-c80-card hc-c80-card--form">{oneForm}</section>
+                  <Card className="hc-c80-card--form">{oneForm}</Card>
                   {doorsTable}
                   <PropertyDetailsEditor value={details} onChange={setDetailsDraft} address={hasAddress ? splitAddress(address).address : ''} />
                 </>

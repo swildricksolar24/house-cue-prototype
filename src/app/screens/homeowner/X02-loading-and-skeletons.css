@@ -98,11 +98,6 @@
 }
 
 /* Web: two columns of skeleton cards (small cards stay side by side in the 800px column) */
-.hc-x02-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-x02-cols {
   display: flex;
   gap: var(--hc-space-5);

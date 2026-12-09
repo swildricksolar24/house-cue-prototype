@@ -21,7 +21,6 @@
   cursor: pointer;
 }
 .hc-v23-open:hover { text-decoration: underline; }
-.hc-v23-open:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 .hc-v23-link {
   padding: 0;
@@ -32,7 +31,6 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.hc-v23-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 /* Phone: one HC/Push Card per alert, each a link; unread cards get a link-coloured edge */
 .hc-v23-cards {
@@ -53,12 +51,3 @@
 .hc-v23-card.is-unread .hc-push-card { box-shadow: inset 3px 0 0 var(--hc-link); }
 .hc-v23-card:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 
-/* Phone draws no page heading (the app bar says Notifications); keep an h1 for screen readers */
-.hc-v23-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

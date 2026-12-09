@@ -93,7 +93,7 @@ export default function CustomerScorePanel(_: ScreenProps) {
   const done = declined && (
     <Banner tone="info" title="Declined: water heater not heating">
       {reason ? `Reason: ${reason.toLowerCase()}, kept private. ` : ''}The homeowner just gets fewer quotes.{' '}
-      <button type="button" className="hc-v58-link" onClick={() => navigate(requests)}>
+      <button type="button" className="hc-v58-link hc-focus-ring" onClick={() => navigate(requests)}>
         Back to requests
       </button>
     </Banner>
@@ -103,7 +103,7 @@ export default function CustomerScorePanel(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="requests" appTitle={declining && !declined ? 'Decline to quote' : 'Request'} onBack={() => navigate(requests)}>
-        <h1 className="hc-v58-sr">Water heater not heating</h1>
+        <h1 className="hc-visually-hidden">Water heater not heating</h1>
         {done}
         {declining && !declined ? (
           <>

@@ -2,6 +2,7 @@ import { screenPath } from '../../prototype/journeys';
 import type { OwnerJob } from '../../prototype/ownerJobs';
 import type { TenantJob } from './_tenant-jobs';
 import { jobIconKind, type TaskIconKind } from './_task-icon';
+import { MONTHS_SHORT } from '../../../components/DatePicker/DatePicker';
 
 /** The item's icon saved with the job, else one picked from the item's name or the title */
 export const ownerJobIcon = (j: OwnerJob): TaskIconKind => (j.icon as TaskIconKind | undefined) ?? jobIconKind(j.item || j.title);
@@ -11,10 +12,9 @@ export const ownerJobIcon = (j: OwnerJob): TaskIconKind => (j.icon as TaskIconKi
  * Plan. A draft opens the New job page filled in; a job finding pros opens Finding pros (C48); a booked one opens
  * Estimate visits (C49) with its pro. The job's pages share its search (where it's from + home times + job id).
  */
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const shortIso = (iso: string) => {
   const [, m, d] = iso.split('-').map(Number);
-  return `${MON[m - 1]} ${d}`;
+  return `${MONTHS_SHORT[m - 1]} ${d}`;
 };
 
 /**
@@ -22,8 +22,8 @@ export const shortIso = (iso: string) => {
  * from My jobs is My jobs / <task> / New job …, from Home Home / <task> / …, from Plan Plan / <task> / …; a job from New
  * job is under Plan from Plan, else under My jobs.
  */
-export type JobVia = 'jobs' | 'home' | 'plan';
-export const ownerJobSearch = (j: OwnerJob, via: JobVia) =>
+type JobVia = 'jobs' | 'home' | 'plan';
+const ownerJobSearch = (j: OwnerJob, via: JobVia) =>
   `${j.task ? `task=${j.task}${via === 'plan' ? '' : `&from=${via}`}` : `from=${via === 'plan' ? 'plan' : 'jobs'}`}${j.home.length ? `&home=${j.home.join(',')}` : ''}&job=${j.id}`;
 
 export function ownerJobHref(j: OwnerJob, via: JobVia) {
@@ -35,7 +35,7 @@ export function ownerJobHref(j: OwnerJob, via: JobVia) {
 export const OWNER_STAGE_LABEL: Record<OwnerJob['stage'], string> = { draft: 'Draft', finding: 'Finding pros', booked: 'Visit booked' };
 
 /** The job's second line: the visit once booked, else when it's needed by */
-export const ownerJobWhen = (j: OwnerJob) =>
+const ownerJobWhen = (j: OwnerJob) =>
   j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : j.stage === 'draft' ? 'Draft saved' : 'Agent is reaching out';
 
 /** A row for the Jobs lists (_tenant-jobs-list.tsx, homeowner only) */

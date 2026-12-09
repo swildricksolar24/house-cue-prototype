@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createSignal, loadJson, saveJson } from './store';
 
 /**
  * Review change: the tenant's answer when a job reaches "Confirm it's fixed" (job details page, tenant C18). Only the
@@ -6,28 +6,14 @@ import { useSyncExternalStore } from 'react';
  * today"), problem = it stays open as "Still a problem" and goes back to the landlord with the tenant's note. The
  * landlord's Jobs rows show "Tenant confirmed" / "Tenant says not fixed". sessionStorage, prototype only.
  */
-export type RepairAnswer = { result: 'fixed' | 'problem'; note: string };
+type RepairAnswer = { result: 'fixed' | 'problem'; note: string };
 
 const KEY = 'hc-tenant-confirmations';
-const listeners = new Set<() => void>();
-let version = 0;
-
-const read = (): Record<string, RepairAnswer> => {
-  try {
-    const v = sessionStorage.getItem(KEY);
-    return v ? (JSON.parse(v) as Record<string, RepairAnswer>) : {};
-  } catch {
-    return {};
-  }
-};
+const signal = createSignal();
+const read = () => loadJson<Record<string, RepairAnswer>>('session', KEY, {});
 const write = (all: Record<string, RepairAnswer>) => {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', KEY, all);
+  signal.emit();
 };
 
 export const getRepairAnswer = (jobId: string): RepairAnswer | undefined => read()[jobId];
@@ -41,12 +27,6 @@ export const clearRepairAnswer = (jobId: string) => {
 
 /** Re-render when an answer changes */
 export function useRepairAnswers() {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return read();
 }

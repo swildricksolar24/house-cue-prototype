@@ -52,42 +52,12 @@
   box-shadow: var(--hc-focus-ring);
 }
 
-/* Filter chips (Figma "chips": 12/16 padding, pill; selected = selected fill + link stroke) */
-.hc-x01-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-x01-chip {
-  padding: var(--hc-space-3) var(--hc-space-4); /* 12/16 with the 1px stroke */
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-x01-chip.is-selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-x01-chip:focus-visible {
-  outline: none;
-  box-shadow: var(--hc-focus-ring);
-}
-
 .hc-x01-list {
   display: flex;
   flex-direction: column;
 }
 
 /* Web: title, switch, then the two cards side by side (small cards may stay side by side in the 800px column) */
-.hc-x01-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 /* Review change: each empty state is full width, in its page's table (headers kept, the empty state fills the body);
    same table look as C24 Documents. Were two cards side by side. */
 .hc-x01-section {

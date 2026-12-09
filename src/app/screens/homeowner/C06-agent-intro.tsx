@@ -15,6 +15,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { OnboardingStepper, WebCard } from './_onboarding';
 import { SpendLimit } from './_spend-limit';
+import { Card } from '../../../components/Card/Card';
 import './C06-agent-intro.css';
 
 const GREETING = 'Hi, I’m your HouseCue agent. I keep track of your home and handle the legwork with pros.';
@@ -51,7 +52,7 @@ export default function AgentIntro(_: ScreenProps) {
   const list = (
     <ul className={`hc-c06-cards ${mobile ? 'hc-c06-cards--stack' : 'hc-c06-cards--row'}`}>
       {abilities.map((a) => (
-        <li key={a.title} className="hc-c06-card">
+        <Card key={a.title} className="hc-c06-card" as="li" gap={3}>
           <span className="hc-c06-card__icon">
             <Icon name={a.icon} size={24} />
           </span>
@@ -59,7 +60,7 @@ export default function AgentIntro(_: ScreenProps) {
             <span className="hc-medium-semibold">{a.title}</span>
             <span className="hc-small hc-muted">{a.description}</span>
           </span>
-        </li>
+        </Card>
       ))}
     </ul>
   );

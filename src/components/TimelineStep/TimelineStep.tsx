@@ -27,7 +27,7 @@ export function TimelineStep({ state, title, meta, className }: TimelineStepProp
       <span className="hc-timeline-step__dot">
         {state === 'done' && <Icon name="check" size={16} label={stateLabel.done} />}
         {state === 'current' && <Icon name="in-process" size={16} label={stateLabel.current} />}
-        {state === 'upcoming' && <span className="hc-timeline-step__sr">{stateLabel.upcoming}</span>}
+        {state === 'upcoming' && <span className="hc-visually-hidden">{stateLabel.upcoming}</span>}
       </span>
       <span className="hc-timeline-step__text">
         <span className="hc-timeline-step__title">{title}</span>

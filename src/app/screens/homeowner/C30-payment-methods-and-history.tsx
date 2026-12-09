@@ -13,6 +13,8 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { ReceiptsDownload } from './_c30-receipts';
 import { CardChoice, CardEditForm, expiresSoon, type CardDetails } from './_payment-method-editor';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C30-payment-methods-and-history.css';
 
 type Row = { id: string; title: string; meta: string; icon: IconName; tag: string; tone: TaskRowTagTone };
@@ -181,20 +183,19 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Payments' }} tab="account" className="hc-c30-mobile">
-        <div className="hc-c30-chips" role="tablist" aria-label="Payments">
+        <ChipGroup role="tablist" aria-label="Payments">
           {(['methods', 'history'] as const).map((t) => (
-            <button
+            <Chip
               key={t}
-              type="button"
               role="tab"
               aria-selected={tab === t}
-              className={['hc-c30-chip', tab === t && 'hc-c30-chip--selected'].filter(Boolean).join(' ')}
+              selected={tab === t}
               onClick={() => setTab(t)}
             >
               {t === 'methods' ? 'Methods' : 'History'}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         {tab === 'methods' ? (
           <>
             {stateContent ?? methodCards('mobile')}
@@ -221,16 +222,16 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c30-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Payments</h1>
-        <div className="hc-c30-web__cols">
-          <section className="hc-c30-card hc-c30-card--methods">
+        <div className="hc-web__cols">
+          <Card className="hc-c30-card--methods" padding="large" gap={0}>
             <h2 className="hc-large-bold">Payment methods</h2>
             {methodCards('web')}
             {addButton}
             <p className="hc-small hc-muted">A card with an active hold can’t be removed until the job is settled.</p>
-          </section>
-          <section className="hc-c30-card hc-c30-card--history">
+          </Card>
+          <Card className="hc-c30-card--history" padding="large" gap={0}>
             <div className="hc-c30-card__head">
               <h2 className="hc-large-bold">History</h2>
               <Button variant="secondary" onClick={() => setDownloading(true)}>
@@ -238,7 +239,7 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
               </Button>
             </div>
             {stateContent ?? pills(history)}
-          </section>
+          </Card>
         </div>
       </div>
       {addDialog}

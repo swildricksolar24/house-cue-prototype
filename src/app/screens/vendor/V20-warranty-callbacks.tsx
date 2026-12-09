@@ -104,7 +104,7 @@ export default function WarrantyCallbacks(_: ScreenProps) {
     sent === 'covered' ? (
       <Banner tone="success" title="Decision sent: covered">
         The homeowner pays nothing for the repair.{' '}
-        <Link className="hc-v20-link" to={visit}>
+        <Link className="hc-v20-link hc-focus-ring" to={visit}>
           Pick a time
         </Link>
       </Banner>
@@ -146,7 +146,7 @@ export default function WarrantyCallbacks(_: ScreenProps) {
           )
         }
       >
-        <h1 className="hc-v20-sr">Warranty callback</h1>
+        <h1 className="hc-visually-hidden">Warranty callback</h1>
         {stateContent ?? (
           <>
             {escalatedBanner}
@@ -189,7 +189,7 @@ export default function WarrantyCallbacks(_: ScreenProps) {
                 {CLAIMS.map((c) => (
                   <tr key={c.id} className={c.id === selected ? 'is-selected' : undefined}>
                     <td className="hc-medium-semibold">
-                      <button type="button" className="hc-v20-pick" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}>
+                      <button type="button" className="hc-v20-pick hc-focus-ring" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}>
                         {c.title}
                       </button>
                     </td>

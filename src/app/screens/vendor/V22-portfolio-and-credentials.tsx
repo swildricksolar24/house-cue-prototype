@@ -80,7 +80,7 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage appTitle="Profile" onBack={back}>
-        <h1 className="hc-v22-sr">Portfolio and credentials</h1>
+        <h1 className="hc-visually-hidden">Portfolio and credentials</h1>
         {status}
         <ImagePlaceholder label="Logo" />
         {bios}
@@ -109,15 +109,15 @@ export default function PortfolioAndCredentials(_: ScreenProps) {
         )
       }
     >
-      <div className="hc-v22-web__cols">
-        <div className="hc-v22-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           {bios}
           <ProCard title="Before and after photos">
             <ImagePlaceholder label="Water heater install · before / after" />
             <p className="hc-small hc-muted">New photos are reviewed before they go live. Blur faces and addresses first.</p>
           </ProCard>
         </div>
-        <div className="hc-v22-web__col hc-v22-web__side">
+        <div className="hc-web__col hc-v22-web__side">
           {status && <ProCard>{status}</ProCard>}
           <ProCard title="Certifications">
             <ListRow title="Rheem Pro Partner" description="Self-reported · awaiting check" />

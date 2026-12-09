@@ -77,4 +77,3 @@
 
 .hc-date-picker__foot { display: flex; justify-content: space-between; padding-top: var(--hc-space-1); border-top: var(--hc-hairline); }
 .hc-date-picker__link { padding: 4px 0; border: 0; background: none; color: var(--hc-info); font: 600 12px/18px var(--hc-font); cursor: pointer; }
-.hc-date-picker__link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

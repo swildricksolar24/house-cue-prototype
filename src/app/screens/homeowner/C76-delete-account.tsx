@@ -10,6 +10,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { DeactivatedAccount } from './X09-account-blocked';
+import { Card } from '../../../components/Card/Card';
 import './C76-delete-account.css';
 
 type View = 'default' | 'confirm' | 'deactivated';
@@ -106,7 +107,7 @@ export default function DeleteAccount(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c76-web">
+      <div className="hc-web">
         <header className="hc-c76-web__head">
           <div>
             <h1 className="hc-h2">Delete your account</h1>
@@ -116,20 +117,20 @@ export default function DeleteAccount(_: ScreenProps) {
             Export my data
           </Button>
         </header>
-        <div className="hc-c76-web__cols">
-          <div className="hc-c76-web__main">
-            <section className="hc-c76-card">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
+            <Card>
               <h2 className="hc-large-bold">We erase</h2>
               <p className="hc-medium">
                 Profile, homes, items, documents and photos, agent memory, connected accounts and email-import access, household access.
               </p>
-            </section>
-            <section className="hc-c76-card">
+            </Card>
+            <Card>
               <h2 className="hc-large-bold">We keep, and why</h2>
               <p className="hc-medium">
                 Job, payment, dispute and compliance records, for legal, fraud and tax reasons (counsel to confirm the list).
               </p>
-            </section>
+            </Card>
           </div>
           <div className="hc-c76-web__side">
             <Banner tone="warning" title="1 job is still open">

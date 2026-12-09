@@ -20,7 +20,9 @@ export type DatePickerProps = {
   className?: string;
 };
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Month names, January first; MONTHS_SHORT is Jan, Feb … */
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTHS_SHORT = MONTHS.map((m) => m.slice(0, 3));
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -172,13 +174,13 @@ export function DatePicker({ label, hideLabel = false, value = '', onValueChange
             )}
           </div>
           <div className="hc-date-picker__foot">
-            <button type="button" className="hc-date-picker__link" onClick={() => pick(today)}>
+            <button type="button" className="hc-date-picker__link hc-focus-ring" onClick={() => pick(today)}>
               Today
             </button>
             {chosen && (
               <button
                 type="button"
-                className="hc-date-picker__link"
+                className="hc-date-picker__link hc-focus-ring"
                 onClick={() => {
                   onValueChange?.('');
                   close();

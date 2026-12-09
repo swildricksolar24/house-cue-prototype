@@ -139,7 +139,7 @@ export default function LoadingAndSkeletons(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-x02-web">
+      <div className="hc-web">
         {/* Page name for the breadcrumb and screen readers; the skeleton line stands in for the visible title */}
         <h1 className="hc-x02-sr">Loading and skeletons</h1>
         {announcer}

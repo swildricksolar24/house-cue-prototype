@@ -15,6 +15,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C33-notification-center.css';
 
 type Filter = 'all' | 'action';
@@ -92,25 +94,24 @@ export default function NotificationCenter(_: ScreenProps) {
   const all = tenantUser ? tenantNotices(persona) : notices;
 
   const chips = (
-    <div className="hc-c33-chips" role="radiogroup" aria-label="Filter notifications">
+    <ChipGroup className="hc-c33-chips" role="radiogroup" aria-label="Filter notifications">
       {(
         [
           ['all', 'All'],
           ['action', 'Needs action'],
         ] as const
       ).map(([key, label]) => (
-        <button
+        <Chip
           key={key}
-          type="button"
           role="radio"
           aria-checked={filter === key}
-          className={['hc-c33-chip', filter === key && 'hc-c33-chip--selected'].filter(Boolean).join(' ')}
+          className="hc-c33-chip" selected={filter === key}
           onClick={() => setFilter(key)}
         >
           {label}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   const visible = all.filter((n) => (web || !n.webOnly) && (filter === 'all' || n.needsAction));
@@ -192,7 +193,7 @@ export default function NotificationCenter(_: ScreenProps) {
         {chips}
         {list}
         {listReady && (
-          <button type="button" className="hc-c33-link" onClick={() => setRead(true)}>
+          <button type="button" className="hc-c33-link hc-focus-ring" onClick={() => setRead(true)}>
             Mark all as read
           </button>
         )}
@@ -202,7 +203,7 @@ export default function NotificationCenter(_: ScreenProps) {
 
   return (
     <WebShell nav="home" role={tenantUser ? 'tenant' : 'homeowner'}>
-      <div className="hc-c33-web">
+      <div className="hc-web">
         <header className="hc-c33-web__head">
           <h1 className="hc-h2">Notifications</h1>
           {chips}
@@ -210,9 +211,9 @@ export default function NotificationCenter(_: ScreenProps) {
             Mark all as read
           </Button>
         </header>
-        <div className="hc-c33-web__cols">
-          <section className="hc-c33-card hc-c33-web__main">{list}</section>
-          <aside className="hc-c33-card hc-c33-web__side">
+        <div className="hc-web__cols">
+          <Card className="hc-c33-card hc-c33-web__main" padding="large" gap={1}>{list}</Card>
+          <Card className="hc-c33-card hc-c33-web__side" as="aside" padding="large" gap={1}>
             <h2 className="hc-large-bold">How we reach you</h2>
             <SettingRow title="Push notifications" description={tenantUser ? 'Entry notices and repair updates' : 'Quotes, approvals and job updates'} checked={push} onCheckedChange={setPush} />
             <SettingRow
@@ -227,10 +228,10 @@ export default function NotificationCenter(_: ScreenProps) {
               checked={sms}
               onCheckedChange={setSms}
             />
-            <button type="button" className="hc-c33-link" onClick={() => flow.go('C34')}>
+            <button type="button" className="hc-c33-link hc-focus-ring" onClick={() => flow.go('C34')}>
               More in Settings
             </button>
-          </aside>
+          </Card>
         </div>
       </div>
     </WebShell>

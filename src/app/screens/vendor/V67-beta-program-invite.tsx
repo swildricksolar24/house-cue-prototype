@@ -182,7 +182,7 @@ export default function BetaProgramInvite(_: ScreenProps) {
           </div>
         </ProCard>
       ) : (
-        <div className="hc-v67-web__cols">
+        <div className="hc-v67-web__cols hc-web__cols">
           <div className="hc-v67-web__main">
             {queuedBanner}
             <ProCard title="What we ask">

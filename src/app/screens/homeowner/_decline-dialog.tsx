@@ -4,7 +4,7 @@ import { FormDialog } from '../../shells/EditDialog';
 
 const REASONS = ['Tenant can fix it', 'Not my responsibility under the lease', 'Already being handled', 'Other'];
 
-export type DeclineChoice = { reason: string; tellTenant: boolean };
+type DeclineChoice = { reason: string; tellTenant: boolean };
 
 /**
  * Review change: Decline on a C86 job asks first (was immediate). The dialog names the job and what declining does,

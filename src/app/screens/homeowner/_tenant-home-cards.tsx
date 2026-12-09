@@ -7,6 +7,7 @@ import { useCompanyName, useTenants } from '../../prototype/portfolio';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { personaTenant } from './_tenant-jobs';
 import { TenantJobsList } from './_tenant-jobs-list';
+import { Card } from '../../../components/Card/Card';
 import './C08-home-dashboard.css';
 import './C84-tenant-home.css';
 
@@ -30,11 +31,11 @@ export function RequestsVisitsCard({ device, owner = false }: { device: 'mobile'
     );
   }
   return (
-    <section className="hc-c08-card hc-c84-card--gap">
+    <Card className="hc-c84-card--gap" padding="large" gap={1}>
       {/* Review change: no All jobs link (Jobs is in the side menu) */}
       <h2 className="hc-large-bold">Requests and visits</h2>
       {list}
-    </section>
+    </Card>
   );
 }
 
@@ -74,7 +75,7 @@ export function RentalAccessCard() {
   const { persona, me, access } = useTenantAccess();
   return (
     // Review change: Your rental and Access are one card: the rental on the left, when pros can come on the right
-    <section className="hc-c08-card hc-c84-card--gap">
+    <Card className="hc-c84-card--gap" padding="large" gap={1}>
       <h2 className="hc-large-bold">Rental info and access</h2>
       <div className="hc-c84-web__row">
         <div>
@@ -84,6 +85,6 @@ export function RentalAccessCard() {
         </div>
         <div>{access}</div>
       </div>
-    </section>
+    </Card>
   );
 }

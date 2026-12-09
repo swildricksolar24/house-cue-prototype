@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createSignal, loadJson, saveJson } from './store';
 import { portfolioProperties, type PortfolioProperty, type PropertyTenant, type SampleInvite } from '../data/sample';
 import { getAddedProperties, getCompanyName, saveTenant, tenantsOf } from './portfolio';
 
@@ -32,29 +32,11 @@ export type TenantInvite = {
 const INVITE_KEY = 'hc-tenant-invite';
 const PERSONA_KEY = 'hc-tenant-persona';
 
-const listeners = new Set<() => void>();
-let version = 0;
-const notify = () => {
-  version++;
-  listeners.forEach((fn) => fn());
-};
-
-const read = (key: string): TenantInvite | null => {
-  try {
-    const v = sessionStorage.getItem(key);
-    return v ? (JSON.parse(v) as TenantInvite) : null;
-  } catch {
-    return null;
-  }
-};
+const signal = createSignal();
+const read = (key: string) => loadJson<TenantInvite | null>('session', key, null);
 const write = (key: string, value: TenantInvite | null) => {
-  try {
-    if (value) sessionStorage.setItem(key, JSON.stringify(value));
-    else sessionStorage.removeItem(key);
-  } catch {
-    /* storage unavailable */
-  }
-  notify();
+  saveJson('session', key, value);
+  signal.emit();
 };
 
 const allProperties = (): PortfolioProperty[] => [...portfolioProperties, ...getAddedProperties()];
@@ -157,12 +139,6 @@ export function tenantInviteDetails(i: TenantInvite = getTenantInvite()): Sample
 
 /** The tenant invite and the tenant you're playing; re-render when either changes */
 export function useTenantInvite() {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return { invite: getTenantInvite(), persona: getTenantPersona() };
 }

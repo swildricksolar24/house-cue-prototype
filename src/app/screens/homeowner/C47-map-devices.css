@@ -5,11 +5,6 @@
 }
 
 /* Web */
-.hc-c47-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c47-web__head {
   display: flex;
   align-items: center;

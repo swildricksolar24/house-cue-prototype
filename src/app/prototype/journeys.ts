@@ -41,7 +41,7 @@ export const roleNames: Record<RoleKey, string> = {
 
 const roleKeys = Object.keys(journeys) as RoleKey[];
 
-export function findJourney(role: RoleKey, slug: string | undefined) {
+function findJourney(role: RoleKey, slug: string | undefined) {
   return journeys[role].find((j) => j.slug === slug);
 }
 
@@ -111,7 +111,7 @@ export function stepPath(journey: string, step: number, user: UserKey = activeUs
  * plain localhost:5174/. Its old address, /homeowner/onboarding/1, redirects there.
  */
 export const LANDING = { user: 'homeowner' as UserKey, journey: 'onboarding', step: 1 };
-export function isLanding(journey: string, step: number, user: UserKey) {
+function isLanding(journey: string, step: number, user: UserKey) {
   return user === LANDING.user && journey === LANDING.journey && step === LANDING.step;
 }
 

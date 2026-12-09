@@ -44,11 +44,6 @@
 .hc-c63-link:hover { text-decoration: underline; }
 
 /* Web */
-.hc-c63-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c63-web__head {
   display: flex;
   align-items: center;
@@ -109,16 +104,7 @@
   cursor: pointer;
 }
 .hc-c63-table__name:hover { text-decoration: underline; }
-.hc-c63-table__name:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 .hc-c63-table__edit { display: flex; justify-content: flex-end; }
-.hc-c63-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 /* Mobile: the row opens Room detail, Edit at the right */
 .hc-c63-row-wrap { display: flex; align-items: center; gap: var(--hc-space-2); }
 .hc-c63-row-wrap > .hc-c63-row { flex: 1 1 0; min-width: 0; }

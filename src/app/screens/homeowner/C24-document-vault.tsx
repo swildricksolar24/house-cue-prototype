@@ -16,6 +16,8 @@ import { itemDetails } from './_item-details';
 import { AddDocumentDialog } from './_c24-add-document';
 import { EmailImportDialog } from './_c24-email-import';
 import { NeedsReviewBanner } from './_needs-review';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C24-document-vault.css';
 
 /** `item` and `details` are the web table's For and Details columns (review change: was one webMeta line) */
@@ -138,20 +140,19 @@ export default function DocumentVault(_: ScreenProps) {
   const search = <Input label="Search documents" hideLabel type="search" placeholder="Search documents" value={query} onValueChange={setQuery} />;
 
   const chips = (filters: string[]) => (
-    <div className="hc-c24-chips" role="radiogroup" aria-label="Document type">
+    <ChipGroup scroll className="hc-c24-chips" role="radiogroup" aria-label="Document type">
       {filters.map((f) => (
-        <button
+        <Chip
           key={f}
-          type="button"
           role="radio"
           aria-checked={filter === f}
-          className={['hc-c24-chip', filter === f && 'hc-c24-chip--selected'].filter(Boolean).join(' ')}
+          size="small" selected={filter === f}
           onClick={() => setFilter(f)}
         >
           {f}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   const shown = (docs: Doc[]) => docs.filter((d) => matches(filter, d) && d.title.toLowerCase().includes(query.trim().toLowerCase()));
@@ -175,9 +176,9 @@ export default function DocumentVault(_: ScreenProps) {
     const list = shown(docs);
     if (!list.length)
       return (
-        <section className="hc-c24-card">
+        <Card padding="large" gap={3}>
           <StateBlock title="No matching documents" body="Try another search or document type." />
-        </section>
+        </Card>
       );
     return (
       <div className="hc-c24-table-wrap">
@@ -232,7 +233,7 @@ export default function DocumentVault(_: ScreenProps) {
 
   return (
     <WebShell nav="home" className="hc-c24">
-      <div className="hc-c24-web">
+      <div className="hc-web">
         <div className="hc-c24-web__head">
           <h1 className="hc-h2">Documents</h1>
           <Button variant="secondary" onClick={() => setImporting(true)}>
@@ -245,16 +246,16 @@ export default function DocumentVault(_: ScreenProps) {
           {chips(WEB_FILTERS)}
         </div>
         {!state && <NeedsReviewBanner />}
-        <div className="hc-c24-web__cols">
-          {state ? <section className="hc-c24-card hc-c24-card--list">{state}</section> : <div className="hc-c24-web__main">{table(docs)}</div>}
+        <div className="hc-web__cols">
+          {state ? <Card className="hc-c24-card--list" padding="large" gap={3}>{state}</Card> : <div className="hc-c24-web__main">{table(docs)}</div>}
           <aside className="hc-c24-web__side">
-            <section className="hc-c24-card">
+            <Card padding="large" gap={3}>
               <h2 className="hc-large-bold">Add documents</h2>
               <Upload onFiles={(files) => files[0] && setAdding(files[0])} />
               <p className="hc-small hc-muted">
                 Or take a photo in the app, or forward receipts to your HouseCue import address (set up in Settings).
               </p>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

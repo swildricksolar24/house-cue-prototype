@@ -122,7 +122,7 @@ export default function RateTheHomeowner(_: ScreenProps) {
       </ProCard>
       <p className="hc-small hc-muted">
         You can still reply to the homeowner’s public review on{' '}
-        <Link className="hc-v57-link" to={reviews}>
+        <Link className="hc-v57-link hc-focus-ring" to={reviews}>
           Reviews
         </Link>
         .
@@ -190,7 +190,7 @@ export default function RateTheHomeowner(_: ScreenProps) {
           )
         }
       >
-        <h1 className="hc-v57-sr">Rate the homeowner</h1>
+        <h1 className="hc-visually-hidden">Rate the homeowner</h1>
         <p className="hc-medium-semibold">{jobLine}</p>
         {held ? (
           summary
@@ -216,8 +216,8 @@ export default function RateTheHomeowner(_: ScreenProps) {
       {held ? (
         summary
       ) : (
-        <div className="hc-v57-web__cols">
-          <div className="hc-v57-web__col">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
             <ProCard title="How was working with this homeowner?">
               {form}
               {!closed && (
@@ -235,7 +235,7 @@ export default function RateTheHomeowner(_: ScreenProps) {
               )}
             </ProCard>
           </div>
-          <div className="hc-v57-web__col">
+          <div className="hc-web__col">
             {privateNote}
             <ProCard title="How ratings are used">
               <ul className="hc-v57-list hc-small">

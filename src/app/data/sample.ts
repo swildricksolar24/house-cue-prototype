@@ -96,7 +96,7 @@ export const accountHomes: AccountHome[] = [
   { id: 'pine-ridge', address: '4410 Pine Ridge Rd', city: 'Flagstaff', zip: '86001', meta: 'Owner · Free plan · Booking not available here yet', label: 'Free plan' },
 ];
 
-export type HomeSystem = { id: string; name: string; model: string; age: string };
+type HomeSystem = { id: string; name: string; model: string; age: string };
 
 export const systems: HomeSystem[] = [
   { id: 'ac', name: 'AC / heat pump', model: 'Trane XR14', age: '14 years' },
@@ -225,7 +225,7 @@ export const itemRooms = (i: HomeItem): string[] => {
   return rooms;
 };
 
-export type HomeDevice = { id: string; name: string; room: string; platform: string; reading: string };
+type HomeDevice = { id: string; name: string; room: string; platform: string; reading: string };
 export const homeDevices: HomeDevice[] = [
   { id: 'thermostat', name: 'Thermostat', room: 'Living room', platform: 'Google Home / Nest', reading: '72°F · cooling' },
   { id: 'smoke', name: 'Smoke and CO alarm', room: 'Kitchen', platform: 'Google Home / Nest', reading: 'All clear' },
@@ -670,7 +670,7 @@ export const planTaskDetails: Record<string, PlanTaskDetail> = {
  * dashboard's Upcoming maintenance card (C79) and as rows on the landlord Jobs page (C86 Approval queue), where the
  * card's tasks open.
  */
-export type PortfolioTask = {
+type PortfolioTask = {
   id: string;
   title: string;
   /** Portfolio card line, e.g. "HVAC filter swap · 5602 E Pima (4 units)" */

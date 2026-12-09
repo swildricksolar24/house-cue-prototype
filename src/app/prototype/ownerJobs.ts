@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createSignal, loadJson, saveJson } from './store';
 
 /**
  * Review change: the homeowner's own jobs, saved for the visit (sessionStorage, prototype only, like tenantRequests.ts).
@@ -43,25 +43,11 @@ export type OwnerJob = {
 
 const KEY = 'hc-owner-jobs';
 const DONE_KEY = 'hc-owner-done-tasks';
-const listeners = new Set<() => void>();
-let version = 0;
-
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    const v = sessionStorage.getItem(key);
-    return v ? (JSON.parse(v) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
+const signal = createSignal();
+const readJson = <T>(key: string, fallback: T) => loadJson<T>('session', key, fallback);
 function writeJson(key: string, value: unknown) {
-  try {
-    sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', key, value);
+  signal.emit();
 }
 
 /** Newest first */
@@ -82,19 +68,13 @@ export function updateOwnerJob(id: string, changes: Partial<OwnerJob>) {
   );
 }
 
-export const getDoneTasks = () => readJson<string[]>(DONE_KEY, []);
+const getDoneTasks = () => readJson<string[]>(DONE_KEY, []);
 export function markTaskDone(taskId: string) {
   if (!getDoneTasks().includes(taskId)) writeJson(DONE_KEY, [...getDoneTasks(), taskId]);
 }
 
 /** Re-render when saved jobs or done tasks change */
 export function useOwnerJobs() {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return { jobs: getOwnerJobs(), done: getDoneTasks() };
 }

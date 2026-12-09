@@ -86,7 +86,7 @@ export default function PlanSubscribers(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active={viaPlan ? 'account' : 'jobs'} appTitle="Plan subscribers" onBack={back}>
-        <h1 className="hc-v43-sr">Plan subscribers</h1>
+        <h1 className="hc-visually-hidden">Plan subscribers</h1>
         {stateContent ?? (
           <>
             {tierBanner}
@@ -149,14 +149,14 @@ export default function PlanSubscribers(_: ScreenProps) {
       {stateContent ?? (
         <>
           {tierBanner}
-          <div className="hc-v43-web__cols">
-            <div className="hc-v43-web__col">
+          <div className="hc-v43-web__cols hc-web__cols">
+            <div className="hc-web__col">
               <ProTable
                 head={['Home', 'Plan', 'Next visit', 'Status']}
                 rows={ROWS.map((r) => [<strong key="h">{r.home}</strong>, PLAN, r.next, r.status])}
               />
             </div>
-            <div className="hc-v43-web__col hc-v43-web__side">
+            <div className="hc-web__col hc-v43-web__side">
               <div className="hc-v43-stats">
                 <StatTile label="Subscribers" value="38" />
                 <StatTile label="Plan revenue" value="$570/mo" />

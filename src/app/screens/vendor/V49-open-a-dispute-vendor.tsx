@@ -81,7 +81,7 @@ export default function OpenADisputeVendor(_: ScreenProps) {
         onBack={() => navigate(-1)}
         bottom={<BottomActions primaryLabel="Open dispute" onPrimary={open} primaryDisabled={!canOpen} />}
       >
-        <h1 className="hc-v49-sr">Open a dispute</h1>
+        <h1 className="hc-visually-hidden">Open a dispute</h1>
         {openedBanner}
         <Select
           label="Issue"
@@ -115,8 +115,8 @@ export default function OpenADisputeVendor(_: ScreenProps) {
       breadcrumb={<ProJobsBreadcrumb current="Open a dispute" />}
     >
       {openedBanner}
-      <div className="hc-v49-web__cols">
-        <div className="hc-v49-web__col hc-v49-web__issues">
+      <div className="hc-web__cols">
+        <div className="hc-web__col hc-v49-web__issues">
           <ProCard title="Issue">
             <div className="hc-v49-options" role="radiogroup" aria-label="Issue">
               {ISSUES.map((i) => (
@@ -131,7 +131,7 @@ export default function OpenADisputeVendor(_: ScreenProps) {
             </div>
           </ProCard>
         </div>
-        <div className="hc-v49-web__col">
+        <div className="hc-web__col">
           <ProCard title="Details">
             <Input label="What happened" value={details} onValueChange={setDetails} readOnly={opened} />
             <ImagePlaceholder label="Evidence" height={110} />

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createSignal, loadJson, saveJson } from './store';
 
 /**
  * Review change: requests a tenant sends with Report an issue (C13) this visit. Each one opens its status page (the
@@ -26,25 +26,11 @@ export type TenantRequest = {
 export const REQUEST_BOOKING = { pro: 'Bluequail Air', visit: 'Tue Dec 9, 8–10 AM' };
 
 const KEY = 'hc-tenant-requests';
-const listeners = new Set<() => void>();
-let version = 0;
-
-const read = (): TenantRequest[] => {
-  try {
-    const v = sessionStorage.getItem(KEY);
-    return v ? (JSON.parse(v) as TenantRequest[]) : [];
-  } catch {
-    return [];
-  }
-};
+const signal = createSignal();
+const read = () => loadJson<TenantRequest[]>('session', KEY, []);
 const write = (list: TenantRequest[]) => {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', KEY, list);
+  signal.emit();
 };
 
 /** A short title from what the tenant wrote: its first phrase, e.g. "Water under the kitchen sink" */
@@ -72,12 +58,6 @@ export const cancelTenantRequest = (id: string) => write(read().filter((r) => r.
 
 /** Re-render when requests change */
 export function useTenantRequests(tenantId: string) {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return getTenantRequests(tenantId);
 }

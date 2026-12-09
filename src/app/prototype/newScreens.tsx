@@ -7,7 +7,7 @@ import { useFlow } from './flow';
  * message at the bottom of the page, so reviewers can tell them apart. Prototype only; take a code out of the list once
  * it has been reviewed.
  */
-export const NEW_SCREENS = new Set(['C01', 'X01', 'X02', 'X03', 'X04', 'X06', 'X07', 'C88', 'C92', 'C93']);
+const NEW_SCREENS = new Set(['C01', 'X01', 'X02', 'X03', 'X04', 'X06', 'X07', 'C88', 'C92', 'C93']);
 
 export function NewScreenNote() {
   const { step } = useFlow();

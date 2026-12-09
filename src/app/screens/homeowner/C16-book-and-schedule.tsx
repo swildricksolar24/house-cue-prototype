@@ -11,6 +11,9 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { OON_ACK, OON_BODY, OON_TITLE } from './_out-of-network';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C16-book-and-schedule.css';
 
 /**
@@ -21,11 +24,6 @@ import './C16-book-and-schedule.css';
 const JOB = 'Diagnose and fix warm air upstairs';
 const mobileSlots = ['Thu 13 · 8–10 AM', 'Thu 13 · 1–3 PM', 'Fri 14 · 8–10 AM'];
 const webSlots = ['Thu, Nov 13 · 8–10 AM', 'Thu, Nov 13 · 1–3 PM', 'Fri, Nov 14 · 8–10 AM', 'Mon, Nov 17 · 10–12 AM'];
-
-const OON_TITLE = 'Not background-checked';
-const OON_BODY =
-  'Ocotillo Air Repair is out of network. HouseCue has not run a background check on this pro. Out-of-network bookings follow our out-of-network protection terms.';
-const OON_ACK = 'I understand this pro is not background-checked and I still want to book.';
 
 export default function BookAndSchedule(_: ScreenProps) {
   const { device } = usePrototype();
@@ -46,20 +44,19 @@ export default function BookAndSchedule(_: ScreenProps) {
   const blocked = oon && !ack;
 
   const slots = (labels: string[]) => (
-    <div className="hc-c16-chips" role="radiogroup" aria-label="Pick a time">
+    <ChipGroup role="radiogroup" aria-label="Pick a time">
       {labels.map((l, i) => (
-        <button
+        <Chip
           key={l}
-          type="button"
           role="radio"
           aria-checked={slot === i}
-          className={['hc-c16-chip', slot === i && 'hc-c16-chip--selected'].filter(Boolean).join(' ')}
+          selected={slot === i}
           onClick={() => setSlot(i)}
         >
           {l}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   const oonBanner = (
@@ -111,30 +108,30 @@ export default function BookAndSchedule(_: ScreenProps) {
   // ───────────── Web ─────────────
   return (
     <WebShell nav="plan">
-      <div className="hc-c16-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Book {oon ? 'Ocotillo Air Repair' : 'Zephyrline HVAC'}</h1>
         <div className="hc-c16-web__cols">
-          <div className="hc-c16-web__main">
-            <section className="hc-c16-card">
+          <div className="hc-web__col">
+            <Card padding="large">
               <h2 className="hc-large-bold">The job</h2>
               <div>
                 <DetailRow label="Scope" value={JOB} actionLabel="Edit" onAction={() => flow.go('C13')} />
                 <DetailRow label="Item" value="AC / heat pump · Trane XR14" />
                 <DetailRow label="Address" value={`${currentHome.address}, ${currentHome.city}`} />
               </div>
-            </section>
-            <section className="hc-c16-card">
+            </Card>
+            <Card padding="large">
               <h2 className="hc-large-bold">Pick a time</h2>
               <p className="hc-small hc-muted">Matched to your calendar. Times are the home’s local time.</p>
               {slots(webSlots)}
-            </section>
-            <section className="hc-c16-card">
+            </Card>
+            <Card padding="large">
               <h2 className="hc-large-bold">On the day</h2>
               <div>
                 <DetailRow label="Who will be home" value="You" actionLabel="Edit" actionDisabled />
                 <DetailRow label="Access" value="Ring the doorbell" actionLabel="Edit" actionDisabled />
               </div>
-            </section>
+            </Card>
           </div>
           <aside className="hc-c16-web__side">
             {oon && oonBanner}
@@ -142,7 +139,7 @@ export default function BookAndSchedule(_: ScreenProps) {
             <Banner tone="info" title="Fees this pro sets">
               No-show trip fee $49 if nobody is home within 15 minutes. No emergency surcharge on this job. Free cancellation until 24 hours before.
             </Banner>
-            <section className="hc-c16-card hc-c16-card--summary">
+            <Card className="hc-c16-card--summary" padding="large">
               {oon ? (
                 <>
                   <h2 className="hc-large-bold">Out-of-network pro</h2>
@@ -160,7 +157,7 @@ export default function BookAndSchedule(_: ScreenProps) {
                 Continue to payment
               </Button>
               <p className="hc-small hc-muted">Nothing is charged until you sign off the job.</p>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

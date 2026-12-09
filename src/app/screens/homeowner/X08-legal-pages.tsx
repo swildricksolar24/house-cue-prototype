@@ -6,6 +6,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { TextLink } from './_onboarding';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './X08-legal-pages.css';
 
 const docs: { title: string; meta?: string; icon: IconName }[] = [
@@ -40,20 +41,19 @@ export default function LegalPages(_: ScreenProps) {
   const body = (
     <>
       <p className="hc-small hc-muted">Version 1.0 · effective March 15, 2027</p>
-      <div className="hc-onb-chips" role="radiogroup" aria-label="Language">
+      <ChipGroup role="radiogroup" aria-label="Language">
         {(['en', 'es'] as const).map((l) => (
-          <button
+          <Chip
             key={l}
-            type="button"
             role="radio"
             aria-checked={lang === l}
-            className={`hc-onb-chip${lang === l ? ' hc-onb-chip--selected' : ''}`}
+            selected={lang === l}
             onClick={() => setLang(l)}
           >
             {l === 'en' ? 'English' : 'Español'}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </ChipGroup>
       {sections.map((s) => (
         <section key={s.h} className="hc-x08-section">
           <h2 className="hc-h4">{s.h}</h2>

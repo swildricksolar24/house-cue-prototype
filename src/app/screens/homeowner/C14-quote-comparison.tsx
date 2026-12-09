@@ -15,6 +15,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C14-quote-comparison.css';
 
 /**
@@ -349,18 +350,18 @@ export default function QuoteComparison(_: ScreenProps) {
   const web = webLists[branch === 'revised' ? 'revised' : 'default'];
   const side = (
     <aside className="hc-c14-web__side">
-      <section className="hc-c14-card">
+      <Card padding="large" gap={1}>
         <h2 className="hc-large-bold">Member extras</h2>
         <DetailRow label="Price check" value={`Each quote vs the median of your quotes (${web.median})`} />
         <DetailRow label="Permit" value="Permit check · coming soon" />
         <DetailRow label="Rebates" value="Rebate check · coming soon" />
-      </section>
-      <section className="hc-c14-card hc-c14-card--rank">
+      </Card>
+      <Card className="hc-c14-card--rank" padding="large" gap={1}>
         <h2 className="hc-large-bold">How we rank</h2>
         <p className="hc-small hc-muted">
           {HOW_WE_RANK} <span className="hc-c14-method">Read the published method →</span>
         </p>
-      </section>
+      </Card>
     </aside>
   );
 
@@ -380,16 +381,16 @@ export default function QuoteComparison(_: ScreenProps) {
   if (branch === 'negotiating') {
     return (
       <WebShell nav="plan">
-        <div className="hc-c14-web">
+        <div className="hc-web">
           {head('Quotes for AC repair', SUMMARY('5 of 5', '$189'))}
-          <div className="hc-c14-web__cols">
-            <div className="hc-c14-web__main">
+          <div className="hc-web__cols">
+            <div className="hc-web__col">
               <Banner tone="info" title={NEGOTIATING_TITLE}>
                 {NEGOTIATING_BODY}
               </Banner>
               <div className="hc-c14-web__pair">
                 {row(negotiatedQuote)}
-                <section className="hc-c14-card">{timeline}</section>
+                <Card padding="large" gap={1}>{timeline}</Card>
               </div>
               <p className="hc-small hc-muted">{NEGOTIATION_NOTE}</p>
               <div className="hc-c14-web__actions">
@@ -410,15 +411,15 @@ export default function QuoteComparison(_: ScreenProps) {
 
   return (
     <WebShell nav="plan">
-      <div className="hc-c14-web">
+      <div className="hc-web">
         {head('Quotes for AC repair', web.summary)}
         {branch === 'declined' && (
           <Banner tone="info" title={DECLINED_TITLE}>
             {DECLINED_BODY}
           </Banner>
         )}
-        <div className="hc-c14-web__cols">
-          <div className="hc-c14-web__main">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
             <div className="hc-c14-web__grid">{grid}</div>
             {note}
           </div>

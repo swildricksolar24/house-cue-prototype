@@ -111,7 +111,7 @@ export default function AiUsageAndCredits(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c50-web">
+      <div className="hc-web">
         <header className="hc-c50-web__head">
           <h1 className="hc-h2">AI usage &amp; credits</h1>
           <p className="hc-medium hc-muted">240 included / yr, rolls over to 300 · emergencies are always free</p>
@@ -121,7 +121,7 @@ export default function AiUsageAndCredits(_: ScreenProps) {
           Buy a pack below, or wait for your next 20 credits on Dec 1. Emergencies are always free.
           </Banner>
         )}
-        <div className="hc-c50-web__cols">
+        <div className="hc-c50-web__cols hc-web__cols">
           <section className="hc-c50-card hc-c50-card--gap">
             {free ? (
               upgrade

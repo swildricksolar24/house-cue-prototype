@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C66-improvement-cost-log.css';
 
 type Improvement = { id: string; name: string; date: string; cost: string; proof: string; mobileMeta?: string };
@@ -77,7 +78,7 @@ export default function ImprovementCostLog(_: ScreenProps) {
           {IMPROVEMENTS.filter((i) => i.mobileMeta).map((i) => (
             <TaskRow key={i.id} title={`${i.name} · ${i.date}`} meta={i.mobileMeta} tag="DIY" />
           ))}
-          <button type="button" className="hc-c66-link" disabled>
+          <button type="button" className="hc-c66-link hc-focus-ring" disabled>
             Export PDF or CSV
           </button>
         </div>
@@ -87,12 +88,12 @@ export default function ImprovementCostLog(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c66-web">
+      <div className="hc-web">
         <header className="hc-c66-web__head">
           <h1 className="hc-h2">Improvement cost log</h1>
           <p className="hc-medium hc-muted">Capital improvements for {currentHome.address} · receipts and permits attached</p>
         </header>
-        <div className="hc-c66-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c66-web__main">
             <table className="hc-c66-table">
               <thead>
@@ -120,17 +121,17 @@ export default function ImprovementCostLog(_: ScreenProps) {
             </div>
           </div>
           <aside className="hc-c66-web__side">
-            <section className="hc-c66-card">
+            <Card>
               <h2 className="hc-large-bold">Improvement or repair?</h2>
               <p className="hc-medium">Nov 12 · Copperwick Pipe Co. · repipe kitchen line · $1,240</p>
               {choiceButtons(false)}
               <p className="hc-small hc-muted">Check with a tax adviser on what counts.</p>
-            </section>
-            <section className="hc-c66-card">
+            </Card>
+            <Card>
               <h2 className="hc-large-bold">Totals</h2>
               <MetricRow label="Improvements" value="$18,450" />
               <MetricRow label="With receipts" value="3 of 4" />
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

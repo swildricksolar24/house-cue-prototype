@@ -123,7 +123,7 @@ export default function NeighborhoodDealSetup(_: ScreenProps) {
         onBack={() => navigate(requests)}
         bottom={<BottomActions primaryLabel="Start deal" primaryDisabled={!canStart} onPrimary={start} />}
       >
-        <h1 className="hc-v44-sr">Neighborhood deal setup</h1>
+        <h1 className="hc-visually-hidden">Neighborhood deal setup</h1>
         {banner}
         {form}
         <p className="hc-small hc-muted">Neighbors are never named. Addresses show only after booking.</p>
@@ -141,8 +141,8 @@ export default function NeighborhoodDealSetup(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Requests" parentTo={requests} current="Neighborhood deal setup" />}
     >
       {banner}
-      <div className="hc-v44-web__cols">
-        <div className="hc-v44-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           {form}
           <div>
             <Button disabled={!canStart} onClick={start}>
@@ -150,7 +150,7 @@ export default function NeighborhoodDealSetup(_: ScreenProps) {
             </Button>
           </div>
         </div>
-        <div className="hc-v44-web__col hc-v44-web__side">
+        <div className="hc-web__col hc-v44-web__side">
           {live}
           {lapseNote}
         </div>

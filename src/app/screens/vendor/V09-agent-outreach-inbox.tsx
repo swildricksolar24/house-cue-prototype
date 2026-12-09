@@ -257,7 +257,7 @@ export default function AgentOutreachInbox(_: ScreenProps) {
     if (mobile) {
       return (
         <ProAppMobilePage active="requests" appTitle="Requests">
-          <h1 className="hc-v09-sr">Requests</h1>
+          <h1 className="hc-visually-hidden">Requests</h1>
           <ProCard title="Kitchen sink leaking · Phoenix">
             {pills}
             <ProKeyValues rows={RENTAL_PHONE} />
@@ -298,7 +298,7 @@ export default function AgentOutreachInbox(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="requests" appTitle="Requests">
-        <h1 className="hc-v09-sr">Requests</h1>
+        <h1 className="hc-visually-hidden">Requests</h1>
         {chips}
         {stateContent ??
           (tab === 'new' ? (
@@ -373,11 +373,11 @@ export default function AgentOutreachInbox(_: ScreenProps) {
                     <tr key={r.id} className={isSelected ? 'is-selected' : undefined}>
                       <td className="hc-medium-semibold">
                         {tab === 'new' ? (
-                          <button type="button" className="hc-v09-pick" aria-pressed={isSelected} onClick={() => { setSelected(r.id); setDeclining(null); setReason(null); }}>
+                          <button type="button" className="hc-v09-pick hc-focus-ring" aria-pressed={isSelected} onClick={() => { setSelected(r.id); setDeclining(null); setReason(null); }}>
                             {r.title}
                           </button>
                         ) : (
-                          <Link className="hc-v09-pick" to={rowTo(r)}>
+                          <Link className="hc-v09-pick hc-focus-ring" to={rowTo(r)}>
                             {r.title}
                           </Link>
                         )}

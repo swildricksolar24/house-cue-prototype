@@ -6,24 +6,10 @@
 }
 .hc-c55-stack > :first-child { margin-bottom: var(--hc-space-2); }
 
-.hc-c55-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c55-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c55-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
 }
 .hc-c55-card__actions {
   display: flex;

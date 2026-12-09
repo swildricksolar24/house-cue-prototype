@@ -157,13 +157,13 @@ export default function QuoteBuilder(_: ScreenProps) {
       <Banner tone="success" title={priceRequest && !keepOriginal ? 'Revised quote sent' : 'Quote sent'}>
         {money(total)} for {q.title}. The homeowner’s agent compares it and you hear back here. You can revise it until
         it’s booked.{' '}
-        <button type="button" className="hc-v10-link" onClick={() => navigate(requests)}>
+        <button type="button" className="hc-v10-link hc-focus-ring" onClick={() => navigate(requests)}>
           Back to requests
         </button>{' '}
         {/* Review change: where the quote stands (V59 on Pro, the locked preview V60 on Free) */}
         <button
           type="button"
-          className="hc-v10-link"
+          className="hc-v10-link hc-focus-ring"
           onClick={() => navigate(`${screenPath(standingViewForPlan() === 'locked' ? 'V60' : 'V59', 'pro')}?${from ? `from=${from}&` : ''}request=${requestId}`)}
         >
           See where you stand
@@ -218,13 +218,13 @@ export default function QuoteBuilder(_: ScreenProps) {
         <h2 className="hc-medium-semibold">HouseCue assistant</h2>
       </div>
       <p className="hc-small hc-muted">Drafts only. You review and send.</p>
-      <button type="button" className="hc-v10-prompt" onClick={() => setDrafted(true)}>
+      <button type="button" className="hc-v10-prompt hc-focus-ring" onClick={() => setDrafted(true)}>
         Draft my quote from the brief
       </button>
-      <button type="button" className="hc-v10-prompt" disabled title={NOT_BUILT}>
+      <button type="button" className="hc-v10-prompt hc-focus-ring" disabled title={NOT_BUILT}>
         Which proof photos do I still need?
       </button>
-      <button type="button" className="hc-v10-prompt" disabled title={NOT_BUILT}>
+      <button type="button" className="hc-v10-prompt hc-focus-ring" disabled title={NOT_BUILT}>
         Summarize this home
       </button>
       {drafted && (
@@ -253,7 +253,7 @@ export default function QuoteBuilder(_: ScreenProps) {
           />
         }
       >
-        <h1 className="hc-v10-sr">Quote · {q.title}</h1>
+        <h1 className="hc-visually-hidden">Quote · {q.title}</h1>
         {result}
         {assistantPanel}
         {priceBanner}

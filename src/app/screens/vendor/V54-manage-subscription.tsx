@@ -64,7 +64,7 @@ export default function ManageSubscription(_: ScreenProps) {
   const scheduledBanner = scheduled && (
     <Banner tone="info" title={`Free starts ${minimumEnds}`}>
       Pro and billing continue until then. Jobs already booked keep the rate locked at booking.{' '}
-      <button type="button" className="hc-v54-link" onClick={() => setScheduled(false)}>
+      <button type="button" className="hc-v54-link hc-focus-ring" onClick={() => setScheduled(false)}>
         Keep Pro
       </button>
     </Banner>
@@ -155,7 +155,7 @@ export default function ManageSubscription(_: ScreenProps) {
           onBack={() => navigate(settings)}
           bottom={<BottomActions primaryLabel="Upgrade now" primaryDisabled={!ready} onPrimary={upgrade} />}
         >
-          <h1 className="hc-v54-sr">Manage subscription</h1>
+          <h1 className="hc-visually-hidden">Manage subscription</h1>
           <ProKeyValues
             rows={[
               { key: 'Plan', value: 'Free · 5%' },
@@ -174,12 +174,12 @@ export default function ManageSubscription(_: ScreenProps) {
         subtitle="Free · 5% · no monthly price"
         breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={settings} current="Manage subscription" />}
       >
-        <div className="hc-v54-web__cols">
-          <div className="hc-v54-web__col">
+        <div className="hc-v54-web__cols hc-web__cols">
+          <div className="hc-web__col">
             {freeCard}
             {upgradeCard}
           </div>
-          <div className="hc-v54-web__col">{last90}</div>
+          <div className="hc-web__col">{last90}</div>
         </div>
       </ProAppWebPage>
     );
@@ -215,7 +215,7 @@ export default function ManageSubscription(_: ScreenProps) {
           />
         }
       >
-        <h1 className="hc-v54-sr">Manage subscription</h1>
+        <h1 className="hc-visually-hidden">Manage subscription</h1>
         {upgradedBanner}
         {promoBanner}
         {scheduledBanner}
@@ -248,8 +248,8 @@ export default function ManageSubscription(_: ScreenProps) {
       {upgradedBanner}
       {promoBanner}
       {scheduledBanner}
-      <div className="hc-v54-web__cols">
-        <div className="hc-v54-web__col">
+      <div className="hc-v54-web__cols hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="Pro">
             <ProKeyValues
               rows={[
@@ -272,7 +272,7 @@ export default function ManageSubscription(_: ScreenProps) {
           </ProCard>
           {confirmCard}
         </div>
-        <div className="hc-v54-web__col">
+        <div className="hc-web__col">
           <ProCard title="Last 90 days">
             <ProKeyValues
               rows={[

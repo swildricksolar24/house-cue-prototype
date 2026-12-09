@@ -112,36 +112,18 @@
 .hc-c09-sheet--web .hc-c09-sheet__actions { flex-direction: row; }
 
 /* Web 1440: title row, chat card + 360px side column */
-.hc-c09-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c09-web__head {
   display: flex;
   align-items: center;
   gap: var(--hc-space-5);
 }
 .hc-c09-web__head > h1 { flex: 1; }
-.hc-c09-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c09-web__side {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-4);
   width: 360px;
   flex-shrink: 0;
-}
-.hc-c09-card {
-  display: flex;
-  flex-direction: column;
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
 }
 .hc-c09-card--chat {
   flex: 1;

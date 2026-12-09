@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C70-my-service-plans.css';
 
 /**
@@ -27,7 +28,7 @@ export default function MyServicePlans(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'My service plans' }} tab="jobs" background="page">
         <div className="hc-c70-stack">
-          <section className="hc-c70-card">
+          <Card>
             <h2 className="hc-large-bold">Desert Air · HVAC care plan</h2>
             <MetricRow label="Next visit" value="Mar 4 · 9–11 am" />
             <MetricRow label="Price" value="$15 a month" />
@@ -42,15 +43,15 @@ export default function MyServicePlans(_: ScreenProps) {
                 Cancel
               </Button>
             </div>
-          </section>
-          <section className="hc-c70-card">
+          </Card>
+          <Card>
             <h2 className="hc-large-bold">Glasswing Pools · Monthly service</h2>
             <MetricRow label="Next visit" value="Paused until Jan 5" />
             <MetricRow label="Price" value="$95 a month" />
             <div className="hc-c70-pills">
               <StatusPill label="Paused" tone="warning" />
             </div>
-          </section>
+          </Card>
           <p className="hc-small hc-muted">Plan visits also appear in My jobs.</p>
         </div>
       </MobileShell>
@@ -59,13 +60,13 @@ export default function MyServicePlans(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c70-web">
+      <div className="hc-web">
         <header className="hc-c70-web__head">
           <h1 className="hc-h2">My service plans</h1>
           <p className="hc-medium hc-muted">Active plans, next visits, pause or cancel · visits also show in My jobs</p>
         </header>
-        <div className="hc-c70-web__cols">
-          <div className="hc-c70-web__main">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
             <table className="hc-c70-table">
               <thead>
                 <tr>
@@ -100,13 +101,13 @@ export default function MyServicePlans(_: ScreenProps) {
             </div>
           </div>
           <div className="hc-c70-web__side">
-            <section className="hc-c70-card">
+            <Card>
               <h2 className="hc-large-bold">Desert Air visits</h2>
               <ol className="hc-c70-timeline">
                 <TimelineStep state="done" title="Fall furnace check" meta="Oct 2 · completed" />
                 <TimelineStep state="upcoming" title="Spring AC tune-up" meta="Mar 4 · 9–11 am" />
               </ol>
-            </section>
+            </Card>
             <Banner title="Renewal Mar 1">Price stays $15 a month. Any change needs your approval.</Banner>
           </div>
         </div>

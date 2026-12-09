@@ -10,6 +10,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { NeedsReviewBanner } from './_needs-review';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C45-email-import-review.css';
 
 type Doc = {
@@ -68,24 +70,23 @@ export default function EmailImportReview(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'Found in your email' }} bottom={<BottomActions primaryLabel={`Done · ${kept} kept`} onPrimary={flow.goNext} />}>
         <div className="hc-c45-content">
-          <div className="hc-c45-chips" role="radiogroup" aria-label="Document type">
+          <ChipGroup scroll role="radiogroup" aria-label="Document type">
             {FILTERS.map((f) => (
-              <button
+              <Chip
                 key={f}
-                type="button"
                 role="radio"
                 aria-checked={filter === f}
-                className={['hc-c45-chip', filter === f && 'hc-c45-chip--selected'].filter(Boolean).join(' ')}
+                selected={filter === f}
                 onClick={() => setFilter(f)}
               >
                 {f}
-              </button>
+              </Chip>
             ))}
-          </div>
+          </ChipGroup>
           {!state && <NeedsReviewBanner fromEmail />}
           {state ??
             cards.map((d) => (
-              <article key={d.id} className="hc-c45-card">
+              <Card key={d.id} as="article">
                 <div className="hc-c45-card__row">
                   <h2 className="hc-large-bold">{d.title}</h2>
                   <StatusPill label={d.type} tone={d.tone} />
@@ -107,7 +108,7 @@ export default function EmailImportReview(_: ScreenProps) {
                     Ignore
                   </Button>
                 </div>
-              </article>
+              </Card>
             ))}
         </div>
       </MobileShell>
@@ -116,7 +117,7 @@ export default function EmailImportReview(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c45-web">
+      <div className="hc-web">
         <header className="hc-c45-web__head">
           <div>
             <h1 className="hc-h2">Found in your email</h1>

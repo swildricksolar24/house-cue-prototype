@@ -59,7 +59,7 @@ export default function PayoutHistoryAndInstantPayout(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <ProAppMobilePage active="earnings" appTitle="Payouts" onBack={() => navigate(earnings)}>
-        <h1 className="hc-v17-sr">Payout history and instant payout</h1>
+        <h1 className="hc-visually-hidden">Payout history and instant payout</h1>
         <div className="hc-v17-stats">
           <StatTile label="Available now" value={`$${available.toLocaleString('en-US')}`} />
           <StatTile label="Held (10%)" value={`$${HELD}`} />
@@ -86,7 +86,7 @@ export default function PayoutHistoryAndInstantPayout(_: ScreenProps) {
   // The clawback period opens V35 Amount owed
   const history = HISTORY.map(([period, ...rest]) => [
     period.includes('clawback') ? (
-      <Link key="p" className="hc-v17-link" to={owed}>
+      <Link key="p" className="hc-v17-link hc-focus-ring" to={owed}>
         {period}
       </Link>
     ) : (
@@ -103,14 +103,14 @@ export default function PayoutHistoryAndInstantPayout(_: ScreenProps) {
       subtitle="Statements by period · instant payout of released funds for 2.5%"
       breadcrumb={<ConsoleBreadcrumb parent="Earnings" parentTo={earnings} current="Payout history and instant payout" />}
     >
-      <div className="hc-v17-web__cols">
-        <div className="hc-v17-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProTable head={['Period', 'Gross', 'Fees', 'Net']} rows={rows} />
-          <button type="button" className="hc-pro-link" disabled title={NOT_BUILT}>
+          <button type="button" className="hc-pro-link hc-focus-ring" disabled title={NOT_BUILT}>
             Export CSV
           </button>
         </div>
-        <div className="hc-v17-web__col hc-v17-web__side">
+        <div className="hc-web__col hc-v17-web__side">
           <ProCard title="Instant payout">
             <ProKeyValues
               rows={[

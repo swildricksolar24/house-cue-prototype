@@ -22,6 +22,7 @@ import { GetQuotesDialog } from './_get-quotes-dialog';
 import { KnownVendorDialog } from './_known-vendor-dialog';
 import { INITIAL_THREADS, OTHER_JOBS, reports, SECTIONS, STAGES, URGENCY, type Report, type Section, type Stage } from './_jobs';
 import { ConversationDialog, tenantName, type JobMessage } from './_conversation-dialog';
+import { plural } from '../../format';
 import './C86-approval-queue.css';
 
 /**
@@ -535,7 +536,7 @@ export function JobsBoard({
                           variant="secondary"
                           icon="chat"
                           className="hc-c86-table__chat"
-                          aria-label={`Conversation with ${tenantName(r.tenant)} (${thread.length} ${thread.length === 1 ? 'message' : 'messages'})`}
+                          aria-label={`Conversation with ${tenantName(r.tenant)} (${plural(thread.length, 'message')})`}
                           title="View conversation"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -571,7 +572,7 @@ export function JobsBoard({
                         {thread.length > 0 && (
                           <div className="hc-c86-thread">
                             <span className="hc-small hc-muted">
-                              {thread.length} {thread.length === 1 ? 'message' : 'messages'} with {tenantName(r.tenant)}
+                              {plural(thread.length, 'message')} with {tenantName(r.tenant)}
                               {typing.includes(r.id) ? ' · typing…' : ` · last ${thread[thread.length - 1].time.replace(/^Today /, '')}`}
                             </span>
                           </div>

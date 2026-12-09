@@ -13,6 +13,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C10-agent-memory-and-activity-log.css';
 
 type FactKey = 'year' | 'size' | 'pool' | 'quotes' | 'price' | 'hvac' | 'household';
@@ -164,13 +166,13 @@ export default function AgentMemory(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Memory and activity log' }} tab="agent">
-        <div className="hc-c10-chips" role="group" aria-label="Show">
+        <ChipGroup role="group" aria-label="Show">
           {(['Memory', 'Activity'] as Tab[]).map((t) => (
-            <button key={t} type="button" className="hc-c10-chip" aria-pressed={tab === t} onClick={() => setTab(t)}>
+            <Chip key={t} selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         {tab === 'Memory' ? (
           <>
             <h2 className="hc-large-bold">Home</h2>
@@ -196,20 +198,20 @@ export default function AgentMemory(_: ScreenProps) {
 
   return (
     <WebShell nav="agent">
-      <div className="hc-c10-web">
+      <div className="hc-web">
         <header className="hc-c10-web__head">
           <h1 className="hc-h2">Memory and activity log</h1>
           <p className="hc-medium hc-muted">Everything your agent knows about {currentHome.address}, and everything it did for you.</p>
         </header>
-        <div className="hc-c10-web__cols">
-          <section className="hc-c10-card hc-c10-web__know">
+        <div className="hc-web__cols">
+          <Card className="hc-c10-web__know" padding="large" gap={1}>
             <h2 className="hc-large-bold">What I know</h2>
             {stateFrame ?? (Object.keys(labels) as FactKey[]).map(fact)}
-          </section>
-          <section className="hc-c10-card hc-c10-web__log">
+          </Card>
+          <Card className="hc-c10-web__log" padding="large" gap={1}>
             <h2 className="hc-large-bold">Activity</h2>
             {logRows}
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

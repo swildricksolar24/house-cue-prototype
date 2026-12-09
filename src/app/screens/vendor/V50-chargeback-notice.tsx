@@ -39,7 +39,7 @@ export default function ChargebackNotice(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <ProAppMobilePage active="earnings" appTitle="Chargeback" onBack={() => navigate(earnings)}>
-        <h1 className="hc-v50-sr">Chargeback · J-20931</h1>
+        <h1 className="hc-visually-hidden">Chargeback · J-20931</h1>
         <Banner tone="error" title="Send evidence by Dec 2">
           A homeowner’s bank reversed $373 for job J-20931.
         </Banner>
@@ -67,8 +67,8 @@ export default function ChargebackNotice(_: ScreenProps) {
       subtitle="Evidence due Dec 2 · finance submits it to the bank"
       breadcrumb={<ConsoleBreadcrumb parent="Earnings" parentTo={earnings} current="Chargeback" />}
     >
-      <div className="hc-v50-web__cols">
-        <div className="hc-v50-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="What happened">
             <ProKeyValues
               rows={[
@@ -79,7 +79,7 @@ export default function ChargebackNotice(_: ScreenProps) {
             />
           </ProCard>
         </div>
-        <div className="hc-v50-web__col hc-v50-web__side">
+        <div className="hc-web__col hc-v50-web__side">
           <ProCard title="Your evidence">
             {[...EVIDENCE, ...(added ? [ADDED] : [])].map((r) => (
               <ListRow key={r.title} title={r.title} description={r.description} />

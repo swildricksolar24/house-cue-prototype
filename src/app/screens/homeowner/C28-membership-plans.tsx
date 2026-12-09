@@ -14,6 +14,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { PublicCard, PublicPage } from './_public-page';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C28-membership-plans.css';
 
 type Billing = 'monthly' | 'annual';
@@ -74,13 +76,13 @@ export default function MembershipPlans(_: ScreenProps) {
   const ctaLabel = `Continue with ${billing === 'monthly' ? 'Monthly · $4.99' : 'Annual · $49'}`;
 
   const chips = (stack = false) => (
-    <div className={['hc-c28-chips', stack && 'hc-c28-chips--stack'].filter(Boolean).join(' ')} role="radiogroup" aria-label="Billing period">
+    <ChipGroup className={stack ? 'hc-c28-chips--stack' : undefined} role="radiogroup" aria-label="Billing period">
       {BILLING.map((b) => (
-        <button key={b.id} type="button" role="radio" aria-checked={billing === b.id} className="hc-c28-chip" onClick={() => setBilling(b.id)}>
+        <Chip key={b.id} role="radio" aria-checked={billing === b.id} selected={billing === b.id} onClick={() => setBilling(b.id)}>
           {b.label}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   const memberHead = (
@@ -134,7 +136,7 @@ export default function MembershipPlans(_: ScreenProps) {
         {/* Review change: the landlord card is laid out as a band instead of a plain text card: house icon, title and
             pitch on the left, the Portfolio plan price in its own panel with the button on the right. Stacks at phone
             width. */}
-        <section className="hc-public-card hc-c28-rentals" aria-labelledby="hc-c28-rentals-title">
+        <Card className="hc-public-card hc-c28-rentals" padding="large" gap={3} aria-labelledby="hc-c28-rentals-title">
           <span className="hc-c28-rentals__icon" aria-hidden>
             <Icon name="home" size={24} />
           </span>
@@ -158,7 +160,7 @@ export default function MembershipPlans(_: ScreenProps) {
               Start as a landlord
             </Button>
           </div>
-        </section>
+        </Card>
         <PublicCard>
           <h2 className="hc-large-bold">How you pay</h2>
           <p className="hc-small hc-muted">
@@ -179,19 +181,19 @@ export default function MembershipPlans(_: ScreenProps) {
         <div className="hc-c28-options">
           {banner}
           {chips()}
-          <section className="hc-c28-card hc-c28-card--featured">
+          <Card className="hc-c28-card hc-c28-card--featured">
             {memberHead}
             {MOBILE_FEATURES.map((f) => (
               <p key={f} className="hc-small">
                 {f}
               </p>
             ))}
-          </section>
-          <section className="hc-c28-card">
+          </Card>
+          <Card className="hc-c28-card">
             <h2 className="hc-large-bold">Free</h2>
             <p className="hc-h3">$0</p>
             <p className="hc-small hc-muted">20 credits a month · 10 items per home</p>
-          </section>
+          </Card>
         </div>
       </MobileShell>
     );
@@ -199,11 +201,11 @@ export default function MembershipPlans(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c28-web">
+      <div className="hc-web">
         <WebHead />
         {banner}
-        <div className="hc-c28-web__cols">
-          <section className="hc-c28-card">
+        <div className="hc-c28-web__cols hc-web__cols">
+          <Card className="hc-c28-card">
             <h2 className="hc-large-bold">Free</h2>
             <p className="hc-h3">$0</p>
             <p className="hc-small hc-muted">Always free</p>
@@ -212,8 +214,8 @@ export default function MembershipPlans(_: ScreenProps) {
                 {f}
               </p>
             ))}
-          </section>
-          <section className="hc-c28-card hc-c28-card--featured">
+          </Card>
+          <Card className="hc-c28-card hc-c28-card--featured">
             {memberHead}
             {WEB_FEATURES.map((f) => (
               <p key={f} className="hc-small">
@@ -224,14 +226,14 @@ export default function MembershipPlans(_: ScreenProps) {
             <Button fullWidth onClick={flow.goNext}>
               {ctaLabel}
             </Button>
-          </section>
-          <section className="hc-c28-card hc-c28-card--pad-lg hc-c28-web__aside">
+          </Card>
+          <Card className="hc-c28-card hc-c28-card--pad-lg hc-c28-web__aside">
             <h2 className="hc-large-bold">How you pay</h2>
             <p className="hc-small hc-muted">
               On the web you pay by card. In the app you can use Apple or Google, or open web checkout. Membership starts right away.
             </p>
             <p className="hc-small hc-muted">Cancel anytime in a few taps. You keep member features until the end of the period.</p>
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>
@@ -291,7 +293,7 @@ function PortfolioPlan({
 
   return (
     <WebShell nav="account">
-      <div className="hc-c28-web">
+      <div className="hc-web">
         <WebHead />
         <div className="hc-c28-web__portfolio">
           <Banner title="You added a second rental">
@@ -303,7 +305,7 @@ function PortfolioPlan({
               {option('member', 'Member · $4.99 / mo', 'Per home · includes one tenant on that home')}
               {option('portfolio', 'Portfolio · $9.99 / mo + $2 per door', 'Required for 2+ rental properties')}
             </div>
-            <section className="hc-c28-card">
+            <Card className="hc-c28-card">
               <h2 className="hc-large-bold">Portfolio plan</h2>
               <MetricRow label="Base" value="$9.99 / mo" />
               <MetricRow label="Doors" value="3 × $2.00" />
@@ -314,7 +316,7 @@ function PortfolioPlan({
               <Button fullWidth onClick={onSwitch}>
                 Switch to Portfolio
               </Button>
-            </section>
+            </Card>
           </div>
         </div>
       </div>

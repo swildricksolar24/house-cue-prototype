@@ -11,6 +11,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C19-messages-with-vendor.css';
 
 /*
@@ -78,21 +79,21 @@ export default function MessagesWithVendor(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c19-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Messages with {VENDOR}</h1>
-        <div className="hc-c19-web__cols">
-          <section className="hc-c19-card hc-c19-web__chat">
+        <div className="hc-web__cols">
+          <Card className="hc-c19-web__chat" padding="large" gap={4}>
             {thread}
             {composer}
-          </section>
+          </Card>
           <aside className="hc-c19-web__side">
-            <section className="hc-c19-card hc-c19-card--side">
+            <Card className="hc-c19-card--side" padding="large" gap={4}>
               <h2 className="hc-large-bold">This job</h2>
               <ol className="hc-c19-steps">
                 <TimelineStep state="current" title="In progress" meta="Started 9:50 AM" />
               </ol>
               <DetailRow label="Change order" value="+$185 · waiting for you" actionLabel="Review" onAction={() => flow.go('C18')} />
-            </section>
+            </Card>
             <Banner tone="info" title="Pay only in HouseCue">
               Your hold, warranty and dispute help only cover payments made in the app.
             </Banner>

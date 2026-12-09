@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { createSignal, loadText, saveText } from './store';
 
 /**
  * Review change: every page plays a short load when it opens, like X02 Loading and skeletons. For LOAD_MS the page's
@@ -12,35 +13,20 @@ import { createPortal } from 'react-dom';
  * own load) and C92 (a dialog over the task page). Turned off with the "Page loading" switch on the Prototype
  * shortcuts card; remembered in this browser. Prototype only: nothing is actually fetched.
  */
-export const LOAD_MS = 600;
+const LOAD_MS = 600;
 const SKIP = new Set(['X02', 'C92']);
 
 const KEY = 'hc-proto-page-loading';
-const listeners = new Set<() => void>();
-const read = () => {
-  try {
-    return localStorage.getItem(KEY) !== '0';
-  } catch {
-    return true;
-  }
-};
-let on = read();
-const subscribe = (fn: () => void) => {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-};
+const signal = createSignal();
+let on = loadText('local', KEY) !== '0';
 
 export function setPageLoading(next: boolean) {
   on = next;
-  try {
-    localStorage.setItem(KEY, next ? '1' : '0');
-  } catch {
-    /* storage unavailable */
-  }
-  listeners.forEach((fn) => fn());
+  saveText('local', KEY, next ? '1' : '0');
+  signal.emit();
 }
 
-export const usePageLoadingSetting = () => useSyncExternalStore(subscribe, () => on, () => on);
+export const usePageLoadingSetting = () => useSyncExternalStore(signal.subscribe, () => on, () => on);
 
 /** The content area of whichever shell the page uses */
 const findBody = () => document.querySelector<HTMLElement>('.hc-web-shell__main, .hc-mobile-shell__body');

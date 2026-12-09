@@ -7,6 +7,7 @@ import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { Select } from '../../../components/Select/Select';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import type { ApplianceItem, JobItem, PropertyDetails, VendorItem } from '../../prototype/portfolio';
+import { plural } from '../../format';
 import './_property-details.css';
 
 /**
@@ -252,7 +253,7 @@ export function PropertyDetailsEditor({
     {
       id: 'jobs',
       title: 'Job history',
-      summary: d.jobs.length ? `${d.jobs.length} ${d.jobs.length === 1 ? 'job' : 'jobs'}` : 'None yet',
+      summary: d.jobs.length ? `${plural(d.jobs.length, 'job')}` : 'None yet',
       body: listEditor<JobItem>(
         'jobs',
         d.jobs,

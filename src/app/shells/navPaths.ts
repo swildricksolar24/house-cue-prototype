@@ -1,4 +1,4 @@
-import type { HomeownerNavKey, LandlordNavKey, TenantNavKey } from '../../components/TabBar/TabBar';
+import type { AppRole, HomeownerNavKey, LandlordNavKey, RoleNavKey, TenantNavKey } from '../../components/TabBar/TabBar';
 import { getActiveUser, screenPath, type UserKey } from '../prototype/journeys';
 
 /**
@@ -51,6 +51,12 @@ export const navDisabled: { homeowner: HomeownerNavKey[]; landlord: LandlordNavK
   tenant: [],
 };
 
+/** navDisabled for a role, plus Agent while the agent is paused (the shortcuts panel's switch) */
+export const disabledNavFor = (role: AppRole, agentPaused: boolean): RoleNavKey[AppRole][] => [
+  ...navDisabled[role],
+  ...(agentPaused ? (['agent'] as const) : []),
+];
+
 /** Review change: Emergency has no landlord flow yet (C22 is the homeowner's), so it's disabled for landlords */
 export const emergencyDisabled: Record<'homeowner' | 'landlord' | 'tenant', boolean> = {
   homeowner: false,
@@ -77,6 +83,9 @@ export const tenantPaths: Record<TenantNavKey, string> = paths({
   jobs: 'C40',
   account: 'C34',
 });
+
+/** Each role's nav paths, for the side nav, tab bar and ☰ menu */
+export const rolePaths: { [R in AppRole]: Record<RoleNavKey[R], string> } = { homeowner: homeownerPaths, landlord: landlordPaths, tenant: tenantPaths };
 
 /** HC/Web Top Bar links (marketing + onboarding) */
 export const topBarPaths = paths({

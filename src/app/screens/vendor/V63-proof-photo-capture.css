@@ -4,11 +4,6 @@
 .hc-v63-answer p { margin: 0; }
 
 /* Figma web: checklist left, assistant right; signed-in pages stack them (the shell's -web__cols rule) */
-.hc-v63-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
 .hc-v63-web__main,
 .hc-v63-web__side {
   display: flex;
@@ -140,16 +135,6 @@ button.hc-v63-shot:focus-visible,
   border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   background: var(--hc-card);
-}
-
-/* Phone draws no page heading (the app bar says Proof photos); keep an h1 for screen readers */
-.hc-v63-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 @media (max-width: 720px) {

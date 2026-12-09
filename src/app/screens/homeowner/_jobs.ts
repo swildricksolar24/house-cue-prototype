@@ -151,7 +151,7 @@ export const SECTIONS: { id: Section; title: string; note: string; empty: string
 ];
 
 /** Review change: other jobs on the portfolio, one per status (invented names, vendors and amounts) */
-export type OtherJob = { id: string; property: string; title: string; stage: Stage; cost: string; when: string; tenant: string; facts: [string, string][] };
+type OtherJob = { id: string; property: string; title: string; stage: Stage; cost: string; when: string; tenant: string; facts: [string, string][] };
 export const OTHER_JOBS: OtherJob[] = [
   { id: 'roof', property: '5602 E Pima · 2', title: 'Roof leak over bedroom', stage: 'quotes-ready', cost: '$420–$610', when: 'Quotes in today', tenant: 'Gerald Strickland · Unit 2', facts: [['Quote', 'Desert Roof Co. · $420 · ★ 4.8 · Fri 9–11 AM'], ['Quote', 'Mesa Roofing · $515 · ★ 4.6 · Mon'], ['Quote', 'Copper State Roofing · $610 · ★ 4.7 · Tue'], ['Approved up to', '$650'], ['Tenant', 'Gerald Strickland · Unit 2'], ['Photos', '4']] },
   { id: 'faucet', property: '5602 E Pima · 1', title: 'Bathroom faucet drip', stage: 'sign-off', cost: '$165', when: 'Done yesterday', tenant: 'Lou Caruthers · Unit 1', facts: [['Pro', 'Sonoran Plumbing Co.'], ['Work', 'Replaced cartridge and seals'], ['Cost', '$165 · held until you sign off'], ['Tenant says', 'Fixed, no drip since'], ['Photos', '2 after photos']] },
@@ -200,7 +200,7 @@ export const OTHER_JOBS: OtherJob[] = [
 ];
 
 /** A job as a property's page lists it: title, unit, status and its "when" line, as they start on the Jobs page */
-export type JobSummary = { id: string; title: string; property: string; stage: Stage; when: string; tag: { tone: StatusTone; title: string }; hasThread: boolean };
+type JobSummary = { id: string; title: string; property: string; stage: Stage; when: string; tag: { tone: StatusTone; title: string }; hasThread: boolean };
 export const portfolioJobs = (): JobSummary[] => [
   ...reports.map((r) => ({ id: r.id, title: r.title, property: r.property, stage: (r.id === 'fan' ? 'waiting-tenant' : 'approval') as Stage, when: r.id === 'fan' ? 'Asked 1 day ago' : r.waiting, tag: { tone: URGENCY[r.urgency].tone, title: URGENCY[r.urgency].label }, hasThread: !!INITIAL_THREADS[r.id] })),
   ...portfolioTasks.map((t) => ({ id: t.id, title: t.title, property: t.property, stage: 'planned' as Stage, when: t.due, tag: { tone: 'neutral' as StatusTone, title: 'Planned maintenance' }, hasThread: !!INITIAL_THREADS[t.id] })),

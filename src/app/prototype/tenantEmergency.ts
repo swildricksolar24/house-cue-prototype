@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createSignal, loadJson, saveJson } from './store';
 
 /**
  * Review change: the tenant's emergency alert (tenant Emergency, C22). The tenant alerts their landlord; the landlord
@@ -35,36 +35,15 @@ const PROS: Record<EmergencyKind, string> = {
 export const proFor = (k: EmergencyKind) => PROS[k];
 
 const KEY = 'hc-tenant-emergency';
-const listeners = new Set<() => void>();
-let version = 0;
-
-export function getTenantEmergency(): TenantEmergency | null {
-  try {
-    const v = sessionStorage.getItem(KEY);
-    return v ? (JSON.parse(v) as TenantEmergency) : null;
-  } catch {
-    return null;
-  }
-}
+const signal = createSignal();
+const getTenantEmergency = () => loadJson<TenantEmergency | null>('session', KEY, null);
 
 export function setTenantEmergency(e: TenantEmergency | null) {
-  try {
-    if (e) sessionStorage.setItem(KEY, JSON.stringify(e));
-    else sessionStorage.removeItem(KEY);
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', KEY, e);
+  signal.emit();
 }
 
 export function useTenantEmergency() {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  signal.useChanges();
   return getTenantEmergency();
 }

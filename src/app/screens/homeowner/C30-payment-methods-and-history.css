@@ -1,25 +1,3 @@
-/* Filter chips (no HC chip component yet): 12/16 padding, pill, selected = selected fill + link stroke */
-.hc-c30-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-c30-chip {
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c30-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-c30-chip--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-
 .hc-c30-cards {
   display: flex;
   flex-direction: column;
@@ -27,24 +5,6 @@
 }
 
 /* Web 1440: title, then a 420px methods card + history card */
-.hc-c30-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
-.hc-c30-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
-.hc-c30-card {
-  display: flex;
-  flex-direction: column;
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c30-card--methods {
   width: 420px;
   flex-shrink: 0;

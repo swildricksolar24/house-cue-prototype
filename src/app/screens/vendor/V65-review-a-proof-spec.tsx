@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -100,7 +100,7 @@ export default function ReviewAProofSpec(_: ScreenProps) {
         <div className="hc-v65-shot__head">
           <span className="hc-medium-semibold hc-v65-shot__title">{mobile ? s.phoneTitle : s.title}</span>
           <StatusPill label={pill.label} tone={pill.tone} />
-          <button type="button" className="hc-v65-link" aria-expanded={isOpen} onClick={() => toggle(s.id)}>
+          <button type="button" className="hc-v65-link hc-focus-ring" aria-expanded={isOpen} onClick={() => toggle(s.id)}>
             {isOpen ? 'Close' : 'Review'}
           </button>
         </div>
@@ -185,8 +185,8 @@ export default function ReviewAProofSpec(_: ScreenProps) {
       <SkeletonCard label="Loading the spec" avatar={false} />
     </div>
   );
-  const special =
-    state === 'submitted' ? submitted : state === 'empty' ? empty : state === 'loading' ? loading : state === 'error' ? error : null;
+  const byState: Record<string, ReactNode> = { submitted, empty, loading, error };
+  const special = Object.hasOwn(byState, state) ? byState[state] : null;
 
   /* ---------------- Phone ---------------- */
   if (mobile) {
@@ -198,7 +198,7 @@ export default function ReviewAProofSpec(_: ScreenProps) {
       );
     return (
       <ProAppMobilePage active="earnings" appTitle="Review a spec" onBack={() => navigate(credits)} bottom={bottom}>
-        <h1 className="hc-v65-sr">Review a proof spec</h1>
+        <h1 className="hc-visually-hidden">Review a proof spec</h1>
         {special ?? (
           <>
             <div>
@@ -238,7 +238,7 @@ export default function ReviewAProofSpec(_: ScreenProps) {
           )}
         </ProCard>
       ) : (
-        <div className="hc-v65-web__cols">
+        <div className="hc-v65-web__cols hc-web__cols">
           <div className="hc-v65-web__main">
             <ProCard title="Required shots · accept or suggest a change" aside={<span className="hc-small hc-muted">{reviewed} of {shots.length} reviewed</span>}>
               <div className="hc-v65-shots">{shots.map(row)}</div>

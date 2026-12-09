@@ -43,14 +43,6 @@
   color: var(--hc-text-muted);
   box-shadow: inset 0 0 0 1px var(--hc-border);
 }
-.hc-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* Address suggestions under the input (shorter onboarding): picking one confirms the address */
 .hc-c04-suggest {

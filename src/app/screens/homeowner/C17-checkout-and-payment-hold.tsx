@@ -13,6 +13,8 @@ import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { OON_ACK, OON_BODY, OON_TITLE } from './_out-of-network';
+import { Card } from '../../../components/Card/Card';
 import './C17-checkout-and-payment-hold.css';
 
 /**
@@ -22,11 +24,6 @@ import './C17-checkout-and-payment-hold.css';
  */
 
 const JOB = 'AC repair · Thu, Nov 13, 8–10 AM';
-const OON_TITLE = 'Not background-checked';
-const OON_BODY =
-  'Ocotillo Air Repair is out of network. HouseCue has not run a background check on this pro. Out-of-network bookings follow our out-of-network protection terms.';
-const OON_ACK = 'I understand this pro is not background-checked and I still want to book.';
-
 const holdSteps = (amount: string) => [
   `We hold ${amount} on your card now. Nothing is charged yet.`,
   'When you sign off the job, 90% goes to the pro.',
@@ -123,11 +120,11 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
   // ───────────── Web ─────────────
   return (
     <WebShell nav="plan">
-      <div className="hc-c17-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Payment</h1>
         <div className="hc-c17-web__cols">
-          <div className="hc-c17-web__main">
-            <section className="hc-c17-card">
+          <div className="hc-web__col">
+            <Card padding="large">
               <h2 className="hc-large-bold">Your booking</h2>
               <div>
                 <DetailRow label="Pro" value={oon ? 'Ocotillo Air Repair' : 'Zephyrline HVAC'} />
@@ -135,8 +132,8 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
                 <DetailRow label="Quoted price" value={`${amount}.00`} />
                 <DetailRow label="Cancellation" value="Free until 24 hours before" />
               </div>
-            </section>
-            <section className="hc-c17-card">
+            </Card>
+            <Card padding="large">
               <h2 className="hc-large-bold">Pay with</h2>
               <div className="hc-c17-methods" role="radiogroup" aria-label="Pay with">
                 <OptionCard
@@ -152,17 +149,17 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
                   onClick={() => setCard('new')}
                 />
               </div>
-            </section>
+            </Card>
           </div>
           <aside className="hc-c17-web__side">
             {oonBlock}
             {explainer}
-            <section className="hc-c17-card">
+            <Card padding="large">
               <Button fullWidth onClick={flow.goNext} disabled={blocked}>
                 {authorizeLabel}
               </Button>
               <p className="hc-small hc-muted">By authorizing you agree to this pro’s terms. Legally reviewed copy pending.</p>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

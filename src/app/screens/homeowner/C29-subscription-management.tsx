@@ -17,7 +17,9 @@ import { PageBackButton } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { EditableRow, isEmail } from './_editable-row';
-import { cardLabel, HOMEOWNER_CARDS, PaymentMethodEditor } from './_payment-method-editor';
+import { HOMEOWNER_CARDS, PaymentMethodEditor, usePaymentMethod } from './_payment-method-editor';
+import { Card } from '../../../components/Card/Card';
+import { dollarsMaybeCents } from '../../format';
 import './C29-subscription-management.css';
 // Review change: the combined Billing page uses the landlord Billing page's layout and tables (hc-c89-*)
 import './C89-portfolio-billing.css';
@@ -35,7 +37,6 @@ const PLANS = {
 type PlanKey = keyof typeof PLANS;
 const OWNED = accountHomes.filter((h) => h.meta.startsWith('Owner'));
 const START: Record<string, PlanKey> = Object.fromEntries(OWNED.map((h) => [h.id, h.meta.includes('Member') ? 'annual' : 'free']));
-const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 /** Payment history: membership, credit packs and job payments (from C29's invoices and C30's history; invented) */
 const HISTORY: { date: string; item: string; amount: string; status: string; tone: StatusTone }[] = [
@@ -58,12 +59,9 @@ export default function SubscriptionManagement(_: ScreenProps) {
   const flow = useFlow();
   const fromSettings = useSearchParams()[0].get('from') === 'settings';
   const [plans, setPlans] = useState<Record<string, PlanKey>>(START);
-  const [cards, setCards] = useState(HOMEOWNER_CARDS);
-  const [cardId, setCardId] = useState(HOMEOWNER_CARDS[0].id);
-  const [editingCard, setEditingCard] = useState(false);
+  const payment = usePaymentMethod(HOMEOWNER_CARDS);
+  const { card, current } = payment;
   const [email, setEmail] = useState(homeowner.email);
-  const current = cards.find((c) => c.id === cardId) ?? cards[0];
-  const card = cardLabel(current);
   const perYear = OWNED.reduce((sum, h) => sum + PLANS[plans[h.id]].perYear, 0);
   const members = OWNED.filter((h) => plans[h.id] !== 'free').length;
   const back = () => flow.go('C34');
@@ -76,10 +74,10 @@ export default function SubscriptionManagement(_: ScreenProps) {
         <DetailRow label="Renews" value="Mar 15, 2027" />
         <DetailRow label="Billed to" value={`${card} (web checkout)`} actionLabel="Edit" onAction={() => flow.go('C30')} />
         <CreditsMeter size="compact" balance="180 · usage and packs in C50" onAction={() => flow.go('C50')} />
-        <section className="hc-c29-card hc-c29-card--saved">
+        <Card className="hc-c29-card--saved" gap={1}>
           <p className="hc-medium-semibold">Saved this year: $86</p>
           <p className="hc-small hc-muted">From 1 warranty claim filed for you</p>
-        </section>
+        </Card>
         <button type="button" className="hc-c29-cancel" onClick={() => flow.go('C54')}>
           Cancel membership
         </button>
@@ -89,7 +87,7 @@ export default function SubscriptionManagement(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c89-web">
+      <div className="hc-c89-web hc-web">
         {fromSettings && <PageBackButton label="Back to settings" onClick={back} />}
         <header className="hc-c89-web__head">
           <div className="hc-c89-web__title">
@@ -100,12 +98,12 @@ export default function SubscriptionManagement(_: ScreenProps) {
           </div>
         </header>
         <div className="hc-c89-web__stats">
-          <StatTile label="Yearly total" value={usd(Math.round(perYear * 100) / 100)} meta={`${members} member ${members === 1 ? 'home' : 'homes'} · Free is $0`} />
+          <StatTile label="Yearly total" value={dollarsMaybeCents(Math.round(perYear * 100) / 100)} meta={`${members} member ${members === 1 ? 'home' : 'homes'} · Free is $0`} />
           <StatTile label="Homes" value={`${members} of ${OWNED.length}`} meta="Member homes you own" />
           <StatTile label="Agent credits" value="180" meta="240 / yr per member home" />
           <StatTile label="Next charge" value="Mar 15" meta={card} />
         </div>
-        <div className="hc-c89-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c89-web__main">
             <h2 className="hc-large-bold">Payment history</h2>
             <div className="hc-c89-table hc-c29-history" role="table" aria-label="Payment history">
@@ -131,7 +129,7 @@ export default function SubscriptionManagement(_: ScreenProps) {
             <Banner tone="success" title="Saved this year: $86">
               From 1 warranty claim filed for you. If an annual membership saves you less than $49, you get the difference back.
             </Banner>
-            <section className="hc-c89-card hc-c29-cancel-card">
+            <Card className="hc-c29-cancel-card">
               <h2 className="hc-large-bold">Cancel membership</h2>
               <p className="hc-small hc-muted">
                 You keep member features until Mar 15, 2027. After that, household access for Jennifer and George ends, and only 10 items stay active.
@@ -139,10 +137,10 @@ export default function SubscriptionManagement(_: ScreenProps) {
               <Button variant="secondary" onClick={() => flow.go('C54')}>
                 Cancel membership
               </Button>
-            </section>
+            </Card>
           </div>
           <aside className="hc-c89-web__side">
-            <section className="hc-c89-card">
+            <Card>
               <h2 id="hc-c29-plan" className="hc-large-bold">
                 Plan
               </h2>
@@ -171,41 +169,31 @@ export default function SubscriptionManagement(_: ScreenProps) {
                           onValueChange={(v) => setPlans((all) => ({ ...all, [h.id]: v as PlanKey }))}
                         />
                       </span>
-                      <span role="cell">{p.price ? `${usd(p.price)} / ${p.period}` : '$0'}</span>
+                      <span role="cell">{p.price ? `${dollarsMaybeCents(p.price)} / ${p.period}` : '$0'}</span>
                     </div>
                   );
                 })}
                 <div className="hc-c89-table__row hc-c89-table__row--total" role="row">
                   <span role="cell">Yearly total</span>
                   <span role="cell" />
-                  <span role="cell">{usd(Math.round(perYear * 100) / 100)}</span>
+                  <span role="cell">{dollarsMaybeCents(Math.round(perYear * 100) / 100)}</span>
                 </div>
               </div>
               <p className="hc-small hc-muted">Membership is per home: $4.99 a month or $49 a year (save 18%). Homes you help care for are billed to their owner.</p>
-            </section>
-            <section className="hc-c89-card">
+            </Card>
+            <Card>
               <h2 className="hc-large-bold">Payment</h2>
-              {editingCard ? (
-                <PaymentMethodEditor
-                  cards={cards}
-                  currentId={cardId}
-                  nextCharge="$49 on Mar 15"
-                  onSave={(next, id) => {
-                    setCards(next);
-                    setCardId(id);
-                    setEditingCard(false);
-                  }}
-                  onCancel={() => setEditingCard(false)}
-                />
+              {payment.editing ? (
+                <PaymentMethodEditor {...payment.editorProps} nextCharge="$49 on Mar 15" />
               ) : (
-                <DetailRow label="Payment method" value={`${card} · Expires ${current.exp}`} actionLabel="Edit" onAction={() => setEditingCard(true)} />
+                <DetailRow label="Payment method" value={`${card} · Expires ${current.exp}`} actionLabel="Edit" onAction={payment.edit} />
               )}
               <EditableRow kind="email" label="Billing email" display={email} value={email} validate={isEmail} onSave={setEmail} />
-            </section>
-            <section className="hc-c89-card">
+            </Card>
+            <Card>
               <h2 className="hc-large-bold">Agent credits</h2>
               <CreditsMeter balance="180 credits" level={0.34} onAction={() => flow.go('C50')} />
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

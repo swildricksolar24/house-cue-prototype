@@ -34,6 +34,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { useTenantBack } from './_tenant-back';
 import { personaTenant } from './_tenant-jobs';
+import { Card } from '../../../components/Card/Card';
 import './C22-emergency-request.css';
 
 /** What a renter can safely do while they wait (no shutoff map: a tenant may not know where the main is) */
@@ -134,14 +135,14 @@ export function TenantEmergencyScreen() {
           HouseCue can’t alert your landlord or book a pro right now. Call {company} directly at {phone}. If anyone is in
           danger, call 911.
         </Banner>
-        <section className="hc-c22-card">
+        <Card className="hc-c22-card" padding="large">
           <h2 className="hc-large-bold">Do this now</h2>
           {STEPS[kind].map((s) => (
             <p key={s} className="hc-medium">
               {s}
             </p>
           ))}
-        </section>
+        </Card>
         <div className="hc-c22-tenant__actions">
           <Button href={callHref} fullWidth={mobile}>
             Call {company}
@@ -158,7 +159,7 @@ export function TenantEmergencyScreen() {
       </MobileShell>
     ) : (
       <WebShell role="tenant">
-        <div className="hc-c22-web hc-c22-tenant">
+        <div className="hc-web hc-c22-tenant">
           {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
           <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Emergency" />
           <h1 className="hc-h2">Emergency</h1>
@@ -192,7 +193,7 @@ export function TenantEmergencyScreen() {
     const entry = me?.entry ?? (persona.tenantId === 'clara' ? 'Allowed · lockbox' : 'Ask me first');
 
     const timeline = (
-      <section className="hc-c22-card">
+      <Card className="hc-c22-card" padding="large">
         <div className="hc-c22-tenant__status">
           <h2 className="hc-large-bold">Status</h2>
           <StatusPill label={STAGE_PILL[emergency.stage].label} tone={STAGE_PILL[emergency.stage].tone} />
@@ -202,15 +203,15 @@ export function TenantEmergencyScreen() {
             <TimelineStep key={s.title} state={s.state} title={s.title} meta={s.meta} />
           ))}
         </ol>
-      </section>
+      </Card>
     );
     const details = (
-      <section className="hc-c22-card">
+      <Card className="hc-c22-card" padding="large">
         <h2 className="hc-large-bold">Getting in</h2>
         <DetailRow label="Entry when you’re out" value={entry} />
         {emergency.note && <DetailRow label="What you told them" value={emergency.note} />}
         <p className="hc-small hc-muted">In an emergency a pro can come in without the usual 2-day notice (Arizona).</p>
-      </section>
+      </Card>
     );
     const cancel =
       emergency.stage === 'waiting' ? (
@@ -236,7 +237,7 @@ export function TenantEmergencyScreen() {
     }
     return (
       <WebShell role="tenant">
-        <div className="hc-c22-web hc-c22-tenant">
+        <div className="hc-web hc-c22-tenant">
           {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
           <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Emergency" />
           <header className="hc-c22-web__head">
@@ -245,7 +246,7 @@ export function TenantEmergencyScreen() {
             </h1>
             <Button onClick={home}>Back to Home</Button>
           </header>
-          <div className="hc-c22-web__cols">
+          <div className="hc-web__cols">
             <div className="hc-c22-web__left">
               <AgentCard>{agent}</AgentCard>
               {timeline}
@@ -278,14 +279,14 @@ export function TenantEmergencyScreen() {
     </div>
   );
   const stepsCard = (
-    <section className="hc-c22-card">
+    <Card className="hc-c22-card" padding="large">
       <h2 className="hc-large-bold">Do this now</h2>
       {STEPS[kind].map((s) => (
         <p key={s} className="hc-medium">
           {s}
         </p>
       ))}
-    </section>
+    </Card>
   );
   const noteField = (
     <Input type="multiline" rows={2} label="What’s going on? (optional)" placeholder="e.g. Water coming through the bathroom ceiling" value={note} onValueChange={setNote} />
@@ -316,13 +317,13 @@ export function TenantEmergencyScreen() {
 
   return (
     <WebShell role="tenant">
-      <div className="hc-c22-web hc-c22-tenant">
+      <div className="hc-web hc-c22-tenant">
         {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
         <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Emergency" />
         <header className="hc-c22-web__head">
           <h1 className="hc-h2">Emergency</h1>
         </header>
-        <div className="hc-c22-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c22-web__left">
             {gasBanner}
             <h2 className="hc-large-bold">What’s happening?</h2>
@@ -330,13 +331,13 @@ export function TenantEmergencyScreen() {
           </div>
           <div className="hc-c22-web__right hc-c22-tenant__col">
             {stepsCard}
-            <section className="hc-c22-card hc-c22-tenant__send">
+            <Card className="hc-c22-card hc-c22-tenant__send" padding="large">
               {noteField}
               {goes}
               <div>
                 <Button onClick={alert}>Alert {company} now</Button>
               </div>
-            </section>
+            </Card>
           </div>
         </div>
       </div>

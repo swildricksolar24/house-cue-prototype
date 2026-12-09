@@ -4,15 +4,6 @@
 
 .hc-c39-eyebrow { color: var(--hc-link); }
 
-.hc-c39-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 
 /* Web: 64 top / 40 bottom, 40 gap. Review change: content sits in a centred 1024px column (Figma: full 1440 with
    80 side margins); the top bar stays full width. Side padding keeps a gutter on narrower windows. */

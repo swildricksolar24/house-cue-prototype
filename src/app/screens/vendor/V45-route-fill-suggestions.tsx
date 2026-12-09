@@ -110,7 +110,7 @@ export default function RouteFillSuggestions(_: ScreenProps) {
           ) : undefined
         }
       >
-        <h1 className="hc-v45-sr">Route-fill suggestions</h1>
+        <h1 className="hc-visually-hidden">Route-fill suggestions</h1>
         {stateContent ?? (
           <>
             <ProCard title={`Gap ${GAP} · near Phoenix`}>{left.length ? options : none}</ProCard>
@@ -130,7 +130,7 @@ export default function RouteFillSuggestions(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Today" parentTo={today} current="Route-fill suggestions" />}
     >
       {stateContent ?? (
-        <div className="hc-v45-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-v45-web__col">
             <ProCard title="Today">
               <ol className="hc-v45-route">

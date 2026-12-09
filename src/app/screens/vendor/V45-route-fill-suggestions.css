@@ -1,10 +1,5 @@
 /* V45 Route-fill suggestions */
 /* Figma web: Today on the left, the suggestions on the right; signed-in pages stack them (the shell's -web__cols rule) */
-.hc-v45-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
 .hc-v45-web__col {
   display: flex;
   flex-direction: column;
@@ -26,12 +21,3 @@
   gap: var(--hc-space-2);
 }
 
-/* Phone draws no page heading (the app bar says Fill your day); keep an h1 for screen readers */
-.hc-v45-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

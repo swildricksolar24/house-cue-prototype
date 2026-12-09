@@ -6,13 +6,14 @@ import { Icon } from '../../../components/Icon/Icon';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { FormDialog } from '../../shells/EditDialog';
+import { plural } from '../../format';
 import './_sign-in-dialog.css';
 
 /** A device signed in to the account (invented sample data) */
-export type SignInSession = { id: string; device: string; place: string; when: string; current?: boolean };
+type SignInSession = { id: string; device: string; place: string; when: string; current?: boolean };
 
 /** What the Sign-in & security dialog manages; kept by C34 Settings so its Sign-in card stays in step */
-export type SignInState = {
+type SignInState = {
   apple: boolean;
   google: boolean;
   /** Text code to the account's phone */
@@ -44,7 +45,7 @@ export const defaultSignIn = (landlord: boolean): SignInState => ({
 /** The Sign-in card's line, e.g. "Email code · Apple · signed in on 3 devices" */
 export function signInSummary(s: SignInState) {
   const methods = ['Email code', s.apple && 'Apple', s.google && 'Google', s.text && 'Text code'].filter(Boolean).join(' · ');
-  return `${methods} · signed in on ${s.sessions.length} ${s.sessions.length === 1 ? 'device' : 'devices'}`;
+  return `${methods} · signed in on ${plural(s.sessions.length, 'device')}`;
 }
 
 const RECENT = {

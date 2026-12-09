@@ -1,17 +1,5 @@
 /* V21 Dispute response */
 /* Figma web: two columns (ruling and evidence, then the appeal); signed-in pages stack them (the shell's -web__cols rule) */
-.hc-v21-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v21-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 
 .hc-v21-options {
   display: flex;
@@ -19,12 +7,3 @@
   gap: var(--hc-space-3);
 }
 
-/* Phone draws no page heading (the app bar says Dispute); keep an h1 for screen readers */
-.hc-v21-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

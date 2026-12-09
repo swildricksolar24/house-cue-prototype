@@ -9,6 +9,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { Card } from '../../../components/Card/Card';
 import './C60-inspection-import.css';
 
 const FILTERS = ['Items · 18', 'Defects · 4', 'Safety · 2'];
@@ -30,20 +32,19 @@ export default function InspectionImport(_: ScreenProps) {
   const [decided, setDecided] = useState<Record<string, 'kept' | 'ignored'>>({});
 
   const chips = (
-    <div className="hc-c60-chips" role="radiogroup" aria-label="Show">
+    <ChipGroup scroll role="radiogroup" aria-label="Show">
       {FILTERS.map((f) => (
-        <button
+        <Chip
           key={f}
-          type="button"
           role="radio"
           aria-checked={filter === f}
-          className={['hc-c60-chip', filter === f && 'hc-c60-chip--selected'].filter(Boolean).join(' ')}
+          selected={filter === f}
           onClick={() => setFilter(f)}
         >
           {f}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   if (device === 'mobile') {
@@ -52,7 +53,7 @@ export default function InspectionImport(_: ScreenProps) {
       <MobileShell header={{ title: 'Your inspection' }} bottom={<BottomActions primaryLabel="Add 10 items · 6 findings" onPrimary={flow.goNext} />}>
         <div className="hc-c60-content">
           {chips}
-          <article className="hc-c60-card">
+          <Card className="hc-c60-card" as="article">
             <div className="hc-c60-card__row">
               <h2 className="hc-large-bold">{gfci.title}</h2>
               <StatusPill label={gfci.type} tone={tone(gfci.type)} />
@@ -69,7 +70,7 @@ export default function InspectionImport(_: ScreenProps) {
                 </Button>
               </div>
             )}
-          </article>
+          </Card>
           <Banner tone="warning">Free keeps 10 items per home. Pick which 10, or become a member to keep all 18.</Banner>
         </div>
       </MobileShell>
@@ -78,7 +79,7 @@ export default function InspectionImport(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c60-web">
+      <div className="hc-web">
         <header className="hc-c60-web__head">
           <div>
             <h1 className="hc-h2">Review your inspection</h1>

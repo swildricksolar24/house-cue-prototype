@@ -8,6 +8,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C21-rate-and-review.css';
 
 const PUBLIC_NOTE =
@@ -48,19 +50,18 @@ export default function RateAndReview(_: ScreenProps) {
   );
 
   const chips = (list: string[]) => (
-    <div className="hc-c21-chips">
+    <ChipGroup>
       {list.map((t) => (
-        <button
+        <Chip
           key={t}
-          type="button"
           aria-pressed={tags.includes(t)}
-          className={['hc-c21-chip', tags.includes(t) && 'hc-c21-chip--selected'].filter(Boolean).join(' ')}
+          selected={tags.includes(t)}
           onClick={() => toggleTag(t)}
         >
           {t}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   // Figma draws a borderless tint text area (not HC/Input), so this stays a local textarea
@@ -104,10 +105,10 @@ export default function RateAndReview(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c21-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Rate your vendor: Zephyrline HVAC</h1>
-        <div className="hc-c21-web__cols">
-          <section className="hc-c21-card hc-c21-card--form">
+        <div className="hc-web__cols">
+          <Card className="hc-c21-card--form" padding="large" gap={0}>
             <p className="hc-small hc-muted">AC repair · Thu, Nov 13 · $374</p>
             {stars}
             <p className="hc-small hc-muted">{PUBLIC_NOTE}</p>
@@ -123,8 +124,8 @@ export default function RateAndReview(_: ScreenProps) {
                 Skip
               </Button>
             </div>
-          </section>
-          <section className="hc-c21-card hc-c21-card--side">
+          </Card>
+          <Card className="hc-c21-card--side" padding="large" gap={0}>
             <h2 className="hc-large-bold">How reviews work</h2>
             <p className="hc-small hc-muted">
               Your review is public and is posted when you submit, after an automatic check. It shows your first name and the
@@ -136,7 +137,7 @@ export default function RateAndReview(_: ScreenProps) {
               </button>
               ).
             </p>
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

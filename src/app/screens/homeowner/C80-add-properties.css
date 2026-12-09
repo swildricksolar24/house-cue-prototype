@@ -76,20 +76,10 @@
 }
 
 /* Web 1440: header, then 660px column + 412px column */
-.hc-c80-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c80-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c80-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
 }
 .hc-c80-web__main,
 .hc-c80-web__side {
@@ -100,15 +90,6 @@
 .hc-c80-web__main { flex: 0 1 660px; min-width: 0; }
 .hc-c80-web__side { flex: 0 0 412px; }
 
-.hc-c80-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c80-card--form { gap: var(--hc-space-4); }
 
 /* HC/Agent FAB, web: 24px from the bottom-right corner */

@@ -222,7 +222,7 @@ export default function OutreachProgress(_: ScreenProps) {
 
   return (
     <WebShell nav={jt.nav}>
-      <div className="hc-c48-web">
+      <div className="hc-web">
         <header className="hc-c48-web__head">
           {/* Review change: reached from the New job page (?from=jobs) the breadcrumb follows that path:
               My jobs / New job / Finding pros (otherwise the automatic Jobs / <title>) */}
@@ -239,7 +239,7 @@ export default function OutreachProgress(_: ScreenProps) {
           <p className="hc-medium hc-muted">{taskId && `${job} · `}{countLine} · started 9:14 AM · quotes due by 9:14 AM tomorrow (24-hour window)</p>
         </header>
         {noQuotesBanner}
-        <div className="hc-c48-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c48-web__main">
             {/* Review change: each pro contacted is its own card (was one card with a row per pro) */}
             <section className="hc-c48-pros" aria-label="Pros contacted">

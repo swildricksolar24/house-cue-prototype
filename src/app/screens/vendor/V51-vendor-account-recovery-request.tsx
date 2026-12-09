@@ -134,7 +134,7 @@ export default function VendorAccountRecoveryRequest(_: ScreenProps) {
           {state === 'not-verified' && (
             <>
               {' '}
-              <Link className="hc-v51-link" to={help}>
+              <Link className="hc-v51-link hc-focus-ring" to={help}>
                 Contact Help
               </Link>
             </>

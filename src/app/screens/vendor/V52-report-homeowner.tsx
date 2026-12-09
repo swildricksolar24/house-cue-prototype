@@ -74,7 +74,7 @@ export default function ReportHomeowner(_: ScreenProps) {
         onBack={() => navigate(-1)}
         bottom={<BottomActions primaryLabel="Send report" onPrimary={send} primaryDisabled={!canSend} />}
       >
-        <h1 className="hc-v52-sr">Report a homeowner</h1>
+        <h1 className="hc-visually-hidden">Report a homeowner</h1>
         {sentBanner}
         {options}
         <Input type="multiline" label="What happened" value={details} onValueChange={setDetails} readOnly={sent} />
@@ -94,11 +94,11 @@ export default function ReportHomeowner(_: ScreenProps) {
       breadcrumb={<ProJobsBreadcrumb current="Report a homeowner" />}
     >
       {sentBanner}
-      <div className="hc-v52-web__cols">
-        <div className="hc-v52-web__col hc-v52-web__categories">
+      <div className="hc-web__cols">
+        <div className="hc-web__col hc-v52-web__categories">
           <ProCard title="Category">{options}</ProCard>
         </div>
-        <div className="hc-v52-web__col">
+        <div className="hc-web__col">
           <ProCard title="Details">
             <Input label="What happened" value={details} onValueChange={setDetails} readOnly={sent} />
             <ImagePlaceholder label="Evidence" height={100} />

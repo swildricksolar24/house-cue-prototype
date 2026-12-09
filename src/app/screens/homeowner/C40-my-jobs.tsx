@@ -10,6 +10,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C40-my-jobs.css';
 
 /** C40 My jobs — Figma mobile 211:11348, web 211:11349 (J1 Review & book step 5, Job in progress step 1).
@@ -64,7 +65,7 @@ export default function MyJobs(_: ScreenProps) {
     }
     return (
       <WebShell role="tenant" nav="jobs">
-        <div className="hc-c40-web">
+        <div className="hc-web">
           {/* Review change: New job (was New request) sits above the card, at the right of the page title */}
           <header className="hc-c40-web__head">
             <h1 className="hc-h2">Jobs</h1>
@@ -72,16 +73,16 @@ export default function MyJobs(_: ScreenProps) {
           </header>
           {/* Review change: the filters, table and note sit in one card, like Home's Requests and visits: current jobs
               (Upcoming, Active); Past jobs have a card of their own below */}
-          <section className="hc-c40-jobs-card" aria-label="Current jobs">
+          <Card padding="large" gap={3} aria-label="Current jobs">
             <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} />
-          </section>
+          </Card>
           {/* Review change: done and not-covered jobs in their own card below the current ones */}
-          <section className="hc-c40-jobs-card" aria-labelledby="hc-c40-past-title">
+          <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
             <h2 id="hc-c40-past-title" className="hc-large-bold">
               Past jobs
             </h2>
             <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
-          </section>
+          </Card>
         </div>
       </WebShell>
     );
@@ -108,27 +109,27 @@ export default function MyJobs(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c40-web">
+      <div className="hc-web">
         <header className="hc-c40-web__head">
           <h1 className="hc-h2">My jobs</h1>
           {/* Review change: "New job" (was New request, then New Job) opens the New job page (C13 ?from=jobs; was a dialog over My jobs) */}
           <Button onClick={() => flow.go('C13', '?from=jobs')}>New job</Button>
         </header>
         {stateContent ? (
-          <section className="hc-c40-card">
+          <Card padding="large" gap={1}>
             <div className="hc-c40-stack">{stateContent}</div>
-          </section>
+          </Card>
         ) : (
           <>
-            <section className="hc-c40-jobs-card" aria-label="Current jobs">
+            <Card padding="large" gap={3} aria-label="Current jobs">
               <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} showNote={false} />
-            </section>
-            <section className="hc-c40-jobs-card" aria-labelledby="hc-c40-past-title">
+            </Card>
+            <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
               <h2 id="hc-c40-past-title" className="hc-large-bold">
                 Past jobs
               </h2>
               <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
-            </section>
+            </Card>
           </>
         )}
       </div>

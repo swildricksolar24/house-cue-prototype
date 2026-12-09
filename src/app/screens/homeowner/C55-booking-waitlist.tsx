@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C55-booking-waitlist.css';
 
 /** C55 Booking waitlist — Figma mobile 216:19140, web 216:20542 (J1 Request quotes step 6) */
@@ -50,12 +51,12 @@ export default function BookingWaitlist(_: ScreenProps) {
 
   return (
     <WebShell layout="onboarding" width="narrow">
-      <div className="hc-c55-web">
+      <div className="hc-web">
         <header className="hc-c55-web__head">
           <h1 className="hc-h2">Booking isn’t available here yet</h1>
           <p className="hc-medium hc-muted">Everything else works. Join the waitlist and we’ll tell you when quotes and booking open.</p>
         </header>
-        <section className="hc-c55-card">
+        <Card>
           {details}
           <div className="hc-c55-card__actions">
             <Button onClick={flow.goNext}>Join the waitlist</Button>
@@ -63,7 +64,7 @@ export default function BookingWaitlist(_: ScreenProps) {
               Skip for now
             </button>
           </div>
-        </section>
+        </Card>
       </div>
     </WebShell>
   );

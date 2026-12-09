@@ -1,22 +1,10 @@
 /* V31 Request thread */
 /* Figma web: a 400px side column (Request card, the rule), then the thread; signed-in pages stack them */
-.hc-v31-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
 .hc-v31-web__side {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-4);
   flex: 0 0 400px;
-  min-width: 0;
-}
-.hc-v31-web__main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -49,12 +37,3 @@
   background: var(--hc-card);
 }
 
-/* Phone draws no page heading (the app bar says Questions); keep an h1 for screen readers */
-.hc-v31-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

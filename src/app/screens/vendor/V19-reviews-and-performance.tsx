@@ -132,7 +132,7 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
     <ProCard title="Worked nearby">
       <p className="hc-small hc-muted">{text}</p>
       {mobile ? (
-        <Link className="hc-v19-link hc-medium-semibold" to={jobs}>
+        <Link className="hc-v19-link hc-focus-ring hc-medium-semibold" to={jobs}>
           14 jobs completed in the last 90 days
         </Link>
       ) : (
@@ -145,7 +145,7 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="account" appTitle="Reviews and performance" onBack={() => navigate(account)}>
-        <h1 className="hc-v19-sr">Reviews and performance</h1>
+        <h1 className="hc-visually-hidden">Reviews and performance</h1>
         {state === 'empty' ? (
           <>
             <div className="hc-v19-stats">
@@ -191,8 +191,8 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
       {stateContent ?? (
         <>
           {noticeBanner}
-          <div className="hc-v19-web__cols">
-            <div className="hc-v19-web__col">
+          <div className="hc-web__cols">
+            <div className="hc-web__col">
               <div className="hc-pro-table hc-v19-table">
                 <table>
                   <thead>
@@ -207,7 +207,7 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
                     {REVIEWS.map((r) => (
                       <tr key={r.id} className={r.id === selected ? 'is-selected' : undefined}>
                         <td className="hc-medium-semibold">
-                          <button type="button" className="hc-v19-pick" aria-pressed={r.id === selected} onClick={() => setSelected(r.id)}>
+                          <button type="button" className="hc-v19-pick hc-focus-ring" aria-pressed={r.id === selected} onClick={() => setSelected(r.id)}>
                             {r.job} · {r.author}
                           </button>
                         </td>
@@ -222,12 +222,12 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
                 </table>
               </div>
             </div>
-            <div className="hc-v19-web__col">
+            <div className="hc-web__col">
               <ProCard title="HouseCue job reviews">
                 <p className="hc-medium">★ 4.8 average · 212 reviews</p>
                 <p className="hc-small hc-muted">
                   Shown on your profile and quote rows, separate from your Network score (92). Your score and tier are on{' '}
-                  <Link className="hc-v19-link" to={score}>
+                  <Link className="hc-v19-link hc-focus-ring" to={score}>
                     My score and tier
                   </Link>
                   .

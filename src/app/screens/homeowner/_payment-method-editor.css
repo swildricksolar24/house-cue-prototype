@@ -35,7 +35,6 @@
   cursor: pointer;
 }
 .hc-pay-card__edit-link:hover { text-decoration: underline; }
-.hc-pay-card__edit-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 .hc-pay-card__edit {
   display: flex;
   flex-direction: column;
@@ -90,7 +89,6 @@
   cursor: pointer;
 }
 .hc-pay-card__remove:hover { text-decoration: underline; }
-.hc-pay-card__remove:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 .hc-pay-editor__add { align-self: flex-start; }
 

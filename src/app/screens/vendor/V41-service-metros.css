@@ -1,17 +1,5 @@
 /* V41 Service metros */
 /* Figma: the metro table on the left, the selected metro's card and the license warning on the right; signed-in pages stack them */
-.hc-v41-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
-.hc-v41-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v41-web__cols p { margin: 0; }
 
 /* The selected metro's row is tinted; its name is the row's button */
@@ -26,17 +14,6 @@
   cursor: pointer;
 }
 .hc-v41-pick:hover { text-decoration: underline; }
-.hc-v41-pick:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 .hc-v41-link { color: var(--hc-link); text-decoration: underline; }
-.hc-v41-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-/* Phone draws no page heading (the app bar says Service metros); keep an h1 for screen readers */
-.hc-v41-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

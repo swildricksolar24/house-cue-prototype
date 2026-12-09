@@ -8,7 +8,7 @@ import { tenantJobs } from './_tenant-jobs';
  * offers to send anything else to the landlord as a request (the tenant Report an issue form, C13).
  * report: show a "Send this to your landlord" card under the answer.
  */
-export type TenantAnswer = { text: string; report?: boolean; emergency?: boolean };
+type TenantAnswer = { text: string; report?: boolean; emergency?: boolean };
 
 export const tenantIntro = (p: TenantInvite) =>
   `Hi ${firstName(p.name)}. I’m your HouseCue agent for ${rentalLabel(p)}. Tell me what’s wrong and I’ll check if it’s urgent, ask for a photo and send it to ${getCompanyName()}. Your landlord approves and pays for repairs.`;

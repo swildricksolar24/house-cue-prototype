@@ -48,4 +48,3 @@
   cursor: pointer;
 }
 .hc-x09-link:hover { text-decoration: underline; }
-.hc-x09-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

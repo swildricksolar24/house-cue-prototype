@@ -58,7 +58,7 @@ export default function VendorAppeal(_: ScreenProps) {
         onBack={() => navigate(status)}
         bottom={<BottomActions primaryLabel="Send appeal" onPrimary={send} primaryDisabled={!canSend} />}
       >
-        <h1 className="hc-v39-sr">Appeal</h1>
+        <h1 className="hc-visually-hidden">Appeal</h1>
         <p className="hc-medium">Tell us why the decision should change.</p>
         <Input type="multiline" label="Your statement" value={statement} onValueChange={setStatement} readOnly={sent} />
         {added && <ListRow title="Your file" description="Added just now" />}
@@ -89,8 +89,8 @@ export default function VendorAppeal(_: ScreenProps) {
         />
       }
     >
-      <div className="hc-v39-web__cols">
-        <div className="hc-v39-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           {sentBanner}
           <ProCard title="Your statement">
             <Input label="What should we know?" value={statement} onValueChange={setStatement} readOnly={sent} />
@@ -102,7 +102,7 @@ export default function VendorAppeal(_: ScreenProps) {
             </div>
           </ProCard>
         </div>
-        <div className="hc-v39-web__col hc-v39-web__side">
+        <div className="hc-web__col hc-v39-web__side">
           <ProCard title="What happens next">
             <div className="hc-v39-timeline">
               <TimelineStep state={sent ? 'done' : 'current'} title="Sent" meta="Today" />

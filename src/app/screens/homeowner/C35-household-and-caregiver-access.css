@@ -41,11 +41,6 @@
 }
 
 /* Web 1440: title row, then people card + 440px permissions card */
-.hc-c35-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c35-web__head {
   display: flex;
   align-items: center;
@@ -54,15 +49,6 @@
 .hc-c35-web__head > h1 { flex: 1; }
 .hc-c35-web__main { flex: 1; min-width: 0; }
 
-.hc-c35-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 
 /* Review change: each person is a row (person · Edit); the tag sits next to the name */
 .hc-c35-member-row { display: flex; align-items: center; gap: var(--hc-space-3); border-bottom: var(--hc-hairline); }

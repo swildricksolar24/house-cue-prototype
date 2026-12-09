@@ -1,0 +1,21 @@
+/* HC/Chip — no Figma component yet; the chips the screens drew, in one place */
+.hc-chip {
+  flex-shrink: 0;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: var(--hc-type-medium-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hc-chip--small { padding: var(--hc-space-1) var(--hc-space-3); font: var(--hc-type-small-semibold); }
+.hc-chip--selected { background: var(--hc-selected); border-color: var(--hc-link); color: var(--hc-link); }
+.hc-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-chip:disabled { cursor: default; }
+
+/* A row of chips */
+.hc-chip-group { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-chip-group--scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.hc-chip-group--scroll::-webkit-scrollbar { display: none; }

@@ -134,7 +134,7 @@ function HomeDropdown({ anchor, onClose }: { anchor: HTMLElement | null; onClose
     };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Deliberately re-attached only when the card changes, not on every new close function
   }, [anchor]);
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {

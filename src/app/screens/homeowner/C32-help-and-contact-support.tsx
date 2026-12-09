@@ -10,6 +10,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { PublicCard, PublicPage } from './_public-page';
+import { Card } from '../../../components/Card/Card';
 import './C32-help-and-contact-support.css';
 
 /**
@@ -89,26 +90,26 @@ export default function HelpAndContactSupport(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c32-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Help</h1>
         <Input type="search" label="Search help" hideLabel placeholder="Search help in English or Spanish" />
-        <div className="hc-c32-web__cols">
-          <section className="hc-c32-card hc-c32-web__main">
+        <div className="hc-web__cols">
+          <Card className="hc-c32-card hc-c32-web__main" padding="large" gap={1}>
             <h2 className="hc-large-bold">Popular articles</h2>
             {rows(articles)}
-          </section>
+          </Card>
           <aside className="hc-c32-web__side">
-            <section className="hc-c32-card">
+            <Card className="hc-c32-card" padding="large" gap={1}>
               <h2 className="hc-large-bold">Talk to us</h2>
               {contact}
-            </section>
-            <section className="hc-c32-card hc-c32-card--gap">
+            </Card>
+            <Card className="hc-c32-card hc-c32-card--gap" padding="large" gap={1}>
               <h2 className="hc-large-bold">What your agent will share</h2>
               <p className="hc-small hc-muted">
                 A short summary, the AC repair job with Zephyrline HVAC, the change order and your last 5 messages. You
                 won’t have to repeat yourself.
               </p>
-            </section>
+            </Card>
             <Banner tone="error" title="Emergency?">
               Use Emergency instead of waiting for support.
             </Banner>

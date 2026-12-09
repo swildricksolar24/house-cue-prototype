@@ -135,7 +135,7 @@ export default function PostDecisionStanding(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="requests" appTitle="Quote history" onBack={() => navigate(requests)}>
-        <h1 className="hc-v61-sr">Quote history · water heater not heating</h1>
+        <h1 className="hc-visually-hidden">Quote history · water heater not heating</h1>
         <p className="hc-medium-semibold">Water heater not heating · Phoenix 85016 · decided Thu, Nov 21</p>
         <ProKeyValues rows={[...LINES.map((l) => ({ key: l.phone, value: l.amount })), { key: 'Total', value: '$373' }]} />
         {standing}
@@ -159,8 +159,8 @@ export default function PostDecisionStanding(_: ScreenProps) {
         </>
       }
     >
-      <div className="hc-v61-web__cols">
-        <div className="hc-v61-web__main">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="Line items">
             <ProTable head={['Item', 'Type', 'Amount']} rows={LINES.map((l) => [l.item, l.type, l.amount])} />
             <div className="hc-v61-total">

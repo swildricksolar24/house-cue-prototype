@@ -7,7 +7,7 @@ import './_get-quotes-dialog.css';
 const PRO_COUNTS = ['3 pros (recommended)', '2 pros', '4 pros'];
 const DEADLINES = ['Within 48 hours', 'Within 24 hours', 'Within 3 days'];
 
-export type QuoteRequest = { pros: number; deadline: string; limit: string; sharePhotos: boolean; tellTenant: boolean };
+type QuoteRequest = { pros: number; deadline: string; limit: string; sharePhotos: boolean; tellTenant: boolean };
 
 /**
  * Review change: "Approve & get quotes" on a C86 job opens this dialog (was a jump to the next journey step). It names

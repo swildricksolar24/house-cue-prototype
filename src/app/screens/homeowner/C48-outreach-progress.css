@@ -22,20 +22,10 @@
 }
 
 /* Web 1440: header, list column + 380px action column */
-.hc-c48-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c48-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c48-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
 }
 .hc-c48-web__main {
   display: flex;

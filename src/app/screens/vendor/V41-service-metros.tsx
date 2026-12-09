@@ -116,7 +116,7 @@ export default function ServiceMetros(_: ScreenProps) {
         ? `Leads start when ${lastAdded.name} opens. Add a ${lastAdded.state} license and insurance first.`
         : `Leads start when ${lastAdded.name} opens. We email you then.`}{' '}
       {lastAdded.license && (
-        <Link className="hc-v41-link" to={compliance}>
+        <Link className="hc-v41-link hc-focus-ring" to={compliance}>
           Add a license
         </Link>
       )}
@@ -161,7 +161,7 @@ export default function ServiceMetros(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="account" appTitle="Service metros" onBack={() => navigate(account)}>
-        <h1 className="hc-v41-sr">Service metros</h1>
+        <h1 className="hc-visually-hidden">Service metros</h1>
         {tucsonNote}
         {addedNote}
         <div>
@@ -171,7 +171,7 @@ export default function ServiceMetros(_: ScreenProps) {
         </div>
         <Banner tone="warning" title="Texas license needed">
           Add a Texas license and insurance before Dallas leads start.{' '}
-          <Link className="hc-v41-link" to={compliance}>
+          <Link className="hc-v41-link hc-focus-ring" to={compliance}>
             Add a license
           </Link>
         </Banner>
@@ -190,8 +190,8 @@ export default function ServiceMetros(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="Service metros" />}
     >
       {addedNote}
-      <div className="hc-v41-web__cols">
-        <div className="hc-v41-web__col">
+      <div className="hc-v41-web__cols hc-web__cols">
+        <div className="hc-web__col">
           <div className="hc-pro-table hc-v41-table">
             <table>
               <thead>
@@ -212,7 +212,7 @@ export default function ServiceMetros(_: ScreenProps) {
                         {pickable ? (
                           <button
                             type="button"
-                            className="hc-v41-pick"
+                            className="hc-v41-pick hc-focus-ring"
                             aria-pressed={m.name === selected}
                             onClick={() => setSelected(m.name)}
                           >
@@ -234,7 +234,7 @@ export default function ServiceMetros(_: ScreenProps) {
           {addPanel}
           {addButton}
         </div>
-        <div className="hc-v41-web__col">
+        <div className="hc-web__col">
           <ProCard title={current.name}>
             <ProKeyValues
               rows={[
@@ -255,7 +255,7 @@ export default function ServiceMetros(_: ScreenProps) {
           </ProCard>
           <Banner tone="warning">
             Dallas needs a Texas license and insurance first.{' '}
-            <Link className="hc-v41-link" to={compliance}>
+            <Link className="hc-v41-link hc-focus-ring" to={compliance}>
               Add a license
             </Link>
           </Banner>

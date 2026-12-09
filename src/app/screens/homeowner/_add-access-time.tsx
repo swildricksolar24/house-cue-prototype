@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { FormDialog } from '../../shells/EditDialog';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -88,20 +89,20 @@ export function AddAccessTimeDialog({ onAdd, onCancel }: { onAdd: (window: strin
         <p className="hc-medium-semibold" id="hc-c85-days-label">
           Days
         </p>
-        <div className="hc-c85-days__presets">
+        <ChipGroup>
           {PRESETS.map((p) => (
-            <button key={p.label} type="button" className="hc-c85-day hc-c85-day--preset" onClick={() => pick(p.days)}>
+            <Chip key={p.label} className="hc-c85-day hc-c85-day--preset" onClick={() => pick(p.days)}>
               {p.label}
-            </button>
+            </Chip>
           ))}
-        </div>
-        <div className="hc-c85-days__list" role="group" aria-labelledby="hc-c85-days-label">
+        </ChipGroup>
+        <ChipGroup role="group" aria-labelledby="hc-c85-days-label">
           {DAYS.map((d) => (
-            <button key={d} type="button" className="hc-c85-day" aria-pressed={days.includes(d)} onClick={() => toggle(d)}>
+            <Chip key={d} className="hc-c85-day" selected={days.includes(d)} onClick={() => toggle(d)}>
               {d}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         {error && (
           <p className="hc-small hc-c85-days__error" role="alert">
             {error}

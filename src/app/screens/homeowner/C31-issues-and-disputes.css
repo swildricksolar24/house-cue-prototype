@@ -8,36 +8,6 @@
   padding: var(--hc-space-4) var(--hc-space-5) var(--hc-space-5);
 }
 
-/* Filter chips (no HC chip component yet): 12/16 padding, pill, selected = selected fill + link stroke */
-.hc-c31-chips {
-  display: flex;
-  gap: var(--hc-space-2);
-}
-.hc-c31-chip {
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c31-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-c31-chip--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-
-.hc-c31-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c31-card--compact { padding: var(--hc-space-4); }
 .hc-c31-card h2 { margin: 0; }
 
@@ -61,7 +31,6 @@
   cursor: pointer;
 }
 .hc-c31-step-link:hover { color: var(--hc-link); text-decoration: underline; }
-.hc-c31-step-link:focus-visible { outline: none; border-radius: var(--hc-radius-sm); box-shadow: var(--hc-focus-ring); }
 
 .hc-c31-skeletons {
   display: flex;
@@ -71,22 +40,12 @@
 .hc-c31-web .hc-c31-skeletons { gap: var(--hc-space-2); }
 
 /* Web 1440: title row, then the case card + 400px side column */
-.hc-c31-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c31-web__head {
   display: flex;
   align-items: center;
   gap: var(--hc-space-3);
 }
 .hc-c31-web__head > h1 { flex: 1; }
-.hc-c31-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c31-web__main { flex: 1; min-width: 0; }
 .hc-c31-web__side {
   display: flex;

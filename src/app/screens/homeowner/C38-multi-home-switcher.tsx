@@ -16,6 +16,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import './C38-multi-home-switcher.css';
 import { useCompanyName } from '../../prototype/portfolio';
+import { Card } from '../../../components/Card/Card';
 
 type SwitcherHome = {
   id: string;
@@ -170,18 +171,18 @@ function OwnerSwitcher({
 
   return (
     <WebShell nav="account">
-      <div className="hc-c38-web">
+      <div className="hc-web">
         <header className="hc-c38-web__head">
           <h1 className="hc-h2">Your homes</h1>
           <Button onClick={flow.goNext}>Add a home</Button>
         </header>
-        <div className="hc-c38-web__cols">
-          <section className="hc-c38-card hc-c38-card--list hc-c38-web__main">{stateContent ?? cards}</section>
+        <div className="hc-web__cols">
+          <Card className="hc-c38-card--list hc-c38-web__main" padding="large" gap={1}>{stateContent ?? cards}</Card>
           <aside className="hc-c38-web__side">
             <Banner tone="info" title="Membership is per home">
               Member features work only in member homes. The free plan allows 10 items in each home.
             </Banner>
-            <section className="hc-c38-card">
+            <Card padding="large" gap={1}>
               <h2 className="hc-large-bold">Selected home</h2>
               <div>
                 <DetailRow label="Your role" value={selected.role} />
@@ -189,7 +190,7 @@ function OwnerSwitcher({
                 <DetailRow label="Items" value={selected.items} />
                 <DetailRow label="Booking" value={selected.booking} />
               </div>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>
@@ -244,14 +245,14 @@ function RolesAndPortfolio() {
 
   return (
     <WebShell role="landlord" nav="portfolio">
-      <div className="hc-c38-web">
+      <div className="hc-web">
         <header className="hc-c38-web__head">
           <h1 className="hc-h2">Your homes</h1>
           <Button onClick={flow.goNext}>Add a home</Button>
         </header>
         <div className="hc-c38-web__body">
           {search}
-          <div className="hc-c38-web__cols">
+          <div className="hc-web__cols">
             <div className="hc-c38-web__portfolio">
               <div className="hc-c38-group-head">
                 <h2 className="hc-large-bold">{company} · Portfolio</h2>

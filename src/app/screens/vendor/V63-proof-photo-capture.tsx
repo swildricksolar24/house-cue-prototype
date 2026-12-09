@@ -277,7 +277,7 @@ export default function ProofPhotoCapture(_: ScreenProps) {
     const captured = shots.filter((s) => s.state === 'captured');
     return (
       <ProAppMobilePage active="jobs" appTitle="Proof photos" onBack={() => (guide ? setCamera(null) : backToJob())} bottom={bottom}>
-        <h1 className="hc-v63-sr">Proof photos</h1>
+        <h1 className="hc-visually-hidden">Proof photos</h1>
         {guide ?? (
           <>
             {!flagged && badge}
@@ -329,7 +329,7 @@ export default function ProofPhotoCapture(_: ScreenProps) {
       }
     >
       {!flagged && <div>{badge}</div>}
-      <div className="hc-v63-web__cols">
+      <div className="hc-v63-web__cols hc-web__cols">
         <div className="hc-v63-web__main">
           {guide ? (
             <ProCard>{guide}</ProCard>

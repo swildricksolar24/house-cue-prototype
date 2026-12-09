@@ -5,7 +5,7 @@
  * (1418 E Roosevelt St, Unit A) and Marvin Berry (812 S 4th Ave); a job without an entry shows its title as the report.
  */
 export type BidStatus = 'in' | 'waiting' | 'chosen' | 'not-chosen';
-export type TenantBid = { pro: string; status: BidStatus; opening?: string };
+type TenantBid = { pro: string; status: BidStatus; opening?: string };
 export type TenantJobDetails = {
   description: string;
   room: string;

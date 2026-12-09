@@ -15,6 +15,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { EditableRow, isEmail, isPhone, maskEmail, maskPhone } from './_editable-row';
 import { defaultSignIn, signInSummary, SignInDialog } from './_sign-in-dialog';
+import { Card } from '../../../components/Card/Card';
 import './C34-settings.css';
 
 type ThemePref = 'device' | 'light' | 'dark';
@@ -136,7 +137,7 @@ function SettingsPage(_: ScreenProps) {
     <DetailRow label="Property managers" value="2 managers · 1 invite pending" actionLabel="Manage" onAction={() => flow.go('C88', '?from=settings')} />
   ) : null;
   const deleteLink = (
-    <button type="button" className="hc-c34-delete" onClick={flow.goNext}>
+    <button type="button" className="hc-c34-delete hc-focus-ring" onClick={flow.goNext}>
       Delete account
     </button>
   );
@@ -174,7 +175,7 @@ function SettingsPage(_: ScreenProps) {
 
   // Review change: the web cards as pieces, so the tenant's single column can list them in its own order
   const profileCard = (
-    <section className="hc-c34-card">
+    <Card padding="large" gap={1}>
       <h2 className="hc-large-bold">Profile</h2>
       {/* Review change: every Edit opens an inline editor (prototype only; nothing is sent) */}
       <EditableRow kind="text" label="Name" display={name} value={name} onSave={setName} />
@@ -201,34 +202,34 @@ function SettingsPage(_: ScreenProps) {
         options={Object.entries(themeLabels).map(([v, l]) => ({ value: v, label: l }))}
         onSave={(v) => applyTheme(v as ThemePref)}
       />
-    </section>
+    </Card>
   );
   const signInCard = (
-    <section className="hc-c34-card">
+    <Card padding="large" gap={1}>
       <h2 className="hc-large-bold">Sign-in</h2>
       <DetailRow label="Sign-in methods" value={signInSummary(signIn)} actionLabel="Manage" onAction={() => setManagingSignIn(true)} />
       <p className="hc-small hc-muted">HouseCue doesn’t use passwords.</p>
-    </section>
+    </Card>
   );
   const rentalCard = (
-    <section className="hc-c34-card">
+    <Card padding="large" gap={1}>
       <h2 className="hc-large-bold">Your rental</h2>
       {rentalRows}
       <p className="hc-small hc-muted">Your landlord pays for repairs. You never pay in HouseCue.</p>
-    </section>
+    </Card>
   );
   const billingCard = (
-    <section className="hc-c34-card">
+    <Card padding="large" gap={1}>
       <h2 className="hc-large-bold">Billing</h2>
       {billingRow}
       {managersRow}
       <p className="hc-small hc-muted">
         {isLandlord ? 'Plan, doors, invoices and payment method.' : 'Plan per home, payment methods, history and credits.'} Billing is managed on the web.
       </p>
-    </section>
+    </Card>
   );
   const privacyCard = (
-    <section className="hc-c34-card">
+    <Card padding="large" gap={1}>
       <h2 className="hc-large-bold">Privacy</h2>
       {isTenant ? tenantPrivacy : privacyRows}
       {!isLandlord && !isTenant && (
@@ -241,10 +242,10 @@ function SettingsPage(_: ScreenProps) {
           onSave={setValuables}
         />
       )}
-    </section>
+    </Card>
   );
   const accountCard = (
-    <section className="hc-c34-card">
+    <Card padding="large" gap={1}>
       <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
       {/* Review change: no Export my data for tenants */}
       {!isTenant && exportRow}
@@ -259,18 +260,18 @@ function SettingsPage(_: ScreenProps) {
       <p className="hc-small hc-muted">
         Deleting erases your personal data. Job, payment and dispute records are kept for legal, fraud and tax reasons.
       </p>
-    </section>
+    </Card>
   );
 
   return (
     <WebShell role={role} nav="account">
-      <div className="hc-c34-web">
+      <div className="hc-web">
         <h1 className="hc-h2">Settings</h1>
         {/* Review change (Figma 5. Tenant, T10): the tenant's Account is one column of cards */}
         {isTenant ? (
           // Review change: the tenant's Account in one column: Profile, Your rental, Privacy, Sign-in, Your account
-          <div className="hc-c34-web__cols hc-c34-web__cols--single">
-            <div className="hc-c34-web__col">
+          <div className="hc-web__cols hc-c34-web__cols--single">
+            <div className="hc-c34-web__col hc-web__col">
               {profileCard}
               {rentalCard}
               {privacyCard}
@@ -279,22 +280,22 @@ function SettingsPage(_: ScreenProps) {
             </div>
           </div>
         ) : (
-          <div className="hc-c34-web__cols">
-            <div className="hc-c34-web__col">
+          <div className="hc-web__cols">
+            <div className="hc-c34-web__col hc-web__col">
               {profileCard}
               {signInCard}
               {/* Review change: Connected accounts after Sign-in, above Billing and Privacy */}
-              <section className="hc-c34-card">
+              <Card padding="large" gap={1}>
                 <h2 className="hc-large-bold">Connected accounts</h2>
                 <DetailRow label="Email import" value="Gmail · syncing" actionLabel="Disconnect" onAction={() => flow.go('C44', '?from=settings')} />
                 <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43', '?from=settings')} />
                 {!isLandlord && <DetailRow label="Smart home" value="Google Home" actionLabel="Disconnect" onAction={() => flow.go('C46', '?from=settings')} />}
-              </section>
+              </Card>
               {/* Review change: both accounts have the Billing card (was landlord only) */}
               {billingCard}
             </div>
-            <div className="hc-c34-web__col">{privacyCard}</div>
-            <div className="hc-c34-web__col">{accountCard}</div>
+            <div className="hc-c34-web__col hc-web__col">{privacyCard}</div>
+            <div className="hc-c34-web__col hc-web__col">{accountCard}</div>
           </div>
         )}
         {logOut}

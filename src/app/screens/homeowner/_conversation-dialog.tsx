@@ -15,7 +15,7 @@ export const tenantName = (tenant: string) => tenant.split(' · ')[0];
  * on the left (white card) with any photo they sent, each with who and when above it. `typing` adds a "… is typing"
  * line at the end. Used in a job's details on C86 Jobs and in the Conversation dialog.
  */
-export function MessageThread({ messages, tenant, typing = false }: { messages: JobMessage[]; tenant: string; typing?: boolean }) {
+function MessageThread({ messages, tenant, typing = false }: { messages: JobMessage[]; tenant: string; typing?: boolean }) {
   const name = tenantName(tenant);
   return (
     <ol className="hc-thread">

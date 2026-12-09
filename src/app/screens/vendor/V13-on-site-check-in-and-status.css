@@ -23,15 +23,5 @@
   cursor: pointer;
 }
 .hc-v13-link:hover { text-decoration: underline; }
-.hc-v13-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 .hc-v13-link--danger { color: var(--hc-danger); }
 
-/* Phone draws no page heading (the app bar names the job); keep an h1 for screen readers */
-.hc-v13-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

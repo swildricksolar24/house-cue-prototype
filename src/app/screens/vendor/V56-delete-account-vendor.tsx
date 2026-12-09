@@ -102,7 +102,7 @@ export default function DeleteAccountVendor(_: ScreenProps) {
   const accepted = result === 'accepted' && (
     <Banner tone="success" title="Deletion request accepted">
       It runs once your 2 open jobs settle, and we email you when it’s done. You can still sign in to finish them.{' '}
-      <Link className="hc-v56-link" to={`${screenPath('V11', 'pro')}${keep}`}>
+      <Link className="hc-v56-link hc-focus-ring" to={`${screenPath('V11', 'pro')}${keep}`}>
         See them in Jobs
       </Link>
     </Banner>
@@ -148,7 +148,7 @@ export default function DeleteAccountVendor(_: ScreenProps) {
           ) : undefined
         }
       >
-        <h1 className="hc-v56-sr">Delete account</h1>
+        <h1 className="hc-visually-hidden">Delete account</h1>
         {accepted}
         {jobsNote}
         {proNote}
@@ -174,8 +174,8 @@ export default function DeleteAccountVendor(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={settings} current="Delete account" />}
     >
       {accepted}
-      <div className="hc-v56-web__cols">
-        <div className="hc-v56-web__col">
+      <div className="hc-v56-web__cols hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title="We erase">
             <p className="hc-medium">{copy.erase}</p>
           </ProCard>
@@ -184,7 +184,7 @@ export default function DeleteAccountVendor(_: ScreenProps) {
           </ProCard>
         </div>
         {result === null && (
-          <div className="hc-v56-web__col">
+          <div className="hc-web__col">
             {jobsNote}
             {proNote}
             {codeEntry}

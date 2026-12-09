@@ -17,6 +17,7 @@ import { GetAppDialog } from './_get-app';
 import { MenuButton, SiteMenu } from '../../shells/SiteMenu';
 import { HeroImage } from './_hero';
 import { NumberedCards, PublicCta, PublicPage, SiteFooter } from './_public-page';
+import { Card } from '../../../components/Card/Card';
 import './C39-marketing-landing.css';
 
 const LEDE = 'HouseCue keeps your home’s record, plans its upkeep and gets trusted pros booked, always with your OK.';
@@ -185,11 +186,11 @@ export default function MarketingLanding(_: ScreenProps) {
       </div>
       <ul className="hc-c39-users__grid">
         {users.map((u) => (
-          <li
+          <Card
             key={u.name}
             // Review change: every card button reads just "Go" (aria-label names where it goes)
-            className={`hc-c39-card hc-c39-user${u.enabled ? '' : ' hc-c39-user--disabled'}`}
-            aria-disabled={u.enabled ? undefined : true}
+            className={`hc-c39-user${u.enabled ? '' : ' hc-c39-user--disabled'}`}
+            aria-disabled={u.enabled ? undefined : true} as="li" padding="large" gap={3}
           >
             <span className="hc-c39-points__icon">
               <Icon name={u.icon} size={24} />
@@ -205,14 +206,14 @@ export default function MarketingLanding(_: ScreenProps) {
                 <p className="hc-small hc-muted">{u.note}</p>
               )}
             </div>
-          </li>
+          </Card>
         ))}
       </ul>
     </section>
   );
 
   const proSection = (
-    <section className="hc-c39-card hc-c39-pro">
+    <Card className="hc-c39-pro" padding="large" gap={3}>
       <div className="hc-c39-pro__text">
         <h2 className="hc-h4">Are you a pro?</h2>
         <p className="hc-medium hc-muted">Get jobs from homeowners in Phoenix and Tucson, sent to you by their HouseCue agent.</p>
@@ -221,11 +222,11 @@ export default function MarketingLanding(_: ScreenProps) {
       <Button variant="secondary" fullWidth={device === 'mobile'} onClick={() => flow.go('C39', '?view=for-pros')}>
         See HouseCue for Pros
       </Button>
-    </section>
+    </Card>
   );
 
   const freeCard = (cta: boolean) => (
-    <section className="hc-c39-card">
+    <Card padding="large" gap={3}>
       <h3 className="hc-large-bold">Free</h3>
       {rows(freeRows)}
       {cta && (
@@ -233,11 +234,11 @@ export default function MarketingLanding(_: ScreenProps) {
           Get started free
         </Button>
       )}
-    </section>
+    </Card>
   );
 
   const memberCard = (cta: boolean) => (
-    <section className="hc-c39-card">
+    <Card padding="large" gap={3}>
       <h3 className="hc-large-bold">Member · $4.99/mo or $49/yr per home</h3>
       {rows(memberRows)}
       {cta && (
@@ -246,7 +247,7 @@ export default function MarketingLanding(_: ScreenProps) {
           See membership
         </Button>
       )}
-    </section>
+    </Card>
   );
 
   // Review change: the top bar's "How it works" and "For Pros" open their own signed-out pages (?view=…), on the
@@ -370,10 +371,10 @@ export default function MarketingLanding(_: ScreenProps) {
       <h2 className="hc-h2">How it works</h2>
       <div className="hc-c39-cols hc-c39-cols--equal">
         {stepsWeb.map((s) => (
-          <section key={s.title} className="hc-c39-card">
+          <Card key={s.title} padding="large" gap={3}>
             <h3 className="hc-large-bold">{s.title}</h3>
             <p className="hc-medium hc-muted">{s.body}</p>
-          </section>
+          </Card>
         ))}
       </div>
       <h2 className="hc-h2">Plans</h2>

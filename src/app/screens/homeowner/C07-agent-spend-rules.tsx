@@ -16,6 +16,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { WebCard } from './_onboarding';
 import { SpendLimit } from './_spend-limit';
+import { Card } from '../../../components/Card/Card';
 import './C07-agent-spend-rules.css';
 
 /**
@@ -122,7 +123,7 @@ export default function AgentSpendRules(_: ScreenProps) {
         <div className="hc-c07-home">
           <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} current="Agent spending" />
           <h1 className="hc-h2">{title}</h1>
-          <section className="hc-c07-home__card">
+          <Card padding="large" gap={4}>
             <SpendLimit value={limit} onChange={setLimit} />
             {rules}
             <Banner>
@@ -130,7 +131,7 @@ export default function AgentSpendRules(_: ScreenProps) {
               preferences can only lower it.
             </Banner>
             {vendorCancels}
-          </section>
+          </Card>
           {/* Review change: Save sits outside the card at the right, with Cancel before it (both return to Home; Cancel
               keeps nothing) */}
           <div className="hc-c07-home__actions">

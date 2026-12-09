@@ -1,14 +1,4 @@
 /* C32 Help and contact support — web 1440: title, search, then articles card + 420px side column */
-.hc-c32-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
-.hc-c32-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c32-web__main { flex: 1; min-width: 0; }
 .hc-c32-web__side {
   display: flex;
@@ -18,14 +8,5 @@
   flex-shrink: 0;
 }
 
-.hc-c32-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c32-card--gap { gap: var(--hc-space-2); }
 .hc-c32-card h2 { margin: 0; }

@@ -117,12 +117,12 @@ export default function JobDetail(_: ScreenProps) {
       </div>
     );
     const call = (
-      <button type="button" className="hc-v12-action" disabled title={NOT_BUILT}>
+      <button type="button" className="hc-v12-action hc-focus-ring" disabled title={NOT_BUILT}>
         Call
       </button>
     );
     const message = (
-      <Link className="hc-v12-action" to={to('V15')}>
+      <Link className="hc-v12-action hc-focus-ring" to={to('V15')}>
         Message
       </Link>
     );
@@ -142,7 +142,7 @@ export default function JobDetail(_: ScreenProps) {
             />
           }
         >
-          <h1 className="hc-v12-sr">{j.title}</h1>
+          <h1 className="hc-visually-hidden">{j.title}</h1>
           {confirmedBanner}
           <div className="hc-v12-when">
             <p className="hc-medium-semibold">{j.address}</p>
@@ -228,13 +228,13 @@ export default function JobDetail(_: ScreenProps) {
         <h2 className="hc-medium-semibold">HouseCue assistant</h2>
       </div>
       <p className="hc-small hc-muted">Drafts only. You review and send.</p>
-      <button type="button" className="hc-v12-prompt" disabled title={NOT_BUILT}>
+      <button type="button" className="hc-v12-prompt hc-focus-ring" disabled title={NOT_BUILT}>
         Draft my quote from the brief
       </button>
-      <button type="button" className="hc-v12-prompt" disabled title={NOT_BUILT}>
+      <button type="button" className="hc-v12-prompt hc-focus-ring" disabled title={NOT_BUILT}>
         Which proof photos do I still need?
       </button>
-      <button type="button" className="hc-v12-prompt" aria-expanded={summary} onClick={() => setSummary((s) => !s)}>
+      <button type="button" className="hc-v12-prompt hc-focus-ring" aria-expanded={summary} onClick={() => setSummary((s) => !s)}>
         Summarize this home
       </button>
       {summary && (
@@ -270,7 +270,7 @@ export default function JobDetail(_: ScreenProps) {
           />
         }
       >
-        <h1 className="hc-v12-sr">{j.title}</h1>
+        <h1 className="hc-visually-hidden">{j.title}</h1>
         {confirmedBanner}
         {slotBanner}
         <div className="hc-v12-when">
@@ -293,7 +293,7 @@ export default function JobDetail(_: ScreenProps) {
           {row('Your contract', 'Copperwick Pipe terms.pdf')}
           {row('Messages', 'Pat L. · 9:12 AM', to('V15'))}
         </div>
-        <Link className="hc-v12-link hc-medium-semibold" to={to('V34')}>
+        <Link className="hc-v12-link hc-focus-ring hc-medium-semibold" to={to('V34')}>
           Cancel this job
         </Link>
       </ProAppMobilePage>
@@ -356,7 +356,7 @@ export default function JobDetail(_: ScreenProps) {
               Cancelling inside 24 hours counts as a late cancellation. The homeowner’s agent rebooks the next quote or asks
               them first, as they chose.
             </p>
-            <Link className="hc-v12-link hc-medium" to={to('V34')}>
+            <Link className="hc-v12-link hc-focus-ring hc-medium" to={to('V34')}>
               Cancel this job
             </Link>
           </ProCard>

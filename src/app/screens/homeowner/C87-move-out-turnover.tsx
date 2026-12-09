@@ -15,6 +15,7 @@ import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C87-move-out-turnover.css';
 
 const checklist = [
@@ -82,7 +83,7 @@ export default function MoveOutTurnover(_: ScreenProps) {
 
   return (
     <WebShell role="landlord" nav="portfolio">
-      <div className="hc-c87-web">
+      <div className="hc-web">
         <header className="hc-c87-web__head">
           <div className="hc-c87-web__title">
             <ConsoleBreadcrumb
@@ -104,15 +105,15 @@ export default function MoveOutTurnover(_: ScreenProps) {
             {endLabel}
           </Button>
         </header>
-        <div className="hc-c87-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c87-web__main">
-            <section className="hc-c87-card">
+            <Card>
               <h2 className="hc-large-bold">Tenancy</h2>
               {dateRow}
               <DetailRow label="Access revoked" value={`${shortDate} at 11:59 PM`} />
               <DetailRow label="Tenant told" value="Yes · Nov 9" />
-            </section>
-            <section className="hc-c87-card">
+            </Card>
+            <Card>
               <h2 className="hc-large-bold">Open items</h2>
               <div className="hc-c87-table" role="table" aria-label="Open items">
                 <div className="hc-c87-table__row hc-c87-table__row--head" role="row">
@@ -132,13 +133,13 @@ export default function MoveOutTurnover(_: ScreenProps) {
                   </div>
                 ))}
               </div>
-            </section>
+            </Card>
           </div>
           <aside className="hc-c87-web__side">
             <Banner tone="info" title="History stays with the property">
               The next tenant sees prior maintenance jobs only. You keep the full history, including “Previous tenant” items (#189).
             </Banner>
-            <section className="hc-c87-card">
+            <Card>
               <h2 className="hc-large-bold">Turnover checklist</h2>
               <div>
                 {checklist.map((c) => (
@@ -148,7 +149,7 @@ export default function MoveOutTurnover(_: ScreenProps) {
               <Button variant="secondary" fullWidth onClick={() => flow.go('C82')}>
                 Invite next tenant
               </Button>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

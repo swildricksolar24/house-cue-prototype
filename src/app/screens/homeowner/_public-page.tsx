@@ -4,6 +4,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { SiteFooter } from '../../shells/SiteFooter';
+import { Card } from '../../../components/Card/Card';
 import './_public-page.css';
 
 /**
@@ -56,7 +57,7 @@ export function NumberedCards({ items }: { items: { title: string; body: string 
   return (
     <ol className="hc-public-steps">
       {items.map((s, i) => (
-        <li key={s.title} className="hc-public-card hc-public-step">
+        <Card key={s.title} className="hc-public-card hc-public-step" as="li" padding="large" gap={3}>
           <span className="hc-public-step__num" aria-hidden>
             {i + 1}
           </span>
@@ -64,7 +65,7 @@ export function NumberedCards({ items }: { items: { title: string; body: string 
             <span className="hc-large-bold">{s.title}</span>
             <span className="hc-medium hc-muted">{s.body}</span>
           </span>
-        </li>
+        </Card>
       ))}
     </ol>
   );

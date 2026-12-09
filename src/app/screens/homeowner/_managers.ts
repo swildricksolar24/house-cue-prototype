@@ -1,10 +1,10 @@
-import { useSyncExternalStore } from 'react';
+import { createSignal, loadJson, saveJson } from '../../prototype/store';
 
 /**
  * C88 Property managers and permissions: the landlord's property managers, kept for the visit (sessionStorage).
  * Prototype only: invites aren't sent; a manager signs in passwordless (a code to their email or phone).
  */
-export type ManagerPerms = {
+type ManagerPerms = {
   approve: boolean;
   choose: boolean;
   book: boolean;
@@ -14,7 +14,7 @@ export type ManagerPerms = {
   rules: boolean;
   billing: boolean;
 };
-export type PermKey = keyof ManagerPerms;
+type PermKey = keyof ManagerPerms;
 
 export type Manager = {
   id: string;
@@ -73,26 +73,12 @@ const START: Manager[] = [
 ];
 
 const KEY = 'hc-property-managers';
-const listeners = new Set<() => void>();
-let version = 0;
-
-export function getManagers(): Manager[] {
-  try {
-    const raw = sessionStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Manager[]) : START;
-  } catch {
-    return START;
-  }
-}
+const signal = createSignal();
+const getManagers = () => loadJson<Manager[]>('session', KEY, START);
 
 function save(list: Manager[]) {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* storage unavailable */
-  }
-  version++;
-  listeners.forEach((fn) => fn());
+  saveJson('session', KEY, list);
+  signal.emit();
 }
 
 export const addManager = (m: Manager) => save([...getManagers(), m]);
@@ -103,13 +89,7 @@ export const removeManager = (id: string) => save(getManagers().filter((m) => m.
 let cache: { version: number; list: Manager[] } | null = null;
 /** The managers; re-renders when they change */
 export function useManagers(): Manager[] {
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => version,
-  );
+  const version = signal.useChanges();
   if (!cache || cache.version !== version) cache = { version, list: getManagers() };
   return cache.list;
 }

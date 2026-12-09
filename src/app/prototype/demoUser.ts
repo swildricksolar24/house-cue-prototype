@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { screenPath, stepPath } from './journeys';
+import { createSignal, loadText, saveText } from './store';
 
 /**
  * Review change: the "New user / Current user" choice on the Prototype shortcuts card, above the demo accounts.
@@ -10,32 +11,17 @@ export type DemoUserKind = 'new' | 'current';
 export type DemoRole = 'homeowner' | 'landlord' | 'tenant' | 'pro';
 
 const KEY = 'hc-proto-demo-user';
-const listeners = new Set<() => void>();
-const read = (): DemoUserKind => {
-  try {
-    return localStorage.getItem(KEY) === 'new' ? 'new' : 'current';
-  } catch {
-    return 'current';
-  }
-};
-let kind = read();
-const subscribe = (fn: () => void) => {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-};
+const signal = createSignal();
+let kind: DemoUserKind = loadText('local', KEY) === 'new' ? 'new' : 'current';
 
 export function setDemoUserKind(next: DemoUserKind) {
   kind = next;
-  try {
-    localStorage.setItem(KEY, next);
-  } catch {
-    /* storage unavailable */
-  }
-  listeners.forEach((fn) => fn());
+  saveText('local', KEY, next);
+  signal.emit();
 }
 
 export const getDemoUserKind = () => kind;
-export const useDemoUserKind = () => useSyncExternalStore(subscribe, () => kind, () => kind);
+export const useDemoUserKind = () => useSyncExternalStore(signal.subscribe, () => kind, () => kind);
 
 /**
  * Where a demo account's button goes from a signed-out page.

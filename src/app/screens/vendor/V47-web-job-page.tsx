@@ -334,7 +334,7 @@ export default function V47WebJobPage(_props: ScreenProps) {
 
   return (
     <WebShell layout="marketing" width="full">
-      <div className="hc-v47-web">
+      <div className="hc-v47-web hc-web">
         <header className="hc-v47-web__head">
           <div>
             <h1 className="hc-h3">Your HouseCue job · {JOB.title}</h1>
@@ -343,8 +343,8 @@ export default function V47WebJobPage(_props: ScreenProps) {
           {headerAction}
         </header>
         {banners}
-        <div className="hc-v47-web__cols">
-          <div className="hc-v47-web__col">
+        <div className="hc-v47-web__cols hc-web__cols">
+          <div className="hc-v47-web__col hc-web__col">
             <ProCard title="Job">
               <ProKeyValues
                 rows={[
@@ -373,7 +373,7 @@ export default function V47WebJobPage(_props: ScreenProps) {
               {composer}
             </ProCard>
           </div>
-          <div className="hc-v47-web__col">
+          <div className="hc-v47-web__col hc-web__col">
             <ProCard title="Status">
               <div className="hc-pro-chips" role="group" aria-label="Job status">
                 {CHIPS.map((c) => (

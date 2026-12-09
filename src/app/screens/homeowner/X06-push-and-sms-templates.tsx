@@ -4,6 +4,7 @@ import type { IconName } from '../../../components/Icon/Icon';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './X06-push-and-sms-templates.css';
 
 type Push = { meta?: string; title: string; body: string };
@@ -102,14 +103,14 @@ export default function PushAndSmsTemplates(_: ScreenProps) {
           <SmsBubble {...es.code} />
         </section>
         <div className="hc-x06-web__col">
-          <section className="hc-x06-card">
+          <Card padding="large" gap={3}>
             <h2 className="hc-large-bold">Limits and rules</h2>
             <div>
               {rules.map((r) => (
                 <ListRow key={r.title} icon={r.icon} title={r.title} description={r.description} />
               ))}
             </div>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

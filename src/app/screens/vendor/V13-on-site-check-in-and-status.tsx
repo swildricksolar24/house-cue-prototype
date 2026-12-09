@@ -155,7 +155,7 @@ export default function OnSiteCheckIn(_: ScreenProps) {
     </ProCard>
   );
   const safety = (
-    <Link className="hc-v13-link hc-medium-semibold hc-v13-link--danger" to={screenPath('V28', 'pro') + (from ? `?from=${from}` : '')}>
+    <Link className="hc-v13-link hc-focus-ring hc-medium-semibold hc-v13-link--danger" to={screenPath('V28', 'pro') + (from ? `?from=${from}` : '')}>
       Report a safety issue
     </Link>
   );
@@ -169,7 +169,7 @@ export default function OnSiteCheckIn(_: ScreenProps) {
         onBack={() => navigate(to('V12'))}
         bottom={<BottomActions primaryLabel="Complete job" primaryDisabled={!arrived} onPrimary={() => navigate(to('V14'))} />}
       >
-        <h1 className="hc-v13-sr">On site · {lower}</h1>
+        <h1 className="hc-visually-hidden">On site · {lower}</h1>
         {technicianBanner}
         {etaBanner}
         {waitBanner}
@@ -184,7 +184,7 @@ export default function OnSiteCheckIn(_: ScreenProps) {
           </Button>
         </div>
         {lateOpen && lateCard}
-        <button type="button" className="hc-v13-link hc-medium-semibold" aria-expanded={cantOpen} onClick={() => setCantOpen((o) => !o)}>
+        <button type="button" className="hc-v13-link hc-focus-ring hc-medium-semibold" aria-expanded={cantOpen} onClick={() => setCantOpen((o) => !o)}>
           I can’t get in
         </button>
         {cantOpen && cantCard}

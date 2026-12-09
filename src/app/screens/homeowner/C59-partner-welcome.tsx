@@ -7,6 +7,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C59-partner-welcome.css';
 
 /** Invented sample partner and home (Figma copy; not a real company) */
@@ -35,13 +36,13 @@ export default function PartnerWelcome(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'Welcome' }} bottom={<BottomActions primaryLabel="Get started" onPrimary={flow.goNext} />}>
         <div className="hc-c59-content">
-          <section className="hc-c59-card">
+          <Card>
             <div className="hc-c59-card__row">
               <h2 className="hc-large-bold">A gift from {PARTNER}</h2>
               <StatusPill label="Partner" tone="info" />
             </div>
             <ImagePlaceholder label="Partner logo" height={60} />
-          </section>
+          </Card>
           <h1 className="hc-h3">Your home record is already started</h1>
           <KeyValues
             rows={[
@@ -58,12 +59,12 @@ export default function PartnerWelcome(_: ScreenProps) {
 
   return (
     <WebShell layout="onboarding" width="narrow">
-      <div className="hc-c59-web">
+      <div className="hc-web">
         <header className="hc-c59-web__head">
           <h1 className="hc-h2">Your home record is already started</h1>
           <p className="hc-medium hc-muted">A gift from {PARTNER}</p>
         </header>
-        <section className="hc-c59-card">
+        <Card>
           <ImagePlaceholder label="Partner logo" height={60} />
           <KeyValues
             rows={[
@@ -74,7 +75,7 @@ export default function PartnerWelcome(_: ScreenProps) {
           <div>
             <Button onClick={flow.goNext}>Get started</Button>
           </div>
-        </section>
+        </Card>
       </div>
     </WebShell>
   );

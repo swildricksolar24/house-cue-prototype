@@ -20,11 +20,11 @@ const CATEGORIES = [
   { id: 'roofing', label: 'Roofing' },
 ];
 /** Review change: the Approval caps wording */
-export const CAPS_INTRO = 'Your agent can book repairs up to these amounts without asking you. Anything that costs more waits for your OK.';
-export const ROUTINE_HELP = 'A leaky faucet, a broken disposal. Set $0 to approve every repair yourself.';
-export const EMERGENCY_HELP = 'Gas, flooding, no heat or AC. Only used if you don’t answer within 15 minutes.';
+const CAPS_INTRO = 'Your agent can book repairs up to these amounts without asking you. Anything that costs more waits for your OK.';
+const ROUTINE_HELP = 'A leaky faucet, a broken disposal. Set $0 to approve every repair yourself.';
+const EMERGENCY_HELP = 'Gas, flooding, no heat or AC. Only used if you don’t answer within 15 minutes.';
 /** The "What this means" summary for the amounts set */
-export const capsSummary = (routine: number, emergency: number) =>
+const capsSummary = (routine: number, emergency: number) =>
   [
     routine > 0 ? `Your agent books everyday repairs up to $${routine.toLocaleString('en-US')} on its own.` : 'You approve every everyday repair yourself.',
     emergency > 0 ? `In an emergency, if you don’t answer within 15 minutes, it books up to $${emergency.toLocaleString('en-US')}.` : 'In an emergency it still waits for you.',

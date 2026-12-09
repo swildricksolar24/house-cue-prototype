@@ -84,7 +84,7 @@ export function SetupChecklist({
         {numbered ? (
           <span className={['hc-setup-checklist__num', item.done && 'is-done'].filter(Boolean).join(' ')}>
             <span aria-hidden>{i + 1}</span>
-            <span className="hc-setup-checklist__sr">{item.done ? 'Done' : 'Not done'}</span>
+            <span className="hc-visually-hidden">{item.done ? 'Done' : 'Not done'}</span>
           </span>
         ) : (
           <Icon name={item.done ? 'checkbox-checked' : 'checkbox'} size={24} label={item.done ? 'Done' : 'Not done'} />

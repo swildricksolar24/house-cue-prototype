@@ -108,7 +108,7 @@ export default function ChooseActiveItems(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c54-web">
+      <div className="hc-web">
         <header className="hc-c54-web__head">
           <div className="hc-c54-web__title">
             <h1 className="hc-h2">Choose 10 active items · {currentHome.address}</h1>
@@ -119,9 +119,9 @@ export default function ChooseActiveItems(_: ScreenProps) {
           </Button>
           <Button onClick={flow.goNext}>{keepLabel}</Button>
         </header>
-        <div className="hc-c54-web__cols">
-          <div className="hc-c54-web__col">{state ?? ITEMS.slice(0, 7).map(box)}</div>
-          <div className="hc-c54-web__col">{!state && ITEMS.slice(7).map(box)}</div>
+        <div className="hc-web__cols">
+          <div className="hc-web__col">{state ?? ITEMS.slice(0, 7).map(box)}</div>
+          <div className="hc-web__col">{!state && ITEMS.slice(7).map(box)}</div>
         </div>
       </div>
     </WebShell>

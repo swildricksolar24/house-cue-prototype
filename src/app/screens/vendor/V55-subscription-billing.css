@@ -5,13 +5,6 @@
   gap: var(--hc-space-4);
   align-items: flex-start;
 }
-.hc-v55-web__col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-  flex: 1 1 0;
-  min-width: 0;
-}
 .hc-v55-web__col--card { flex: 0 1 380px; }
 
 /* Card row: label over the card, Update at the end; a line under it before the pay button (web) */
@@ -43,14 +36,4 @@
 }
 .hc-v55-link:hover:not(:disabled) { text-decoration: underline; }
 .hc-v55-link:disabled { color: var(--hc-text-muted); cursor: default; }
-.hc-v55-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
-/* Phone draws no page heading (the app bar says Billing); keep an h1 for screen readers */
-.hc-v55-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

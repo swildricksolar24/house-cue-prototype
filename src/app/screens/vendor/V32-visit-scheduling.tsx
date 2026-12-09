@@ -180,7 +180,7 @@ export default function VisitScheduling(_: ScreenProps) {
           )
         }
       >
-        <h1 className="hc-v32-sr">{title}</h1>
+        <h1 className="hc-visually-hidden">{title}</h1>
         {banner}
         {rental ? (
           <p className="hc-medium">Slots inside the tenant’s windows, at least 2 days out (Arizona entry notice).</p>
@@ -198,7 +198,7 @@ export default function VisitScheduling(_: ScreenProps) {
         ) : (
           <>
             {!done && (
-              <button type="button" className="hc-v32-link" onClick={decline}>
+              <button type="button" className="hc-v32-link hc-focus-ring" onClick={decline}>
                 Decline the visit
               </button>
             )}
@@ -238,20 +238,20 @@ export default function VisitScheduling(_: ScreenProps) {
       }
     >
       {banner}
-      <div className="hc-v32-web__cols">
-        <div className="hc-v32-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-web__col">
           <ProCard title={rental ? 'Proposed slots' : 'Proposed times'}>
             {options}
             {!done && (
               <div>
-                <button type="button" className="hc-v32-link" onClick={rental ? confirm : proposeAnother}>
+                <button type="button" className="hc-v32-link hc-focus-ring" onClick={rental ? confirm : proposeAnother}>
                   {rental ? 'Propose slots' : 'Propose another time'}
                 </button>
               </div>
             )}
           </ProCard>
         </div>
-        <div className="hc-v32-web__col">{after}</div>
+        <div className="hc-web__col">{after}</div>
       </div>
       {result === 'confirmed' && (
         <div>

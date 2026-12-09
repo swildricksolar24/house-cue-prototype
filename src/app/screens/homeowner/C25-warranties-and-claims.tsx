@@ -12,6 +12,8 @@ import { WebShell } from '../../shells/WebShell';
 import { homeItems } from '../../data/sample';
 import type { ScreenProps } from '../registry';
 import { itemDetails } from './_item-details';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C25-warranties-and-claims.css';
 
 type Coverage = { id: string; title: string; mobile?: string; web: string; status: 'Active' | 'Expired' };
@@ -93,13 +95,13 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
     const showCoverage = tab === 'Coverage';
     return (
       <MobileShell header={{ title: 'Warranties and claims' }} tab="home">
-        <div className="hc-c25-chips" role="group" aria-label="Show">
+        <ChipGroup role="group" aria-label="Show">
           {(['Coverage', 'Claims'] as Tab[]).map((t) => (
-            <button key={t} type="button" className="hc-c25-chip" aria-pressed={tab === t} onClick={() => setTab(t)}>
+            <Chip key={t} selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
-            </button>
+            </Chip>
           ))}
-        </div>
+        </ChipGroup>
         {showCoverage && (
           <>
             <h2 className="hc-large-bold">Active coverage</h2>
@@ -125,17 +127,17 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c25-web">
+      <div className="hc-web">
         <div className="hc-c25-web__head">
           <h1 className="hc-h2">Warranties and claims</h1>
           <Button onClick={flow.goNext}>Start a claim</Button>
         </div>
-        <div className="hc-c25-web__cols">
-          <section className="hc-c25-card hc-c25-web__main">
+        <div className="hc-web__cols">
+          <Card className="hc-c25-web__main" padding="large" gap={1}>
             <h2 className="hc-large-bold">Coverage</h2>
             {coverageBody}
-          </section>
-          <section className="hc-c25-card hc-c25-card--claim hc-c25-web__side">
+          </Card>
+          <Card className="hc-c25-card--claim hc-c25-web__side" padding="large" gap={1}>
             <div className="hc-c25-card__head">
               <h2 className="hc-large-bold">Pool pump leak</h2>
               <StatusPill label="Waiting on the pro" tone="warning" />
@@ -164,7 +166,7 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
                 onChange={(e) => setPhotos((n) => n + (e.target.files?.length ?? 0))}
               />
             </div>
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

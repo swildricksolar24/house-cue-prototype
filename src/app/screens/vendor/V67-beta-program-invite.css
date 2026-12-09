@@ -6,11 +6,6 @@
 .hc-v67-checks p { margin: 0; }
 
 /* Figma web: what we ask left, credit terms right; signed-in pages stack them (the shell's -web__cols rule) */
-.hc-v67-web__cols {
-  display: flex;
-  gap: var(--hc-space-5);
-  align-items: flex-start;
-}
 .hc-v67-web__main,
 .hc-v67-web__side {
   display: flex;

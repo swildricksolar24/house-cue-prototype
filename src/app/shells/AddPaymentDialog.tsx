@@ -4,7 +4,7 @@ import { OptionCard } from '../../components/OptionCard/OptionCard';
 import { FormDialog, type FormDialogField } from './EditDialog';
 import './AddPaymentDialog.css';
 
-export type NewPaymentMethod = {
+type NewPaymentMethod = {
   kind: 'card' | 'bank';
   /** e.g. "Visa •• 1111" or "Checking •• 6789" */
   title: string;

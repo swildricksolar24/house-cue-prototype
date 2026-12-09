@@ -9,6 +9,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C67-transfer-home.css';
 
 type Part = { id: 'items' | 'documents' | 'warranties' | 'shutoff'; title: string; description?: string };
@@ -60,18 +61,18 @@ export default function TransferHome(_: ScreenProps) {
 
   return (
     <WebShell nav="account">
-      <div className="hc-c67-web">
+      <div className="hc-web">
         <header className="hc-c67-web__head">
           <h1 className="hc-h2">Transfer home</h1>
           <p className="hc-medium hc-muted">Give the buyer this home’s record and transferable warranties, free</p>
         </header>
-        <div className="hc-c67-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c67-web__main">
-            <section className="hc-c67-card">
+            <Card>
               <h2 className="hc-large-bold">What transfers</h2>
               {toggles}
               <p className="hc-small hc-muted">Rooms and contents are excluded by default.</p>
-            </section>
+            </Card>
             {fields}
             <Button className="hc-c67-cta" onClick={flow.goNext}>
               Send transfer invite
@@ -81,14 +82,14 @@ export default function TransferHome(_: ScreenProps) {
             <Banner tone="warning" title="1 open job">
               Close the Nov 30 plumbing job before the transfer can finish.
             </Banner>
-            <section className="hc-c67-card">
+            <Card>
               <h2 className="hc-large-bold">What happens</h2>
               <ol className="hc-c67-steps">
                 <TimelineStep state="done" title="Invite sent" meta="Buyer creates an account" />
                 <TimelineStep state="current" title="Buyer accepts" meta="Or on the closing date" />
                 <TimelineStep state="upcoming" title="Home marked Sold here" meta="Your copy is kept and deactivated" />
               </ol>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

@@ -38,11 +38,6 @@
 .hc-c38-portfolio .hc-mobile-shell__body { padding-bottom: var(--hc-space-9); }
 
 /* Web 1440 */
-.hc-c38-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c38-web__head {
   display: flex;
   align-items: center;
@@ -53,11 +48,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-4);
-}
-.hc-c38-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
 }
 .hc-c38-web__main {
   display: flex;
@@ -81,14 +71,5 @@
   flex-shrink: 0;
 }
 
-.hc-c38-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 .hc-c38-card--list { gap: var(--hc-space-3); }
 .hc-c38-card--list .hc-c38-list { gap: var(--hc-space-3); }

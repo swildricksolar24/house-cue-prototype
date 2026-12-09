@@ -8,6 +8,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C72-home-health-certificate.css';
 
 const BREAKDOWN = [
@@ -51,16 +52,16 @@ export default function HomeHealthCertificate(_: ScreenProps) {
   };
 
   const breakdown = (
-    <section className="hc-c72-card">
+    <Card>
       <h2 className="hc-large-bold">Breakdown</h2>
       {BREAKDOWN.map((b) => (
         <MetricRow key={b.label} label={b.label} value={b.value} />
       ))}
-    </section>
+    </Card>
   );
 
   const shareCard = (
-    <section className="hc-c72-card">
+    <Card>
       <h2 className="hc-large-bold">Share</h2>
       <Input label="Recipient" type="email" placeholder="insurer@example.com" value={recipient} onValueChange={setRecipient} />
       <Input label="Link expires" value={expires} onValueChange={setExpires} />
@@ -70,22 +71,22 @@ export default function HomeHealthCertificate(_: ScreenProps) {
           Download PDF
         </Button>
       </div>
-    </section>
+    </Card>
   );
 
   const linksCard = (
-    <section className="hc-c72-card">
+    <Card>
       <h2 className="hc-large-bold">Shared links</h2>
       {links.length === 0 && <p className="hc-medium hc-muted">No shared links</p>}
       {links.map((l) => (
         <div key={l.id} className="hc-c72-link-item">
           <MetricRow label={l.label} value={l.views} />
-          <button type="button" className="hc-c72-link" onClick={() => setLinks((ls) => ls.filter((x) => x.id !== l.id))}>
+          <button type="button" className="hc-c72-link hc-focus-ring" onClick={() => setLinks((ls) => ls.filter((x) => x.id !== l.id))}>
             Revoke
           </button>
         </div>
       ))}
-    </section>
+    </Card>
   );
 
   if (device === 'mobile') {
@@ -114,12 +115,12 @@ export default function HomeHealthCertificate(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c72-web">
+      <div className="hc-web">
         <header className="hc-c72-web__head">
           <h1 className="hc-h2">Home Health certificate</h1>
           <p className="hc-medium hc-muted">A shareable score from upkeep, item ages and open issues</p>
         </header>
-        <div className="hc-c72-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c72-web__main">
             <div className="hc-c72-stats">
               <StatTile label="Home Health" value="86" meta="of 100" />

@@ -22,7 +22,6 @@
   font: inherit;
   cursor: pointer;
 }
-.hc-v10-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 /* HouseCue assistant panel (Figma 476:8103 / 476:8309) */
 .hc-v10-assistant {
@@ -49,7 +48,6 @@
 }
 .hc-v10-prompt:hover:not(:disabled) { text-decoration: underline; }
 .hc-v10-prompt:disabled { color: var(--hc-text-muted); opacity: 0.6; cursor: not-allowed; }
-.hc-v10-prompt:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 .hc-v10-draft {
   align-self: stretch;
@@ -60,12 +58,3 @@
 }
 .hc-v10-draft p { margin: 0; }
 
-/* Phone draws no page heading (the app bar says Quote); keep an h1 for screen readers */
-.hc-v10-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

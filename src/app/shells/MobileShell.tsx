@@ -9,12 +9,11 @@ import { useCurrentHome } from '../prototype/HomeContext';
 import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
-import { homeownerPaths, landlordPaths, NOT_BUILT, navDisabled, tenantPaths, utilityPaths } from './navPaths';
+import { disabledNavFor, NOT_BUILT, rolePaths, utilityPaths } from './navPaths';
 import './shells.css';
 
-const rolePaths = { homeowner: homeownerPaths, landlord: landlordPaths, tenant: tenantPaths };
 
-export type MobileShellProps<R extends AppRole = 'homeowner'> = {
+type MobileShellProps<R extends AppRole = 'homeowner'> = {
   /**
    * Top of the screen under the status bar:
    * - "home": HC/Home Header (signed-in tabs: home switcher, Emergency, notifications)
@@ -93,8 +92,7 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
       {/* …and end with Cancel / Save in place of the screen's own bottom actions or tab bar */}
       {fromSetup ? <SetupActions variant="mobile" edited={setupEdits.edited} /> : bottom}
       {!fromSetup && !bottom && tab && (
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        <TabBar role={r as any} active={tab as any} paths={rolePaths[r] as any} disabled={(agentPaused ? [...(navDisabled[r] as string[]), 'agent'] : navDisabled[r]) as any} disabledTitle={agentPaused ? AGENT_PAUSED : NOT_BUILT} />
+        <TabBar role={r} active={tab} paths={rolePaths[r]} disabled={disabledNavFor(r, agentPaused)} disabledTitle={agentPaused ? AGENT_PAUSED : NOT_BUILT} />
       )}
       {picking && <HomePicker variant="sheet" onClose={() => setPicking(false)} />}
       {/* Review change: an invite from another home's owner (prototype shortcuts → Receive an invite) */}

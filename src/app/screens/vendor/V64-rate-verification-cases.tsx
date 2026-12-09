@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -257,20 +257,9 @@ export default function RateVerificationCases(_: ScreenProps) {
     </div>
   );
 
-  const special =
-    state === 'paused'
-      ? paused
-      : state === 'reopened'
-        ? reopened
-        : state === 'empty'
-          ? empty
-          : state === 'loading'
-            ? loading
-            : state === 'error'
-              ? error
-              : capped
-                ? cap
-                : null;
+  // A state from ?state= shows its own page; otherwise the daily cap, once it is reached
+  const byState: Record<string, ReactNode> = { paused, reopened, empty, loading, error };
+  const special = Object.hasOwn(byState, state) ? byState[state] : capped ? cap : null;
 
   /* ---------------- Phone ---------------- */
   if (mobile) {
@@ -282,7 +271,7 @@ export default function RateVerificationCases(_: ScreenProps) {
           onBack={() => setViewer(null)}
           bottom={<BottomActions primaryLabel="Back to rating" onPrimary={() => setViewer(null)} />}
         >
-          <h1 className="hc-v64-sr">Photo full screen</h1>
+          <h1 className="hc-visually-hidden">Photo full screen</h1>
           {viewerBody}
         </ProAppMobilePage>
       );
@@ -301,7 +290,7 @@ export default function RateVerificationCases(_: ScreenProps) {
       );
     return (
       <ProAppMobilePage active="earnings" appTitle="Rate cases" onBack={() => navigate(credits)} bottom={bottom}>
-        <h1 className="hc-v64-sr">Rate verification cases</h1>
+        <h1 className="hc-visually-hidden">Rate verification cases</h1>
         {special ?? (
           <>
             <div>
@@ -338,7 +327,7 @@ export default function RateVerificationCases(_: ScreenProps) {
         <ConsoleBreadcrumb parent="Earnings" parentTo={earnings} trail={[{ label: 'Fee credits', to: credits }]} current="Rate verification cases" />
       }
     >
-      <div className="hc-v64-web__cols">
+      <div className="hc-v64-web__cols hc-web__cols">
         <div className="hc-v64-web__main">
           {special ? (
             <ProCard>

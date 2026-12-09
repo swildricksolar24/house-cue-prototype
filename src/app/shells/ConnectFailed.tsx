@@ -2,7 +2,7 @@ import { Button } from '../../components/Button/Button';
 import { StatusPill } from '../../components/StatusPill/StatusPill';
 import './ConnectFailed.css';
 
-export type ConnectFailedProps = {
+type ConnectFailedProps = {
   /** Why it failed, in plain words */
   reason: string;
   onRetry: () => void;

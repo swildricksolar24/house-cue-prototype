@@ -94,11 +94,6 @@
 }
 .hc-c79-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 
-.hc-c79-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c79-web__main {
   flex: 0 1 700px;
   min-width: 0;
@@ -108,15 +103,6 @@
 }
 .hc-c79-web__cols--full .hc-c79-web__main { flex: 1 1 auto; }
 
-.hc-c79-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 
 .hc-c79-table {
   display: flex;
@@ -257,8 +243,6 @@
 .hc-c79-issue--danger { background: var(--hc-danger-bg); color: var(--hc-danger); }
 /* Review change: New (a property or door just added) */
 .hc-c79-issue--info { background: var(--hc-info-bg); color: var(--hc-info); }
-/* the issue's full text, for screen readers only */
-.hc-c79-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Review change: the Status column (heading and dots) is centred, then sits 20px left of the column's centre */
 .hc-c79-table__row > span:nth-child(3) { justify-content: center; padding-right: var(--hc-space-7); text-align: center; }
 /* Review change: the Tenancy column (heading and tags) is centred (was left-aligned) */

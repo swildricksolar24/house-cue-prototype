@@ -8,6 +8,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C73-insurance-claim.css';
 
 /** C73 Insurance claim — Figma mobile 218:17147, web 218:17910 (J1 Warranty / dispute, step 4). No state frames. */
@@ -49,14 +50,14 @@ export default function InsuranceClaim(_: ScreenProps) {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c73-web">
+      <div className="hc-web">
         <header className="hc-c73-web__head">
           <h1 className="hc-h2">Insurance claim</h1>
           <p className="hc-medium hc-muted">Water damage · Jan 4, 2027 · kitchen and hallway</p>
         </header>
-        <div className="hc-c73-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c73-web__main">
-            <section className="hc-c73-card">
+            <Card className="hc-c73-card">
               <h2 className="hc-large-bold">Damage</h2>
               <ImagePlaceholder label="Kitchen · 9 photos" />
               <div className="hc-c73-kv">
@@ -68,13 +69,13 @@ export default function InsuranceClaim(_: ScreenProps) {
                 <span className="hc-medium-semibold">Cabinets, flooring, dishwasher</span>
               </div>
               <p className="hc-small hc-muted">Maintenance history is attached to show the home was kept up.</p>
-            </section>
+            </Card>
             {insurer}
             <Input label="Policy number" defaultValue="HO-••••-2291" />
             {deductible}
           </div>
           <aside className="hc-c73-web__side">
-            <section className="hc-c73-card">
+            <Card className="hc-c73-card">
               <h2 className="hc-large-bold">Status</h2>
               <ol className="hc-c73-timeline">
                 <TimelineStep state="done" title="Damage captured" meta={BLANK} />
@@ -83,7 +84,7 @@ export default function InsuranceClaim(_: ScreenProps) {
                 <TimelineStep state="upcoming" title="You file · adjuster visit" meta={BLANK} />
                 <TimelineStep state="upcoming" title="Decision and payout" meta={BLANK} />
               </ol>
-            </section>
+            </Card>
             <Banner tone="warning">Take photos before any repair starts.</Banner>
             <Banner tone="info" title={PREPARE_TITLE}>
               Review the claim pack, download it, then file it with your insurer using the link or phone number shown.

@@ -273,7 +273,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c93-web">
+      <div className="hc-web">
         {/* Breadcrumb of the real path: Home / Documents / …, or Home / Found in your email / … from C45 */}
         <ConsoleBreadcrumb
           parent="Home"

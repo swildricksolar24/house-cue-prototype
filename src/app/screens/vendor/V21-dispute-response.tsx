@@ -175,7 +175,7 @@ export default function DisputeResponse(_: ScreenProps) {
     );
     return (
       <ProAppMobilePage active="jobs" appTitle="Dispute" onBack={() => navigate(jobs)} bottom={bottom}>
-        <h1 className="hc-v21-sr">Dispute · water heater repair</h1>
+        <h1 className="hc-visually-hidden">Dispute · water heater repair</h1>
         {ruling ? (
           <>
             {appealSent}
@@ -205,20 +205,20 @@ export default function DisputeResponse(_: ScreenProps) {
       {ruling ? (
         <>
           {appealSent}
-          <div className="hc-v21-web__cols">
-            <div className="hc-v21-web__col">
+          <div className="hc-web__cols">
+            <div className="hc-web__col">
               {rulingCard}
               {evidenceCard}
             </div>
-            <div className="hc-v21-web__col">{appealCard}</div>
+            <div className="hc-web__col">{appealCard}</div>
           </div>
         </>
       ) : (
         <>
           {sentBanner ?? deadline}
-          <div className="hc-v21-web__cols">
-            <div className="hc-v21-web__col">{claimCard}</div>
-            <div className="hc-v21-web__col">
+          <div className="hc-web__cols">
+            <div className="hc-web__col">{claimCard}</div>
+            <div className="hc-web__col">
               <ProCard title="Your response">
                 {responseForm}
                 {!locked && (

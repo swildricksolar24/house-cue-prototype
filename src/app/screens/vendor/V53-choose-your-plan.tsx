@@ -83,7 +83,7 @@ export default function ChooseYourPlan(_: ScreenProps) {
         step={9}
         bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel={plan === 'pro' ? 'Continue with Pro' : 'Continue with Free'} onPrimary={go} />}
       >
-        <h1 className="hc-v53-sr">Choose your plan</h1>
+        <h1 className="hc-visually-hidden">Choose your plan</h1>
         {options}
         <ProCard title="On a typical $400 plumbing job">
           <ProKeyValues

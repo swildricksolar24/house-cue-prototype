@@ -76,20 +76,10 @@ button.hc-c50-card:focus-visible { outline: none; box-shadow: var(--hc-focus-rin
 }
 .hc-c50-link:hover { text-decoration: underline; }
 
-.hc-c50-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c50-web__head {
   display: flex;
   flex-direction: column;
   gap: var(--hc-space-1);
-}
-.hc-c50-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
 }
 .hc-c50-web__cols > :first-child { flex: 0 0 420px; }
 .hc-c50-web__cols > :last-child { flex: 1 1 0; min-width: 0; }

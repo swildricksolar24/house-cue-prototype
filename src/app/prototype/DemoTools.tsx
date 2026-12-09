@@ -137,7 +137,7 @@ function ThemeIcon({ dark }: { dark: boolean }) {
 }
 
 /** A shortcut a screen offers on the demo card, e.g. "Use demo code" or "Accept required agreements" */
-export type DemoAction = { label: string; onClick: () => void };
+type DemoAction = { label: string; onClick: () => void };
 
 type Ctx = { ref: MutableRefObject<DemoAction[]>; setKey: (k: string) => void };
 const DemoCtx = createContext<Ctx | null>(null);
@@ -214,6 +214,13 @@ function clamp(p: Pos, el: HTMLElement | null): Pos {
   };
 }
 
+/**
+ * Pages that are always signed out: the landing page (C39), sign in (C02), the account deletion request (X10), the pro
+ * landing page (V27) and sign-up's first step (V01), and pro pages reached from a texted or emailed link with no app:
+ * the web quote form (V30), web job page (V47), web payout setup (V48), claim your profile (V29) and account recovery (V51)
+ */
+const SIGNED_OUT_CODES = ['C39', 'C02', 'X10', 'V27', 'V01', 'V30', 'V47', 'V48', 'V29', 'V51'];
+
 function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAction[]>; labels: string[] }) {
   const { device, theme, setTheme, setDevice } = usePrototype();
   const navigate = useNavigate();
@@ -223,23 +230,12 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
   const code = useOptionalFlow()?.step.code;
   const { search } = useLocation();
   const codeStep = labels.includes(VERIFY_CODE);
-  // The pro landing page (V27) and the pro sign-up's first step (V01) are signed out too
+  const query = new URLSearchParams(search);
   const signedOut =
-    code === 'C39' ||
-    code === 'C02' ||
-    code === 'X10' ||
-    code === 'V27' ||
-    code === 'V01' ||
-    // Pro pages reached from a texted or emailed link with no app: the web quote form (V30), web job page (V47),
-    // web payout setup (V48), claim your profile (V29) and account recovery (V51)
-    code === 'V30' ||
-    code === 'V47' ||
-    code === 'V48' ||
-    code === 'V29' ||
-    code === 'V51' ||
-    ((code === 'C28' || code === 'C32') && new URLSearchParams(search).get('visitor') === '1') ||
+    SIGNED_OUT_CODES.includes(code ?? '') ||
+    ((code === 'C28' || code === 'C32') && query.get('visitor') === '1') ||
     // A pro's deleted-account confirmation (V56 ?deleted=1)
-    (code === 'V56' && new URLSearchParams(search).get('deleted') === '1');
+    (code === 'V56' && query.get('deleted') === '1');
   const failSwitch = useConnectFailSwitch();
   const agentPaused = useAgentPaused();
   const pageLoading = usePageLoadingSetting();

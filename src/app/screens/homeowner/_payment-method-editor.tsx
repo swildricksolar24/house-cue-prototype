@@ -6,7 +6,7 @@ import { StatusPill, type StatusTone } from '../../../components/StatusPill/Stat
 import './_payment-method-editor.css';
 
 /** A card on file (invented sample cards; the prototype never stores a real card number, only the last 4 digits) */
-export type SavedCard = { id: string; brand: string; last4: string; exp: string; name: string; zip: string };
+type SavedCard = { id: string; brand: string; last4: string; exp: string; name: string; zip: string };
 
 export const SAMPLE_CARDS: SavedCard[] = [
   { id: 'visa', brand: 'Visa', last4: '4242', exp: '08/28', name: 'Biff Tannen', zip: '85004' },
@@ -123,12 +123,12 @@ export function CardChoice({
       </button>
       <span className="hc-pay-card__links">
         {onEdit && !editForm && (
-          <button type="button" className="hc-pay-card__edit-link" onClick={onEdit}>
+          <button type="button" className="hc-pay-card__edit-link hc-focus-ring" onClick={onEdit}>
             Edit
           </button>
         )}
         {onRemove && !editForm && (
-          <button type="button" className="hc-pay-card__remove" onClick={onRemove}>
+          <button type="button" className="hc-pay-card__remove hc-focus-ring" onClick={onRemove}>
             Remove
           </button>
         )}
@@ -162,6 +162,33 @@ function checkNewCard(c: NewCard): Partial<Record<keyof NewCard, string>> {
  * charge, remove the others, or add a new card (name, number, expiry, security code, billing ZIP; only the last 4
  * digits are kept). Save makes the chosen card the payment method; Cancel drops every change. Prototype only.
  */
+/**
+ * The cards on file and the one charged, for a billing page (C29, C89): card is its label ("Visa ending 4242"), Edit
+ * opens PaymentMethodEditor (spread editorProps on it), Save keeps the editor's changes.
+ */
+export function usePaymentMethod(initial: SavedCard[]) {
+  const [cards, setCards] = useState(initial);
+  const [cardId, setCardId] = useState(initial[0].id);
+  const [editing, setEditing] = useState(false);
+  const current = cards.find((c) => c.id === cardId) ?? cards[0];
+  return {
+    current,
+    card: cardLabel(current),
+    editing,
+    edit: () => setEditing(true),
+    editorProps: {
+      cards,
+      currentId: cardId,
+      onSave: (next: SavedCard[], id: string) => {
+        setCards(next);
+        setCardId(id);
+        setEditing(false);
+      },
+      onCancel: () => setEditing(false),
+    },
+  };
+}
+
 export function PaymentMethodEditor({
   cards,
   currentId,

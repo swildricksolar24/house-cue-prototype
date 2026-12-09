@@ -140,14 +140,14 @@ export default function MyScoreAndTier(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="account" appTitle="My standing" onBack={() => navigate(account)}>
-        <h1 className="hc-v36-sr">My score and tier</h1>
+        <h1 className="hc-visually-hidden">My score and tier</h1>
         {notice}
         {tiles}
         {badge}
         <ProKeyValues rows={WEIGHTS.map(([part, weight], i) => ({ key: `${part} (${weight})`, value: String(s.parts[i]) }))} />
         <p className="hc-small hc-muted">{s.phone}</p>
         {proofNote}
-        <Link className="hc-v36-link hc-small" to={help}>
+        <Link className="hc-v36-link hc-focus-ring hc-small" to={help}>
           Disagree with an input? File it in Help.
         </Link>
       </ProAppMobilePage>
@@ -163,13 +163,13 @@ export default function MyScoreAndTier(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={account} current="My score and tier" />}
     >
       {notice}
-      <div className="hc-v36-web__cols">
-        <div className="hc-v36-web__col">
+      <div className="hc-v36-web__cols hc-web__cols">
+        <div className="hc-web__col">
           {tiles}
           {badge}
           <ProTable head={['Part', 'Weight', 'You']} rows={WEIGHTS.map(([part, weight], i) => [part, String(weight), String(s.parts[i])])} />
         </div>
-        <div className="hc-v36-web__col">
+        <div className="hc-web__col">
           <ProCard title="What each tier unlocks">
             {UNLOCKS.map((u) => (
               <div key={u.tier} className="hc-v36-unlock">
@@ -180,7 +180,7 @@ export default function MyScoreAndTier(_: ScreenProps) {
           </ProCard>
           <ProCard title="How to raise it">
             <p className="hc-medium">{s.raise}</p>
-            <Link className="hc-v36-link hc-medium-semibold" to={help}>
+            <Link className="hc-v36-link hc-focus-ring hc-medium-semibold" to={help}>
               Disagree with an input? File it in Help.
             </Link>
           </ProCard>

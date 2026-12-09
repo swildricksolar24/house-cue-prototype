@@ -1,11 +1,6 @@
 
 
 /* Web 1440: header row, then main column + 400px side column */
-.hc-c08-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c08-web__head {
   display: flex;
   flex-wrap: wrap;
@@ -19,11 +14,6 @@
   flex-direction: column;
   gap: var(--hc-space-1);
 }
-.hc-c08-web__cols {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--hc-space-5);
-}
 .hc-c08-web__main {
   display: flex;
   flex: 1;
@@ -32,15 +22,6 @@
   min-width: 0;
 }
 
-.hc-c08-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
 
 /* Review change: the Home header layout shared by the homeowner (C08) and tenant (C84) Home: an optional small line
    above, the greeting with a label beside it, then a small line with a house icon under it */

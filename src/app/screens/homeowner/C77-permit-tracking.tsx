@@ -8,6 +8,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C77-permit-tracking.css';
 
 /* C77 Permit tracking — Figma batch W2 (68:1659). J1 Job in progress step 4 (mobile 217:31259, web 217:31994). No state frames. */
@@ -45,11 +46,11 @@ export default function PermitTracking(_: ScreenProps) {
   if (mobile) {
     return (
       <MobileShell header={{ title: 'Permit tracking' }} tab="home" background="page">
-        <section className="hc-c77-card">
+        <Card>
           <h2 className="hc-large-bold">{PERMIT_TITLE}</h2>
           <StatusPill className="hc-c77-pill" label="Inspection booked" tone="warning" />
           {timeline}
-        </section>
+        </Card>
         <ListRow title="Water heater swap" description="Permit not needed · City of Tucson" />
         <Button fullWidth onClick={flow.goNext}>
           Add a permit
@@ -60,12 +61,12 @@ export default function PermitTracking(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c77-web">
+      <div className="hc-web">
         <header className="hc-c77-web__head">
           <h1 className="hc-h2">Permit tracking</h1>
           <p className="hc-medium hc-muted">Permits for home projects, from application to final inspection</p>
         </header>
-        <div className="hc-c77-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c77-web__main">
             <table className="hc-c77-table">
               <thead>
@@ -92,10 +93,10 @@ export default function PermitTracking(_: ScreenProps) {
             </div>
           </div>
           <aside className="hc-c77-web__side">
-            <section className="hc-c77-card">
+            <Card>
               <h2 className="hc-large-bold">{PERMIT_TITLE}</h2>
               {timeline}
-            </section>
+            </Card>
             <Banner tone="info">Closed permits are saved to your vault and the improvement cost log.</Banner>
           </aside>
         </div>

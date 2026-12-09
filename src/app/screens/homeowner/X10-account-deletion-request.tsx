@@ -8,6 +8,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './X10-account-deletion-request.css';
 
 type AccountKind = 'homeowner' | 'pro';
@@ -21,25 +23,24 @@ export default function AccountDeletionRequest(_: ScreenProps) {
   const [code, setCode] = useState('');
 
   const chips = (
-    <div className="hc-x10-chips" role="radiogroup" aria-label="Account type">
+    <ChipGroup role="radiogroup" aria-label="Account type">
       {(
         [
           ['homeowner', 'Homeowner account'],
           ['pro', 'Pro account'],
         ] as const
       ).map(([key, label]) => (
-        <button
+        <Chip
           key={key}
-          type="button"
           role="radio"
           aria-checked={kind === key}
-          className={['hc-x10-chip', kind === key && 'hc-x10-chip--selected'].filter(Boolean).join(' ')}
+          className="hc-x10-chip" selected={kind === key}
           onClick={() => setKind(key)}
         >
           {label}
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipGroup>
   );
 
   const contactInput = (
@@ -63,12 +64,12 @@ export default function AccountDeletionRequest(_: ScreenProps) {
 
   return (
     <WebShell layout="marketing" width="narrow">
-      <div className="hc-x10-web">
+      <div className="hc-web">
         <header className="hc-x10-web__head">
           <h1 className="hc-h2">Delete a HouseCue account</h1>
           <p className="hc-medium hc-muted">For homeowners and pros. Linked from the app-store listings.</p>
         </header>
-        <section className="hc-x10-card">
+        <Card>
           {chips}
           {contactInput}
           <Button className="hc-x10-card__button" onClick={flow.goNext}>
@@ -78,7 +79,7 @@ export default function AccountDeletionRequest(_: ScreenProps) {
           <p className="hc-small hc-muted">
             We erase personal data. Job, payment, dispute and compliance records are kept for legal, fraud and tax reasons.
           </p>
-        </section>
+        </Card>
       </div>
     </WebShell>
   );

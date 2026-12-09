@@ -46,7 +46,6 @@
 .hc-onb-text-link--left { align-self: flex-start; text-align: left; }
 .hc-onb-text-link--underline { text-decoration: underline; }
 .hc-onb-text-link:hover { text-decoration: underline; }
-.hc-onb-text-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 .hc-onb-actions {
   display: flex;
@@ -127,29 +126,6 @@
   background: var(--hc-border);
 }
 
-/* Pill chips (single choice): X08 language, C07 amounts. No HC/Chip component yet. */
-.hc-onb-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hc-space-2);
-}
-.hc-onb-chip {
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-onb-chip--selected {
-  border-color: var(--hc-link);
-  background: var(--hc-selected);
-  color: var(--hc-link);
-}
-.hc-onb-chip:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-
-
 /* Homeowner onboarding stepper (review change): three labelled steps joined by a line.
    Done = filled with a check, current = filled with its number, to do = outlined. */
 .hc-onb-stepper {
@@ -208,12 +184,3 @@
   white-space: nowrap;
 }
 
-/* Screen-reader-only text (also defined in C04's CSS; here so every onboarding screen has it) */
-.hc-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

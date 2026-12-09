@@ -175,7 +175,7 @@ export default function CrewManagement(_: ScreenProps) {
   if (mobile) {
     return (
       <ProAppMobilePage active="account" appTitle="Team" onBack={() => navigate(settings)}>
-        <h1 className="hc-v25-sr">Crew management</h1>
+        <h1 className="hc-visually-hidden">Crew management</h1>
         {noticeBanner}
         <div className="hc-v25-rows">
           {team.map((m) => (
@@ -213,12 +213,12 @@ export default function CrewManagement(_: ScreenProps) {
       breadcrumb={<ConsoleBreadcrumb parent="Account" parentTo={settings} current="Crew management" />}
     >
       {noticeBanner}
-      <div className="hc-v25-web__cols">
-        <div className="hc-v25-web__col">
+      <div className="hc-web__cols">
+        <div className="hc-v25-web__col hc-web__col">
           <ProTable
             head={['Name', 'Role', 'Background', 'Jobs']}
             rows={team.map((m) => [
-              <button key={m.id} type="button" className="hc-v25-pick" aria-expanded={selected === m.id} onClick={() => pick(m.id)}>
+              <button key={m.id} type="button" className="hc-v25-pick hc-focus-ring" aria-expanded={selected === m.id} onClick={() => pick(m.id)}>
                 {m.name}
               </button>,
               m.role,
@@ -231,7 +231,7 @@ export default function CrewManagement(_: ScreenProps) {
           </div>
           {memberPanel}
         </div>
-        <div className="hc-v25-web__col">
+        <div className="hc-v25-web__col hc-web__col">
           <div id="hc-v25-invite">
             <ProCard title="Invite">{inviteForm}</ProCard>
           </div>

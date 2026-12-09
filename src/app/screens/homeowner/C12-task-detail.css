@@ -59,14 +59,7 @@
 .hc-c12-web__side { width: 380px; flex-shrink: 0; }
 
 .hc-c12-card {
-  display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-5);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
 }
 .hc-c12-card > * { align-self: stretch; }
 .hc-c12-card > .hc-button:not(.hc-button--full) { align-self: flex-start; }

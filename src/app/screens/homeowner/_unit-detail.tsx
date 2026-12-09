@@ -20,6 +20,7 @@ import { NoticesList, useNotices, useVendors, VendorsList } from './_property-al
 import { PropertyDetailsEditor } from './_property-details';
 import { PropertyRulesPanel } from './_property-rules-panel';
 import { TenantAccessForm } from './_tenants-access-dialog';
+import { Card } from '../../../components/Card/Card';
 import './C86-approval-queue.css';
 import './_tenants-access-dialog.css';
 
@@ -61,25 +62,25 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
 
   const glance = (
     <div className="hc-c79-detail__glance">
-      <section className="hc-c79-card hc-c79-detail__spent">
+      <Card className="hc-c79-card hc-c79-detail__spent">
         <p className="hc-small hc-muted">
           <PeriodHead title="Spent" name="Spent period" period={period} onChange={setPeriod} />
         </p>
         <SpendCell label={`${name} ${period === 'month' ? 'this month' : 'this year'}`} spent={share(p.spent[period])} budget={share(p.budget[period])} />
-      </section>
-      <section className="hc-c79-card">
+      </Card>
+      <Card className="hc-c79-card">
         <p className="hc-small hc-muted">Tenancy</p>
         <StatusPill label={tenancy[0]} tone={tenancy[1]} />
-      </section>
-      <section className="hc-c79-card">
+      </Card>
+      <Card className="hc-c79-card">
         <p className="hc-small hc-muted">Open</p>
         <StatusPill label={openJobs ? `${openJobs} open` : 'Nothing open'} tone={openJobs ? 'warning' : 'neutral'} />
-      </section>
+      </Card>
     </div>
   );
 
   const tenantCard = (
-    <section className="hc-c79-card hc-c79-unit__tenant hc-c79-tabcard" aria-label="Tenant">
+    <Card className="hc-c79-card hc-c79-unit__tenant hc-c79-tabcard" aria-label="Tenant">
       {/* Review change: the tenant's Tenants & access form right here (was read-only details and an Edit dialog) */}
       {!tenant && <p className="hc-medium hc-muted">No one lives in {name} right now. Invite the tenant so they can report issues and set access times.</p>}
       <TenantAccessForm
@@ -97,11 +98,11 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
         }}
         onMoveOut={p.id === 'roosevelt' && unit === 'B' ? () => flow.go('C87') : undefined}
       />
-    </section>
+    </Card>
   );
 
   const jobsCard = (
-    <section className="hc-c79-card hc-c79-jobs" aria-label="Jobs">
+    <Card className="hc-c79-card hc-c79-jobs" aria-label="Jobs">
       {jobs.length === 0 ? (
         <p className="hc-medium hc-muted">No jobs for {name} right now.</p>
       ) : device === 'mobile' ? (
@@ -118,7 +119,7 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
           placeLabel={{ header: 'Unit', cell: (prop) => (jobPlace(prop).unit ? `Unit ${jobPlace(prop).unit}` : 'Whole home') }}
         />
       )}
-    </section>
+    </Card>
   );
 
   // Review change: the same tabs as the property page, for this unit
@@ -129,26 +130,26 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
   const TABS: PageTab[] = [
     { id: 'tenant', label: 'Tenant', content: tenantCard },
     { id: 'jobs', label: 'Jobs', count: jobs.length, content: jobsCard },
-    { id: 'notices', label: 'Lifecycle Notices', count: notices.length, content: <section className="hc-c79-card hc-c79-tabcard"><NoticesList property={p} unit={unit} /></section> },
-    { id: 'vendors', label: 'Vendors & Contractors', count: vendors.length, content: <section className="hc-c79-card hc-c79-tabcard"><VendorsList property={p} unit={unit} /></section> },
+    { id: 'notices', label: 'Lifecycle Notices', count: notices.length, content: <Card className="hc-c79-card hc-c79-tabcard"><NoticesList property={p} unit={unit} /></Card> },
+    { id: 'vendors', label: 'Vendors & Contractors', count: vendors.length, content: <Card className="hc-c79-card hc-c79-tabcard"><VendorsList property={p} unit={unit} /></Card> },
     {
       id: 'details',
       label: 'Details',
       content: (
-        <section className="hc-c79-card hc-c79-tabcard">
+        <Card className="hc-c79-card hc-c79-tabcard">
           <p className="hc-small hc-muted">Details for {name} only (its own appliances, systems and history).</p>
           <PropertyDetailsEditor value={details} onChange={(next) => setDetails(detailsKey, next)} address={unit === '—' ? p.short : `${p.short} · Unit ${unit}`} inCard />
-        </section>
+        </Card>
       ),
     },
     {
       id: 'rules',
       label: 'Rules',
       content: (
-        <section className="hc-c79-card hc-c79-tabcard">
+        <Card className="hc-c79-card hc-c79-tabcard">
           <p className="hc-small hc-muted">Starts from {p.short}’s rules; changes here apply to {name} only.</p>
           <PropertyRulesPanel key={detailsKey} property={p} unit={unit} />
-        </section>
+        </Card>
       ),
     },
   ];

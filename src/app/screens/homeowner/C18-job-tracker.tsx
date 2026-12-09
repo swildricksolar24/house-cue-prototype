@@ -29,6 +29,8 @@ import { TENANT_JOB_DETAILS, type BidStatus, type TenantJobDetails } from './_te
 import { groupTone, isRequest, OWNER_DIY_JOBS, ownerWording, personaTenant, tenantJobList, type TenantJob } from './_tenant-jobs';
 import './C18-job-tracker.css';
 import { useCompanyName } from '../../prototype/portfolio';
+import { Card } from '../../../components/Card/Card';
+import { plural } from '../../format';
 
 /*
  * C18 Job tracker — Figma batch B4 (33:6).
@@ -220,26 +222,26 @@ function HomeownerJobTracker() {
 
   return (
     <WebShell nav="jobs">
-      <div className="hc-c18-web">
+      <div className="hc-web">
         <header className="hc-c18-web__head">
           <h1 className="hc-h2">AC repair</h1>
           <StatusPill label="In progress" tone="warning" />
           <Button variant="secondary">Cancel job</Button>
         </header>
         {banner}
-        <div className="hc-c18-web__cols">
-          <section className="hc-c18-card hc-c18-web__main">
+        <div className="hc-web__cols">
+          <Card className="hc-c18-web__main" padding="large" gap={1}>
             <h2 className="hc-large-bold">Status</h2>
             <Timeline steps={WEB_STEPS} />
-          </section>
+          </Card>
           <aside className="hc-c18-web__side">
             {changeOrder}
-            <section className="hc-c18-card">
+            <Card padding="large" gap={1}>
               <DetailRow label="Pro" value="Zephyrline HVAC" />
               <DetailRow label="When" value="Thu, Nov 13, 8–10 AM" />
               <DetailRow label="Held on your card" value={held} />
               <DetailRow label="Who’s home" value="You" actionLabel="Edit" actionDisabled />
-            </section>
+            </Card>
             <Button variant="secondary" fullWidth onClick={flow.goNext}>
               Message the pro
             </Button>
@@ -281,6 +283,16 @@ const REQUEST_FROM = {
 const isUpkeep = (job: TenantJob, d: TenantJobDetails) => job.stage === 'planned' || job.stage === 'overdue' || d.reported === 'Planned by your landlord';
 
 /** Where the job is: each step done, current or still to come, from the landlord's stage */
+/** Timeline state of step i when step `current` is the one in progress */
+const at = (i: number, current: number): TimelineStepState => (i < current ? 'done' : i === current ? 'current' : 'upcoming');
+/** Which timeline step a routine upkeep job is on: in the plan, pro booked, visit, done */
+const upkeepStep = (stage: string) => (stage === 'planned' || stage === 'overdue' ? 0 : stage === 'scheduled' ? 1 : stage === 'in-progress' || stage === 'needs-access' ? 2 : 3);
+/** Which timeline step a reported job is on: 1 approval, 2 quotes, 3 booked, 4 visit, 5 sign-off, 7 done */
+const JOB_STEP: Record<string, number> = {
+  approval: 1, 'waiting-tenant': 1, quoting: 2, 'quotes-ready': 2, scheduled: 3, 'in-progress': 4, 'needs-access': 4, 'sign-off': 5, disputed: 5,
+};
+const jobStep = (stage: string) => (Object.hasOwn(JOB_STEP, stage) ? JOB_STEP[stage] : 7);
+
 function statusSteps(job: TenantJob, d: TenantJobDetails, company: string): Step[] {
   const stage = job.stage ?? 'approval';
   const pro = job.vendor ? `${job.vendor} · ${job.next}` : undefined;
@@ -290,9 +302,8 @@ function statusSteps(job: TenantJob, d: TenantJobDetails, company: string): Step
       { state: 'done', title: `Not covered by ${company}`, meta: d.reason ?? job.next },
     ];
   }
-  const at = (i: number, current: number): TimelineStepState => (i < current ? 'done' : i === current ? 'current' : 'upcoming');
   if (isUpkeep(job, d)) {
-    const current = stage === 'planned' || stage === 'overdue' ? 0 : stage === 'scheduled' ? 1 : stage === 'in-progress' || stage === 'needs-access' ? 2 : 3;
+    const current = upkeepStep(stage);
     return [
       { state: at(0, current), title: `Scheduled by ${company}`, meta: stage === 'planned' || stage === 'overdue' ? job.next : 'Routine upkeep' },
       { state: at(1, current), title: 'Pro booked', meta: pro },
@@ -300,18 +311,7 @@ function statusSteps(job: TenantJob, d: TenantJobDetails, company: string): Step
       { state: current >= 3 ? 'done' : 'upcoming', title: 'Done', meta: current >= 3 ? job.next : undefined },
     ];
   }
-  const current =
-    stage === 'approval' || stage === 'waiting-tenant'
-      ? 1
-      : stage === 'quoting' || stage === 'quotes-ready'
-        ? 2
-        : stage === 'scheduled'
-          ? 3
-          : stage === 'in-progress' || stage === 'needs-access'
-            ? 4
-            : stage === 'sign-off' || stage === 'disputed'
-              ? 5
-              : 7;
+  const current = jobStep(stage);
   const steps: Step[] = [
     { state: 'done', title: 'Reported', meta: `${d.reported} · you` },
     stage === 'waiting-tenant'
@@ -356,6 +356,49 @@ const proLine = (name: string, extra?: string) => {
  * optional private note, then the job is Done. Still a problem: what's wrong (required) and an optional photo; the job
  * goes back to the landlord as "Still a problem".
  */
+/** The compact cards on the job pages */
+const COMPACT = { className: 'hc-c18-card--compact', padding: 'large', gap: 1 } as const;
+
+/** The pill and one line of status under a job's title */
+function StatusLine({ pill, text, small }: { pill: ReactNode; text: string; small?: boolean }) {
+  return (
+    <div className="hc-c18-request__status">
+      {pill}
+      <span className={small ? 'hc-small hc-muted' : 'hc-medium hc-muted'}>{text}</span>
+    </div>
+  );
+}
+
+/** The pros who bid on a job and where each stands; the owner's page also shows each quote's price */
+function BidList({ bids, price }: { bids: { pro: string; status: BidStatus; opening?: string }[]; price?: (pro: string, status: BidStatus) => string | undefined }) {
+  return (
+    <div className="hc-c18-bids">
+      {bids.map((b) => (
+        <div key={b.pro} className="hc-c18-bid">
+          <div className="hc-c18-bid__text">
+            <span className="hc-medium-semibold">{b.pro}</span>
+            <span className="hc-small hc-muted">{proLine(b.pro, b.opening ? (b.status === 'chosen' ? b.opening : `Can come ${b.opening}`) : undefined)}</span>
+          </div>
+          {price?.(b.pro, b.status) && <span className="hc-medium-semibold">{price(b.pro, b.status)}</span>}
+          <StatusPill label={BID_STATUS[b.status].label} tone={BID_STATUS[b.status].tone} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The pro and the visit, or who did the work once the job is closed */
+function VisitCard({ pro, closed, when }: { pro: string; closed: boolean; when: string }) {
+  return (
+    <Card {...COMPACT}>
+      <h2 className="hc-large-bold">{closed ? 'Who did the work' : 'Visit'}</h2>
+      <DetailRow label="Pro" value={pro} />
+      <DetailRow label="Contact" value={proLine(pro, PRO_INFO[pro]?.phone) || '—'} />
+      <DetailRow label={closed ? 'When' : 'Visit'} value={when} />
+    </Card>
+  );
+}
+
 function RepairCheck({ jobId, pro, when, work, company }: { jobId: string; pro: string; when: string; work?: string; company: string }) {
   const [choice, setChoice] = useState<'fixed' | 'problem' | null>(null);
   const [note, setNote] = useState('');
@@ -363,10 +406,10 @@ function RepairCheck({ jobId, pro, when, work, company }: { jobId: string; pro: 
   const missing = choice === 'problem' && !note.trim();
   const save = () => {
     if (!choice || missing) return;
-    setRepairAnswer(jobId, { result: choice, note: note.trim() + (photos ? ` (${photos.length} ${photos.length === 1 ? 'photo' : 'photos'})` : '') });
+    setRepairAnswer(jobId, { result: choice, note: note.trim() + (photos ? ` (${plural(photos.length, 'photo')})` : '') });
   };
   return (
-    <section className="hc-c18-card hc-c18-confirm" aria-labelledby="hc-c18-confirm-title">
+    <Card className="hc-c18-confirm" padding="large" gap={1} aria-labelledby="hc-c18-confirm-title">
       <h2 id="hc-c18-confirm-title" className="hc-large-bold">
         Did this fix it?
       </h2>
@@ -405,7 +448,7 @@ function RepairCheck({ jobId, pro, when, work, company }: { jobId: string; pro: 
             error={missing ? 'Tell your landlord what’s still wrong' : undefined}
           />
           {photos ? (
-            <Upload state="done" fileName={photos[0].name} meta={`${photos.length} ${photos.length === 1 ? 'file' : 'files'}`} onReplace={() => setPhotos(null)} />
+            <Upload state="done" fileName={photos[0].name} meta={`${plural(photos.length, 'file')}`} onReplace={() => setPhotos(null)} />
           ) : (
             <Upload accept="image/*,video/*" multiple hint="Add a photo or video (optional)" onFiles={setPhotos} />
           )}
@@ -418,7 +461,7 @@ function RepairCheck({ jobId, pro, when, work, company }: { jobId: string; pro: 
           </Button>
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -486,14 +529,14 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
   const summary = request && request.stage === 'sent' ? `Sent to ${company} just now` : job.next;
 
   const reported = (
-    <section className="hc-c18-card hc-c18-card--compact">
+    <Card {...COMPACT}>
       <h2 className="hc-large-bold">{upkeep ? 'About this job' : 'What was reported'}</h2>
       <DetailRow label={upkeep ? 'Job' : 'What’s wrong'} value={d.description || '—'} />
       {d.room && d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
       <DetailRow label="Category" value={d.category} />
       {!upkeep && <DetailRow label="Photos and video" value={d.attachments} />}
       <DetailRow label={upkeep ? 'Set by' : 'Reported'} value={upkeep ? company : d.reported} />
-    </section>
+    </Card>
   );
 
   // Bids: no prices, ever (they stay with the landlord)
@@ -512,47 +555,30 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
               ? 'Your landlord picked the pro.'
               : 'No bids yet.';
   const bidsCard = (
-    <section className="hc-c18-card hc-c18-card--compact">
+    <Card {...COMPACT}>
       <h2 className="hc-large-bold">Bids</h2>
       <p className="hc-medium hc-muted">{bidNote}</p>
       {bids.length > 0 && stage !== 'declined' && (
-        <div className="hc-c18-bids">
-          {bids.map((b) => (
-            <div key={b.pro} className="hc-c18-bid">
-              <div className="hc-c18-bid__text">
-                <span className="hc-medium-semibold">{b.pro}</span>
-                <span className="hc-small hc-muted">{proLine(b.pro, b.opening ? (b.status === 'chosen' ? b.opening : `Can come ${b.opening}`) : undefined)}</span>
-              </div>
-              <StatusPill label={BID_STATUS[b.status].label} tone={BID_STATUS[b.status].tone} />
-            </div>
-          ))}
-        </div>
+        <BidList bids={bids} />
       )}
       <p className="hc-small hc-muted">Prices stay with your landlord.</p>
-    </section>
+    </Card>
   );
 
   const showVisit = !!job.vendor && ['scheduled', 'in-progress', 'needs-access', 'sign-off', 'done', 'disputed'].includes(stage);
-  const visit = showVisit && job.vendor && (
-    <section className="hc-c18-card hc-c18-card--compact">
-      <h2 className="hc-large-bold">{closed ? 'Who did the work' : 'Visit'}</h2>
-      <DetailRow label="Pro" value={job.vendor} />
-      <DetailRow label="Contact" value={proLine(job.vendor, PRO_INFO[job.vendor]?.phone) || '—'} />
-      <DetailRow label={closed ? 'When' : 'Visit'} value={job.when ?? job.next} />
-    </section>
-  );
+  const visit = showVisit && job.vendor && <VisitCard pro={job.vendor} closed={closed} when={job.when ?? job.next} />;
 
   const windows = me?.windows && me.windows !== 'Not set yet' ? me.windows : 'Not set yet';
   const entry = me?.entry ?? (persona.tenantId === 'clara' ? 'Allowed · lockbox' : 'Ask me first');
   const access = () => navigate(screenPath('C85'));
   const gettingIn = !closed && (
-    <section className="hc-c18-card hc-c18-card--compact">
+    <Card {...COMPACT}>
       <h2 className="hc-large-bold">Getting in</h2>
       <DetailRow label="Usual times" value={windows} actionLabel={windows === 'Not set yet' ? 'Set' : 'Edit'} onAction={access} />
       <DetailRow label="Entry when you’re out" value={entry} actionLabel="Edit" onAction={access} />
       {/* Review change: the tenant's note for pros (Access times), sent with the visit details */}
       <DetailRow label="Note for pros" value={me?.proNote || 'None yet'} actionLabel={me?.proNote ? 'Edit' : 'Add'} onAction={access} />
-    </section>
+    </Card>
   );
   const note = <Banner tone="info">Status only: your landlord keeps prices private.</Banner>;
   const steps = statusSteps(job, d, company);
@@ -572,10 +598,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
           />
         }
       >
-        <div className="hc-c18-request__status">
-          {pill}
-          <span className="hc-small hc-muted">{summary}</span>
-        </div>
+        <StatusLine pill={pill} text={summary} small />
         {confirmCard}
         <Timeline steps={steps} />
         {reported}
@@ -589,15 +612,12 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
 
   return (
     <WebShell role="tenant" nav={from.nav}>
-      <div className="hc-c18-web">
+      <div className="hc-web">
         <ConsoleBreadcrumb parent={from.label} parentTo={screenPath(from.code)} current={job.title} />
         <header className="hc-c18-web__head">
           <div className="hc-c18-request__title">
             <h1 className="hc-h2">{job.title}</h1>
-            <div className="hc-c18-request__status">
-              {pill}
-              <span className="hc-medium hc-muted">{summary}</span>
-            </div>
+            <StatusLine pill={pill} text={summary} />
           </div>
           {cancel && (
             <Button variant="secondary" onClick={cancel}>
@@ -607,12 +627,12 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
           <Button onClick={backTo}>Back to {from.label}</Button>
         </header>
         {confirmCard}
-        <div className="hc-c18-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c18-web__tenant-main">
-            <section className="hc-c18-card hc-c18-card--compact">
+            <Card {...COMPACT}>
               <h2 className="hc-large-bold">Status</h2>
               <Timeline steps={steps} />
-            </section>
+            </Card>
             {bidsCard}
           </div>
           <aside className="hc-c18-web__side hc-c18-web__side--fill">
@@ -657,24 +677,24 @@ function TenantSampleTracker() {
   let side: ReactNode;
   if (costs) {
     side = (
-      <section className="hc-c18-card hc-c18-card--compact">
+      <Card {...COMPACT}>
         <h2 className="hc-large-bold">Cost</h2>
         <MetricRow label="Approved price" value="$265.00" />
         <MetricRow label="Change orders" value="None" />
         <MetricRow label="Paid by" value={company} />
         <p className="hc-small hc-muted">Read-only. Quote comparisons stay with your landlord (W54).</p>
-      </section>
+      </Card>
     );
   } else {
     side = (
       <>
-        <section className="hc-c18-card hc-c18-card--compact">
+        <Card {...COMPACT}>
           <h2 className="hc-large-bold">Visit</h2>
           <DetailRow label="Vendor" value="Bluequail Air Service" />
           <DetailRow label="Visit" value="Thu Nov 13, 8–10 AM" />
           <DetailRow label="Entry" value="Allowed when you’re out · lockbox" />
           <DetailRow label="Notice" value="Sent Nov 10 (2 days)" />
-        </section>
+        </Card>
         <Banner tone="info">Status only: your landlord keeps prices private (W54).</Banner>
       </>
     );
@@ -682,7 +702,7 @@ function TenantSampleTracker() {
 
   return (
     <WebShell role="tenant" nav="home">
-      <div className="hc-c18-web">
+      <div className="hc-web">
         {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
         <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="AC repair" />
         <header className="hc-c18-web__head">
@@ -690,7 +710,7 @@ function TenantSampleTracker() {
           <StatusPill label="In progress" tone="warning" />
           <Button variant="secondary">Cancel job</Button>
         </header>
-        <div className="hc-c18-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c18-web__tenant-main">
             <Timeline steps={tenantSteps(company)} />
           </div>
@@ -747,7 +767,6 @@ const ownerPrice = (job: TenantJob) => OTHER_JOBS.find((o) => o.id === job.id)?.
 function ownerSteps(job: TenantJob, d: TenantJobDetails): Step[] {
   const stage = job.stage ?? 'approval';
   const pro = job.vendor ? `${job.vendor} · ${job.next}` : undefined;
-  const at = (i: number, current: number): TimelineStepState => (i < current ? 'done' : i === current ? 'current' : 'upcoming');
   // Review change: a DIY job: in the care plan, then done by you
   if (job.diy) {
     const done = job.kind === 'closed';
@@ -763,7 +782,7 @@ function ownerSteps(job: TenantJob, d: TenantJobDetails): Step[] {
     ];
   }
   if (isUpkeep(job, d)) {
-    const current = stage === 'planned' || stage === 'overdue' ? 0 : stage === 'scheduled' ? 1 : stage === 'in-progress' || stage === 'needs-access' ? 2 : 3;
+    const current = upkeepStep(stage);
     return [
       { state: at(0, current), title: 'In your care plan', meta: stage === 'planned' || stage === 'overdue' ? job.next : 'Routine upkeep' },
       { state: at(1, current), title: 'Pro booked', meta: pro },
@@ -771,18 +790,7 @@ function ownerSteps(job: TenantJob, d: TenantJobDetails): Step[] {
       { state: current >= 3 ? 'done' : 'upcoming', title: 'Done', meta: current >= 3 ? job.next : undefined },
     ];
   }
-  const current =
-    stage === 'approval' || stage === 'waiting-tenant'
-      ? 1
-      : stage === 'quoting' || stage === 'quotes-ready'
-        ? 2
-        : stage === 'scheduled'
-          ? 3
-          : stage === 'in-progress' || stage === 'needs-access'
-            ? 4
-            : stage === 'sign-off' || stage === 'disputed'
-              ? 5
-              : 7;
+  const current = jobStep(stage);
   const steps: Step[] = [
     { state: 'done', title: 'Reported', meta: d.reported },
     stage === 'waiting-tenant'
@@ -885,15 +893,15 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
 
   // Review change: a DIY job shows what you did, where, and its category
   const reported = diy ? (
-    <section className="hc-c18-card hc-c18-card--compact">
+    <Card {...COMPACT}>
       <h2 className="hc-large-bold">What you did</h2>
       <DetailRow label="Work" value={d.description} />
       {d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
       <DetailRow label="Category" value={d.category} />
       <DetailRow label="Done by" value="You (DIY)" />
-    </section>
+    </Card>
   ) : (
-    <section className="hc-c18-card hc-c18-card--compact">
+    <Card {...COMPACT}>
       <h2 className="hc-large-bold">{upkeep ? 'About this job' : 'What was reported'}</h2>
       <DetailRow label={upkeep ? 'Job' : 'What’s wrong'} value={d.description || '—'} />
       {d.room && d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
@@ -901,18 +909,18 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
       {!upkeep && <DetailRow label="Photos and video" value={d.attachments} />}
       {triage && <DetailRow label="Agent’s read" value={triage} />}
       <DetailRow label={upkeep ? 'From' : 'Reported'} value={d.reported} />
-    </section>
+    </Card>
   );
 
   // Cost: what it's expected to cost, what's approved or held, what was paid
   const costs: [string, string][] = diy ? (diy.cost ? [['Cost', diy.cost]] : []) : stage === 'declined' ? [] : ownerCosts(job);
   const costCard = costs.length > 0 && (
-    <section className="hc-c18-card hc-c18-card--compact">
+    <Card {...COMPACT}>
       <h2 className="hc-large-bold">Cost</h2>
       {costs.map(([label, value]) => (
         <DetailRow key={label} label={label} value={value} />
       ))}
-    </section>
+    </Card>
   );
 
   // Quotes: every pro with their price (the homeowner pays), and Compare quotes while they're coming in
@@ -933,40 +941,22 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
               : 'No quotes yet.';
   const quotePrice = (pro: string, status: BidStatus) => OWNER_QUOTES[job.id]?.[pro] ?? (status === 'chosen' ? price : undefined);
   const quotesCard = stage !== 'declined' && !diy && (
-    <section className="hc-c18-card hc-c18-card--compact">
+    <Card {...COMPACT}>
       <h2 className="hc-large-bold">Quotes</h2>
       <p className="hc-medium hc-muted">{quoteNote}</p>
       {bids.length > 0 && action !== 'approved' && (
-        <div className="hc-c18-bids">
-          {bids.map((b) => (
-            <div key={b.pro} className="hc-c18-bid">
-              <div className="hc-c18-bid__text">
-                <span className="hc-medium-semibold">{b.pro}</span>
-                <span className="hc-small hc-muted">{proLine(b.pro, b.opening ? (b.status === 'chosen' ? b.opening : `Can come ${b.opening}`) : undefined)}</span>
-              </div>
-              {quotePrice(b.pro, b.status) && <span className="hc-medium-semibold">{quotePrice(b.pro, b.status)}</span>}
-              <StatusPill label={BID_STATUS[b.status].label} tone={BID_STATUS[b.status].tone} />
-            </div>
-          ))}
-        </div>
+        <BidList bids={bids} price={quotePrice} />
       )}
       {quoting && bidsIn > 0 && (
         <Button variant="secondary" onClick={() => flow.go('C14')}>
           Compare quotes
         </Button>
       )}
-    </section>
+    </Card>
   );
 
   const showVisit = !diy && !!job.vendor && ['scheduled', 'in-progress', 'needs-access', 'sign-off', 'done', 'disputed'].includes(stage);
-  const visit = showVisit && job.vendor && (
-    <section className="hc-c18-card hc-c18-card--compact">
-      <h2 className="hc-large-bold">{closed ? 'Who did the work' : 'Visit'}</h2>
-      <DetailRow label="Pro" value={job.vendor} />
-      <DetailRow label="Contact" value={proLine(job.vendor, PRO_INFO[job.vendor]?.phone) || '—'} />
-      <DetailRow label={closed ? 'When' : 'Visit'} value={job.when ?? job.next} />
-    </section>
-  );
+  const visit = showVisit && job.vendor && <VisitCard pro={job.vendor} closed={closed} when={job.when ?? job.next} />;
 
   const steps = ownerSteps(job, d);
   const signOffLabel = price ? `Sign off and pay ${price}` : 'Sign off and pay';
@@ -981,10 +971,7 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
     );
     return (
       <MobileShell tab={from.nav} header={{ title: job.title, onBack: backTo }} bottom={bottom}>
-        <div className="hc-c18-request__status">
-          {pill}
-          <span className="hc-small hc-muted">{job.next}</span>
-        </div>
+        <StatusLine pill={pill} text={job.next} small />
         {done}
         <Timeline steps={steps} />
         {reported}
@@ -997,15 +984,12 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
 
   return (
     <WebShell nav={from.nav}>
-      <div className="hc-c18-web">
+      <div className="hc-web">
         <ConsoleBreadcrumb parent={from.label} parentTo={screenPath(from.code)} current={job.title} />
         <header className="hc-c18-web__head">
           <div className="hc-c18-request__title">
             <h1 className="hc-h2">{job.title}</h1>
-            <div className="hc-c18-request__status">
-              {pill}
-              <span className="hc-medium hc-muted">{job.next}</span>
-            </div>
+            <StatusLine pill={pill} text={job.next} />
           </div>
           {needsOk ? (
             <>
@@ -1028,12 +1012,12 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
           )}
         </header>
         {done}
-        <div className="hc-c18-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c18-web__tenant-main">
-            <section className="hc-c18-card hc-c18-card--compact">
+            <Card {...COMPACT}>
               <h2 className="hc-large-bold">Status</h2>
               <Timeline steps={steps} />
-            </section>
+            </Card>
             {quotesCard}
           </div>
           <aside className="hc-c18-web__side hc-c18-web__side--fill">

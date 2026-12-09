@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type SyntheticEvent } from 'react';
+import { createSignal, loadText, saveText } from '../prototype/store';
 import { ConsoleBreadcrumb } from '../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
@@ -37,35 +38,21 @@ export const setupScreens: Record<string, string> = {
 
 /* Steps saved in the setup flow, on top of the sample data's done items. Remembered in localStorage. */
 const PROGRESS_KEY = 'hc-proto-setup-done';
-const listeners = new Set<() => void>();
-const readSaved = (): string => {
-  try {
-    return localStorage.getItem(PROGRESS_KEY) ?? '';
-  } catch {
-    return '';
-  }
-};
-let savedIds = readSaved();
-const subscribe = (fn: () => void) => {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-};
+const progress = createSignal();
+let savedIds = loadText('local', PROGRESS_KEY) ?? '';
 function markStepDone(id: string) {
   const ids = new Set(savedIds.split(',').filter(Boolean));
   if (ids.has(id)) return;
   ids.add(id);
   savedIds = [...ids].join(',');
-  try {
-    localStorage.setItem(PROGRESS_KEY, savedIds);
-  } catch {
-    /* private mode: keep it for this visit only */
-  }
-  listeners.forEach((fn) => fn());
+  // In private mode it isn't stored: kept for this visit only
+  saveText('local', PROGRESS_KEY, savedIds);
+  progress.emit();
 }
 
 /** The setup checklist with each item's done state (sample data + steps saved in the flow) */
 export function useSetupProgress() {
-  const saved = useSyncExternalStore(subscribe, () => savedIds, () => '');
+  const saved = useSyncExternalStore(progress.subscribe, () => savedIds, () => '');
   const ids = new Set(saved.split(',').filter(Boolean));
   const items = setupChecklist.map((i) => (ids.has(i.id) && !i.done ? { ...i, done: true, meta: 'Done' } : i));
   return { items, completed: items.filter((i) => i.done).length, markStepDone };

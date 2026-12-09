@@ -4,6 +4,7 @@ import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlac
 import { Upload } from '../../../components/Upload/Upload';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { FormDialog } from '../../shells/EditDialog';
+import { plural } from '../../format';
 import './_media-dialogs.css';
 
 /**
@@ -32,7 +33,7 @@ let nextId = 0;
 const uid = () => `media-${++nextId}`;
 
 /** Small line glyphs for the attachment rows (the icon set has no camera, video or sound icon) */
-export function MediaGlyph({ kind }: { kind: MediaKind }) {
+function MediaGlyph({ kind }: { kind: MediaKind }) {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {kind === 'photo' ? (
@@ -104,7 +105,7 @@ export function PhotoDialog({ photos, onSave, onCancel }: { photos: MediaPhoto[]
         </Button>
       )}
       {list.length > 0 && (
-        <ul className="hc-media__thumbs" aria-label={`${list.length} ${list.length === 1 ? 'photo' : 'photos'}`}>
+        <ul className="hc-media__thumbs" aria-label={`${plural(list.length, 'photo')}`}>
           {list.map((p) => (
             <li key={p.id} className="hc-media__thumb">
               {p.url ? <img src={p.url} alt={p.name} /> : <ImagePlaceholder label={p.name} height="100%" />}
@@ -320,7 +321,7 @@ export function MediaAttachments({
   if (photos.length)
     rows.push({
       kind: 'photo',
-      label: `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`,
+      label: `${plural(photos.length, 'photo')}`,
       meta: photos.map((p) => p.name).join(', '),
       thumb: photos.find((p) => p.url)?.url,
     });

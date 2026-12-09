@@ -7,6 +7,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
 import './C64-room-detail.css';
 
 const SIZE = '12 × 14 ft';
@@ -56,7 +57,7 @@ export default function RoomDetail(_: ScreenProps) {
 
   return (
     <WebShell nav="home">
-      <div className="hc-c64-web">
+      <div className="hc-web">
         <header className="hc-c64-web__head">
           <div>
             <h1 className="hc-h2">Kitchen</h1>
@@ -66,18 +67,18 @@ export default function RoomDetail(_: ScreenProps) {
           </div>
           <Button onClick={flow.goNext}>Add contents</Button>
         </header>
-        <div className="hc-c64-web__cols">
-          <section className="hc-c64-card">
+        <div className="hc-web__cols">
+          <Card className="hc-c64-card">
             <h2 className="hc-large-bold">Materials</h2>
             <KeyValues rows={[FLOOR, WALLS, { label: 'Ceiling', value: 'Flat white' }, COUNTERS, CABINETS, { label: 'Windows', value: 'Dual-pane vinyl' }]} />
             <p className="hc-small hc-muted">Paint codes are saved for touch-ups and quotes.</p>
-          </section>
-          <section className="hc-c64-card">
+          </Card>
+          <Card className="hc-c64-card">
             <h2 className="hc-large-bold">Items and contents</h2>
             {[...ITEMS, { title: 'Dining table (contents)', description: 'For insurance inventory' }].map((i) => (
               <ListRow key={i.title} title={i.title} description={i.description} />
             ))}
-          </section>
+          </Card>
         </div>
       </div>
     </WebShell>

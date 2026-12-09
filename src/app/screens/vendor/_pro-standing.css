@@ -32,7 +32,6 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.hc-pro-standing__link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
 
 /* V58 customer score: info-tinted panel, big number (Figma 32px bold), one line of small print */
 .hc-pro-score {
@@ -54,12 +53,3 @@
 }
 .hc-pro-score__value--text { font: var(--hc-type-large-bold); }
 
-/* Phone pages draw no heading (the app bar names them); keep an h1 for screen readers */
-.hc-pro-standing__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}

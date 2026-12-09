@@ -105,7 +105,7 @@ export default function GoLiveChecklist(_: ScreenProps) {
         step={8}
         bottom={<BottomActions backLabel="Back" onBack={nav.back} primaryLabel="Preview my profile" primaryDisabled secondaryLabel="Contact support" />}
       >
-        <h1 className="hc-v07-sr">Go-live checklist</h1>
+        <h1 className="hc-visually-hidden">Go-live checklist</h1>
         {approved ? (
           <Banner tone="success" title="Approved">
             All steps are done. You can finish your profile anytime.

@@ -189,3 +189,17 @@ button:disabled:not(.hc-button) {
 }
 .hc-link { color: var(--hc-link); font-weight: 600; text-decoration: none; cursor: pointer; }
 .hc-link:hover { text-decoration: underline; }
+
+/* Shared utilities (phase 3 cleanup: these replace per-screen copies) */
+/* Text for screen readers only: hidden on screen but still read out (e.g. the h1 on phone pages whose app bar
+   carries the title) */
+.hc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* Keyboard focus ring for text links and small buttons: the shared focus shadow, with slightly rounded corners */
+.hc-focus-ring:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }

@@ -14,14 +14,14 @@ export type ItemRow = { title: string; meta: string; tag: string; tone: TaskRowT
  */
 export type HistoryKind = 'Job' | 'Task' | 'Check-up';
 export type ItemHistory = { title: string; date: string; note?: string; by: string; cost?: string; kind: HistoryKind };
-export type ItemDevice = { name: string; room: string; platform: string; reading: string };
+type ItemDevice = { name: string; room: string; platform: string; reading: string };
 /**
  * Review change: each smart-home account's state as Connected devices (C46) starts it: Google Home connected (readings
  * live), Apple Home needs signing in again (its devices paused), Alexa / Ring not connected (no readings)
  */
-export type AccountState = 'Live' | 'Paused' | 'Not connected';
+type AccountState = 'Live' | 'Paused' | 'Not connected';
 export const accountState: Record<string, AccountState> = { 'Google Home / Nest': 'Live', 'Apple Home': 'Paused', 'Alexa / Ring': 'Not connected' };
-export type ItemDetails = { serial: string; history: ItemHistory[]; warranty: ItemRow; documents: ItemRow[]; devices: ItemDevice[] };
+type ItemDetails = { serial: string; history: ItemHistory[]; warranty: ItemRow; documents: ItemRow[]; devices: ItemDevice[] };
 
 const device = (id: string): ItemDevice => {
   const d = homeDevices.find((x) => x.id === id)!;

@@ -24,6 +24,7 @@ import workHeatPump from './assets/work-heat-pump.jpg';
 import workMinisplit from './assets/work-minisplit.jpg';
 import workRooftop from './assets/work-rooftop.jpg';
 import workThermostat from './assets/work-thermostat.jpg';
+import { Card } from '../../../components/Card/Card';
 import './C74-request-thread.css';
 
 /** Review change: a made-up logo for each pro (their initials on a coloured tile), 48px; it was a 72px Logo placeholder */
@@ -146,7 +147,7 @@ export default function RequestThread(_: ScreenProps) {
   // Profile card: logo, pills and rating, their quote, the checks (License … Responds), then Choose and Message at the
   // bottom. Choose waits for a pending background check; a pro who hasn't quoted has only Message.
   const profileCard = (
-    <section className="hc-c74-card hc-c74-profile" aria-label={`${VENDOR} profile`}>
+    <Card className="hc-c74-profile" padding="large" gap={4} aria-label={`${VENDOR} profile`}>
       <div className="hc-c74-profile__head">
         <ProLogo pro={pro} />
         <div className="hc-c74-profile__summary">
@@ -191,11 +192,11 @@ export default function RequestThread(_: ScreenProps) {
           Message
         </Button>
       </div>
-    </section>
+    </Card>
   );
 
   const reviewsCard = (
-    <section className="hc-c74-card">
+    <Card padding="large" gap={4}>
       <h2 className="hc-large-bold">
         Reviews · ★ {pro.rating.stars.toFixed(1)} ({pro.rating.count}
         {pro.rating.source === 'public' ? ' public' : ''})
@@ -203,11 +204,11 @@ export default function RequestThread(_: ScreenProps) {
       {profile.reviews.map((r) => (
         <ListRow key={r.title} title={r.title} description={r.meta} />
       ))}
-    </section>
+    </Card>
   );
   // Review change: the work photos are all AC jobs, so pros from other trades (a Plan task's pros) don't show them
   const pastWorkCard = pro.trade ? null : (
-    <section className="hc-c74-card">
+    <Card padding="large" gap={4}>
       <h2 className="hc-large-bold">Past work</h2>
       {/* Review change: made-up work photos with captions (were three grey Photo placeholders) */}
       <ul className="hc-c74-photos">
@@ -218,17 +219,17 @@ export default function RequestThread(_: ScreenProps) {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
   const historyCard = (
-    <section className="hc-c74-card">
+    <Card padding="large" gap={4}>
       <h2 className="hc-large-bold">Your history with this pro</h2>
       {profile.history ? (
         <ListRow title={profile.history.title} description={profile.history.meta} />
       ) : (
         <p className="hc-small hc-muted">No jobs with this pro yet.</p>
       )}
-    </section>
+    </Card>
   );
 
   if (device === 'mobile') {
@@ -250,7 +251,7 @@ export default function RequestThread(_: ScreenProps) {
 
   return (
     <WebShell nav={jt.nav}>
-      <div className="hc-c74-web">
+      <div className="hc-web">
         <div className="hc-c74-web__title">
           {/* Review change: opened from a pro's Message button on Finding pros, the breadcrumb goes back through it:
               My jobs / New job / Finding pros / <pro> from the New job page (?from=jobs), otherwise

@@ -18,6 +18,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
+import { Card } from '../../../components/Card/Card';
 import './C12-task-detail.css';
 
 /**
@@ -123,7 +124,7 @@ function Task() {
   // Need a part? card, on web and mobile
   const partCard = (extraClass?: string) =>
     t.part && (
-      <section className={['hc-c12-card hc-c12-card--part', extraClass].filter(Boolean).join(' ')}>
+      <Card className={['hc-c12-card hc-c12-card--part', extraClass].filter(Boolean).join(' ')} padding="large" gap={3}>
         <h2 className="hc-large-bold">Need a part?</h2>
         <p className="hc-medium hc-muted">
           {t.part.name} · {t.part.price} from our parts partner. HouseCue may earn a commission.
@@ -135,7 +136,7 @@ function Task() {
             Copy part number
           </Button>
         </div>
-      </section>
+      </Card>
     );
   const safetyNote = (
     <Banner tone="warning" title="Safety first">
@@ -158,16 +159,16 @@ function Task() {
         </div>
         {/* Review change: as on web, a card titled with the item's name, with an icon on each row (was untitled rows, with
             an Item row) */}
-        <section className="hc-c12-card hc-c12-card--rows hc-c12-card--mobile" aria-labelledby="hc-c12-details-title">
+        <Card className="hc-c12-card hc-c12-card--rows hc-c12-card--mobile" padding="large" gap={3} aria-labelledby="hc-c12-details-title">
           <h2 id="hc-c12-details-title" className="hc-large-bold">
             {itemName}
           </h2>
           {modelRow}
           <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value={t.time} />
           <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value={t.cost} className="hc-c12-last-row" />
-        </section>
+        </Card>
         {/* Review change: Steps is a card, like the item details card above it (was a plain section) */}
-        <section className="hc-c12-card hc-c12-card--mobile hc-c12-steps" aria-labelledby="hc-c12-steps-title">
+        <Card className="hc-c12-card hc-c12-card--mobile hc-c12-steps" padding="large" gap={3} aria-labelledby="hc-c12-steps-title">
           <h2 id="hc-c12-steps-title" className="hc-large-bold">
             Steps
           </h2>
@@ -180,7 +181,7 @@ function Task() {
           </ol>
           {/* Review change: Safety first sits inside the Steps section, under the steps (was below it) */}
           {safetyNote}
-        </section>
+        </Card>
         {/* Review change: the part is the Need a part? card, as on web, after Steps (was a Part row in the details card
             with a greyed-out Buy link) */}
         {partCard('hc-c12-card--mobile')}
@@ -210,7 +211,7 @@ function Task() {
                 details card was in the right column) */}
             {/* Review change: the item's name is the card's title (e.g. Refrigerator), its model is a row, and each row
                 has an icon (was an Item row with no title) */}
-            <section className="hc-c12-card hc-c12-card--rows" aria-labelledby="hc-c12-details-title">
+            <Card className="hc-c12-card hc-c12-card--rows" padding="large" gap={3} aria-labelledby="hc-c12-details-title">
               <h2 id="hc-c12-details-title" className="hc-large-bold">
                 {itemName}
               </h2>
@@ -218,8 +219,8 @@ function Task() {
               <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.due} />
               <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value={t.time} />
               <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value={t.cost} className="hc-c12-last-row" />
-            </section>
-            <section className="hc-c12-card">
+            </Card>
+            <Card className="hc-c12-card" padding="large" gap={3}>
               <h2 className="hc-large-bold">Steps</h2>
               {t.steps.map((s, i) => (
                 <p key={s} className="hc-medium">
@@ -228,7 +229,7 @@ function Task() {
               ))}
               {/* Review change: Safety first sits inside the Steps card, under the steps (was its own box below it) */}
               {safetyNote}
-            </section>
+            </Card>
             {partCard()}
             {/* Review change: the action buttons sit under the last card, at the right, at their own widths, the main
                 one last (were full-width buttons in a card in a right column, with Reschedule · Skip this time links) */}
@@ -314,7 +315,7 @@ function Guide({ withSuggest = false }: { withSuggest?: boolean }) {
         </div>
         <div className="hc-c12-web__cols">
           <div className="hc-c12-web__main">
-            <section className="hc-c12-card">
+            <Card className="hc-c12-card" padding="large" gap={3}>
               <h2 className="hc-large-bold">Steps</h2>
               {guideSteps.map((s, i) => (
                 <div key={i} className={['hc-c12-gstep', i === 1 && 'hc-c12-gstep--active'].filter(Boolean).join(' ')}>
@@ -336,22 +337,22 @@ function Guide({ withSuggest = false }: { withSuggest?: boolean }) {
                     </p>
                   ))}
               </div>
-            </section>
+            </Card>
             {safety}
           </div>
           <aside className="hc-c12-web__side">
-            <section className="hc-c12-card hc-c12-card--rows">
+            <Card className="hc-c12-card hc-c12-card--rows" padding="large" gap={3}>
               <DetailRow label="Item" value="AC / heat pump · Trane XR14" />
               <DetailRow label="Time" value="About 15 minutes" />
               <DetailRow label="Cost" value="$12–$25 for the filter" />
-            </section>
-            <section className="hc-c12-card">
+            </Card>
+            <Card className="hc-c12-card" padding="large" gap={3}>
               <h2 className="hc-large-bold">Community-improved</h2>
               <p className="hc-medium hc-muted">
                 3 accepted edits from homeowners and pros. Hover any step and choose Suggest a change; the Care Library agent checks it and
                 HouseCue approves before it appears.
               </p>
-            </section>
+            </Card>
           </aside>
         </div>
       </div>

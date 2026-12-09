@@ -11,14 +11,14 @@ import { FormDialog } from '../../shells/EditDialog';
  * Not a screen: the registry only picks up files named <CODE>-<slug>.tsx.
  */
 
-export const DOC_TYPES = ['Receipt', 'Warranty', 'Manual', 'Invoice', 'Inspection', 'Permit', 'Insurance', 'Other'];
+const DOC_TYPES = ['Receipt', 'Warranty', 'Manual', 'Invoice', 'Inspection', 'Permit', 'Insurance', 'Other'];
 /**
  * "Linked to" (review change): the home's known things: Whole home, its systems, then every known device with its room
  * ("Smoke and CO alarm · Kitchen"), the same devices as C46 Connected devices.
  */
 const LINKS = ['Whole home', ...systems.map((s) => `${s.name} · ${s.model}`), ...homeDevices.map((d) => `${d.name} · ${d.room}`)];
 
-export type NewDocument = { title: string; type: string; linked: string; fileName: string; size: string };
+type NewDocument = { title: string; type: string; linked: string; fileName: string; size: string };
 
 const sizeLabel = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

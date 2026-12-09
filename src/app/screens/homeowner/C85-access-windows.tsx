@@ -16,6 +16,7 @@ import type { ScreenProps } from '../registry';
 import { AddAccessTimeDialog } from './_add-access-time';
 import { useTenantBack } from './_tenant-back';
 import { personaTenant, savePersonaTenant } from './_tenant-jobs';
+import { Card } from '../../../components/Card/Card';
 import './C85-access-windows.css';
 
 const WINDOWS = ['Weekdays 7–9 AM', 'Weekdays after 5 PM', 'Sat 9 AM–1 PM'];
@@ -86,6 +87,24 @@ export default function AccessWindows(_: ScreenProps) {
     </div>
   );
 
+  // Review change: a note that goes to every pro approved for a job at the home (phone and web)
+  const proNoteCard = (
+    <Card>
+      <h2 className="hc-large-bold">Note for pros</h2>
+      <p className="hc-small hc-muted">
+        Shared with every pro {company} books for a job at your home, with the visit details. Don’t include door codes
+        here: put those in Entry details.
+      </p>
+      <Input
+        type="multiline"
+        rows={3}
+        label="Your note"
+        placeholder="e.g. Dog in the backyard, please knock first. Park on the street, not the driveway."
+        value={proNote}
+        onValueChange={setProNote}
+      />
+    </Card>
+  );
   if (device === 'mobile') {
     return (
       <MobileShell
@@ -101,21 +120,7 @@ export default function AccessWindows(_: ScreenProps) {
           checked={entryWhenOut}
           onCheckedChange={setEntryWhenOut}
         />
-        <section className="hc-c85-card">
-          <h2 className="hc-large-bold">Note for pros</h2>
-          <p className="hc-small hc-muted">
-            Shared with every pro {company} books for a job at your home, with the visit details. Don’t include door codes
-            here: put those in Entry details.
-          </p>
-          <Input
-            type="multiline"
-            rows={3}
-            label="Your note"
-            placeholder="e.g. Dog in the backyard, please knock first. Park on the street, not the driveway."
-            value={proNote}
-            onValueChange={setProNote}
-          />
-        </section>
+        {proNoteCard}
         {addDialog}
       </MobileShell>
     );
@@ -123,7 +128,7 @@ export default function AccessWindows(_: ScreenProps) {
 
   return (
     <WebShell role="tenant" nav="home">
-      <div className="hc-c85-web">
+      <div className="hc-web">
         <header className="hc-c85-web__head">
           <div className="hc-c85-web__title">
             {/* Review change: Home / Access & entry ("Your home" went back a journey step, to Report an issue) */}
@@ -139,13 +144,13 @@ export default function AccessWindows(_: ScreenProps) {
             </p>
           </div>
         </header>
-        <div className="hc-c85-web__cols">
+        <div className="hc-web__cols">
           <div className="hc-c85-web__main">
-            <section className="hc-c85-card">
+            <Card>
               <h2 className="hc-large-bold">Usual times you’re home</h2>
               {chips()}
-            </section>
-            <section className="hc-c85-card">
+            </Card>
+            <Card>
               <h2 className="hc-large-bold">Entry permission</h2>
               <SettingRow
                 title="Allow entry when I’m out"
@@ -154,23 +159,8 @@ export default function AccessWindows(_: ScreenProps) {
                 onCheckedChange={setEntryWhenOut}
               />
               {entryWhenOut && <Input label="Entry details (encrypted)" value={entryDetails} onValueChange={setEntryDetails} />}
-            </section>
-            {/* Review change: a note that goes to every pro approved for a job at the home */}
-            <section className="hc-c85-card">
-              <h2 className="hc-large-bold">Note for pros</h2>
-              <p className="hc-small hc-muted">
-                Shared with every pro {company} books for a job at your home, with the visit details. Don’t include door codes
-                here: put those in Entry details.
-              </p>
-              <Input
-                type="multiline"
-                rows={3}
-                label="Your note"
-                placeholder="e.g. Dog in the backyard, please knock first. Park on the street, not the driveway."
-                value={proNote}
-                onValueChange={setProNote}
-              />
-            </section>
+            </Card>
+            {proNoteCard}
           </div>
           {/* Review change: no Notices received card */}
         </div>

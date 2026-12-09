@@ -19,6 +19,7 @@ All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has s
 - **ConsentRow** `{ children, required?=true, checked?/defaultChecked?, onChange?, error?, linkLabel?='Read', linkHref?, onLinkClick? }`
 - **NumberStepper** `{ title, helper?, value?/defaultValue?, onValueChange?, min?, max?, step? }`
 - **Upload** `{ state?: 'idle'|'dragging'|'uploading'|'done'|'error', onFiles?, accept?, hint?, fileName?, progress?, meta?, onCancel?, onReplace?, errorTitle?, errorMessage?, onRetry? }`
+- **Chip** `{ selected?, size?: 'medium'|'small' }` + button attrs; **ChipGroup** `{ scroll? }` + div attrs — pill buttons for filters, time slots, tags and small tab rows (no Figma component yet). Set the semantics yourself: `role="radio"` + `aria-checked` in a radiogroup, `role="tab"` + `aria-selected`, or `aria-pressed` for toggles (the default when `selected` is set and there is no role). `scroll` keeps one row that scrolls sideways.
 
 ## Feedback
 - **StatusPill** `{ label, tone?: 'neutral'|'info'|'success'|'warning'|'danger' }` — tone defaults from the label via `toneForLabel(label)`.
@@ -36,6 +37,7 @@ All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has s
 - **PushCard** `{ meta, title, body }` — notification previews.
 
 ## Content
+- **Card** `{ as?: 'section'|'div'|'article'|'li'|'aside', padding?: 'medium'|'large', gap?: 0|1|2|3|4 }` + element attrs — the plain content card (card fill, hairline border, 12px radius, children stacked; 16px padding and 8px gap by default, large = 24px). No Figma component yet.
 - **AgentCard** `{ name?, children }` — agent speech bubble with the HouseCue symbol (also used in C09 chat).
 - **UserBubble** `{ children }` — user chat message.
 - **OptionCard** `{ title, description?, icon?, selected? }` + button attrs; put cards in a `role="radiogroup"`.

@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { useConnectFail } from '../../prototype/connectFail';
+import { useConnectFlow } from '../../prototype/connectFail';
 import { AccountConfirmDialog } from '../../shells/AccountConfirmDialog';
 import { ConnectFailed } from '../../shells/ConnectFailed';
 import { MobileShell } from '../../shells/MobileShell';
 import { useSetupFlow } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C43-calendar-connect.css';
 
 const CALENDARS = ['Google Calendar', 'Microsoft Outlook', 'Apple Calendar'];
@@ -42,20 +44,7 @@ export default function CalendarConnect(_: ScreenProps) {
   const [calendar, setCalendar] = useState(CALENDARS[0]);
   const [windows, setWindows] = useState<string[]>([WINDOWS[0]]);
   const { fromSetup } = useSetupFlow();
-  const [connected, setConnected] = useState<string | null>(null);
-  const [connecting, setConnecting] = useState(false);
-  // Review change: "Connections fail" (prototype shortcuts panel) makes connecting end in the failure panel
-  const fail = useConnectFail();
-  const [failedFor, setFailedFor] = useState<string | null>(null);
-  useEffect(() => {
-    if (!connecting) return;
-    const t = setTimeout(() => {
-      if (fail) setFailedFor(calendar);
-      else setConnected(calendar);
-      setConnecting(false);
-    }, 900);
-    return () => clearTimeout(t);
-  }, [connecting, calendar, fail]);
+  const { connected, setConnected, connecting, setConnecting, failedFor, setFailedFor } = useConnectFlow(calendar);
 
   // Connect → confirm the account first; then connect here (setup flow) or go on to the next journey step
   const [signingIn, setSigningIn] = useState<'mine' | 'other' | null>(null);
@@ -166,21 +155,21 @@ export default function CalendarConnect(_: ScreenProps) {
 
   return (
     <WebShell nav="agent">
-      <div className="hc-c43-web">
+      <div className="hc-web">
         <header className="hc-c43-web__head">
           <h1 className="hc-h2">Connect your calendar</h1>
           <p className="hc-medium hc-muted">Needed to schedule estimates and jobs automatically</p>
         </header>
-        <div className="hc-c43-web__cols">
-          <div className="hc-c43-web__col">
-            <section className="hc-c43-card">
+        <div className="hc-web__cols">
+          <div className="hc-web__col">
+            <Card>
               <h2 className="hc-large-bold">Choose a calendar</h2>
               {options}
               {connectBlock}
-            </section>
+            </Card>
           </div>
-          <div className="hc-c43-web__col">
-            <section className="hc-c43-card">
+          <div className="hc-web__col">
+            <Card>
               <h2 className="hc-large-bold">What your agent sees</h2>
               <dl className="hc-c43-kv">
                 <div>
@@ -192,23 +181,22 @@ export default function CalendarConnect(_: ScreenProps) {
                   <dd className="hc-medium-semibold">Titles, people, notes (assumption)</dd>
                 </div>
               </dl>
-            </section>
-            <section className="hc-c43-card">
+            </Card>
+            <Card>
               <h2 className="hc-large-bold">Or enter times by hand</h2>
-              <div className="hc-c43-chips" role="group" aria-label="Times that work">
+              <ChipGroup role="group" aria-label="Times that work">
                 {WINDOWS.map((w) => (
-                  <button
+                  <Chip
                     key={w}
-                    type="button"
                     aria-pressed={windows.includes(w)}
-                    className={['hc-c43-chip', windows.includes(w) && 'hc-c43-chip--selected'].filter(Boolean).join(' ')}
+                    selected={windows.includes(w)}
                     onClick={() => toggleWindow(w)}
                   >
                     {w}
-                  </button>
+                  </Chip>
                 ))}
-              </div>
-            </section>
+              </ChipGroup>
+            </Card>
           </div>
         </div>
       </div>

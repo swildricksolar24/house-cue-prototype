@@ -5,11 +5,6 @@
 }
 
 /* Web */
-.hc-c46-web {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-5);
-}
 .hc-c46-web__head {
   display: flex;
   flex-direction: column;
@@ -126,5 +121,3 @@
   cursor: pointer;
 }
 .hc-c46-link:hover { text-decoration: underline; }
-.hc-c46-link:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); }
-.hc-c46-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
