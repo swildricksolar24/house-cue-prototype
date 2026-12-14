@@ -14,7 +14,7 @@ type Step = { photo: string; alt: string; title: string; tag: string; tagIcon: I
 const STEPS: Step[] = [
   {
     photo: homePhoto,
-    alt: 'A couple smiling at a tablet at home',
+    alt: 'A couple on a sofa setting up their home on a tablet',
     title: 'Tell us about your home',
     tag: 'About 5 minutes',
     tagIcon: 'clock',
@@ -27,7 +27,7 @@ const STEPS: Step[] = [
   },
   {
     photo: planPhoto,
-    alt: 'A wooden front door between cactus and a potted plant',
+    alt: 'A modern desert home with a pool at dusk',
     title: 'Get a plan for upkeep',
     tag: 'Ready right away',
     tagIcon: 'calendar',
@@ -40,7 +40,7 @@ const STEPS: Step[] = [
   },
   {
     photo: proPhoto,
-    alt: 'A technician servicing an outdoor air conditioning unit',
+    alt: 'A technician wiring an outdoor air conditioning unit',
     title: 'Let your agent handle pros',
     tag: 'Always with your OK',
     tagIcon: 'shield',
