@@ -13,11 +13,12 @@ import { WebShell } from '../../shells/WebShell';
 import { homeItems } from '../../data/sample';
 import type { ScreenProps } from '../registry';
 import { itemDetails } from './_item-details';
+import { loadAddedItems } from './_items';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C25-warranties-and-claims.css';
 
-type Coverage = { id: string; title: string; mobile?: string; web: string; status: 'Active' | 'Expired' };
+type Coverage = { id: string; title: string; mobile?: string; web: string; status: 'Active' | 'Expired' | 'Not added' };
 
 /**
  * Review change: every item on Systems and appliances with its warranty (_item-details.ts, also on the item's page), active
@@ -33,7 +34,7 @@ const coverage: Coverage[] = homeItems
   })
   .sort((x, y) => (x.status === y.status ? 0 : x.status === 'Active' ? -1 : 1));
 
-const tone: Record<Coverage['status'], TaskRowTagTone> = { Active: 'success', Expired: 'info' };
+const tone: Record<Coverage['status'], TaskRowTagTone> = { Active: 'success', Expired: 'info', 'Not added': 'info' };
 
 type Tab = 'Coverage' | 'Claims';
 
@@ -44,9 +45,17 @@ type Tab = 'Coverage' | 'Claims';
 export default function WarrantiesAndClaims(_: ScreenProps) {
   const { device, screenState: rawState, setScreenState } = usePrototype();
   // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
-  const screenState = useNewUserState(rawState, ['homeowner']);
+  const pageState = useNewUserState(rawState, ['homeowner']);
   // Review change: the new homeowner has no claims either
   const noClaims = useNewUser() === 'homeowner';
+  // Review change: the items saved on Add an item (_items.ts) are listed after the sample coverage with no warranty on
+  // file yet ("Not added"); a new homeowner who has saved items sees them instead of "No warranties yet"
+  const added = loadAddedItems(noClaims);
+  const screenState = pageState === 'empty' && noClaims && added.length ? 'default' : pageState;
+  const addedCoverage: Coverage[] = added.map((i) => {
+    const line = ['No warranty on file', i.model !== 'Not added' && i.model, i.where].filter(Boolean).join(' · ');
+    return { id: i.id, title: i.name, mobile: line, web: line, status: 'Not added' };
+  });
   const noClaimsNote = <p className="hc-medium hc-muted">No claims yet. Claims you start on a warranty show up here.</p>;
   const flow = useFlow();
   const [tab, setTab] = useState<Tab>('Coverage');
@@ -56,12 +65,12 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
   // The open claim leads into the dispute flow (next step there); elsewhere it opens Issues and disputes.
   const openClaim = () => (inDispute ? flow.goNext() : flow.go('C31'));
 
-  const rows = coverage
+  const rows = [...(noClaims ? [] : coverage), ...addedCoverage]
     .filter((c) => device === 'web' || c.mobile)
     .map((c) => (
       <TaskRow
         key={c.id}
-        className={c.status === 'Expired' ? 'hc-c25-row--neutral' : undefined}
+        className={c.status !== 'Active' ? 'hc-c25-row--neutral' : undefined}
         icon="shield"
         title={c.title}
         meta={device === 'mobile' ? c.mobile : c.web}
@@ -110,7 +119,8 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
         </ChipGroup>
         {showCoverage && (
           <>
-            <h2 className="hc-large-bold">Active coverage</h2>
+            {/* Saved items without a warranty aren't active coverage, so the heading is just Coverage then (as on web) */}
+            <h2 className="hc-large-bold">{addedCoverage.length ? 'Coverage' : 'Active coverage'}</h2>
             {coverageBody}
           </>
         )}

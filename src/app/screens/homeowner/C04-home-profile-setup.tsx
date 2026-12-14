@@ -16,7 +16,7 @@ import { WebShell } from '../../shells/WebShell';
 import { isNewUser, NEW_HOME_ADDRESS, setNewHome } from '../../prototype/newUser';
 import { addProperties, setSignupAddresses, splitAddress } from '../../prototype/portfolio';
 import type { ScreenProps } from '../registry';
-import { getSavedHome, OnboardingStepper, saveHome, TextLink, WebCard, WebStepHeader } from './_onboarding';
+import { getSavedHome, LANDLORD_STEPS, OnboardingStepper, saveHome, TextLink, WebCard } from './_onboarding';
 import './C04-home-profile-setup.css';
 
 type Option = { id: string; title: string; description: string; icon: IconName };
@@ -33,7 +33,7 @@ const rentalOptions: Option[] = [
   { id: 'help', title: 'A home I help with', description: 'Caregiver or co-owner', icon: 'home' },
 ];
 
-type Detail = { id: string; label: string; value: string };
+type Detail = { id: string; label: string; value: string; example: string };
 
 /**
  * Review change: the card is broken into numbered steps. Step 1 (home address) comes first; the later steps stay
@@ -60,21 +60,35 @@ function NumberedStep({ n, title, done, disabled, children }: { n: number; title
   );
 }
 
+// The demo home's details (2218 W Palm Ln), as Figma draws them; each one's example is the blank field's placeholder
 const mobileDetails: Detail[] = [
-  { id: 'type', label: 'Home type · county records', value: 'Single-family' },
-  { id: 'size', label: 'Size · county records', value: '1,850 sq ft' },
-  { id: 'year', label: 'Year built · county records', value: '1978' },
-  { id: 'cooling', label: 'Cooling and heating · likely', value: 'Heat pump' },
-  { id: 'water', label: 'Water heater · likely', value: 'Gas, tank' },
-  { id: 'pool', label: 'Pool', value: 'Yes' },
+  { id: 'type', label: 'Home type · county records', value: 'Single-family', example: 'Single-family' },
+  { id: 'size', label: 'Size · county records', value: '1,850 sq ft', example: '1,850 sq ft' },
+  { id: 'year', label: 'Year built · county records', value: '1978', example: '1978' },
+  { id: 'cooling', label: 'Cooling and heating · likely', value: 'Heat pump', example: 'Heat pump' },
+  { id: 'water', label: 'Water heater · likely', value: 'Gas, tank', example: 'Gas, tank' },
+  { id: 'pool', label: 'Pool', value: 'Yes', example: 'Yes or no' },
 ];
 
 const webDetails: Detail[] = [
-  { id: 'type', label: 'Home type · county records', value: 'Single-family' },
-  { id: 'size', label: 'Size · county records', value: '1,850 sq ft' },
-  { id: 'year', label: 'Year built · county records', value: '1978' },
-  { id: 'systems', label: 'Systems · likely', value: 'Heat pump · gas water heater · pool' },
+  { id: 'type', label: 'Home type · county records', value: 'Single-family', example: 'Single-family' },
+  { id: 'size', label: 'Size · county records', value: '1,850 sq ft', example: '1,850 sq ft' },
+  { id: 'year', label: 'Year built · county records', value: '1978', example: '1978' },
+  { id: 'systems', label: 'Systems · likely', value: 'Heat pump · gas water heater · pool', example: 'Heat pump · gas water heater · pool' },
 ];
+
+/** Review change: the new homeowner's own home (1727 E Bushnell Ave), what the helper menu's New homeowner fills in */
+const NEW_HOME_DETAILS: Record<string, string> = {
+  type: 'Townhouse',
+  size: '1,420 sq ft',
+  year: '2004',
+  cooling: 'Central AC, gas furnace',
+  water: 'Electric, tank',
+  pool: 'No',
+  systems: 'Central AC · gas furnace · electric water heater',
+};
+const DEMO_HOME_DETAILS: Record<string, string> = Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value]));
+const BLANK_DETAILS: Record<string, string> = Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, '']));
 
 /**
  * C04 Home profile setup — Figma onboarding mobile 215:11979 (address + who) → 4b Confirm details 230:35405,
@@ -111,7 +125,8 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
         (fromAgent
           ? {
               address: isNewUser('homeowner') ? NEW_HOME_ADDRESS : sampleAddress,
-              details: Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value])),
+              // Review change: a new homeowner's details stay blank (was the demo home's)
+              details: isNewUser('homeowner') ? BLANK_DETAILS : DEMO_HOME_DETAILS,
               who: 'me',
             }
           : null))
@@ -120,9 +135,11 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
   // Review decision: the address starts empty and is required; Continue stays disabled until it's filled
   const [address, setAddress] = useState(located ? sampleAddress : (saved?.address ?? ''));
   const [stage, setStage] = useState<'address' | 'confirm'>((!rental && screenState === 'error') || saved ? 'confirm' : 'address');
-  const [details, setDetails] = useState<Record<string, string>>(
-    () => saved?.details ?? Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value])),
-  );
+  // Review change: the house details start blank for every user, as fields to type in (was the demo home's details,
+  // 1,850 sq ft, 1978 and so on, shown as public records for any address). The helper menu's fill-in fills them, and
+  // then they show as rows with Edit, as the public-records lookup would. They're optional: Continue needs the address.
+  const [details, setDetails] = useState<Record<string, string>>(() => saved?.details ?? BLANK_DETAILS);
+  const [filledIn, setFilledIn] = useState(() => Object.values(saved?.details ?? {}).some((v) => v.trim() !== ''));
   const [editing, setEditing] = useState<string | null>(null);
   // Rental owner: the extra property addresses added with "Add another property"
   const [moreAddresses, setMoreAddresses] = useState<string[]>([]);
@@ -139,7 +156,6 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
     saveHome({ address, details, who });
     flow.go('C06');
   };
-  const recordDefaults = () => Object.fromEntries([...mobileDetails, ...webDetails].map((d) => [d.id, d.value]));
   const changeAddress = (v: string) => {
     setAddress(v);
     setConfirmed(false);
@@ -147,24 +163,36 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
   };
   const confirmAddress = (value = address) => {
     setAddress(value);
-    setDetails(recordDefaults());
+    setDetails(BLANK_DETAILS);
+    setFilledIn(false);
     setConfirmed(true);
+  };
+  // The helper menu's fill-in: the address (confirmed) and its details; New homeowner gets their own home, Current
+  // homeowner the demo home
+  const fillHome = () => {
+    const fresh = isNewUser('homeowner');
+    setAddress(fresh ? NEW_HOME_ADDRESS : sampleAddress);
+    setConfirmed(true);
+    setDetails(fresh ? NEW_HOME_DETAILS : DEMO_HOME_DETAILS);
+    setFilledIn(true);
+    setEditing(null);
   };
 
   const addressOk = address.trim().length >= 5;
-  // Confirmed details can be edited but not left blank
-  const detailsOk = Object.values(details).every((v) => v.trim() !== '');
   const street = address.split(',')[0].trim();
-  const recordsNote = `We filled these in from public records for ${street || 'your home'}. Fix anything that’s off.`;
+  const recordsNote = filledIn
+    ? `We filled these in from public records for ${street || 'your home'}. Fix anything that’s off.`
+    : 'Add a few details about your home. You can change them later.';
 
   useDemoActions(
-    stage !== 'address'
-      ? []
-      : rental
+    rental
+      ? stage === 'address'
         ? // Review change: the landlord sign-up (rental owner) fills as the landlord demo
           [{ label: 'Landlord Demo', onClick: () => setAddress(sampleAddress) }]
-        : // the new homeowner (New homeowner on the panel) fills in their own address, not Marty's
-          [{ label: 'Homeowner Demo', onClick: () => confirmAddress(isNewUser('homeowner') ? NEW_HOME_ADDRESS : sampleAddress) }],
+        : []
+      : // Review change: fills the address and the house details (also on the phone's Is this right? screen); the new
+        // homeowner gets their own home, not Marty's
+        [{ label: 'Homeowner Demo', onClick: fillHome }],
   );
 
   const options = (list: Option[]) => (
@@ -185,7 +213,22 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
     />
   );
 
-  const detailRows = (list: Detail[]) => (
+  // Blank: a field per detail (the label without "· county records"), the example as placeholder. Filled in from the
+  // helper menu: rows with Edit
+  const detailRows = (list: Detail[]) =>
+    !filledIn ? (
+      <div className="hc-onb-stack">
+        {list.map((d) => (
+          <Input
+            key={d.id}
+            label={d.label.split(' · ')[0]}
+            placeholder={`e.g. ${d.example}`}
+            value={details[d.id]}
+            onValueChange={(v) => setDetails((s) => ({ ...s, [d.id]: v }))}
+          />
+        ))}
+      </div>
+    ) : (
     <div>
       {list.map((d) =>
         editing === d.id ? (
@@ -204,11 +247,11 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
             />
           </div>
         ) : (
-          <DetailRow key={d.id} label={d.label} value={details[d.id]} onAction={() => setEditing(d.id)} />
+          <DetailRow key={d.id} label={d.label} value={details[d.id] || 'Not added'} onAction={() => setEditing(d.id)} />
         ),
       )}
     </div>
-  );
+    );
 
   const bookingBanner = (
     <Banner title="Booking is live here">
@@ -256,11 +299,13 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
       return (
         <MobileShell
           className="hc-onb-mobile"
-          header={{ title: 'Your home', step: '4 of 4', progress: 4 / 4 }}
+          header={{ title: 'Properties' }}
           bottom={
             <BottomActions primaryLabel="Continue" onPrimary={continueRental} primaryDisabled={!addressOk} secondaryLabel="Add another property" onSecondary={addAnother} />
           }
         >
+          {/* Review change: the landlord sign-up's labelled stepper (was the app bar's "4 of 4" and progress) */}
+          <OnboardingStepper step={4} steps={LANDLORD_STEPS} />
           <h1 className="hc-h4">Who is this home for?</h1>
           {options(rentalOptions)}
           {addressInput('First property address')}
@@ -272,8 +317,8 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
     return (
       <WebShell layout="onboarding" className="hc-onb-web">
         <WebCard>
-          <WebStepHeader step={4} total={4} />
-          <h1 className="hc-h2">Where’s your home?</h1>
+          <OnboardingStepper step={4} steps={LANDLORD_STEPS} />
+          <h1 className="hc-h2">Properties</h1>
           <h2 className="hc-medium-semibold">Who is this home for?</h2>
           {options(rentalOptions)}
           {addressInput('First property address')}
@@ -296,7 +341,13 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
 
   /* ---------- Homeowner onboarding (step 2 of 3) ---------- */
   // Prototype address suggestions (same three as the Figma "A4a" frame); picking one confirms the address
-  const suggestions = ['2218 W Palm Ln, Phoenix, AZ 85015', '2218 W Palm Dr, Tucson, AZ 85705', '2218 W Palmaire Ave, Phoenix, AZ 85021'];
+  // Review change: the three sample addresses show only while they match what's typed; otherwise the address as typed is
+  // the suggestion, so picking it keeps it (the Dashboard then shows that address). Before, the list was always the three
+  // samples, so any typed address was replaced by 2218 W Palm Ln (or another sample) when picked.
+  const typed = address.trim().replace(/\s+/g, ' ');
+  const samples = ['2218 W Palm Ln, Phoenix, AZ 85015', '2218 W Palm Dr, Tucson, AZ 85705', '2218 W Palmaire Ave, Phoenix, AZ 85021'];
+  const matching = samples.filter((a) => a.toLowerCase().includes(typed.toLowerCase()));
+  const suggestions = matching.length ? matching : typed.length >= 5 ? [typed] : [];
   const showSuggestions = !confirmed && address.trim().length >= 3;
   const addressStep = (
     <NumberedStep n={1} title="Home address" done={confirmed}>
@@ -310,7 +361,8 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
                 <button type="button" onClick={() => confirmAddress(a)}>
                   <Icon name="location" size={20} />
                   <span>
-                    <strong>{line1}</strong>, {rest.join(', ')}
+                    <strong>{line1}</strong>
+                    {rest.length > 0 && `, ${rest.join(', ')}`}
                   </span>
                 </button>
               </li>
@@ -340,7 +392,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
           {detailRows(list)}
         </>
       ) : (
-        <p className="hc-medium hc-muted">We’ll fill these in from public records once you confirm your address.</p>
+        <p className="hc-medium hc-muted">You can add your home’s details once you confirm your address.</p>
       )}
     </NumberedStep>
   );
@@ -351,7 +403,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
         <MobileShell
           className="hc-onb-mobile"
           header={{ title: 'Your home', onBack: () => setStage('address') }}
-          bottom={<BottomActions primaryLabel="Looks right" onPrimary={finish} primaryDisabled={!detailsOk} />}
+          bottom={<BottomActions primaryLabel={filledIn ? 'Looks right' : 'Continue'} onPrimary={finish} />}
         >
           <OnboardingStepper step={2} />
           {detailsStep(mobileDetails)}
@@ -381,7 +433,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
         {detailsStep(webDetails)}
         {bookingBanner}
         <div className="hc-onb-actions">
-          <Button fullWidth onClick={finish} disabled={!confirmed || !detailsOk}>
+          <Button fullWidth onClick={finish} disabled={!confirmed}>
             Continue
           </Button>
         </div>

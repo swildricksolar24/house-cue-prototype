@@ -135,10 +135,21 @@ export function ProSetupCard() {
   );
 }
 
+/** The tabs' names, for ProNotLivePage's breadcrumb on a page inside a tab */
+const PRO_TAB_LABELS: Record<VendorNavKey, string> = {
+  today: 'Today',
+  requests: 'Requests',
+  jobs: 'Jobs',
+  earnings: 'Earnings',
+  account: 'Account',
+};
+
 /**
  * A tab's main page for a new pro who isn't live yet (review change): the tab's title, nothing in it, and a note with
  * Finish setting up (opens the go-live checklist, V07). Requests (V09), Jobs (V11) and Earnings (V16) show it instead
  * of the Pro Demo's sample data while the pro is setting up.
+ * Review change: `subPage` is for a page inside the tab (a request's quote, a job's messages…), which a new pro has
+ * nothing for either: breadcrumb "<Tab> / <title>" and a back arrow on the phone, both to the tab's main page.
  */
 export function ProNotLivePage({
   active,
@@ -146,16 +157,20 @@ export function ProNotLivePage({
   subtitle,
   emptyTitle,
   body,
+  subPage = false,
 }: {
   active: VendorNavKey;
   title: string;
   subtitle: string;
   emptyTitle: string;
   body: string;
+  subPage?: boolean;
 }) {
   const navigate = useNavigate();
   const { keep } = useProNav();
   const { device } = usePrototype();
+  const paths = useProNavPaths();
+  const tabTo = paths[active];
   const note = (
     <StateBlock
       title={emptyTitle}
@@ -166,7 +181,7 @@ export function ProNotLivePage({
   );
   if (device === 'mobile') {
     return (
-      <ProAppMobilePage active={active} appTitle={title}>
+      <ProAppMobilePage active={active} appTitle={title} onBack={subPage && tabTo ? () => navigate(tabTo) : undefined}>
         <h1 className="hc-visually-hidden">{title}</h1>
         {note}
       </ProAppMobilePage>
@@ -177,7 +192,13 @@ export function ProNotLivePage({
       active={active}
       title={title}
       subtitle={subtitle}
-      breadcrumb={<ConsoleBreadcrumb parent={title} current={null} />}
+      breadcrumb={
+        subPage ? (
+          <ConsoleBreadcrumb parent={PRO_TAB_LABELS[active]} parentTo={tabTo} current={title} />
+        ) : (
+          <ConsoleBreadcrumb parent={title} current={null} />
+        )
+      }
     >
       {note}
     </ProAppWebPage>

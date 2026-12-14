@@ -151,6 +151,10 @@ export default function IssuesAndDisputes(_: ScreenProps) {
           <Button variant="secondary" fullWidth onClick={flow.goNext}>
             Add evidence
           </Button>
+          {/* Review change: damage your insurance may cover opens the insurance claim (C73); it had no way in before */}
+          <Button variant="tertiary" fullWidth onClick={() => flow.go('C73', '?from=issues')}>
+            File an insurance claim
+          </Button>
         </div>
         {appealDialog}
       </MobileShell>
@@ -188,6 +192,14 @@ export default function IssuesAndDisputes(_: ScreenProps) {
                 A person can review it. Appeals cost $250, refunded if you win, and are free when less than $500 is in
                 dispute. This one would be free ($120 in dispute).
               </p>
+            </Card>
+            {/* Review change: damage your insurance may cover opens the insurance claim (C73); it had no way in before */}
+            <Card className="hc-c31-card" padding="large">
+              <h2 className="hc-large-bold">Damage to your home?</h2>
+              <p className="hc-small">If your insurance may cover it, we’ll prepare the claim pack for you to submit.</p>
+              <Button variant="secondary" onClick={() => flow.go('C73', '?from=issues')}>
+                File an insurance claim
+              </Button>
             </Card>
             <Banner tone="warning" title="Need help now?">
               For safety or conduct problems on site, contact support and mark it urgent.

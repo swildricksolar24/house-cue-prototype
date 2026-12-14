@@ -7,7 +7,7 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V50-chargeback-notice.css';
 
 const EVIDENCE = [
@@ -26,7 +26,24 @@ const ADDED = { title: 'Your file', description: 'Added just now' };
  * Add more (web) and Add evidence (phone) stand in for a file picker: the first click adds a "Your file" row to the
  * evidence and turns the button off.
  */
-export default function ChargebackNotice(_: ScreenProps) {
+// Review change: the new pro (not live, no jobs) sees "No chargebacks" with Finish setting up, under Earnings /
+// Chargeback; they used to see the Pro Demo's $373 chargeback for job J-20931
+export default function ChargebackNoticeScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage
+      active="earnings"
+      title="Chargeback"
+      subtitle="Not live yet"
+      emptyTitle="No chargebacks"
+      body="If a homeowner’s bank ever reverses a payment for one of your jobs, it shows up here with what to send."
+      subPage
+    />
+  ) : (
+    <ChargebackNotice {...props} />
+  );
+}
+
+function ChargebackNotice(_: ScreenProps) {
   const { device } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();

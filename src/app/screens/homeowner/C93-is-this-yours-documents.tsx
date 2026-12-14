@@ -276,7 +276,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
       <div className="hc-web">
         {/* Breadcrumb of the real path: Home / Documents / …, or Home / Found in your email / … from C45 */}
         <ConsoleBreadcrumb
-          parent="Home"
+          parent="Dashboard"
           parentTo={screenPath('C08')}
           trail={fromEmail ? [{ label: 'Found in your email', to: screenPath('C45') }] : [{ label: 'Documents', to: screenPath('C24') }]}
           current="Is this yours?"

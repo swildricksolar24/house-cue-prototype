@@ -78,7 +78,7 @@ export function SignInDialog({
 }: {
   landlord: boolean;
   email: string;
-  /** Masked phone, e.g. "(602) •••-0187" */
+  /** Masked phone, e.g. "602-•••-0187" */
   phone: string;
   /** The saved settings the dialog starts from */
   state: SignInState;

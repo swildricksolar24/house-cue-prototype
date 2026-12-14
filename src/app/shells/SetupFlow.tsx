@@ -113,7 +113,9 @@ const labelText = (el: HTMLElement) =>
 function findMissing(root: HTMLElement): HTMLElement[] {
   const missing: HTMLElement[] = [];
   root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select').forEach((el) => {
-    if (el.closest(FLOW_CONTROLS) || el.disabled || !isVisible(el)) return;
+    // Review change: a field locked until the one before it is filled (data-setup-required, e.g. Add an item's Category
+    // before a room is chosen) still counts as missing
+    if (el.closest(FLOW_CONTROLS) || (el.disabled && !el.hasAttribute('data-setup-required')) || !isVisible(el)) return;
     if (el instanceof HTMLInputElement && (['checkbox', 'radio', 'hidden', 'search', 'button', 'submit', 'file'].includes(el.type) || el.readOnly)) return;
     if (labelText(el).includes('optional') || /search/i.test(el.getAttribute('placeholder') ?? '')) return;
     if (!el.value.trim()) missing.push(el);
@@ -222,7 +224,7 @@ export function SetupBackButton() {
   return (
     <ConsoleBreadcrumb
       className="hc-web-shell__crumb"
-      parent="Home"
+      parent="Dashboard"
       onParentClick={backToDashboard}
       current={setupChecklist[step - 1]?.label ?? 'Set up your home'}
     />
@@ -279,6 +281,8 @@ export function SetupTracker({ variant }: { variant: 'web' | 'mobile' }) {
 }
 
 const SAVE_EVENT = 'hc-setup-save';
+/** Review change: fired when a step's Save passes its checks, just before the next step opens (Add an item keeps the item then) */
+export const SETUP_SAVED_EVENT = 'hc-setup-saved';
 /**
  * Review change: a screen's own save button (e.g. C05 Add an item's "Save item") can run the setup step's Save: same
  * field check, marks the step done and moves on. Does nothing outside the setup flow.
@@ -313,6 +317,7 @@ export function SetupActions({ variant, edited }: { variant: 'web' | 'mobile'; e
     if (missing.length === 0) {
       // Saved after an edit (Save is only enabled once the step is edited): mark the step done on the dashboard
       markStepDone(setupChecklist[step - 1].id);
+      window.dispatchEvent(new Event(SETUP_SAVED_EVENT));
       return save();
     }
     missing.forEach(flagMissing);

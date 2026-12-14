@@ -7,9 +7,10 @@ import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProTable, useProFrom } from './_pro-signup';
+import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, ProTable, useProFrom } from './_pro-signup';
 import './V55-subscription-billing.css';
 
 type Status = { label: string; tone: StatusTone };
@@ -47,18 +48,25 @@ export default function SubscriptionBilling(_: ScreenProps) {
   const settings = `${screenPath('V24', 'pro')}${keep}`;
   const subscription = `${screenPath('V54', 'pro')}${keep}`;
 
-  const allPaid = state === 'all-paid';
-  const deducted = state === 'deducted';
-  const reverted = state === 'reverted';
-  const failed = !allPaid && !deducted && !paid;
+  // Review change: the new pro has no failed charge, no card on file and no billing history: "You're on Free · no
+  // charges yet" (or Pro, billed once they go live, if they picked it on V53), "No card on file" with Add, and "No charges
+  // yet"; they used to see the Pro Demo's failed $25 charge, its expired card •••• 4242 and its billing history
+  const newPro = useNewUser() === 'pro';
+  const plan = getProPlan();
+  const allPaid = state === 'all-paid' && !newPro;
+  const deducted = state === 'deducted' && !newPro;
+  const reverted = state === 'reverted' && !newPro;
+  const failed = !newPro && !allPaid && !deducted && !paid;
 
   const cardLine = newCard
     ? `•••• ${newCard.last4} · expires ${newCard.expiry}`
-    : allPaid
-      ? '•••• 4242 · expires 10/29'
-      : mobile
-        ? '•••• 4242 · expired'
-        : '•••• 4242 · expired 10/26';
+    : newPro
+      ? 'No card on file'
+      : allPaid
+        ? '•••• 4242 · expires 10/29'
+        : mobile
+          ? '•••• 4242 · expired'
+          : '•••• 4242 · expired 10/26';
 
   const nov18: Status = paid
     ? { label: 'Paid', tone: 'success' }
@@ -74,7 +82,17 @@ export default function SubscriptionBilling(_: ScreenProps) {
     setEditing(false);
   };
 
-  const banner = paid ? (
+  const banner = newPro ? (
+    plan === 'pro' ? (
+      <Banner tone="info" title="You’re on Pro · no charges yet">
+        Pro is billed monthly to your card once you go live. Nothing has been charged.
+      </Banner>
+    ) : (
+      <Banner tone="info" title="You’re on Free · no charges yet">
+        Free has no monthly charge. If you move to Pro, it’s billed to your card here.
+      </Banner>
+    )
+  ) : paid ? (
     <Banner tone="success" title="Card updated and $25 paid">
       Nothing will be taken from your payout. Pro continues as normal.
     </Banner>
@@ -99,8 +117,10 @@ export default function SubscriptionBilling(_: ScreenProps) {
   );
 
   const owed = !paid && (failed || reverted);
+  /** Review change: the new pro has no card until they add one here */
+  const noCard = newPro && !newCard;
   const form = editing && (
-    <ProCard title={owed ? 'Update card and pay $25' : 'Update card'}>
+    <ProCard title={owed ? 'Update card and pay $25' : noCard ? 'Add card' : 'Update card'}>
       <Input label="Card number" value={card} onValueChange={setCard} autoComplete="off" />
       <div className="hc-v55-pair">
         <Input label="Expiry" placeholder="MM/YY" value={expiry} onValueChange={setExpiry} autoComplete="off" />
@@ -129,9 +149,11 @@ export default function SubscriptionBilling(_: ScreenProps) {
 
   const updateLink = (
     <button type="button" className="hc-v55-link hc-focus-ring" onClick={() => setEditing(true)} disabled={editing}>
-      Update
+      {noCard ? 'Add' : 'Update'}
     </button>
   );
+  /** Review change: the new pro's billing history: none yet */
+  const noCharges = <p className="hc-small hc-muted">No charges yet. Your Pro subscription charges show up here.</p>;
 
   /* ---------------- Phone ---------------- */
   if (mobile) {
@@ -152,12 +174,16 @@ export default function SubscriptionBilling(_: ScreenProps) {
           </div>
           {updateLink}
         </div>
-        <div>
-          {paid && <ListRow title="Nov 18 · Pro subscription" description="$25 · paid by card" />}
-          {deducted && <ListRow title="Nov 18 · Pro subscription" description="$25 · from Nov 21 payout" />}
-          <ListRow title="Nov 4 · Pro subscription" description="$25 · paid" />
-          <ListRow title="Oct 4 · Pro subscription" description="$0 · first-500 promo" />
-        </div>
+        {newPro ? (
+          noCharges
+        ) : (
+          <div>
+            {paid && <ListRow title="Nov 18 · Pro subscription" description="$25 · paid by card" />}
+            {deducted && <ListRow title="Nov 18 · Pro subscription" description="$25 · from Nov 21 payout" />}
+            <ListRow title="Nov 4 · Pro subscription" description="$25 · paid" />
+            <ListRow title="Oct 4 · Pro subscription" description="$0 · first-500 promo" />
+          </div>
+        )}
       </ProAppMobilePage>
     );
   }
@@ -203,17 +229,21 @@ export default function SubscriptionBilling(_: ScreenProps) {
           {form}
         </div>
         <div className="hc-web__col">
-          <ProTable
-            head={['Date', 'Item', 'Amount', 'Status']}
-            rows={rows.map(([date, status, amount]) => [
-              <span key="d" className="hc-medium-semibold">
-                {date}
-              </span>,
-              'Pro subscription',
-              amount,
-              <StatusPill key="s" label={status.label} tone={status.tone} />,
-            ])}
-          />
+          {newPro ? (
+            <ProCard title="Billing history">{noCharges}</ProCard>
+          ) : (
+            <ProTable
+              head={['Date', 'Item', 'Amount', 'Status']}
+              rows={rows.map(([date, status, amount]) => [
+                <span key="d" className="hc-medium-semibold">
+                  {date}
+                </span>,
+                'Pro subscription',
+                amount,
+                <StatusPill key="s" label={status.label} tone={status.tone} />,
+              ])}
+            />
+          )}
         </div>
       </div>
     </ProAppWebPage>

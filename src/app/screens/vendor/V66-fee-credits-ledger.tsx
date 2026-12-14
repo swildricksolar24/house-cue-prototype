@@ -7,6 +7,7 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
@@ -47,7 +48,9 @@ export default function FeeCreditsLedger(_: ScreenProps) {
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';
   const mobile = device === 'mobile';
-  const state = screenState as string;
+  // Review change: the new pro sees the empty ledger ($0.00 balance, vested, pending and paused, "No fee credits yet"
+  // with how credits are earned, Earn more kept); they used to see the Pro Demo's $86.75 and its activity
+  const state = useNewUserState(screenState, ['pro']) as string;
   const empty = state === 'empty';
   const loading = state === 'loading';
   const error = state === 'error';

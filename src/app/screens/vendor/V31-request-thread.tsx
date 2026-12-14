@@ -9,7 +9,7 @@ import { UserBubble } from '../../../components/UserBubble/UserBubble';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V31-request-thread.css';
 
 type Message = { id: number; from: 'agent' | 'pro' | 'homeowner' | 'call'; text: string };
@@ -53,7 +53,16 @@ const NAMES: Record<Exclude<Message['from'], 'pro'>, string> = {
  * phone stops at the agent's answer); a Send button next to the Message field (Enter sends too). Figma draws one
  * request; ?request= is carried to the breadcrumb, back and Quote, and the thread is the water heater's.
  */
-export default function RequestThread(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no requests, so they see this page empty (ProNotLivePage, Finish setting up) instead of questions with Dana R. about a water heater request at 2218 W Palm Ln
+export default function RequestThreadScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="requests" title="Questions" subtitle="Not live yet" emptyTitle="No questions yet" body="Once you go live, you can ask homeowners about a request here before you quote." />
+  ) : (
+    <RequestThread {...props} />
+  );
+}
+
+function RequestThread(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -66,7 +75,7 @@ export default function RequestThread(_: ScreenProps) {
 
   const [messages, setMessages] = useState<Message[]>(() =>
     phoneShared
-      ? [...THREAD, { id: 5, from: 'agent', text: 'Dana shared her phone with you: (602) 555-0148. The street address is shown at booking.' }]
+      ? [...THREAD, { id: 5, from: 'agent', text: 'Dana shared her phone with you: 602-555-0148. The street address is shown at booking.' }]
       : THREAD,
   );
   const [draft, setDraft] = useState('');
@@ -200,7 +209,7 @@ export default function RequestThread(_: ScreenProps) {
               rows={[
                 { key: 'Area', value: 'Phoenix 85016' },
                 { key: 'Quote by', value: 'Wed 9:00 PM' },
-                { key: 'Homeowner phone', value: phoneShared ? '(602) 555-0148' : 'Shared only with their consent' },
+                { key: 'Homeowner phone', value: phoneShared ? '602-555-0148' : 'Shared only with their consent' },
                 { key: 'Street address', value: 'Shown at booking' },
               ]}
             />

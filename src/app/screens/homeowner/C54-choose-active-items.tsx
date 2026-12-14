@@ -5,9 +5,10 @@ import { Button } from '../../../components/Button/Button';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { currentHome } from '../../data/sample';
+import { useCurrentHome } from '../../prototype/HomeContext';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useNewUserState } from '../../prototype/newUser';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -41,7 +42,13 @@ const MOBILE_ORDER = [0, 1, 2, 3, 10, 4, 5, 6, 7, 8, 9, 11, 12, 13];
  * States: empty / loading / error (B10 111:12583…111:13000). At most 10 items can be selected.
  */
 export default function ChooseActiveItems(_: ScreenProps) {
-  const { device, screenState, setScreenState } = usePrototype();
+  // Review change: the home you're in (a new homeowner's own address), not the demo's 2218 W Palm Ln
+  const currentHome = useCurrentHome().home;
+  const { device, screenState: pickedState, setScreenState } = usePrototype();
+  // Review change: the new homeowner has added no items, so this opens on its empty state ("No items yet", Add an item)
+  // with nothing to keep; they used to see the demo's 14 items and "You have 14 items in …"
+  const screenState = useNewUserState(pickedState, ['homeowner']);
+  const noItems = screenState === 'empty';
   const flow = useFlow();
   const [selected, setSelected] = useState<Set<string>>(() => new Set(ITEMS.slice(0, LIMIT)));
 
@@ -89,12 +96,14 @@ export default function ChooseActiveItems(_: ScreenProps) {
     return (
       <MobileShell
         header={{ title: 'Choose 10 items' }}
-        bottom={<BottomActions primaryLabel={keepLabel} onPrimary={flow.goNext} secondaryLabel="Stay a member" onSecondary={flow.goBack} />}
+        bottom={<BottomActions primaryLabel={keepLabel} onPrimary={flow.goNext} primaryDisabled={noItems} secondaryLabel="Stay a member" onSecondary={flow.goBack} />}
       >
         <div className="hc-c54-list">
-          <Banner tone="warning" title="Pick 10 items to keep active">
-            You have 14 items in {currentHome.address}. On Free, 10 stay active per home; the rest stay saved, read-only.
-          </Banner>
+          {!noItems && (
+            <Banner tone="warning" title="Pick 10 items to keep active">
+              You have 14 items in {currentHome.address}. On Free, 10 stay active per home; the rest stay saved, read-only.
+            </Banner>
+          )}
           {state ?? (
             <>
               {counter}
@@ -117,7 +126,9 @@ export default function ChooseActiveItems(_: ScreenProps) {
           <Button variant="secondary" onClick={flow.goBack}>
             Stay a member
           </Button>
-          <Button onClick={flow.goNext}>{keepLabel}</Button>
+          <Button onClick={flow.goNext} disabled={noItems}>
+            {keepLabel}
+          </Button>
         </header>
         <div className="hc-web__cols">
           <div className="hc-web__col">{state ?? ITEMS.slice(0, 7).map(box)}</div>

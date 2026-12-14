@@ -8,16 +8,19 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { CreditsMeter } from '../../../components/CreditsMeter/CreditsMeter';
 import { formatIsoDate, MONTHS_SHORT, toIsoDate } from '../../../components/DatePicker/DatePicker';
-import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
 import { Upload } from '../../../components/Upload/Upload';
-import { homeItems, itemPlaces, itemRooms, planTaskDetails, systems, type HomeItem, type PlanTaskDetail } from '../../data/sample';
+import { findPlanTask } from './_saved-tasks';
+import { loadAddedItems, homeItemsFor, placesOf } from './_items';
+import { homeItems, itemRooms, systems, type HomeItem, type PlanTaskDetail } from '../../data/sample';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { MediaAttachments, PhotoDialog, SoundDialog, VideoDialog, type MediaKind, type MediaPhoto, type MediaSound, type MediaVideo } from './_media-dialogs';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
+import { useNewUser } from '../../prototype/newUser';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -37,7 +40,6 @@ import { plural, listJoin } from '../../format';
 const TENANT_VARIANT = 'Report an issue (tenant mode)';
 
 const URGENCY = ['This week (your preference)', 'Today', 'Within 2 weeks'];
-const WINDOWS = ['Default: 24 hours', '12 hours', '48 hours'];
 const CATEGORIES = ['Plumbing', 'HVAC', 'Electrical', 'Appliances', 'Pests', 'Locks'];
 
 /**
@@ -64,6 +66,7 @@ const items = [
     .map((s) => ({ id: s.id, title: s.name, description: `${s.model} · ${s.age}` })),
   { id: 'not-sure', title: 'Not sure', description: 'Describe it and your agent will work it out' },
 ];
+const NOT_SURE = 'not-sure';
 
 /**
  * Review change: on the New job page (?from=jobs) "Which item?" is two dropdowns: the room first (the places on Systems and
@@ -73,11 +76,10 @@ const items = [
  */
 const ROOM_NOT_SURE = 'not-sure';
 const ITEM_OTHER = 'other';
-const pickRooms = itemPlaces
-  .filter((p) => homeItems.some((i) => itemRooms(i).includes(p)))
-  .sort((a, b) => a.localeCompare(b));
-const roomItems = (room: string) =>
-  homeItems.filter((i) => itemRooms(i).includes(room)).sort((a, b) => a.name.localeCompare(b.name));
+// Review change: the rooms and items include the ones added on Add an item (_items.ts); a new homeowner has only theirs
+const pickRoomsFor = (list: HomeItem[]) => [...new Set(list.flatMap(placesOf))].sort((a, b) => a.localeCompare(b));
+const roomItemsFor = (list: HomeItem[], room: string) =>
+  list.filter((i) => placesOf(i).includes(room)).sort((a, b) => a.name.localeCompare(b.name));
 
 function PickedItem({ item }: { item: HomeItem }) {
   return (
@@ -88,7 +90,7 @@ function PickedItem({ item }: { item: HomeItem }) {
       <span className="hc-c13-picked__text">
         <span className="hc-medium-semibold">{item.name}</span>
         <span className="hc-small hc-muted">
-          {item.model} · {2025 - item.installed} years · {item.where}
+          {item.installed ? `${item.model} · ${2025 - item.installed} years · ${item.where}` : `${item.model} · ${item.where}`}
         </span>
       </span>
     </div>
@@ -190,16 +192,35 @@ function HomeownerRequest() {
   // Review change: Hire a pro on a Plan task (C12, ?task=<id>) opens this page as a New job filled in from the task:
   // the item's room and the item picked, and What's happening? written out (the task, when it's due, the steps, the part,
   // the plan's time and cost). Breadcrumb Plan (or Home) / <task> / New job; Cancel and back return to the task.
-  const task = planTaskDetails[params.get('task') ?? ''];
+  // Review change: a saved item's task (_saved-tasks.ts) too
+  const task = findPlanTask(params.get('task'));
   const taskId = params.get('task');
   const taskItemName = task?.item.split(' · ')[0] ?? '';
-  const taskHome = task && homeItems.find((i) => i.name === taskItemName);
+  // Review change: the new homeowner (New homeowner on the shortcuts panel) has added no items, so there's nothing to
+  // pick: Which item? is just Not sure (was the demo homeowner's AC / heat pump · Trane XR14 · 14 years and Water heater
+  // · Rheem · 6 years), with "You haven’t added any items yet." above it. The New job page's Room and Item dropdowns
+  // (which listed the demo's rooms and items) become the same Not sure card, already picked. From a task (Hire a pro)
+  // the item shows its type only, with no model, age or place.
+  const fresh = useNewUser() === 'homeowner';
+  // Review change: the items added on Add an item (_items.ts) can be picked too; a new homeowner who has added some
+  // gets the Room and Item dropdowns (and the item cards) like everyone else
+  const homeList = homeItemsFor(fresh);
+  const added = loadAddedItems(fresh);
+  const noItems = fresh && added.length === 0;
+  const pickRooms = pickRoomsFor(homeList);
+  const roomItems = (r: string) => roomItemsFor(homeList, r);
+  // A saved item's task ("<item id>~<task>") is about that item
+  const taskItemId = taskId?.includes('~') ? taskId.split('~')[0] : null;
+  const taskHome = !task ? undefined : taskItemId ? homeList.find((i) => i.id === taskItemId) : !fresh ? homeItems.find((i) => i.name === taskItemName) : undefined;
   // Review change: from a task the item card has no step title, so the other steps are 1 and 2 of 2
   const stepOf = task ? 2 : 3;
   const stepN = (n: number) => (task ? n - 1 : n);
   const origin = taskOrigin(params);
   // The New job form (numbered steps, dropdowns) is used from My jobs and from a task
   const fromJobs = fromJobsParam || !!task;
+  // Review change: ?state=not-open: booking isn't open where this home is yet (Flagstaff), so Continue opens the booking
+  // waitlist (C55) instead of the agent reaching out to pros (C48)
+  const notOpen = params.get('state') === 'not-open';
   // Review change: the reworked Timing step is for a New job started from Plan (the Plan page's New job or a task);
   // New job from My jobs keeps its Urgency and Quote window dropdowns
   const planTiming = fromPlan || !!task;
@@ -207,7 +228,12 @@ function HomeownerRequest() {
   // New job again from the breadcrumb of a job's later pages
   const savedJob = fromJobs ? getOwnerJob(params.get('job')) : undefined;
   const [jobId, setJobId] = useState(savedJob?.id);
-  const [item, setItem] = useState('ac');
+  const [item, setItem] = useState(fresh ? NOT_SURE : 'ac');
+  // The new homeowner only has their added items and Not sure to pick; everyone else the sample systems, then theirs
+  const addedCards = added.map((i) => ({ id: i.id, title: i.name, description: i.model === 'Not added' ? i.where : `${i.model} · ${i.where}` }));
+  const pickItems = [...(fresh ? [] : items.filter((i) => i.id !== NOT_SURE)), ...addedCards, ...items.filter((i) => i.id === NOT_SURE)];
+  const shownItem = item;
+  const noItemsLine = noItems && <p className="hc-small hc-muted">You haven’t added any items yet.</p>;
   // Review change: a Plan task with a date starts with the date set to when it's due (today when that's already past, as
   // the calendar starts today); otherwise no date until you pick one
   const taskDueIso = task ? dueIso(task.due) : '';
@@ -216,9 +242,19 @@ function HomeownerRequest() {
   const [needByError, setNeedByError] = useState<string | undefined>();
   // Review change: the home times come back from the URL (?home=) when you return here from a later page
   const [homeTimes, setHomeTimes] = useState<string[]>(() => HOME_TIMES.filter((h) => homeTimesParam(params).includes(h.toLowerCase())));
-  const [details, setDetails] = useState(savedJob ? savedJob.description : task ? taskBrief(task) : fromJobs ? '' : 'Warm air from the upstairs vents since yesterday. The unit outside is running.');
+  // Review change: the form starts blank for everyone (What's happening? empty, the sample answer as its placeholder);
+  // in the Request quotes journey the sample answer is the helper menu's Homeowner Demo fill-in
+  const [details, setDetails] = useState(savedJob ? savedJob.description : task ? taskBrief(task) : '');
   const [detailsError, setDetailsError] = useState<string | undefined>();
-  const [room, setRoom] = useState(savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : '');
+  useDemoActions(
+    fromJobs
+      ? []
+      : [{ label: 'Homeowner Demo', onClick: () => setDetails('Warm air from the upstairs vents since yesterday. The unit outside is running.') }],
+  );
+  // Review change: the new homeowner's New job starts on Not sure (they have no rooms with items to pick from)
+  const [room, setRoom] = useState(
+    savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : noItems ? ROOM_NOT_SURE : '',
+  );
   const [roomItem, setRoomItem] = useState(savedJob ? savedJob.roomItem : taskHome?.id ?? '');
   const [roomError, setRoomError] = useState<string | undefined>();
   const [itemError, setItemError] = useState<string | undefined>();
@@ -272,7 +308,7 @@ function HomeownerRequest() {
   const toTask = () => flow.go('C12', `?task=${taskId}${origin.carry}`);
   const toJobs = () => (task ? toTask() : flow.go(fromPlan ? 'C11' : 'C40'));
   const continueWithAgent = () => {
-    if (!fromJobs) return flow.goNext();
+    if (!fromJobs) return notOpen ? flow.go('C55') : flow.goNext();
     const noRoom = !room;
     const noItem = !!room && room !== ROOM_NOT_SURE && !roomItem;
     const noDetails = !details.trim();
@@ -282,6 +318,7 @@ function HomeownerRequest() {
     const noDate = planTiming && !needBy;
     setNeedByError(noDate ? 'Choose a date.' : undefined);
     if (noRoom || noItem || noDetails || noDate) return;
+    if (notOpen) return flow.go('C55');
     setPreloading(true);
   };
   const [preloading, setPreloading] = useState(false);
@@ -318,13 +355,34 @@ function HomeownerRequest() {
           </span>
           <span className="hc-c13-picked__text">
             <span className="hc-medium-semibold">{taskItemName}</span>
-            <span className="hc-small hc-muted">{task.item.split(' · ').slice(1).join(' · ')}</span>
+            {/* Review change: no description for the new homeowner (it's the demo homeowner's, e.g. "Rheem 50 gal, 6 years old") */}
+            {!fresh && <span className="hc-small hc-muted">{task.item.split(' · ').slice(1).join(' · ')}</span>}
           </span>
         </div>
       )}
     </div>
   );
-  const roomPicker = taskItem || (
+  // Review change: the new homeowner gets the Not sure card (picked) instead of the Room and Item dropdowns
+  const freshPicker = noItems && (
+    <div className="hc-c13-pick">
+      {noItemsLine}
+      <div role="radiogroup" aria-label="Which item?" className="hc-c13-options">
+        {pickItems.map((i) => (
+          <OptionCard
+            key={i.id}
+            role="radio"
+            aria-checked={room === ROOM_NOT_SURE}
+            icon="home"
+            title={i.title}
+            description={i.description}
+            selected={room === ROOM_NOT_SURE}
+            onClick={() => setRoom(ROOM_NOT_SURE)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+  const roomPicker = taskItem || freshPicker || (
     <div className="hc-c13-pick">
       <Select
         label="Room"
@@ -415,7 +473,7 @@ function HomeownerRequest() {
       hideLabel
       rows={3}
       className={task ? 'hc-c13-autosize' : undefined}
-      placeholder={fromJobs ? 'e.g. Warm air from the upstairs vents since yesterday. The unit outside is running.' : undefined}
+      placeholder="e.g. Warm air from the upstairs vents since yesterday. The unit outside is running."
       value={details}
       onValueChange={(v) => {
         setDetails(v);
@@ -476,12 +534,13 @@ function HomeownerRequest() {
   // Review change: the AI credits line sits by Continue with the agent (it was in the Timing card)
   const creditsLine = planTiming && <p className="hc-small hc-muted hc-c13-credits-line">Uses 10 of your 180 AI credits, only if a quote arrives.</p>;
 
+  // Review change: the New request page (Request quotes, under Plan) has the Urgency and Quote window dropdowns too, as
+  // New job from My jobs (they were rows whose Edit cycled through the choices)
   const rows = planTiming ? (
     newJobTiming
-  ) : fromJobs ? (
+  ) : (
     <>
-      {/* Review change: on the New job page from My jobs Urgency is a dropdown (Today, This week, Within 2 weeks) instead
-          of a row whose Edit cycled through them */}
+      {/* Review change: Urgency is a dropdown (Today, This week, Within 2 weeks) instead of a row whose Edit cycled through them */}
       <Select
         label="Urgency"
         placeholder=""
@@ -503,22 +562,6 @@ function HomeownerRequest() {
       />
       <CreditsMeter className="hc-c13-credits" size="compact" balance="180 · this search uses 10 credits, only if a quote arrives" />
     </>
-  ) : (
-    <>
-      <DetailRow
-        label="Urgency"
-        value={URGENCY[urgency]}
-        actionLabel="Edit"
-        onAction={() => setUrgency((i) => (i + 1) % URGENCY.length)}
-      />
-      <DetailRow
-        label="Quote window"
-        value={WINDOWS[quoteWindow]}
-        actionLabel="Edit"
-        onAction={() => setQuoteWindow((i) => (i + 1) % WINDOWS.length)}
-      />
-      <CreditsMeter className="hc-c13-credits" size="compact" balance="180 · this search uses 10 credits, only if a quote arrives" />
-    </>
   );
 
   const optionCards = (list: typeof items) => (
@@ -527,11 +570,11 @@ function HomeownerRequest() {
         <OptionCard
           key={i.id}
           role="radio"
-          aria-checked={item === i.id}
+          aria-checked={shownItem === i.id}
           icon="home"
           title={i.title}
           description={i.description}
-          selected={item === i.id}
+          selected={shownItem === i.id}
           onClick={() => setItem(i.id)}
         />
       ))}
@@ -573,7 +616,9 @@ function HomeownerRequest() {
         ) : (
           <>
             <h2 className="hc-large-bold">What needs help?</h2>
-            {optionCards(items.filter((i) => i.id === item))}
+            {/* Review change: the new homeowner sees "You haven’t added any items yet." and Not sure (was the demo's AC) */}
+            {noItemsLine}
+            {optionCards(pickItems.filter((i) => i.id === shownItem))}
             {description}
             <div className="hc-c13-media hc-c13-media--fill">
               <Button variant="secondary">Add photo</Button>
@@ -613,7 +658,10 @@ function HomeownerRequest() {
           <div className="hc-c13-web__main">
             <Card className={`${stepClass(false)}`} padding="large" gap={3}>
               {task ? null : fromJobs ? <StepHead n={1} title="Which item?" done={step1Done} locked={false} hint="" /> : <h2 className="hc-large-bold">Which item?</h2>}
-              {fromJobs ? roomPicker : optionCards(items)}
+              {/* Review change: the new homeowner sees "You haven’t added any items yet." and only Not sure (was the demo's
+                  AC and water heater, with their models and ages) */}
+              {!fromJobs && noItemsLine}
+              {fromJobs ? roomPicker : optionCards(pickItems)}
             </Card>
             <Card className={`${stepClass(locked2)}`} inert={locked2} padding="large" gap={3}>
               {fromJobs ? (
@@ -690,11 +738,25 @@ function TenantReport() {
   const fromJobs = params.get('from') === 'jobs';
   // Review change: opened from the agent chat's Send card (?from=agent) it sits under Agent instead
   const fromAgent = params.get('from') === 'agent';
-  const crumbParent = fromJobs ? { label: 'Jobs', code: 'C40', nav: 'jobs' as const } : fromAgent ? { label: 'Agent', code: 'C09', nav: 'agent' as const } : { label: 'Home', code: 'C84', nav: 'home' as const };
-  const [issue, setIssue] = useState(described ?? 'Water under the kitchen sink; cabinet floor is wet');
+  const crumbParent = fromJobs ? { label: 'Jobs', code: 'C40', nav: 'jobs' as const } : fromAgent ? { label: 'Agent', code: 'C09', nav: 'agent' as const } : { label: 'Dashboard', code: 'C84', nav: 'home' as const };
+  // Review change: the form starts blank for everyone (What's wrong?, Room or item and the photos empty); the sample
+  // report (its answers and its 3 photos and a video) is the helper menu's Tenant Demo fill-in
+  const [issue, setIssue] = useState(described ?? '');
   // From the chat the room isn't known yet, and no photos are attached (Figma 5. Tenant, T7)
-  const [room, setRoom] = useState(described ? '' : 'Kitchen · sink');
+  const [room, setRoom] = useState('');
   const [files, setFiles] = useState<File[] | null>(null);
+  const [sampleFiles, setSampleFiles] = useState(false);
+  useDemoActions([
+    {
+      label: 'Tenant Demo',
+      onClick: () => {
+        setIssue('Water under the kitchen sink; cabinet floor is wet');
+        setRoom('Kitchen · sink');
+        setFiles(null);
+        setSampleFiles(true);
+      },
+    },
+  ]);
   const [category, setCategory] = useState('Plumbing');
   // Review change: Back returns to where the report started (Home, Jobs, the agent chat)
   const back = useTenantBack();
@@ -704,12 +766,22 @@ function TenantReport() {
   // of the form, so Back from there doesn't return to a form already sent (tenantRequests.ts, C18 ?request=)
   const send = () => {
     const from = fromJobs ? 'jobs' : fromAgent ? 'agent' : 'home';
-    const attachments = files ? `${plural(files.length, 'file')}` : described ? 'None' : '3 photos · 1 video';
+    const attachments = files ? `${plural(files.length, 'file')}` : sampleFiles ? '3 photos · 1 video' : 'None';
     const r = addTenantRequest({ tenantId: persona.tenantId, title: requestTitle(issue, room), description: issue.trim(), room: room.trim(), category, attachments, from });
     navigate(`${screenPath('C18')}?request=${r.id}&from=${from}`, { replace: true });
   };
 
-  const issueField = <Input type="multiline" label="What’s wrong?" rows={3} value={issue} onValueChange={setIssue} />;
+  const issueField = (
+    <Input
+      type="multiline"
+      label="What’s wrong?"
+      rows={3}
+      // Review change: the sample answer is the placeholder, shown while the field is empty
+      placeholder="e.g. Water under the kitchen sink; cabinet floor is wet"
+      value={issue}
+      onValueChange={setIssue}
+    />
+  );
 
   const categories = (label: string) => (
     <div className="hc-c13-category">
@@ -732,14 +804,18 @@ function TenantReport() {
     </div>
   );
 
-  // Review change (Figma 5. Tenant): an empty drop zone for photos or a video; the sample report keeps its attachments
+  // Review change (Figma 5. Tenant): an empty drop zone for photos or a video; the Tenant Demo fill-in adds the sample
+  // report's attachments
   const upload =
-    files || !described ? (
+    files || sampleFiles ? (
       <Upload
         state="done"
         fileName={files ? files[0].name : 'sink-leak.jpg'}
         meta={files ? `${plural(files.length, 'file')}` : '3 photos · 1 video'}
-        onReplace={() => setFiles(null)}
+        onReplace={() => {
+          setFiles(null);
+          setSampleFiles(false);
+        }}
       />
     ) : (
       <Upload accept="image/*,video/*" multiple hint="Up to 10 photos and 1 video" onFiles={setFiles} />

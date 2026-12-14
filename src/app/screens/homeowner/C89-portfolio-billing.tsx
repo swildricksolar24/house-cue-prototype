@@ -186,7 +186,9 @@ export default function PortfolioBilling(_: ScreenProps) {
                       hideLabel
                       placeholder=""
                       className="hc-c89-plan-select"
-                      options={DOOR_OPTIONS}
+                      // Review change: a 0 doors option while the new landlord has added no rentals (the list starts at 1,
+                      // so the field showed "1 door")
+                      options={doors === 0 ? [{ value: '0', label: '0 doors' }, ...DOOR_OPTIONS] : DOOR_OPTIONS}
                       value={String(doors)}
                       onValueChange={(v) => setDoors(Number(v))}
                     />

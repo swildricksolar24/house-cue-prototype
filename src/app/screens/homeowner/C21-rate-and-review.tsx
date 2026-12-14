@@ -5,6 +5,7 @@ import { Icon } from '../../../components/Icon/Icon';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -24,10 +25,22 @@ const WEB_TAGS = [...MOBILE_TAGS, 'Friendly', 'Would hire again'];
 export default function RateAndReview(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  const [rating, setRating] = useState(5);
-  const [tags, setTags] = useState<string[]>(['On time', 'Clean', 'Explained the work']);
-  const [text, setText] = useState('Fast and tidy. Explained what failed and showed me the old part.');
+  // Review change: the form starts blank for everyone (no stars or tags picked, Your review empty with the sample answer
+  // as its placeholder); the sample review (5 stars, its tags and text) is the helper menu's Homeowner Demo fill-in
+  const [rating, setRating] = useState(0);
+  const [tags, setTags] = useState<string[]>([]);
+  const [text, setText] = useState('');
   const [preferred, setPreferred] = useState(true);
+  useDemoActions([
+    {
+      label: 'Homeowner Demo',
+      onClick: () => {
+        setRating(5);
+        setTags(['On time', 'Clean', 'Explained the work']);
+        setText('Fast and tidy. Explained what failed and showed me the old part.');
+      },
+    },
+  ]);
 
   const toggleTag = (t: string) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
 
@@ -70,6 +83,7 @@ export default function RateAndReview(_: ScreenProps) {
       className="hc-c21-textarea"
       aria-label="Your review"
       rows={2}
+      placeholder="e.g. Fast and tidy. Explained what failed and showed me the old part."
       value={text}
       onChange={(e) => setText(e.target.value)}
     />

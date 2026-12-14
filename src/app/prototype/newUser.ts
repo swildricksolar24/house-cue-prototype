@@ -14,20 +14,20 @@ export type NewUserRole = 'homeowner' | 'landlord' | 'tenant' | 'pro';
 type NewPerson = { firstName: string; lastName: string; email: string; phone: string; business?: string };
 
 export const NEW_PEOPLE: Record<NewUserRole, NewPerson> = {
-  homeowner: { firstName: 'Lorraine', lastName: 'Baines', email: 'lorraine@example.com', phone: '(602) 555-0119' },
+  homeowner: { firstName: 'Lorraine', lastName: 'Baines', email: 'lorraine@example.com', phone: '602-555-0119' },
   landlord: {
     firstName: 'Emmett',
     lastName: 'Brown',
     email: 'emmett@example.com',
-    phone: '(602) 555-0155',
+    phone: '602-555-0155',
     business: 'Brown Rentals',
   },
-  tenant: { firstName: 'Sally', lastName: 'Baines', email: 'sally@example.com', phone: '(520) 555-0131' },
+  tenant: { firstName: 'Sally', lastName: 'Baines', email: 'sally@example.com', phone: '520-555-0131' },
   pro: {
     firstName: 'Otis',
     lastName: 'Peabody',
     email: 'otis@example.com',
-    phone: '(520) 555-0172',
+    phone: '520-555-0172',
     business: 'Hill Valley Plumbing',
   },
 };
@@ -69,6 +69,16 @@ export function clearNewUser() {
   saveText('session', 'hc-new-user-added', null);
   saveText('session', 'hc-new-user-managers', null);
   saveText('session', 'hc-new-setup-done', null);
+  // Review change: and the rooms the new homeowner added (screens/homeowner/_rooms.ts), so they're gone after any
+  // sign-in or sign-out, not only when New homeowner starts again
+  saveText('session', 'hc-new-owner-rooms', null);
+  // Review change: and the items they added (screens/homeowner/_items.ts)
+  saveText('session', 'hc-new-owner-items', null);
+  // Review change: and the photos and installed dates set on their items' pages
+  saveText('session', 'hc-new-owner-item-extras', null);
+  // Review change: and the home confirmed on Your home (C04, screens/homeowner/_onboarding.tsx saveHome), so the next
+  // user's Your home starts blank
+  saveText('session', 'hc-signup-home', null);
   signal.emit();
 }
 
@@ -83,7 +93,7 @@ export function clearNewUser() {
 export function resetNewUser(role: NewUserRole) {
   clearNewUser();
   const keys: Partial<Record<NewUserRole, string[]>> = {
-    homeowner: ['hc-owner-jobs', 'hc-owner-done-tasks'],
+    homeowner: ['hc-owner-jobs', 'hc-owner-done-tasks', 'hc-owner-book-visit'],
     landlord: ['hc-portfolio-plan'],
     pro: ['hc-pro-plan'],
   };
@@ -98,6 +108,15 @@ export const isNewUser = (role: NewUserRole) => read() === role;
 export function useNewUser(): NewUserRole | null {
   signal.useChanges();
   return read();
+}
+
+/**
+ * Review change: true while this tab is any new user (New homeowner, landlord, tenant or pro). Now only for saved
+ * records (a new user's lists start empty). Review change: forms no longer use it: every form starts blank for every
+ * user and its sample values are a helper-menu fill-in (useDemoActions, "<Role> Demo").
+ */
+export function useBlankForm(): boolean {
+  return useNewUser() !== null;
 }
 
 /**

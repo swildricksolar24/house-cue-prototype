@@ -5,7 +5,7 @@ import { StatusPill, type StatusTone } from '../../../components/StatusPill/Stat
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { getProPlan, hasProPlan, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import { getProPlan, hasProPlan, inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, ProTable, useProFrom } from './_pro-signup';
 import './V61-post-decision-standing.css';
 
 /** The quote, as V10 Quote builder builds it */
@@ -91,7 +91,16 @@ const STANDING: Record<Outcome, Standing> = {
  * sign-up (or ?state=free) the standing is replaced by a short locked card that opens V60 (what Pro shows) and V54
  * Manage subscription; the copy is written to the note. With no plan picked this session the page shows as drawn.
  */
-export default function PostDecisionStanding(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no requests, so they see this page empty (ProNotLivePage, Finish setting up) instead of the final standing of a water heater quote they never sent
+export default function PostDecisionStandingScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="requests" title="Quote history" subtitle="Not live yet" emptyTitle="No quotes yet" body="Once you go live, see how each quote you sent ended here: won, lost or no winner." />
+  ) : (
+    <PostDecisionStanding {...props} />
+  );
+}
+
+function PostDecisionStanding(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();

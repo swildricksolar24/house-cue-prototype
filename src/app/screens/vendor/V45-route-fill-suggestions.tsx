@@ -8,6 +8,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
@@ -49,7 +50,10 @@ export default function RouteFillSuggestions(_: ScreenProps) {
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';
   const mobile = device === 'mobile';
-  const state = screenState as string;
+  // Review change: the new pro has no jobs, so no gaps: an empty page ("No jobs to fill around yet", Back to today) in
+  // place of the Pro Demo's day and its 11 am–1 pm gap suggestions
+  const newPro = useNewUser() === 'pro';
+  const state = useNewUserState(screenState, ['pro']) as string;
 
   const [dismissed, setDismissed] = useState<string[]>([]);
   const left = SUGGESTIONS.filter((s) => !dismissed.includes(s.id));
@@ -65,7 +69,14 @@ export default function RouteFillSuggestions(_: ScreenProps) {
   };
 
   const stateContent =
-    state === 'empty' ? (
+    state === 'empty' && newPro ? (
+      <StateBlock
+        title="No jobs to fill around yet"
+        body="Once you’re live and have jobs booked, open requests that fit the gaps in your day show up here."
+        actionLabel="Back to today"
+        onAction={() => navigate(today)}
+      />
+    ) : state === 'empty' ? (
       <StateBlock
         title="No gaps today"
         body="Your day is full. Requests that fit a gap near your jobs show up here."

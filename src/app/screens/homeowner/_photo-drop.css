@@ -1,0 +1,33 @@
+/* Review change: the item photo holder that takes a photo (C23): dashed when empty, highlighted while a photo is dragged over */
+.hc-photo-drop-wrap { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-photo-drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hc-space-2);
+  width: 100%;
+  padding: var(--hc-space-4);
+  overflow: hidden;
+  border: 1px dashed var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-fill-10);
+  color: var(--hc-text);
+  text-align: center;
+}
+.hc-photo-drop > p { margin: 0; }
+.hc-photo-drop--over {
+  border: 2px dashed var(--hc-primary);
+  background: color-mix(in srgb, var(--hc-primary) 10%, transparent);
+}
+.hc-photo-drop--filled { padding: 0; border-style: solid; }
+.hc-photo-drop__img { width: 100%; height: 100%; object-fit: cover; }
+.hc-photo-drop__actions {
+  position: absolute;
+  right: var(--hc-space-2);
+  bottom: var(--hc-space-2);
+  display: flex;
+  gap: var(--hc-space-2);
+}
+.hc-photo-drop__error { margin: 0; color: var(--hc-danger); }

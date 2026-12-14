@@ -28,17 +28,33 @@ export const getDemoUserKind = () => kind;
 export const useDemoUserKind = () => useSyncExternalStore(signal.subscribe, () => kind, () => kind);
 
 /**
- * Where a demo account's button goes from a signed-out page.
- * - Current user: that account's sign in with its email filled in (?state=signin&demo=1); you go on with Send code,
- *   the code and Verify.
- * - New user: that role's sign-up. Homeowner and landlord: Sign up (C02) with a new email and the demo phone filled in
- *   (?demo=new). Pro: V01 Join HouseCue as a pro (a new pro signs up there, not on C02); Pro Demo fills it in. Tenant:
- *   the landlord's invite: Sign in (C02) with the invite's email filled in, the code, then C83 Tenant invite accept and
- *   welcome (a new tenant joins through the invite; there's no tenant sign-up).
+ * Review change: the user picked in the Who uses HouseCue pop-up (its role; the kind above says New or Current). The
+ * helper menu then offers only that user's fill-in. Null until someone is picked (the menu offers every user then).
+ * Remembered in this browser.
  */
-/** A panel user button was used: remember the group, set up a new tenant (no sign-up), and return where to go */
-export function openDemoUser(role: DemoRole, as: DemoUserKind): string {
+const ROLE_KEY = 'hc-proto-demo-role';
+const ROLES: DemoRole[] = ['homeowner', 'landlord', 'tenant', 'pro'];
+const storedRole = loadText('local', ROLE_KEY) as DemoRole | null;
+let role: DemoRole | null = storedRole && ROLES.includes(storedRole) ? storedRole : null;
+export const useDemoRole = () => useSyncExternalStore(signal.subscribe, () => role, () => role);
+
+/**
+ * Where a user button of the Who uses HouseCue pop-up goes (review change: forms start blank; you fill them in from the
+ * helper menu, which offers only the picked user's fill-in).
+ * - Current user: that account's sign in (?state=signin&demo=1); Send code, the code and Verify.
+ * - New user: that role's sign-up. Homeowner and landlord: Sign up (C02, ?demo=new). Pro: V01 Join HouseCue as a pro (a
+ *   new pro signs up there, not on C02). Tenant: the landlord's invite: Sign in (C02), the code, then C83 Tenant invite
+ *   accept and welcome (a new tenant joins through the invite; there's no tenant sign-up).
+ */
+/** A pop-up user button was used: remember the user picked, set up a new tenant (no sign-up), and return where to go */
+export function openDemoUser(who: DemoRole, as: DemoUserKind): string {
+  role = who;
+  saveText('local', ROLE_KEY, who);
   setDemoUserKind(as);
+  return startPath(who, as);
+}
+
+function startPath(role: DemoRole, as: DemoUserKind): string {
   // Review change: a New user button always starts that user fresh (nothing from an earlier new user)
   if (as === 'new') {
     if (role === 'tenant') {

@@ -111,7 +111,7 @@ export default function ErrorsAndOffline(_: ScreenProps) {
           <Banner tone="info" title="Your agent is paused">
             HouseCue isn’t contacting pros right now. For your emergency, call Saguaro Flow Plumbing at{' '}
             <a className="hc-x03-tel" href="tel:+16025550142">
-              (602) 555-0142
+              602-555-0142
             </a>
             .
           </Banner>

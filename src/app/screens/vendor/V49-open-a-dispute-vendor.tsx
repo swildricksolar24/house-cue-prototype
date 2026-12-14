@@ -11,7 +11,7 @@ import { Select } from '../../../components/Select/Select';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProNotLivePage } from './_pro-signup';
 import './V49-open-a-dispute-vendor.css';
 
 type Issue = 'non-payment' | 'change-order' | 'access' | 'other';
@@ -43,7 +43,16 @@ const DEMO = {
  * with "The homeowner responds by the deadline." (from the phone note; Figma draws no opened state). Phone Add evidence
  * stands in for a file picker, as on V39 / V50.
  */
-export default function OpenADisputeVendor(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of a dispute form for the water heater job
+export default function OpenADisputeVendorScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Open a dispute" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, you can open a dispute on a job a homeowner booked with you." />
+  ) : (
+    <OpenADisputeVendor {...props} />
+  );
+}
+
+function OpenADisputeVendor(_: ScreenProps) {
   const { device } = usePrototype();
   const navigate = useNavigate();
   const mobile = device === 'mobile';

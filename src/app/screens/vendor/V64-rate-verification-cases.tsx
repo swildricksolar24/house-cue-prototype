@@ -9,6 +9,8 @@ import { Input } from '../../../components/Input/Input';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
@@ -73,8 +75,8 @@ const CREDIT = 1.5;
  * Case (the QA Nov 17 note): two photos (240pt on the phone with a 1 / 2 pager and "Swipe for photo 2" — arrows stand in
  * for the swipe), the spec line, Pass / Fail / Unclear and a note (needed for Fail or Unclear: Submit stays off until it is
  * written). Check cases look the same as real ones; no price, vendor or homeowner, never the rater's own metro and trade.
- * As drawn, Fail is picked with the note filled in. Submit rating counts the case (+$1.50 pending) and opens the next one;
- * Skip moves on with no credit; at 25 rated the daily cap shows. Case 14 is an AC tune-up (review change: Figma's is plumbing, the
+ * As drawn, Fail is picked with the note filled in (here: Pro Demo on the shortcuts panel). Submit rating counts the
+ * case (+$1.50 pending) and opens the next one; Skip moves on with no credit; at 25 rated the daily cap shows. Case 14 is an AC tune-up (review change: Figma's is plumbing, the
  * sample pro's own trade); cases after it are invented (capacitor, ceiling fan box).
  * Tapping or clicking a photo opens it full screen (?state=viewer, photo 2 as drawn): arrow keys or the arrows move between
  * shots, Escape or "Back to rating" closes it.
@@ -94,17 +96,26 @@ export default function RateVerificationCases(_: ScreenProps) {
   const mobile = device === 'mobile';
   const state = screenState as string;
 
-  const [caseNo, setCaseNo] = useState(14);
-  const [rated, setRated] = useState(state === 'daily-cap' ? CAP : 13);
-  const [pending, setPending] = useState(state === 'daily-cap' ? 37.5 : 19.5);
-  const [rating, setRating] = useState<Rating | null>('Fail');
-  const [note, setNote] = useState(mobile ? 'No trap; line ends capped at the pan' : 'No trap, and the line ends in a cap at the pan; can’t see where it drains.');
+  // Review change: the new pro hasn't rated any cases: they start at case 1 of 25 with 0 rated and $0.00 pending (they
+  // used to start at the Pro Demo's case 14, 13 rated, $19.50 pending); the cases themselves are the same
+  const newPro = useNewUser() === 'pro';
+  const firstCase = newPro ? 1 : 14;
+  const [caseNo, setCaseNo] = useState(firstCase);
+  const [rated, setRated] = useState(state === 'daily-cap' ? CAP : newPro ? 0 : 13);
+  const [pending, setPending] = useState(state === 'daily-cap' ? CAP * CREDIT : newPro ? 0 : 19.5);
+  // Review change: everyone starts with no rating picked and the note blank (the drawn note is the placeholder), as
+  // each next case does; the drawn answer (Fail with its note) is the helper menu's Pro Demo fill-in
+  const drawnNote = mobile
+    ? 'No trap; line ends capped at the pan'
+    : 'No trap, and the line ends in a cap at the pan; can’t see where it drains.';
+  const [rating, setRating] = useState<Rating | null>(null);
+  const [note, setNote] = useState('');
   const [photo, setPhoto] = useState(0);
   const [viewer, setViewer] = useState<number | null>(state === 'viewer' ? 1 : null);
 
   const earnings = `${screenPath('V16', 'pro')}${keep}`;
   const credits = `${screenPath('V66', 'pro')}${keep}`;
-  const current = CASES[(caseNo - 14) % CASES.length];
+  const current = CASES[(caseNo - firstCase) % CASES.length];
   const capped = rated >= CAP || state === 'daily-cap';
   const needsNote = rating === 'Fail' || rating === 'Unclear';
   const canSubmit = rating !== null && (!needsNote || note.trim().length > 0);
@@ -145,6 +156,7 @@ export default function RateVerificationCases(_: ScreenProps) {
         label="Note (needed for Fail or Unclear)"
         type="multiline"
         rows={3}
+        placeholder={`e.g. ${drawnNote}`}
         value={note}
         onValueChange={setNote}
       />
@@ -260,6 +272,21 @@ export default function RateVerificationCases(_: ScreenProps) {
   // A state from ?state= shows its own page; otherwise the daily cap, once it is reached
   const byState: Record<string, ReactNode> = { paused, reopened, empty, loading, error };
   const special = Object.hasOwn(byState, state) ? byState[state] : capped ? cap : null;
+  // The rating form shows on a case (not a state's own page, nor the phone's full-screen photo)
+  const ratingShowing =!special && !(mobile && viewer !== null);
+  useDemoActions(
+    ratingShowing
+      ? [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setRating('Fail');
+              setNote(drawnNote);
+            },
+          },
+        ]
+      : [],
+  );
 
   /* ---------------- Phone ---------------- */
   if (mobile) {

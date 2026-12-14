@@ -20,7 +20,7 @@ export const homeowner = {
  */
 export const demoAccount = {
   email: homeowner.email,
-  phone: '(602) 555-0142',
+  phone: '602-555-0142',
   code: '123456',
 };
 
@@ -42,13 +42,13 @@ export const landlord = {
 /** Review change: the Tenant Demo on the shortcuts panel signs in as Marvin Berry, the tenant Mesa Verde Holdings invited to 812 S 4th Ave */
 export const tenantDemoAccount = {
   email: 'marvin.berry@example.com',
-  phone: '(520) 555-0163',
+  phone: '520-555-0163',
   code: '123456',
 };
 
 export const landlordDemoAccount = {
   email: landlord.email,
-  phone: '(602) 555-0187',
+  phone: '602-555-0187',
   code: demoAccount.code,
 };
 
@@ -62,8 +62,8 @@ export const pro = {
   email: 'jordan@example.com',
   business: 'Copperwick Pipe Co.',
   legalName: 'Copperwick Pipe Co. LLC',
-  businessPhone: '(520) 555-0142',
-  mobile: '(520) 555-0187',
+  businessPhone: '520-555-0142',
+  mobile: '520-555-0187',
   website: 'sonoranpipe.example',
   ein: 'XX-XXX4821',
   address: '1840 E Example Blvd, Tucson, AZ 85719',
@@ -118,6 +118,8 @@ export type HomeItem = {
   /** Room or place in the home */
   where: string;
   installed: number;
+  /** Review change: the serial entered on Add an item (items added in the prototype, screens/homeowner/_items.ts) */
+  serial?: string;
   life: string;
   status: string;
   tone: 'info' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -158,7 +160,8 @@ export const homeItems: HomeItem[] = [
 ];
 export const findHomeItem = (id: string | null | undefined) => homeItems.find((i) => i.id === id) ?? homeItems[0];
 /** "2011 · 14 years old" */
-export const itemAge = (i: HomeItem) => `${i.installed} · ${2025 - i.installed} years old`;
+// Review change: an item added without an install year (installed 0) reads "Not added"
+export const itemAge = (i: HomeItem) => (i.installed ? `${i.installed} · ${2025 - i.installed} years old` : 'Not added');
 
 /**
  * C08 "Finish setting up your home", numbered 1–9 in this order (review change: the order set in review; the setup

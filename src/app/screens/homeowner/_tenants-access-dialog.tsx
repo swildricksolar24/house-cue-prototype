@@ -17,10 +17,10 @@ const TENANTS_SEE = 'Report categories you allow, status only (costs hidden), an
 /** The Access times drop-down (the windows tenants use in the sample data) */
 const ACCESS_WINDOWS = ['Not set yet', 'Any weekday', 'Weekdays 7–9 AM', 'Weekdays 9 AM–noon', 'Weekdays after 5 PM', 'Evenings', 'Weekends'];
 
-/** A 10-digit US phone as (602) 555-0142 */
+/** A 10-digit US phone as 602-555-0142 */
 const formatPhone = (v: string) => {
   const d = v.replace(/\D/g, '').slice(-10);
-  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v.trim();
+  return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : v.trim();
 };
 
 /**
@@ -159,7 +159,8 @@ export function TenantAccessForm({
         />
         <Input
           label="Phone (optional)"
-          placeholder="(602) 555-0142"
+          type="phone"
+          placeholder="602-555-0142"
           value={phone}
           onValueChange={(v) => {
             setPhone(v);

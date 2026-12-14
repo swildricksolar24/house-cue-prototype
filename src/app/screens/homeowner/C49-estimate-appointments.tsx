@@ -7,15 +7,18 @@ import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Select } from '../../../components/Select/Select';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { currentHome } from '../../data/sample';
+import { getNewHome } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { MobileShell } from '../../shells/MobileShell';
 import { FormDialog } from '../../shells/EditDialog';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { findPro, homeTimesParam, isNewJob, jobTrail, prosForTask } from './_finding-pros';
-import { getOwnerJob, updateOwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJob, saveBookedJob, updateOwnerJob } from '../../prototype/ownerJobs';
+import { useNewUser } from '../../prototype/newUser';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { listJoin } from '../../format';
@@ -84,12 +87,16 @@ export default function EstimateAppointments(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [who, setWho] = useState(WHO[0]);
-  const [access, setAccess] = useState(ACCESS[0]);
-  const [params] = useSearchParams();
+  // Review change: the form starts blank for everyone: Access has nothing chosen (Who will be home keeps its default);
+  // the sample answer (Side gate code) is the helper menu's Homeowner Demo fill-in
+  const [access, setAccess] = useState('');
+  const [params, setParams] = useSearchParams();
+  const fresh = useNewUser() === 'homeowner';
   // Review change: a saved job already booked (opened from My jobs, Home or Plan) shows its visit as booked
   const [outcome, setOutcome] = useState<'asked' | 'declined' | 'booked' | null>(() => (getOwnerJob(params.get('job'))?.stage === 'booked' ? 'booked' : null));
   // Review change: Accept opens a dialog to book the visit, then a Visit booked dialog (was: straight to Booking waitlist)
   const [booking, setBooking] = useState<'confirm' | 'done' | null>(null);
+  useDemoActions(booking ? [] : [{ label: 'Homeowner Demo', onClick: () => setAccess(ACCESS[0]) }]);
   const mobile = device === 'mobile';
   // Review change: from a Plan task (?task=<id>) the pro is one of that task's pros and the job is named after the task
   const taskId = params.get('task');
@@ -128,7 +135,7 @@ export default function EstimateAppointments(_: ScreenProps) {
     <div className="hc-c49-who">
       <Select
         label="Access"
-        placeholder=""
+        placeholder="Choose how the pro gets in"
         options={ACCESS.map((a) => ({ value: a, label: a }))}
         value={access}
         onValueChange={setAccess}
@@ -173,7 +180,8 @@ export default function EstimateAppointments(_: ScreenProps) {
       <DetailRow label="Pro" value={`${pro.name} · ${job}`} />
       <DetailRow label="When" value={when} />
       <DetailRow label="Who will be home" value={who} />
-      <DetailRow label="Access" value={access} />
+      {/* Review change: Access not picked yet */}
+      <DetailRow label="Access" value={access || 'Not chosen'} />
       <DetailRow label="Estimate visit fee" value="$45, set by the pro" />
     </div>
   );
@@ -192,6 +200,12 @@ export default function EstimateAppointments(_: ScreenProps) {
           // Review change: the saved job (?job=) is now booked with this pro and time; My jobs, Home and Plan show it
           const jobId = params.get('job');
           if (jobId) updateOwnerJob(jobId, { stage: 'booked', proId: pro.id, proName: pro.name, visit: when });
+          // Review change: with no saved job (Request quotes) the new homeowner's booking is saved as a job, so My jobs
+          // lists it; its id goes in the address so the page shows it as booked when you come back
+          else if (fresh) {
+            const j = saveBookedJob({ title: job, item: taskId ? '' : 'AC / heat pump', proId: pro.id, proName: pro.name, visit: when });
+            setParams((sp) => (sp.set('job', j.id), sp), { replace: true });
+          }
         }}
         onCancel={() => setBooking(null)}
       >
@@ -220,7 +234,8 @@ export default function EstimateAppointments(_: ScreenProps) {
         <Card gap={3}>
           <div className="hc-c49-request">
             <p className="hc-medium-semibold">{pro.name}</p>
-            <p className="hc-small hc-muted">{job} · {currentHome.address}</p>
+            {/* Review change: the new homeowner's own address (was always the demo's 2218 W Palm Ln) */}
+            <p className="hc-small hc-muted">{job} · {getNewHome()?.address ?? currentHome.address}</p>
           </div>
           {home.length > 0 && <p className="hc-small hc-muted">{timesNote}</p>}
           {slots}

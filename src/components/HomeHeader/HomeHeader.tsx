@@ -9,6 +9,8 @@ export type HomeHeaderProps = {
   address?: string;
   /** Opens the home switcher (C38) */
   onSwitchHome?: () => void;
+  /** Review change: false shows the label and address without the ▾ and without a button (one home, nothing to switch to) */
+  switchable?: boolean;
   /** Emergency (C22). Default route "/emergency" */
   emergencyTo?: string;
   onEmergency?: () => void;
@@ -23,6 +25,7 @@ export function HomeHeader({
   label = 'Home',
   address = '2218 W Palm Ln',
   onSwitchHome,
+  switchable = true,
   emergencyTo = '/emergency',
   onEmergency,
   notificationsTo = '/notifications',
@@ -31,12 +34,19 @@ export function HomeHeader({
 }: HomeHeaderProps) {
   return (
     <header className={['hc-home-header', className].filter(Boolean).join(' ')}>
-      <button type="button" className="hc-home-header__switcher" onClick={onSwitchHome} aria-haspopup="listbox">
-        <span className="hc-home-header__label">{label}</span>
-        <span className="hc-home-header__address">
-          {address} <span aria-hidden>▾</span>
-        </span>
-      </button>
+      {switchable ? (
+        <button type="button" className="hc-home-header__switcher" onClick={onSwitchHome} aria-haspopup="listbox">
+          <span className="hc-home-header__label">{label}</span>
+          <span className="hc-home-header__address">
+            {address} <span aria-hidden>▾</span>
+          </span>
+        </button>
+      ) : (
+        <div className="hc-home-header__switcher">
+          <span className="hc-home-header__label">{label}</span>
+          <span className="hc-home-header__address">{address}</span>
+        </div>
+      )}
       <Link to={emergencyTo} className="hc-home-header__action hc-home-header__action--emergency" aria-label="Emergency" onClick={onEmergency}>
         <Icon name="caution" size={24} />
       </Link>

@@ -118,3 +118,13 @@
 /* Floor (2nd column): 24px in from its left edge, header and values (review change) */
 .hc-c63-table__head > :nth-child(2),
 .hc-c63-table__row > :nth-child(2) { padding-left: var(--hc-space-5); }
+
+/* Review change: "Next: add items" at the bottom once the new homeowner has added a room */
+.hc-c63-next {
+  display: flex;
+  margin-top: var(--hc-space-2);
+}
+.hc-c63-next--web {
+  justify-content: flex-end;
+  margin-top: var(--hc-space-4);
+}

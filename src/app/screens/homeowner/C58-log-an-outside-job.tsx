@@ -7,6 +7,7 @@ import { Select } from '../../../components/Select/Select';
 import { Switch } from '../../../components/Switch/Switch';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -24,10 +25,23 @@ export default function LogAnOutsideJob(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [contractor, setContractor] = useState('');
-  const [date, setDate] = useState('Nov 4, 2026');
-  const [item, setItem] = useState('water-heater');
-  const [work, setWork] = useState('Replaced heating element');
-  const [cost, setCost] = useState('$240');
+  // Review change: the form starts blank for everyone (Date, Item, What was done and Cost empty, the sample answers as
+  // placeholders); the sample answers are the helper menu's Homeowner Demo fill-in
+  const [date, setDate] = useState('');
+  const [item, setItem] = useState('');
+  const [work, setWork] = useState('');
+  const [cost, setCost] = useState('');
+  useDemoActions([
+    {
+      label: 'Homeowner Demo',
+      onClick: () => {
+        setDate('Nov 4, 2026');
+        setItem('water-heater');
+        setWork('Replaced heating element');
+        setCost('$240');
+      },
+    },
+  ]);
   const [history, setHistory] = useState(true);
   const [invoice, setInvoice] = useState(false);
 
@@ -35,10 +49,21 @@ export default function LogAnOutsideJob(_: ScreenProps) {
   const save = () => (flow.nextPath ? flow.goNext() : flow.go('C40'));
 
   const contractorField = <Input label="Contractor" placeholder="Business name" value={contractor} onValueChange={setContractor} />;
-  const dateField = <Input label="Date" value={date} onValueChange={setDate} />;
-  const itemField = <Select label="Item" hideLabel options={ITEMS} placeholder="" value={item} onValueChange={setItem} />;
-  const workField = <Input label="What was done" value={work} onValueChange={setWork} />;
-  const costField = <Input type="number" label="Cost" value={cost} onValueChange={setCost} />;
+  const dateField = <Input label="Date" placeholder="e.g. Nov 4, 2026" value={date} onValueChange={setDate} />;
+  const itemField = (
+    <Select
+      label="Item"
+      hideLabel
+      options={ITEMS}
+      placeholder="Item: choose one"
+      value={item}
+      onValueChange={setItem}
+    />
+  );
+  const workField = (
+    <Input label="What was done" placeholder="e.g. Replaced heating element" value={work} onValueChange={setWork} />
+  );
+  const costField = <Input type="number" label="Cost" placeholder="e.g. $240" value={cost} onValueChange={setCost} />;
   const historySwitch = <Switch label="Add to the item’s history" checked={history} onCheckedChange={setHistory} />;
 
   if (device === 'mobile') {

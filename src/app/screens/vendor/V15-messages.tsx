@@ -11,7 +11,7 @@ import { UserBubble } from '../../../components/UserBubble/UserBubble';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProTable, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProNotLivePage, ProTable, useProFrom } from './_pro-signup';
 import { PRO_JOBS, proJobPath, type ProJobId } from './V12-job-detail';
 import './V15-messages.css';
 
@@ -97,7 +97,16 @@ const SINK_THREAD: Thread = {
  * Spanish (Show original undoes it); selecting a row opens its thread (the other two threads' messages are invented); a
  * Report link (→ V52) for abusive messages; an Open job link to the thread's job (V12).
  */
-export default function Messages(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of the demo pro’s message threads with homeowners
+export default function MessagesScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Messages" subtitle="Not live yet" emptyTitle="No messages yet" body="Once you go live, your messages with homeowners about their jobs show up here." />
+  ) : (
+    <Messages {...props} />
+  );
+}
+
+function Messages(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();

@@ -8,7 +8,7 @@ import { Input } from '../../../components/Input/Input';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V57-rate-the-homeowner.css';
 
 type Key = 'access' | 'communication' | 'payment';
@@ -59,7 +59,16 @@ function Stars({ label, value, onChange, disabled }: { label: string; value: num
  * Figma's water heater repair signed off Nov 13, which Jobs (V11) doesn't list; the street address is invented in the
  * prototype's style. "Reviews (V19)" reads "Reviews" and links to V19.
  */
-export default function RateTheHomeowner(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of a rating for the homeowner of the demo pro’s signed-off faucet job
+export default function RateTheHomeownerScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Rate the homeowner" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, you can rate the homeowner after each job is signed off." />
+  ) : (
+    <RateTheHomeowner {...props} />
+  );
+}
+
+function RateTheHomeowner(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();

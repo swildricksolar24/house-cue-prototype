@@ -38,6 +38,8 @@ export type OwnerJob = {
   proId?: string;
   proName?: string;
   visit?: string;
+  /** Review change: booked and paid for at checkout (Review & book, C17): the repair itself, so it opens the job tracker (C18) */
+  tracker?: boolean;
   updated: number;
 };
 
@@ -60,6 +62,15 @@ export function saveOwnerJob(job: Omit<OwnerJob, 'id' | 'updated'> & { id?: stri
   writeJson(KEY, [saved, ...getOwnerJobs().filter((j) => j.id !== saved.id)]);
   return saved;
 }
+
+/**
+ * Review change: a job booked with no saved job behind it (Book visit on Estimate visits in Request quotes, Authorize on
+ * Review & book's checkout) is saved as booked, so it's listed on My jobs, Home and Plan like the others
+ */
+/** The time picked on Book and schedule (C16), for the checkout (C17) that saves the booked job */
+export const BOOK_VISIT_KEY = 'hc-owner-book-visit';
+export const saveBookedJob = (b: { title: string; item: string; proId: string; proName: string; visit: string; tracker?: boolean }) =>
+  saveOwnerJob({ ...b, description: '', room: '', roomItem: '', base: 'from=jobs', needBy: '', home: [], urgency: 0, quoteWindow: 0, stage: 'booked' });
 
 export function updateOwnerJob(id: string, changes: Partial<OwnerJob>) {
   writeJson(

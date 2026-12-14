@@ -8,7 +8,7 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V32-visit-scheduling.css';
 
 type Slot = { id: string; label: string; short: string; note?: string; tooSoon?: boolean };
@@ -59,7 +59,17 @@ const RENTAL: Slot[] = [
  * the rental phone's "Propose slots" is the confirm (it sends the picked slot and the notice); copy after a choice is
  * written to the note.
  */
-export default function VisitScheduling(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of the demo pro’s estimate visit and its times
+export default function VisitSchedulingScreen(props: ScreenProps) {
+  const viaRequests = useSearchParams()[0].get('via') === 'requests';
+  return inProSetup() ? (
+    <ProNotLivePage subPage active={viaRequests ? 'requests' : 'jobs'} title="Estimate visit" subtitle="Not live yet" emptyTitle="No visits yet" body="Once you go live, the estimate visits homeowners book with you show up here." />
+  ) : (
+    <VisitScheduling {...props} />
+  );
+}
+
+function VisitScheduling(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();

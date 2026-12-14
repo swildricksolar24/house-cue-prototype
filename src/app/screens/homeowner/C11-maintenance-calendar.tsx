@@ -16,6 +16,7 @@ import type { ScreenProps } from '../registry';
 import { TaskIcon, type TaskIconKind } from './_task-icon';
 import { markTaskDone, useOwnerJobs } from '../../prototype/ownerJobs';
 import { useNewUser } from '../../prototype/newUser';
+import { savedItemTasks } from './_saved-tasks';
 import { OWNER_STAGE_LABEL, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
 import { Card } from '../../../components/Card/Card';
 import { plural } from '../../format';
@@ -94,21 +95,39 @@ export default function MaintenanceCalendar(_: ScreenProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const navigate = useNavigate();
   const doneId = params.get('done');
-  const doneTask = tasks.find((t) => t.id === doneId);
   // Review change: a task marked done stays off Plan for the visit (prototype/ownerJobs.ts), not only while ?done= is in
   // the address
   const { jobs, done } = useOwnerJobs();
   // Review change: the new homeowner (prototype/newUser.ts) has no care plan until they add systems: Plan shows its empty
   // state (unless they've started a job)
   const newOwner = useNewUser() === 'homeowner';
-  const fresh = newOwner && jobs.length === 0;
+  // Review change: the care tasks of the items saved on Add an item (_saved-tasks.ts), in the month they're due. The new
+  // homeowner has only theirs (and their jobs), none of the sample plan's tasks.
+  const savedTasks = savedItemTasks(newOwner)
+    .map((s): PlanTask => ({
+      id: s.id,
+      icon: s.item.icon,
+      title: s.detail.title,
+      meta: `${s.item.name} · Due ${s.detail.due.split(' · ')[0]}`,
+      tag: s.detail.kind,
+      tone: s.detail.kind === 'Check-up' ? 'success' : undefined,
+      month: s.month as Month,
+      day: s.day,
+      opens: 'C12',
+    }))
+    .filter((t) => MONTHS.includes(t.month));
+  const dueNow = savedTasks.filter((t) => t.month === 'November' && t.id !== doneId && !done.includes(t.id)).length;
+  const doneCount = savedTasks.filter((t) => t.id === doneId || done.includes(t.id)).length;
+  const allTasks = [...(newOwner ? [] : tasks), ...savedTasks];
+  const doneTask = allTasks.find((t) => t.id === doneId);
+  const fresh = newOwner && jobs.length === 0 && savedTasks.length === 0;
   const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
   useEffect(() => {
     if (doneId) markTaskDone(doneId);
   }, [doneId]);
   // Review change: a task with a saved job (Hire a pro → New job) shows the job's status (Draft, Finding pros, Visit
   // booked) and opens the job; a job from Plan's New job is listed in the month it's needed by
-  const withJobs = tasks.map((t): PlanTask => {
+  const withJobs = allTasks.map((t): PlanTask => {
     const j = jobs.find((x) => x.task === t.id);
     return j ? { ...t, tag: OWNER_STAGE_LABEL[j.stage], tone: undefined, href: ownerJobHref(j, 'plan') } : t;
   });
@@ -388,6 +407,10 @@ export default function MaintenanceCalendar(_: ScreenProps) {
         <Button fullWidth onClick={() => flow.go('C13', '?from=plan')}>
           New job
         </Button>
+        {/* Review change: Savings center (C27: rebates, service plans) opens from Plan; it had no way in before */}
+        <Button fullWidth variant="secondary" onClick={() => flow.go('C27')}>
+          Savings center
+        </Button>
         {/* Review change: the List / Calendar toggle is its own card on the phone too */}
         {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
         {sections()}
@@ -401,7 +424,13 @@ export default function MaintenanceCalendar(_: ScreenProps) {
         <header className="hc-c11-web__head">
           <h1 className="hc-h2">Plan</h1>
           {/* Review change: New job at the right of the title, like My jobs; opens the New job page under Plan */}
-          <Button onClick={() => flow.go('C13', '?from=plan')}>New job</Button>
+          {/* Review change: Savings center (C27: rebates, service plans) beside New job; it had no way in before */}
+          <div className="hc-c11-web__actions">
+            <Button variant="secondary" onClick={() => flow.go('C27')}>
+              Savings center
+            </Button>
+            <Button onClick={() => flow.go('C13', '?from=plan')}>New job</Button>
+          </div>
         </header>
         {doneBanner}
         {/* Review change: "This year" sits at the top as three stat tiles across the column, in its own card */}
@@ -411,11 +440,13 @@ export default function MaintenanceCalendar(_: ScreenProps) {
           </h2>
           <div className="hc-c11-year__tiles">
             {/* Review change: Done on a green background */}
-            <StatTile label="Done" value={newOwner ? '0' : '12'} meta="tasks" className="hc-c11-year__done" />
+            {/* Review change: the new homeowner's count is their saved items' tasks marked done */}
+            <StatTile label="Done" value={newOwner ? String(doneCount) : '12'} meta={newOwner && doneCount === 1 ? 'task' : 'tasks'} className="hc-c11-year__done" />
             {/* Review change: Skipped on a yellow background */}
             <StatTile label="Skipped" value={newOwner ? '0' : '1'} meta={newOwner ? 'tasks' : 'task'} className="hc-c11-year__skipped" />
             {/* Review change: Due this month sits at the right end, on a red background */}
-            <StatTile label="Due this month" value={newOwner ? '0' : '4'} meta="tasks" className="hc-c11-year__due" />
+            {/* Review change: the new homeowner's count is their saved items' tasks due in November */}
+            <StatTile label="Due this month" value={newOwner ? String(dueNow) : '4'} meta={newOwner && dueNow === 1 ? 'task' : 'tasks'} className="hc-c11-year__due" />
           </div>
         </Card>
         {/* Review change: the List / Calendar toggle is its own card, under the This year card */}

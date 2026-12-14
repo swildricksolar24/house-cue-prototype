@@ -4,7 +4,9 @@ import { Icon } from '../../../components/Icon/Icon';
 import { SetupChecklist } from '../../../components/SetupChecklist/SetupChecklist';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { agent, homeItems, homeowner, money, roomOrder, setupChecklist } from '../../data/sample';
+import { agent, homeowner, money, setupChecklist } from '../../data/sample';
+import { homeItemsFor } from './_items';
+import { loadRooms } from './_rooms';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
@@ -41,8 +43,10 @@ export default function HomeDashboard(_: ScreenProps) {
   // spent by the agent, a tip about getting started
   const fresh = useNewUser() === 'homeowner';
   const firstName = fresh ? NEW_PEOPLE.homeowner.firstName : homeowner.firstName;
-  const rooms = fresh ? [] : roomOrder;
-  const items = fresh ? [] : homeItems;
+  // Review change: the rooms kept on Rooms and materials (_rooms.ts), so ones added there are counted here
+  const rooms = loadRooms(fresh).map((r) => r.name);
+  // Review change: and the items added on Add an item (_items.ts)
+  const items = homeItemsFor(fresh);
   const spent = fresh ? 0 : agent.spentThisMonth;
   // Review change: the card lists all 9 items, numbered (no "See all" link); each item's Edit opens its setup screen as
   // a step of the setup flow (step tracker, Cancel / Save; see shells/SetupFlow.tsx)
@@ -78,9 +82,29 @@ export default function HomeDashboard(_: ScreenProps) {
   // large ("5 rooms", "14 items"), Edit at the top right, and a strip along the bottom: the rooms' icons, or the icons of
   // the items that need attention (the "6 need attention" pill sits next to the count). Side by side on web, stacked on the phone.
   const attentionItems = items.filter((i) => i.tone !== 'success');
+  // Review change: the home record's other pages, as links under the two tiles (they had no way in before): Shutoff map,
+  // Replacement budget, Improvement cost log, Home Health certificate, Permits and Money saved. Each opens under Home.
+  const recordLinks: [string, string][] = [
+    ['C65', 'Shutoff map'],
+    ['C71', 'Replacement budget'],
+    ['C66', 'Improvement cost log'],
+    ['C72', 'Home Health certificate'],
+    ['C77', 'Permits'],
+    ['C51', 'Money saved'],
+  ];
+  // Review change: not for the new homeowner (the links sat at the bottom of their Your home card); web and phone
+  const homeRecord = !fresh && (
+    <nav className="hc-c08-record" aria-label="More about your home">
+      {recordLinks.map(([code, label]) => (
+        <button key={code} type="button" className="hc-c08-record__link hc-medium-semibold" onClick={() => flow.go(code)}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
   const homeTiles = (
     <div className="hc-c08-home">
-      <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C63')} aria-label={`Edit rooms and materials: ${rooms.length} rooms`}>
+      <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C63')} aria-label={`Edit rooms and materials: ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}`}>
         <span className="hc-c08-home__icon" aria-hidden>
           <Icon name="home" size={24} />
         </span>
@@ -88,7 +112,7 @@ export default function HomeDashboard(_: ScreenProps) {
           <span className="hc-medium-semibold">Rooms and materials</span>
           <span className="hc-c08-home__count">
             <span className="hc-h3">{rooms.length}</span>
-            <span className="hc-medium hc-muted">rooms</span>
+            <span className="hc-medium hc-muted">{rooms.length === 1 ? 'room' : 'rooms'}</span>
           </span>
         </span>
         <span className="hc-c08-home__edit hc-medium-semibold">Edit</span>
@@ -104,7 +128,7 @@ export default function HomeDashboard(_: ScreenProps) {
         type="button"
         className="hc-c08-home__tile"
         onClick={() => flow.go('C05', '?view=items')}
-        aria-label={`Edit systems and appliances: ${items.length} items, ${attentionItems.length} need attention`}
+        aria-label={`Edit systems and appliances: ${items.length} ${items.length === 1 ? 'item' : 'items'}, ${attentionItems.length} need attention`}
       >
         <span className="hc-c08-home__icon" aria-hidden>
           <TaskIcon kind="ac-unit" />
@@ -113,7 +137,7 @@ export default function HomeDashboard(_: ScreenProps) {
           <span className="hc-medium-semibold">Systems and appliances</span>
           <span className="hc-c08-home__count">
             <span className="hc-h3">{items.length}</span>
-            <span className="hc-medium hc-muted">items</span>
+            <span className="hc-medium hc-muted">{items.length === 1 ? 'item' : 'items'}</span>
             {attentionItems.length > 0 && <StatusPill label={`${attentionItems.length} need attention`} tone="warning" />}
           </span>
         </span>
@@ -137,6 +161,7 @@ export default function HomeDashboard(_: ScreenProps) {
         <RequestsVisitsCard owner device="mobile" />
         <h2 className="hc-large-bold">Your home</h2>
         {homeTiles}
+        {homeRecord}
         {checklist}
         {tip}
       </MobileShell>
@@ -208,6 +233,7 @@ export default function HomeDashboard(_: ScreenProps) {
             <Card className="hc-c84-card--gap" padding="large" gap={1}>
               <h2 className="hc-large-bold">Your home</h2>
               {homeTiles}
+              {homeRecord}
             </Card>
             <RequestsVisitsCard owner device="web" />
             {checklist}

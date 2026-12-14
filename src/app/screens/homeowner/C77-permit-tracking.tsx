@@ -1,9 +1,11 @@
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ListRow } from '../../../components/ListRow/ListRow';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TimelineStep, type TimelineStepState } from '../../../components/TimelineStep/TimelineStep';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -34,6 +36,12 @@ export default function PermitTracking(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const mobile = device === 'mobile';
+  // Review change: the new homeowner (prototype/newUser.ts) has no permits, so the page shows an empty state ("No
+  // permits yet") above Add a permit, which still moves on. They used to see the demo's permits: AC replacement
+  // P-24-1182 by Desert Air (inspection Jun 20, with its timeline), Patio cover P-23-0711 by You (Closed) and the
+  // water heater swap (permit not needed).
+  const fresh = useNewUser() === 'homeowner';
+  const empty = <StateBlock title="No permits yet" body="Permits for your home projects show up here, from application to final inspection." />;
 
   const timeline = (
     <ol className="hc-c77-timeline">
@@ -46,12 +54,18 @@ export default function PermitTracking(_: ScreenProps) {
   if (mobile) {
     return (
       <MobileShell header={{ title: 'Permit tracking' }} tab="home" background="page">
-        <Card>
-          <h2 className="hc-large-bold">{PERMIT_TITLE}</h2>
-          <StatusPill className="hc-c77-pill" label="Inspection booked" tone="warning" />
-          {timeline}
-        </Card>
-        <ListRow title="Water heater swap" description="Permit not needed · City of Tucson" />
+        {fresh ? (
+          empty
+        ) : (
+          <>
+            <Card>
+              <h2 className="hc-large-bold">{PERMIT_TITLE}</h2>
+              <StatusPill className="hc-c77-pill" label="Inspection booked" tone="warning" />
+              {timeline}
+            </Card>
+            <ListRow title="Water heater swap" description="Permit not needed · City of Tucson" />
+          </>
+        )}
         <Button fullWidth onClick={flow.goNext}>
           Add a permit
         </Button>
@@ -68,35 +82,41 @@ export default function PermitTracking(_: ScreenProps) {
         </header>
         <div className="hc-web__cols">
           <div className="hc-c77-web__main">
-            <table className="hc-c77-table">
-              <thead>
-                <tr>
-                  <th scope="col">Project</th>
-                  <th scope="col" className="hc-c77-table__permit">Permit</th>
-                  <th scope="col" className="hc-c77-table__by">Pulled by</th>
-                  <th scope="col" className="hc-c77-table__status">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PERMITS.map((p) => (
-                  <tr key={p.project}>
-                    <th scope="row">{p.project}</th>
-                    <td>{p.permit}</td>
-                    <td>{p.pulledBy}</td>
-                    <td>{p.status}</td>
+            {fresh ? (
+              empty
+            ) : (
+              <table className="hc-c77-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Project</th>
+                    <th scope="col" className="hc-c77-table__permit">Permit</th>
+                    <th scope="col" className="hc-c77-table__by">Pulled by</th>
+                    <th scope="col" className="hc-c77-table__status">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {PERMITS.map((p) => (
+                    <tr key={p.project}>
+                      <th scope="row">{p.project}</th>
+                      <td>{p.permit}</td>
+                      <td>{p.pulledBy}</td>
+                      <td>{p.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
             <div>
               <Button onClick={flow.goNext}>Add a permit</Button>
             </div>
           </div>
           <aside className="hc-c77-web__side">
-            <Card>
-              <h2 className="hc-large-bold">{PERMIT_TITLE}</h2>
-              {timeline}
-            </Card>
+            {!fresh && (
+              <Card>
+                <h2 className="hc-large-bold">{PERMIT_TITLE}</h2>
+                {timeline}
+              </Card>
+            )}
             <Banner tone="info">Closed permits are saved to your vault and the improvement cost log.</Banner>
           </aside>
         </div>

@@ -31,7 +31,8 @@ const abilities: { title: string; description: string; icon: IconName }[] = [
  * "A5. Your agent"): onboarding is 3 steps (Account · Home · Agent) and this is step 3. It merges the agent intro with
  * the one decision from C07 that matters up front, the spending limit (+ auto-book), and the agent-contact consent
  * that used to be on C41. The other rules start at their defaults and live in C07 / Agent preferences (C42).
- * Finish setup needs the agent-contact consent (it's required to request quotes) and goes to Home (C08).
+ * Finish setup goes to Home (C08). Review change: it is always on; it waited for the agent-contact consent, which
+ * stays on the page (needed to request quotes) but no longer blocks finishing.
  */
 export default function AgentIntro(_: ScreenProps) {
   const { device } = usePrototype();
@@ -114,7 +115,7 @@ export default function AgentIntro(_: ScreenProps) {
         // Back skips the X05 location prompt (a branch of C04) and returns to the house details (review change: with the
         // address and details as they were left, not an empty address)
         header={{ title: 'Your agent', onBack: () => flow.go('C04', '?from=agent') }}
-        bottom={<BottomActions primaryLabel="Finish setup" onPrimary={flow.goNext} primaryDisabled={!contact} />}
+        bottom={<BottomActions primaryLabel="Finish setup" onPrimary={flow.goNext} />}
       >
         <OnboardingStepper step={3} />
         <AgentCard>{GREETING}</AgentCard>
@@ -133,7 +134,7 @@ export default function AgentIntro(_: ScreenProps) {
         {list}
         {spend}
         <div className="hc-onb-actions">
-          <Button fullWidth onClick={flow.goNext} disabled={!contact}>
+          <Button fullWidth onClick={flow.goNext}>
             Finish setup
           </Button>
           {/* Review change: web had no way back; Back opens the house details (step 2) as they were left */}

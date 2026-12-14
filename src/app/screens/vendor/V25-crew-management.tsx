@@ -11,6 +11,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, proSetupDone, ProTable, useProFrom } from './_pro-signup';
 import { NEW_PEOPLE } from '../../prototype/newUser';
+import { useDemoActions } from '../../prototype/DemoTools';
 import './V25-crew-management.css';
 
 type Role = 'Owner' | 'Office' | 'Technician';
@@ -71,9 +72,25 @@ export default function CrewManagement(_: ScreenProps) {
         ]
       : TEAM,
   );
-  const [contact, setContact] = useState(fresh ? '' : 'tech@copperwickpipe.example');
-  const [role, setRole] = useState<Exclude<Role, 'Owner'>>('Technician');
+  // Review change: the invite starts blank for everyone (no contact, no role picked; the drawn answers as placeholders);
+  // the drawn answers are the helper menu's Pro Demo fill-in
+  const [contact, setContact] = useState('');
+  const [role, setRole] = useState<Exclude<Role, 'Owner'> | ''>('');
   const [inviting, setInviting] = useState((screenState as string) === 'invite');
+  // The invite form is always on the web page; on the phone once Invite a team member opens it
+  useDemoActions(
+    !mobile || inviting
+      ? [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setContact('tech@copperwickpipe.example');
+              setRole('Technician');
+            },
+          },
+        ]
+      : [],
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
@@ -82,7 +99,7 @@ export default function CrewManagement(_: ScreenProps) {
 
   const sendInvite = () => {
     const who = contact.trim();
-    if (!who) return;
+    if (!who || !role) return;
     setTeam((t) => [
       ...t,
       { id: `invite-${t.length}`, name: who, role, background: role === 'Office' ? 'Not required' : 'Pending', jobs: 'Invite sent', phone: 'Invite sent today' },
@@ -117,11 +134,17 @@ export default function CrewManagement(_: ScreenProps) {
 
   const inviteForm = (
     <>
-      <Input label="Phone or email" value={contact} onValueChange={setContact} />
-      <Select label="Role" options={ROLE_OPTIONS} value={role} onValueChange={(v) => setRole(v as Exclude<Role, 'Owner'>)} />
-      <p className="hc-small hc-muted">{ROLE_HELP[role]}</p>
+      <Input label="Phone or email" placeholder="e.g. tech@yourbusiness.com" value={contact} onValueChange={setContact} />
+      <Select
+        label="Role"
+        placeholder="Choose a role"
+        options={ROLE_OPTIONS}
+        value={role}
+        onValueChange={(v) => setRole(v as Exclude<Role, 'Owner'>)}
+      />
+      {role && <p className="hc-small hc-muted">{ROLE_HELP[role]}</p>}
       <div className="hc-pro-buttons">
-        <Button disabled={!contact.trim()} onClick={sendInvite}>
+        <Button disabled={!contact.trim() || !role} onClick={sendInvite}>
           Send invite
         </Button>
         {mobile && (

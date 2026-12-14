@@ -4,6 +4,7 @@ import { Button } from '../../../components/Button/Button';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
 import { useFlow } from '../../prototype/flow';
+import { getNewHome, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -20,6 +21,11 @@ export default function ShareableJobBrief(_: ScreenProps) {
   const flow = useFlow();
   const [copied, setCopied] = useState(false);
   const [pdf, setPdf] = useState(false);
+  // Review change: the new homeowner (New homeowner on the shortcuts panel) has added no items, so the brief names the
+  // item only ("Water heater"; was the demo homeowner's "Rheem 50 gal electric · 9 yrs"), has no Last service row (was
+  // "Flush, Mar 2025") and its Home is their own city (was the demo's Flagstaff, AZ)
+  const fresh = useNewUser() === 'homeowner';
+  const newHome = getNewHome();
 
   if (device === 'mobile') {
     return (
@@ -36,9 +42,9 @@ export default function ShareableJobBrief(_: ScreenProps) {
       >
         <Card>
           <h2 className="hc-large-bold">{TITLE}</h2>
-          <MetricRow label="Item" value="Rheem 50 gal · 9 yrs" />
+          <MetricRow label="Item" value={fresh ? 'Water heater' : 'Rheem 50 gal · 9 yrs'} />
           <MetricRow label="Error code" value="F28" />
-          <MetricRow label="Last service" value="Flush, Mar 2025" />
+          {!fresh && <MetricRow label="Last service" value="Flush, Mar 2025" />}
           <ImagePlaceholder label="Photos (3)" height={100} />
           <p className="hc-small hc-muted">{SCOPE}</p>
         </Card>
@@ -66,10 +72,10 @@ export default function ShareableJobBrief(_: ScreenProps) {
         <div className="hc-web__cols">
           <Card className="hc-c57-web__main">
             <h2 className="hc-large-bold">{TITLE}</h2>
-            <MetricRow label="Item" value="Rheem 50 gal electric · 9 yrs" />
+            <MetricRow label="Item" value={fresh ? 'Water heater' : 'Rheem 50 gal electric · 9 yrs'} />
             <MetricRow label="Error code" value="F28" />
-            <MetricRow label="Last service" value="Flush, Mar 2025" />
-            <MetricRow label="Home" value="Flagstaff, AZ" />
+            {!fresh && <MetricRow label="Last service" value="Flush, Mar 2025" />}
+            <MetricRow label="Home" value={fresh && newHome ? `${newHome.city}, AZ` : 'Flagstaff, AZ'} />
             <p className="hc-medium">{SCOPE}</p>
           </Card>
           <aside className="hc-c57-web__side">

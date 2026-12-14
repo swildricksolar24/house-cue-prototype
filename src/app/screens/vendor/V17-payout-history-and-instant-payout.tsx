@@ -7,7 +7,7 @@ import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, ProTable, useProFrom } from './_pro-signup';
 import './V17-payout-history-and-instant-payout.css';
 
 /** Released funds that can be cashed out, and the 10% holdback (Figma figures) */
@@ -39,7 +39,24 @@ const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigi
  * table's "Nov 8–14 · clawback" row opens V35 Amount owed.
  * Breadcrumb "Earnings / Payout history and instant payout"; the phone's back arrow goes to Earnings too.
  */
-export default function PayoutHistoryAndInstantPayout(_: ScreenProps) {
+// Review change: the new pro (not live, nothing earned) sees "No payouts yet" with Finish setting up, under Earnings /
+// Payout history; they used to see the Pro Demo's $1,240 available, $310 held and its recent payouts
+export default function PayoutHistoryAndInstantPayoutScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage
+      active="earnings"
+      title="Payout history and instant payout"
+      subtitle="Not live yet"
+      emptyTitle="No payouts yet"
+      body="Once you go live and finish jobs, your payouts, statements and instant payouts show up here."
+      subPage
+    />
+  ) : (
+    <PayoutHistoryAndInstantPayout {...props} />
+  );
+}
+
+function PayoutHistoryAndInstantPayout(_: ScreenProps) {
   const { device } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();

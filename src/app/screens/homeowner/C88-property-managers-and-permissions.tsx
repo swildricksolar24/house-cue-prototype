@@ -116,7 +116,7 @@ function InviteDialog({
         {
           key: 'contact',
           label: 'Email or phone',
-          field: { kind: 'text', placeholder: 'name@example.com or (602) 555-0142' },
+          field: { kind: 'text', placeholder: 'name@example.com or 602-555-0142' },
           validate: (v) =>
             !isEmail(v) && !isPhone(v)
               ? 'Enter an email like name@example.com or a 10-digit phone number.'

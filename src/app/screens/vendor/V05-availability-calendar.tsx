@@ -4,7 +4,9 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { screenPath } from '../../prototype/journeys';
+import { useBlankForm } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProBack, ProCard, ProKeyValues, ProMobilePage, ProStack, ProTable, ProWebPage, useProFrom, useProNav } from './_pro-signup';
@@ -33,11 +35,33 @@ export default function AvailabilityCalendar(_: ScreenProps) {
   /** V40, coming back here; `provider` preselects the calendar */
   const calendar = (provider?: string) =>
     `${screenPath('V40', 'pro')}?${new URLSearchParams({ ...(from ? { from } : {}), via: 'v05', ...(provider ? { provider } : {}) })}`;
-  const [perDay, setPerDay] = useState('4');
-  const [buffer, setBuffer] = useState('30 minutes');
+  // Review change: a new pro has no blocked days yet (the Pro Demo keeps the sample ones)
+  const blank = useBlankForm();
+  // Review change: both fields start blank for everyone; the sample answers are the helper menu's Pro Demo fill-in
+  const [perDay, setPerDay] = useState('');
+  const [buffer, setBuffer] = useState('');
+  useDemoActions([
+    {
+      label: 'Pro Demo',
+      onClick: () => {
+        setPerDay('4');
+        setBuffer('30');
+      },
+    },
+  ]);
 
-  const perDayInput = <Input label="Most jobs per day" type="number" value={perDay} onValueChange={setPerDay} />;
-  const bufferInput = <Input label="Buffer between jobs" type="number" value={buffer} onValueChange={setBuffer} />;
+  const perDayInput = (
+    <Input label="Most jobs per day" type="number" placeholder="e.g. 4" value={perDay} onValueChange={setPerDay} />
+  );
+  const bufferInput = (
+    <Input
+      label="Buffer between jobs"
+      type="number"
+      placeholder="e.g. 30 minutes"
+      value={buffer}
+      onValueChange={setBuffer}
+    />
+  );
 
   if (device === 'mobile') {
     return (
@@ -56,7 +80,12 @@ export default function AvailabilityCalendar(_: ScreenProps) {
         {perDayInput}
         {bufferInput}
         <p className="hc-medium-semibold hc-pro-sublabel">Blocked days</p>
-        <ListRow title="Dec 24 – Dec 26" description="Holiday" />
+        {/* Review change: a new pro has no blocked days yet */}
+        {blank ? (
+          <p className="hc-small hc-muted">No blocked days yet.</p>
+        ) : (
+          <ListRow title="Dec 24 – Dec 26" description="Holiday" />
+        )}
         <Link className="hc-pro-row-link" to={calendar()}>
           <ListRow title="Connect a calendar (optional)" description="Google, Microsoft or Apple. Without it, we use these hours." />
         </Link>
@@ -87,8 +116,15 @@ export default function AvailabilityCalendar(_: ScreenProps) {
           </div>
         </ProCard>
         <ProCard title="Blocked days">
-          <ListRow title="Dec 24 – Dec 26" description="Holiday" />
-          <ListRow title="Jan 12" description="Training day" />
+          {/* Review change: a new pro has no blocked days yet */}
+          {blank ? (
+            <p className="hc-small hc-muted">No blocked days yet.</p>
+          ) : (
+            <>
+              <ListRow title="Dec 24 – Dec 26" description="Holiday" />
+              <ListRow title="Jan 12" description="Training day" />
+            </>
+          )}
           <Button variant="secondary">Block days</Button>
         </ProCard>
         <ProCard title="Connect a calendar">

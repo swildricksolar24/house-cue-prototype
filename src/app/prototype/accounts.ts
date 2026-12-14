@@ -1,5 +1,5 @@
 import { sampleInvites, type InviteRole } from '../data/sample';
-import { clearNewUser } from './newUser';
+import { clearNewUser, useNewUser } from './newUser';
 import { createSignal, loadJson, loadText, saveText } from './store';
 
 /**
@@ -121,10 +121,14 @@ export function clearNewAccount() {
 /** Accounts joined by invite, the pending invite and the New one; re-renders when they change */
 export function useAccounts() {
   signal.useChanges();
-  const joined = getJoinedAccounts();
+  // Review change: a new user (prototype/newUser.ts) has only their own account: no joined accounts and none of the demo
+  // homeowner's waiting invites, so no Switch account and no Choose an account. A new tenant's home switcher used to open
+  // Choose an account as "Marty McFly" with his four homes, a caregiver home and a landlord's rental.
+  const fresh = useNewUser() !== null;
+  const joined = fresh ? [] : getJoinedAccounts();
   const declined = getDeclined();
   // Review change: landlord and tenant invites waiting on Choose an account, until you accept or decline them
-  const invites = (['landlord', 'tenant'] as InviteRole[]).filter(
+  const invites = fresh ? [] : (['landlord', 'tenant'] as InviteRole[]).filter(
     (r) => !declined.includes(r) && !joined.some((a) => a.id === sampleInvites[r].account.id),
   );
   // Switch account shows when there's another account to open or an invite waiting on Choose an account (review

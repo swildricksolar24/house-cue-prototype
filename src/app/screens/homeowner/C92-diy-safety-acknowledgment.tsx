@@ -1,10 +1,10 @@
 import { useSearchParams } from 'react-router-dom';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { planTaskDetails } from '../../data/sample';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useFlow } from '../../prototype/flow';
 import { FormDialog } from '../../shells/EditDialog';
 import type { ScreenProps } from '../registry';
+import { findPlanTask } from './_saved-tasks';
 import { taskOrigin } from './_finding-pros';
 import AgentChat from './C09-ai-agent-chat';
 import TaskDetail from './C12-task-detail';
@@ -115,7 +115,7 @@ export default function DiySafetyAcknowledgment({ variant }: ScreenProps) {
   const c = COPY[lang];
 
   const taskId = params.get('task');
-  const task = taskId ? planTaskDetails[taskId] : undefined;
+  const task = findPlanTask(taskId);
   const id = task ? taskId! : null;
   const via: Via = params.get('via') === 'coach' && id ? 'coach' : params.get('via') === 'chat' || !id ? 'chat' : 'task';
   // The task's own origin (Plan, Home or an item's page), carried on like C12 does

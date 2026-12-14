@@ -85,5 +85,6 @@ export const isPhone = (v: string) => v.replace(/\D/g, '').length === 10;
 export const maskEmail = (v: string) => (v.includes('@') ? `${v[0]}•••${v.slice(v.indexOf('@'))}` : v);
 export const maskPhone = (v: string) => {
   const d = v.replace(/\D/g, '');
-  return d.length === 10 ? `(${d.slice(0, 3)}) •••-${d.slice(6)}` : v;
+  // Review change: 602-•••-0142, the same form as the phone fields (was (602) •••-0142)
+  return d.length === 10 ? `${d.slice(0, 3)}-•••-${d.slice(6)}` : v;
 };

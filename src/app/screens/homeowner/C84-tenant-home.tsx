@@ -46,8 +46,11 @@ export default function TenantHome(_: ScreenProps) {
             address={rental}
             emergencyTo={utilityPaths.emergency}
             notificationsTo={utilityPaths.notifications}
-            // Review change: Choose an account when you have more than one account (joined by invite)
-            onSwitchHome={() => navigate(hasOthers ? '/accounts' : utilityPaths.homeSwitcher)}
+            // Review change: Choose an account when you have more than one account (joined by invite). With only this
+            // rental (a new tenant) the address shows without a switcher; it opened Your homes, which lists the demo
+            // homeowner's homes
+            switchable={hasOthers}
+            onSwitchHome={() => navigate('/accounts')}
           />
         }
       >

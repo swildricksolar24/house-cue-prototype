@@ -1,0 +1,47 @@
+/* Who uses HouseCue pop-up (WhoUsesDialog.tsx, review change; was a section of the landing page, C39) */
+
+/* Scrolls when taller than the screen */
+.hc-who { max-height: 100%; overflow-y: auto; }
+/* Web: Close sits at the right instead of across the whole pop-up (the phone keeps it full width) */
+.hc-who:not(.hc-who--mobile) .hc-onb-dialog__actions { align-items: flex-end; }
+/* Phone: starts below the status bar (as the site menu does) */
+.hc-onb-dialog:has(.hc-who--mobile) { padding-top: var(--hc-space-8); }
+
+/* Six cards: 3 x 2 on web, stacked on the phone and at phone width; button or note pinned to the bottom */
+.hc-who__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hc-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-who--mobile .hc-who__grid { grid-template-columns: 1fr; gap: var(--hc-space-3); }
+@media (max-width: 767px) {
+  .hc-who__grid { grid-template-columns: 1fr; gap: var(--hc-space-3); }
+}
+
+/* Cards get a border so they stand out from the pop-up */
+.hc-who__user { border: 1px solid var(--hc-border); transition: background-color 0.5s ease; }
+/* The role's two user buttons (New <role>, <Role> Demo), stacked full width so every card lines up the same */
+.hc-who__foot { display: flex; flex-direction: column; gap: var(--hc-space-2); margin-top: auto; padding-top: var(--hc-space-2); }
+.hc-who__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+
+/* Support team and Admins (HouseCue staff) are dimmed */
+.hc-who__user--disabled { opacity: 0.5; }
+
+/* The only hover is a lighter background on active cards. Light mode: halfway between white and the tan tint, since a
+   white card can't get lighter; dark mode: the tint brown, which is lighter than the card. The Go button's own hover
+   tint fades at the same pace as the card. */
+.hc-who__user .hc-button { transition: background-color 0.5s ease, border-color 0.5s ease; }
+.hc-who__user:not(.hc-who__user--disabled):hover { background: color-mix(in srgb, var(--hc-tint) 50%, var(--hc-card)); }
+[data-theme='dark'] .hc-who__user:not(.hc-who__user--disabled):hover { background: var(--hc-tint); }

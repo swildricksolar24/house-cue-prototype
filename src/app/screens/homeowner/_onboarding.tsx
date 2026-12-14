@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { loadJson, saveJson } from '../../prototype/store';
 import './_onboarding.css';
 
 /**
@@ -9,15 +10,15 @@ import './_onboarding.css';
 
 /**
  * Review change: the home the homeowner confirmed on sign-up step 2 (C04), kept while they move between steps so that
- * going back from step 3 (Your agent) opens their house details again instead of an empty address. Kept in memory
- * only: a reload starts the sign-up fresh.
+ * going back from step 3 (Your agent) opens their house details again instead of an empty address.
+ * Review change: kept for this sign-up only. Any sign-in, sign-out or new user clears it (newUser.ts clearNewUser), so
+ * a New homeowner no longer finds the address and details an earlier user confirmed in this tab (it was kept in memory
+ * until a reload, e.g. Current homeowner's 2218 W Palm Ln showed on the New homeowner's Your home).
  */
 export type SavedHome = { address: string; details: Record<string, string>; who: string };
-let savedHome: SavedHome | null = null;
-export const getSavedHome = () => savedHome;
-export const saveHome = (home: SavedHome) => {
-  savedHome = home;
-};
+const SAVED_HOME_KEY = 'hc-signup-home';
+export const getSavedHome = () => loadJson<SavedHome | null>('session', SAVED_HOME_KEY, null);
+export const saveHome = (home: SavedHome) => saveJson('session', SAVED_HOME_KEY, home);
 
 /** "Step n of N" + 4px progress bar used at the top of web onboarding cards */
 export function WebStepHeader({ step, total = 6 }: { step: number; total?: number }) {
@@ -42,6 +43,20 @@ export function WebStepHeader({ step, total = 6 }: { step: number; total?: numbe
 
 /** The homeowner sign-up's three steps (shorter onboarding, Option A) */
 const ONBOARDING_STEPS = ['Account', 'Your home', 'Your agent'] as const;
+
+/**
+ * Review change: the landlord sign-up's four steps (C02, C03, C41, C04 rental owner), shown with the same labelled
+ * stepper as the homeowner's (was "Step n of 4" + the progress bar on web, the app bar's step on the phone). The last
+ * step is Properties (was Your home): the landlord adds their rental properties there.
+ */
+export const LANDLORD_STEPS = ['Account', 'Language', 'Agreements', 'Properties'] as const;
+
+/**
+ * Review change: the tenant's three steps from the landlord's invite (C02 sign-in, C41 tenant agreements, C85 access
+ * times), with the same labelled stepper (was "Step n of 3" + the progress bar on web, the app bar's step on the phone;
+ * the sign-in had no step shown)
+ */
+export const TENANT_STEPS = ['Account', 'Agreements', 'Access times'] as const;
 
 /**
  * Review change: a labelled stepper for the homeowner onboarding (replaces "Step n of 3" + the progress bar on
@@ -108,19 +123,28 @@ export function Dialog({
   onClose,
   width = 342,
   showClose = true,
+  className,
 }: {
   title: string;
   children?: ReactNode;
   actions: ReactNode;
   onClose?: () => void;
   width?: number;
+  /** Extra class on the panel (review change: e.g. a tall dialog that scrolls) */
+  className?: string;
   /** Show a × close button in the top-right corner (needs onClose) */
   showClose?: boolean;
 }) {
   return (
     <div className="hc-onb-dialog" onKeyDown={(e) => e.key === 'Escape' && onClose?.()}>
       <div className="hc-onb-dialog__scrim" onClick={onClose} aria-hidden />
-      <div className="hc-onb-dialog__panel" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
+      <div
+        className={['hc-onb-dialog__panel', className].filter(Boolean).join(' ')}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        style={{ width }}
+      >
         {showClose && onClose && (
           <button type="button" className="hc-onb-dialog__close" aria-label="Close" onClick={onClose} autoFocus>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>

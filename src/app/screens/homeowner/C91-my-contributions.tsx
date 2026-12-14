@@ -7,6 +7,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
+import { NEW_PEOPLE, useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -114,7 +115,15 @@ const suggestions: Suggestion[] = [
  * (variant "My contributions (guide suggestions)"); states 310:3662–310:6042 (empty, loading, error per tab).
  */
 export default function MyContributions({ variant }: ScreenProps) {
-  const { device, screenState } = usePrototype();
+  const { device, screenState: rawState } = usePrototype();
+  // Review change: the new homeowner (prototype/newUser.ts) has made no contributions, so both tabs open on their empty
+  // state ("No recommendations yet" / "No guide suggestions yet", 0 counted and pending), in both journey steps. They
+  // used to see the demo's recommendations (Zephyrline HVAC counted Nov 10, 2026, Saguaro Spark, Glasswing, Copperwick)
+  // and guide suggestions ("Tip added · accepted Nov 3", the "Thanks to Marty M." footnote, "Flush the water heater ·
+  // step 4 · Pending review", …). A state picked on the prototype bar (?state=, Default included) still shows that state.
+  const screenState = useNewUserState(rawState, ['homeowner']);
+  // Review change: the footnote example on How guide credits work uses the new homeowner's own name (was Marty M.)
+  const creditName = useNewUser() === 'homeowner' ? `${NEW_PEOPLE.homeowner.firstName} ${NEW_PEOPLE.homeowner.lastName[0]}.` : 'Marty M.';
   const flow = useFlow();
   const [tab, setTab] = useState<Tab>(variant.includes('guide suggestions') ? 'guides' : 'recs');
   const [removed, setRemoved] = useState<string[]>([]);
@@ -311,7 +320,7 @@ export default function MyContributions({ variant }: ScreenProps) {
                   <p className="hc-medium">
                     • The Care Library agent checks each suggestion for safety and accuracy; an admin approves or declines.
                   </p>
-                  <p className="hc-medium">• Accepted changes carry a footnote: “Thanks to Marty M.”</p>
+                  <p className="hc-medium">• Accepted changes carry a footnote: “Thanks to {creditName}”</p>
                   <p className="hc-medium">• If the credited text is later changed, your name comes off that footnote.</p>
                 </Card>
                 <Banner tone="info">Footnote credits show your first name and last initial only.</Banner>

@@ -7,7 +7,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { WebCard, WebStepHeader } from './_onboarding';
+import { LANDLORD_STEPS, OnboardingStepper, WebCard } from './_onboarding';
 
 type Lang = 'en' | 'es';
 
@@ -43,9 +43,11 @@ export default function LanguageChoice(_: ScreenProps) {
     return (
       <MobileShell
         className="hc-onb-mobile"
-        header={signUp ? { title: 'Language', step: '2 of 4', progress: 2 / 4 } : { title: 'Language' }}
+        header={{ title: 'Language' }}
         bottom={<BottomActions primaryLabel={doneLabel} onPrimary={done} />}
       >
+        {/* Review change: the landlord sign-up's labelled stepper (was the app bar's "2 of 4" and progress) */}
+        {signUp && <OnboardingStepper step={2} steps={LANDLORD_STEPS} />}
         <h1 className="hc-h3">Choose your language</h1>
         <p className="hc-medium hc-muted">You can change this any time in Settings.</p>
         {options}
@@ -56,7 +58,7 @@ export default function LanguageChoice(_: ScreenProps) {
   return (
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
-        {signUp && <WebStepHeader step={2} total={4} />}
+        {signUp && <OnboardingStepper step={2} steps={LANDLORD_STEPS} />}
         <h1 className="hc-h2">Choose your language</h1>
         <p className="hc-large hc-muted">You can change this any time in Settings.</p>
         {options}

@@ -11,6 +11,8 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useNewUser } from '../../prototype/newUser';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -45,6 +47,35 @@ export default function MoveOutTurnover(_: ScreenProps) {
   const endLabel = `End tenancy on ${shortDate}`;
   // Last step of the journey: ending the tenancy returns to the portfolio dashboard
   const endTenancy = () => flow.go('C79');
+  // Review change: the new landlord has no tenants yet, so there's no one to move out: an empty state with Back to
+  // portfolio. They used to see the demo's 1418 E Roosevelt St, Unit B · Sam Baines, its open items and damage flag.
+  const fresh = useNewUser() === 'landlord';
+  if (fresh) {
+    const empty = (
+      <StateBlock
+        title="No tenants to move out"
+        body="When a tenant leaves one of your properties, you end their tenancy, hand off open items and run the turnover checklist here."
+        actionLabel="Back to portfolio"
+        onAction={() => flow.go('C79')}
+      />
+    );
+    if (device === 'mobile') {
+      return (
+        <MobileShell header={{ title: 'Move-out', onBack: flow.goBack }}>
+          {empty}
+        </MobileShell>
+      );
+    }
+    return (
+      <WebShell role="landlord" nav="portfolio">
+        <div className="hc-web">
+          <ConsoleBreadcrumb parent="Portfolio" parentTo={screenPath('C79')} current="Move-out" />
+          <h1 className="hc-h2">Move-out and turnover</h1>
+          {empty}
+        </div>
+      </WebShell>
+    );
+  }
 
   const dateRow = editingDate ? (
     <div className="hc-c87-date">

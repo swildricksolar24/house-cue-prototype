@@ -182,3 +182,6 @@
 .hc-c11-cal__picked { margin-top: var(--hc-space-2); border-top: var(--hc-hairline); }
 /* Review change: the toggle's own card (web), under This year */
 .hc-c11-viewcard { padding: var(--hc-space-3) var(--hc-space-4); }
+
+/* Review change: Savings center and New job together at the right of the Plan title */
+.hc-c11-web__actions { display: flex; gap: var(--hc-space-3); }

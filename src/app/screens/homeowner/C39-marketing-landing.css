@@ -39,8 +39,6 @@
 }
 .hc-c39-cols > * { flex: 1 1 0; min-width: 0; }
 .hc-c39-cols--tight { gap: var(--hc-space-4); }
-/* Cards in the row match the tallest one (How it works) */
-.hc-c39-cols--equal { align-items: stretch; }
 
 /* C01 Welcome points, merged into the hero (review change: onboarding steps 1 and 2 are one page) */
 .hc-c39-points {
@@ -83,41 +81,11 @@
 /* Mobile header (review change): logo + ☰ menu with the top bar's links, since mobile has no top bar */
 .hc-c39-mhead { display: flex; align-items: center; justify-content: space-between; }
 
-/* "Who uses HouseCue" (review change): six cards, 3 x 2 on web, stacked on mobile; button or note pinned to the bottom */
-.hc-c39-users { display: flex; flex-direction: column; gap: var(--hc-space-5); }
-.hc-c39-users__head { display: flex; flex-direction: column; gap: var(--hc-space-2); }
-.hc-c39-users__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--hc-space-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hc-c39-mobile .hc-c39-users__grid { grid-template-columns: 1fr; gap: var(--hc-space-3); }
-.hc-c39-user__foot { margin-top: auto; padding-top: var(--hc-space-2); }
-
-/* Who uses HouseCue: every card but Homeowners is disabled (review change) */
-.hc-c39-user--disabled { opacity: 0.5; }
-
-
-/* Who uses HouseCue: the only hover is a lighter background on active cards (review change; was darker). Light mode:
-   halfway between white and the tan tint, since a white card can't get lighter; dark mode: the tint brown, which is
-   lighter than the card. Disabled cards don't react. */
-.hc-c39-user { transition: background-color 0.5s ease; }
-/* The Go button's own hover tint fades at the same pace as the card (this section only) */
-.hc-c39-user .hc-button { transition: background-color 0.5s ease, border-color 0.5s ease; }
-.hc-c39-user:not(.hc-c39-user--disabled):hover { background: color-mix(in srgb, var(--hc-tint) 50%, var(--hc-card)); }
-[data-theme='dark'] .hc-c39-user:not(.hc-c39-user--disabled):hover {
-  background: var(--hc-tint);
-}
-
-/* Phone width, web layout (review change): hero, columns, plans and the Who uses cards stack */
+/* Phone width, web layout (review change): hero, columns and plans stack */
 @media (max-width: 767px) {
   .hc-c39-web .hc-c39-hero { flex-direction: column; gap: var(--hc-space-6); }
   .hc-c39-web .hc-c39-hero__image { width: 100%; height: 360px !important; flex: none; }
   .hc-c39-web .hc-c39-cols { flex-direction: column; align-items: stretch; }
-  .hc-c39-web .hc-c39-users__grid { grid-template-columns: 1fr; gap: var(--hc-space-3); }
   .hc-c39-web .hc-c39-pro { flex-direction: column; align-items: stretch; }
   .hc-c39-web .hc-web-shell__main { gap: var(--hc-space-6); padding-top: var(--hc-space-6); }
 }

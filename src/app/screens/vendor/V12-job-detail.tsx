@@ -12,7 +12,7 @@ import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProCol, ProCols, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProCol, ProCols, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V12-job-detail.css';
 
 /** The two jobs V12 draws (?job=): the water heater repair (default) and the rental kitchen sink (?job=sink / ?state=rental) */
@@ -62,7 +62,16 @@ const SUMMARY =
  * from the completion note (a ticket reference); the phone gets a Message row (Figma has no way to V15 there).
  * Not drawn: household member booked (shown: Pat L. · household member is the default).
  */
-export default function JobDetail(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of the water heater repair job page with the "Copperwick Pipe terms.pdf" contract
+export default function JobDetailScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Job" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, the jobs homeowners book with you show up here." />
+  ) : (
+    <JobDetail {...props} />
+  );
+}
+
+function JobDetail(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -148,7 +157,7 @@ export default function JobDetail(_: ScreenProps) {
             <p className="hc-medium-semibold">{j.address}</p>
             <StatusPill label="Rental" tone="info" />
           </div>
-          {person('Contact (tenant)', 'Marisol Ortega · (602) 555-0148', call)}
+          {person('Contact (tenant)', 'Marisol Ortega · 602-555-0148', call)}
           {person('Payer', 'Mesa Verde Holdings · Corinne V.', message)}
           <ProKeyValues
             rows={[
@@ -204,7 +213,7 @@ export default function JobDetail(_: ScreenProps) {
           <ProCol>
             <ProCard title="People">
               <div className="hc-v12-people">
-                {person('Contact (tenant)', 'Marisol Ortega · (602) 555-0148', call)}
+                {person('Contact (tenant)', 'Marisol Ortega · 602-555-0148', call)}
                 {person('Payer', 'Mesa Verde Holdings · Corinne Vasquez (manager)', message)}
                 {person('Payment', 'Held on landlord’s card', null)}
               </div>

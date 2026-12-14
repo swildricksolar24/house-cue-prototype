@@ -307,7 +307,7 @@ export function PropertyDetailsEditor({
             [
               { field: 'name', label: 'Vendor', placeholder: 'e.g. Desert Air Co.' },
               { field: 'trade', label: 'Trade', placeholder: 'e.g. HVAC' },
-              { field: 'phone', label: 'Phone', placeholder: '(602) 555-0142' },
+              { field: 'phone', label: 'Phone', placeholder: '602-555-0142' },
             ],
             () => ({ id: newId(), name: '', trade: '', phone: '' }),
             'Add vendor',

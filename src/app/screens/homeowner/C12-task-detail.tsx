@@ -9,13 +9,15 @@ import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Radio } from '../../../components/Radio/Radio';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { homeItems, planTaskDetails } from '../../data/sample';
+import { homeItems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
+import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { findPlanTask } from './_saved-tasks';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
 import { Card } from '../../../components/Card/Card';
@@ -81,8 +83,11 @@ function Task() {
   const { device } = usePrototype();
   const flow = useFlow();
   const [params] = useSearchParams();
-  const id = params.get('task') && planTaskDetails[params.get('task')!] ? params.get('task')! : 'hvac-filter';
-  const t = planTaskDetails[id];
+  // Review change: a saved item's task (_saved-tasks.ts) opens too
+  const id = findPlanTask(params.get('task')) ? params.get('task')! : 'hvac-filter';
+  const t = findPlanTask(id)!;
+  // Review change: the new homeowner (New homeowner on the shortcuts panel) has added no items
+  const fresh = useNewUser() === 'homeowner';
   // Review change: opened from the Home's Due soon list (?from=home): Home / <task> breadcrumb and Home in the nav
   // Review change: where the task was opened from (Plan, Home or an item's page), for the breadcrumb and passed on
   const origin = taskOrigin(params);
@@ -118,8 +123,14 @@ function Task() {
   // Systems and appliances; anything not on that list is matched by its name (Electrical → an outlet)
   const itemIcon = homeItems.find((i) => i.name === itemName)?.icon ?? jobIconKind(itemName);
   // "About" when it's a description, not a model (e.g. "concrete tile, 14 years old", "6 GFCI outlets…")
-  const modelRow = itemModel && (
-    <DetailRow icon={<TaskIcon kind={itemIcon} />} label={/^[A-Z]/.test(itemModel) ? 'Model' : 'About'} value={itemModel} />
+  // Review change: the new homeowner hasn't added this item, so the row reads "Model | Not added" (was the demo
+  // homeowner's model or description, e.g. "Model | Trane XR14"); the card keeps the item type as its title
+  // Review change: a saved item's task (id "<item id>~<task>", _saved-tasks.ts) shows the model that was entered
+  const savedTask = id.includes('~');
+  const modelRow = fresh && !savedTask ? (
+    <DetailRow icon={<TaskIcon kind={itemIcon} />} label="Model" value="Not added" />
+  ) : (
+    itemModel && <DetailRow icon={<TaskIcon kind={itemIcon} />} label={/^[A-Z]/.test(itemModel) ? 'Model' : 'About'} value={itemModel} />
   );
   // Need a part? card, on web and mobile
   const partCard = (extraClass?: string) =>
@@ -256,6 +267,7 @@ function Guide({ withSuggest = false }: { withSuggest?: boolean }) {
   /** Mobile shows one step at a time; Figma draws step 2 */
   const [index, setIndex] = useState(1);
   const step = guideSteps[index];
+  const fresh = useNewUser() === 'homeowner';
   // Guide: "Suggest a change" opens the sheet (next journey step). Sheet: Cancel / scrim go back to the guide.
   const suggest = withSuggest ? undefined : flow.goNext;
 
@@ -342,7 +354,9 @@ function Guide({ withSuggest = false }: { withSuggest?: boolean }) {
           </div>
           <aside className="hc-c12-web__side">
             <Card className="hc-c12-card hc-c12-card--rows" padding="large" gap={3}>
-              <DetailRow label="Item" value="AC / heat pump · Trane XR14" />
+              {/* Review change: for the new homeowner the Item row reads "AC / heat pump" (was "AC / heat pump · Trane
+                  XR14", the demo homeowner's unit). The step footnotes' credits are other members' and stay. */}
+              <DetailRow label="Item" value={fresh ? 'AC / heat pump' : 'AC / heat pump · Trane XR14'} />
               <DetailRow label="Time" value="About 15 minutes" />
               <DetailRow label="Cost" value="$12–$25 for the filter" />
             </Card>
@@ -365,6 +379,7 @@ function SuggestChange({ device, onSend, onCancel }: { device: 'mobile' | 'web';
   const [type, setType] = useState(changeTypes[0]);
   const [text, setText] = useState('Filters by the return vent can be 1 or 4 inches thick; check the old one before you buy.');
   const web = device === 'web';
+  const creditName = useNewUser() === 'homeowner' ? `${NEW_PEOPLE.homeowner.firstName} ${NEW_PEOPLE.homeowner.lastName[0]}.` : 'Marty M.';
 
   const body: ReactNode = (
     <>
@@ -383,7 +398,9 @@ function SuggestChange({ device, onSend, onCancel }: { device: 'mobile' | 'web';
       </div>
       <Input label="Your change" type="multiline" value={text} onValueChange={setText} />
       <p className="hc-small hc-muted">
-        If approved, a footnote on this step thanks you as “Marty M.” If the step text changes later, your name comes off.
+        {/* Review change: the new homeowner is thanked by their own name, "Lorraine B." (was "Marty M.", the demo
+            homeowner) */}
+        {`If approved, a footnote on this step thanks you as “${creditName}” If the step text changes later, your name comes off.`}
         {web && ' You can follow it in My contributions.'}
       </p>
     </>

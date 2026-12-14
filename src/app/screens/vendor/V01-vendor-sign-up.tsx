@@ -54,7 +54,7 @@ export default function VendorSignUp(_: ScreenProps) {
         setEmail(newPro.email);
         setMobile(newPro.phone);
         setBusiness(newPro.business ?? '');
-        setBusinessPhone('(520) 555-0148');
+        setBusinessPhone('520-555-0148');
         setWebsite('hillvalleyplumbing.example');
       },
     },

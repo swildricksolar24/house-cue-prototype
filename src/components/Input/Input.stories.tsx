@@ -19,7 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Text: Story = { parameters: { design: figma('177-740') } };
 export const Email: Story = { args: { type: 'email', label: 'Email', placeholder: 'you@example.com' }, parameters: { design: figma('177-860') } };
-export const Phone: Story = { args: { type: 'phone', label: 'Mobile number', placeholder: '(555) 555-0100' }, parameters: { design: figma('177-980') } };
+export const Phone: Story = { args: { type: 'phone', label: 'Mobile number', placeholder: '555-555-0100' }, parameters: { design: figma('177-980') } };
 export const NumberType: Story = { name: 'Number', args: { type: 'number', label: 'Budget', placeholder: '0' }, parameters: { design: figma('177-1112') } };
 export const PasswordlessCode: Story = {
   name: 'Password-less code',

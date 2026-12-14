@@ -6,7 +6,7 @@ import { Input } from '../../../components/Input/Input';
 import { legalPdf } from '../../data/legal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { demoAccount, landlordDemoAccount, proDemoAccount, sampleInvites, tenantDemoAccount } from '../../data/sample';
-import { clearPendingInvite, completePendingInvite, isPendingInvitee, setSignedInAs, useAccounts } from '../../prototype/accounts';
+import { clearPendingInvite, completePendingInvite, setSignedInAs, useAccounts } from '../../prototype/accounts';
 import { getActiveUser, screenPath, stepPath } from '../../prototype/journeys';
 import { acceptTenantInvite, getTenantInvite, signInTenantDemo, tenantInviteDetails } from '../../prototype/tenantInvite';
 import { useDemoActions, VERIFY_CODE } from '../../prototype/DemoTools';
@@ -18,7 +18,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { OnboardingStepper, TextLink, WebCard, WebStepHeader } from './_onboarding';
+import { LANDLORD_STEPS, OnboardingStepper, TENANT_STEPS, TextLink, WebCard, WebStepHeader } from './_onboarding';
 import appleLogo from './assets/c02-apple.png';
 import googleLogo from './assets/c02-google.png';
 import './C02-sign-up.css';
@@ -32,7 +32,7 @@ type Mode = 'signup' | 'signin';
  *
  * Review change (prototype Figma flow, file 1uysjkCuc5ZiNIocKmdKFg "C02 Sign in"): returning users get a sign-in mode
  * (?state=signin, or "I have an account"): "Welcome back", email only, no step counter; Verify goes to Home (C08).
- * Continue with Apple / Google skips the email code: sign up → next step, sign in → Home.
+ * Continue with Apple / Google skips the email code on sign in (→ Home); on the homeowner and landlord sign-up it fills in the email.
  *
  * Review change (shorter onboarding, Option A): the homeowner sign-up is step 1 of 3 and carries the agreements as one
  * line under the form (Terms, how disputes work, Privacy Policy → X08); the separate Agreements step (C41) is gone.
@@ -78,6 +78,7 @@ export default function SignUp(_: ScreenProps) {
   // Review change: the landlord sign-up counts 4 steps (sign up, language, agreements, your home); it said "of 6" but
   // has no step 5 or 6 (the address step goes on to Add property)
   const total = shortFlow ? 3 : flow.journey.slug === 'landlord-portfolio' ? 4 : 6;
+  const landlordSignUp = flow.journey.slug === 'landlord-portfolio';
   const tenantSignIn = getActiveUser() === 'tenant';
   const routeKey: AccountKey =
     flow.journey.slug === 'landlord-portfolio' ? 'landlord' : tenantSignIn ? 'tenant' : getActiveUser() === 'pro' ? 'pro' : 'homeowner';
@@ -90,14 +91,14 @@ export default function SignUp(_: ScreenProps) {
   const [emailError, setEmailError] = useState<null | 'unknown' | 'taken'>(
     branch === 'no-account' ? 'unknown' : branch === 'email-taken' ? 'taken' : null,
   );
-  // Review change: the tenant the landlord invited (Open <name>’s invite) starts with the invite's email filled in
+  // Review change: every user starts with the email blank, also the tenant the landlord invited (was the invite's email
+  // filled in); the helper menu's fill-ins fill it (New tenant: the invite's email and their mobile)
   const [email, setEmail] = useState(
-    branch === 'no-account' ? 'marty@exmaple.com' : branch === 'email-taken' ? EXISTING_EMAIL : isPendingInvitee() ? getTenantInvite().email : '',
+    branch === 'no-account' ? 'marty@exmaple.com' : branch === 'email-taken' ? EXISTING_EMAIL : '',
   );
-  // Review change: Homeowner / Landlord Demo on the shortcuts panel open this sign in with ?demo=1: that account's email
-  // is filled in, and you go through Send code, the code and Verify yourself (also when switching between the two)
-  // Review change: with "New user" picked on the panel they open the sign-up instead (?demo=new): a new email and the
-  // demo phone are filled in
+  // Review change: the Current <role> buttons (Who uses HouseCue) open this sign in with ?demo=1 and the New <role>
+  // buttons the sign-up with ?demo=new. Review change: neither fills anything in any more: the form starts blank and you
+  // choose the fill-in from the helper menu (was the account's email, or the new person's email and phone, filled in)
   const [params] = useSearchParams();
   const demo = params.get('demo');
   const [phone, setPhone] = useState('');
@@ -105,12 +106,12 @@ export default function SignUp(_: ScreenProps) {
     if (demo !== '1' && demo !== 'new') return;
     setMode(demo === 'new' ? 'signup' : 'signin');
     setStage('email');
-    setEmail(demo === 'new' ? NEW_EMAIL : EXISTING_EMAIL);
-    if (demo === 'new') setPhone(NEW_PEOPLE[routeKey].phone);
+    setEmail('');
+    setPhone('');
     setEmailError(null);
     setCode('');
     setCodeError(false);
-  }, [demo, EXISTING_EMAIL, NEW_EMAIL, routeKey]);
+  }, [demo]);
   const [code, setCode] = useState(wrongCode ? '482913' : '');
   const [codeError, setCodeError] = useState(wrongCode);
 
@@ -123,7 +124,23 @@ export default function SignUp(_: ScreenProps) {
   // account recovery), like the homeowner and landlord sign-up
   const askPhone = !signIn || !!(invite && invitee);
   // Review decision: Send code stays disabled until the required fields are filled in (sign in only asks for email)
-  const canSend = emailOk && (!askPhone || phone.replace(/\D/g, '').length >= 10);
+  const phoneOk = phone.replace(/\D/g, '').length >= 10;
+  const canSend = emailOk && (!askPhone || phoneOk);
+  // Review change: email and phone are marked required (* after the label, native required) and say what's missing
+  // once you leave the field empty or incomplete
+  const [touched, setTouched] = useState({ email: false, phone: false });
+  const emailFieldError =
+    touched.email && !emailOk ? (email.trim() ? 'Enter a valid email, like name@example.com' : 'Enter your email') : undefined;
+  const phoneFieldError =
+    touched.phone && !phoneOk ? (phone.trim() ? 'Enter a 10-digit phone number' : 'Enter your phone number') : undefined;
+  const requiredLabel = (text: string) => (
+    <>
+      {text}
+      <span className="hc-c02-required" aria-hidden>
+        {' '}*
+      </span>
+    </>
+  );
   const { addHome } = useCurrentHome();
   const navigate = useNavigate();
 
@@ -218,8 +235,12 @@ export default function SignUp(_: ScreenProps) {
             {
               label: NEW_USER_LABEL[k],
               onClick: () => {
-                // Review change: on the new tenant's invite sign-in, New tenant fills in their mobile number
-                if (k === 'tenant' && invitee && isNewUser('tenant')) return setPhone(NEW_PEOPLE.tenant.phone);
+                // Review change: on the new tenant's invite sign-in, New tenant fills in the invite's email and their
+                // mobile number (the email starts blank)
+                if (k === 'tenant' && invitee && isNewUser('tenant')) {
+                  changeEmail(getTenantInvite().email);
+                  return setPhone(NEW_PEOPLE.tenant.phone);
+                }
                 if (k !== routeKey || k === 'pro' || k === 'tenant') return navigate(openDemoUser(k, 'new'));
                 setMode('signup');
                 changeEmail(NEW_PEOPLE[k].email);
@@ -252,20 +273,24 @@ export default function SignUp(_: ScreenProps) {
   const tenantJoin = !!(invite && invitee);
   const title = tenantJoin ? 'Create your account' : signIn ? 'Welcome back' : 'Create your account';
   const intro = tenantJoin
-    ? `${invite.from} invited you with this email. Add your mobile number and we’ll email you a code. No password needed.`
+    ? `${invite.from} invited you with this email. Add your phone number and we’ll email you a code. No password needed.`
     : signIn
       ? 'Sign in with the account you used before. No password needed.'
       : 'Use an account you already have, or sign in with your email. No password needed.';
 
+  // Review change: on the homeowner and landlord Create your account, Continue with Apple / Google fills in the email
+  // (the new person's, as the account would share it) and stays on the page for the mobile number and Send code; they
+  // went straight on to the next step. Sign in (and the tenant's invite sign-in) still skip the email code.
+  const onSocial = !signIn && (shortFlow || landlordSignUp) ? () => changeEmail(NEW_EMAIL) : done;
   const social = (
     <>
-      <Button variant="secondary" fullWidth onClick={done}>
+      <Button variant="secondary" fullWidth onClick={onSocial}>
         <span className="hc-c02-social">
           <img src={appleLogo} alt="" width={23} height={19} className="hc-c02-social__apple" />
           Continue with Apple
         </span>
       </Button>
-      <Button variant="secondary" fullWidth onClick={done}>
+      <Button variant="secondary" fullWidth onClick={onSocial}>
         <span className="hc-c02-social">
           <img src={googleLogo} alt="" width={19} height={19} />
           Continue with Google
@@ -276,7 +301,16 @@ export default function SignUp(_: ScreenProps) {
 
   const emailFields = (
     <>
-      <Input label="Email" type="email" placeholder="name@example.com" value={email} onValueChange={changeEmail} />
+      <Input
+        label={requiredLabel('Email')}
+        type="email"
+        placeholder="name@example.com"
+        value={email}
+        onValueChange={changeEmail}
+        required
+        error={emailFieldError}
+        onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+      />
       {emailError === 'unknown' && (
         <div className="hc-c02-email-error">
           <Banner tone="error" title="No account with that email">
@@ -297,11 +331,22 @@ export default function SignUp(_: ScreenProps) {
           </Button>
         </div>
       )}
-      {askPhone && <Input label="Mobile number (for account recovery)" type="phone" value={phone} onValueChange={setPhone} />}
+      {/* Review change: "Phone number" (was "Mobile number") */}
+      {askPhone && (
+        <Input
+          label={requiredLabel('Phone number (for account recovery)')}
+          type="phone"
+          value={phone}
+          onValueChange={setPhone}
+          required
+          error={phoneFieldError}
+          onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+        />
+      )}
       <p className="hc-small hc-muted">
         {!askPhone
           ? 'We’ll email you a 6-digit code.'
-          : 'We’ll email you a 6-digit code. Your mobile number is only used to text a backup code if you lose access to your email.'}
+          : 'We’ll email you a 6-digit code. Your phone number is only used to text a backup code if you lose access to your email.'}
       </p>
     </>
   );
@@ -365,7 +410,8 @@ export default function SignUp(_: ScreenProps) {
         header={{
           title: signIn ? 'Sign in' : 'Create account',
           // Homeowner onboarding shows the stepper in the body instead of the app bar's step and progress
-          ...(signIn || shortFlow ? {} : { step: `1 of ${total}`, progress: 1 / total }),
+          // (review change: the landlord sign-up too, with its four steps)
+          ...(signIn || shortFlow || landlordSignUp ? {} : { step: `1 of ${total}`, progress: 1 / total }),
           ...(stage === 'code' ? { onBack: () => setStage('email') } : {}),
         }}
         bottom={
@@ -383,6 +429,8 @@ export default function SignUp(_: ScreenProps) {
         }
       >
         {!signIn && shortFlow && <OnboardingStepper step={1} />}
+        {!signIn && landlordSignUp && <OnboardingStepper step={1} steps={LANDLORD_STEPS} />}
+        {tenantJoin && <OnboardingStepper step={1} steps={TENANT_STEPS} />}
         {stage === 'email' ? (
           <>
             {inviteNote}
@@ -409,7 +457,16 @@ export default function SignUp(_: ScreenProps) {
   return (
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
-        {!signIn && (shortFlow ? <OnboardingStepper step={1} /> : <WebStepHeader step={1} total={total} />)}
+        {!signIn &&
+          (shortFlow ? (
+            <OnboardingStepper step={1} />
+          ) : landlordSignUp ? (
+            <OnboardingStepper step={1} steps={LANDLORD_STEPS} />
+          ) : (
+            <WebStepHeader step={1} total={total} />
+          ))}
+        {/* Review change: the tenant joining from the landlord's invite sees step 1 of their three (had no step) */}
+        {tenantJoin && <OnboardingStepper step={1} steps={TENANT_STEPS} />}
         {stage === 'email' ? (
           <>
             {inviteNote}

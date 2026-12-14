@@ -7,6 +7,8 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { Input } from '../../../components/Input/Input';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
@@ -46,12 +48,26 @@ export default function NeighborhoodDealSetup(_: ScreenProps) {
   const mobile = device === 'mobile';
   const state = screenState as string;
 
-  const [service, setService] = useState('Water heater flush');
-  const [area, setArea] = useState('Sam Hughes, Tucson');
-  const [discount, setDiscount] = useState('15%');
-  const [minimum, setMinimum] = useState('4');
-  const [ends, setEnds] = useState('2027-04-15');
+  // Review change: the deal form starts blank for everyone (the drawn answers as placeholders), as it is after a deal
+  // starts; the drawn answers are the helper menu's Pro Demo fill-in
+  const [service, setService] = useState('');
+  const [area, setArea] = useState('');
+  const [discount, setDiscount] = useState('');
+  const [minimum, setMinimum] = useState('');
+  const [ends, setEnds] = useState('');
   const [started, setStarted] = useState<{ deal: Deal; summary: string }[]>([]);
+  useDemoActions([
+    {
+      label: 'Pro Demo',
+      onClick: () => {
+        setService('Water heater flush');
+        setArea('Sam Hughes, Tucson');
+        setDiscount('15%');
+        setMinimum('4');
+        setEnds('2027-04-15');
+      },
+    },
+  ]);
 
   const requests = `${screenPath('V09', 'pro')}${keep}`;
   const pct = Number(discount.replace(/[^0-9.]/g, ''));
@@ -78,14 +94,19 @@ export default function NeighborhoodDealSetup(_: ScreenProps) {
       : state === 'ended-early'
         ? { name: 'Faucet replacement · Catalina Foothills', status: 'Ended early' }
         : { name: 'Faucet replacement · Catalina Foothills', status: '3 of 5 homes' };
-  const deals: Deal[] = [...started.map((s) => s.deal), faucet, { name: 'Drain clearing · Armory Park', status: 'Lapsed' }];
+  // Review change: the new pro has no live deals: only the ones they start here, and "No live deals yet" until then (they
+  // used to see the Pro Demo's Faucet replacement · Catalina Foothills and Drain clearing · Armory Park)
+  const newPro = useNewUser() === 'pro';
+  const deals: Deal[] = newPro
+    ? started.map((s) => s.deal)
+    : [...started.map((s) => s.deal), faucet, { name: 'Drain clearing · Armory Park', status: 'Lapsed' }];
 
   const latest = started[0];
   const banner: ReactNode = latest ? (
     <Banner tone="success" title={`Deal live: ${latest.deal.name}`}>
       {latest.summary} Neighbors are never named. Addresses show only after booking.
     </Banner>
-  ) : state === 'minimum-reached' ? (
+  ) : newPro ? null : state === 'minimum-reached' ? (
     <Banner tone="success" title="Minimum reached: Faucet replacement · Catalina Foothills">
       All 5 homes are booked at the deal price, and we route them together on one day.
     </Banner>
@@ -97,17 +118,21 @@ export default function NeighborhoodDealSetup(_: ScreenProps) {
 
   const form = (
     <>
-      <Input label="Service" value={service} onValueChange={setService} />
-      <Input label="Area" value={area} onValueChange={setArea} />
-      <Input label="Discount" type="number" value={discount} onValueChange={setDiscount} />
-      <Input label="Minimum homes" type="number" value={minimum} onValueChange={setMinimum} />
+      <Input label="Service" placeholder="e.g. Water heater flush" value={service} onValueChange={setService} />
+      <Input label="Area" placeholder="e.g. Sam Hughes, Tucson" value={area} onValueChange={setArea} />
+      <Input label="Discount" type="number" placeholder="e.g. 15%" value={discount} onValueChange={setDiscount} />
+      <Input label="Minimum homes" type="number" placeholder="e.g. 4" value={minimum} onValueChange={setMinimum} />
       <DatePicker label="Ends" value={ends} onValueChange={setEnds} today={TODAY} />
     </>
   );
 
   const live = (
     <ProCard title="Live deals">
-      <ProKeyValues rows={deals.map((d) => ({ key: d.name, value: d.status }))} />
+      {deals.length ? (
+        <ProKeyValues rows={deals.map((d) => ({ key: d.name, value: d.status }))} />
+      ) : (
+        <p className="hc-small hc-muted">No live deals yet. Deals you start show up here.</p>
+      )}
     </ProCard>
   );
   const lapseNote = (

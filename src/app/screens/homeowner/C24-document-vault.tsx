@@ -7,7 +7,8 @@ import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { Upload } from '../../../components/Upload/Upload';
-import { useNewUserState } from '../../prototype/newUser';
+import { useNewUser, useNewUserState } from '../../prototype/newUser';
+import { homeItemsFor, loadItemExtras } from './_items';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -52,6 +53,24 @@ DOCS.push(
     .filter((d) => !DOCS.some((x) => x.title === d.title)),
 );
 
+/**
+ * Review change: the documents added on an item's Documents tab (C23, kept in _items.ts item extras), newest first, for
+ * the item they belong to ("Water heater · 234 KB · added today")
+ */
+const itemTabDocs = (fresh: boolean): Doc[] =>
+  homeItemsFor(fresh).flatMap((i) =>
+    (loadItemExtras(fresh, i.id).docs ?? []).map<Doc>((d, n) => ({
+      id: `${i.id}-added-${n}`,
+      title: d.title,
+      meta: `${i.name} · ${d.meta}`,
+      item: i.name,
+      details: d.meta,
+      tag: d.tag,
+      tone: d.tone,
+      mobile: true,
+    })),
+  );
+
 const MOBILE_FILTERS = ['All', 'Receipts', 'Manuals', 'Warranties'];
 const WEB_FILTERS = [...MOBILE_FILTERS, 'Permits', 'Invoices'];
 
@@ -70,10 +89,15 @@ const matches = (filter: string, d: Doc) => filter === 'All' || d.tag === filter
 export default function DocumentVault(_: ScreenProps) {
   const { device, screenState: rawState } = usePrototype();
   // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
-  const screenState = useNewUserState(rawState, ['homeowner']);
+  const fresh = useNewUser() === 'homeowner';
+  // Review change: plus the documents added on items' pages, at the top; a new homeowner sees only those (so the list,
+  // not the empty state, once they've added one)
+  const fromItems = itemTabDocs(fresh);
+  const newState = useNewUserState(rawState, ['homeowner']);
+  const screenState = fresh && fromItems.length && rawState === 'default' ? 'default' : newState;
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
-  const [docs, setDocs] = useState(DOCS);
+  const [docs, setDocs] = useState<Doc[]>(() => [...fromItems, ...(fresh ? [] : DOCS)]);
   // Add a document dialog: false = closed, null = open with no file, File = opened from the drop zone with that file
   const [adding, setAdding] = useState<File | null | false>(false);
   const addDocument = () => setAdding(null);

@@ -10,7 +10,7 @@ import { Switch } from '../../../components/Switch/Switch';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProNotLivePage } from './_pro-signup';
 import './V52-report-homeowner.css';
 
 const CATEGORIES = ['Harassment or threats', 'Unsafe conditions', 'Discrimination', 'Asked to pay outside the app'];
@@ -27,7 +27,16 @@ const DEMO = { category: 'Unsafe conditions', details: 'Loose wiring near the pa
  * until both are set. Review change: sending makes everything read-only and shows a success banner "Report sent" with
  * the web subtitle's "Trust and safety reviews every report." (Figma draws no sent state).
  */
-export default function ReportHomeowner(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of a report form about the water heater job’s homeowner
+export default function ReportHomeownerScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Report a homeowner" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, you can report a homeowner from a job they booked with you." />
+  ) : (
+    <ReportHomeowner {...props} />
+  );
+}
+
+function ReportHomeowner(_: ScreenProps) {
   const { device } = usePrototype();
   const navigate = useNavigate();
 

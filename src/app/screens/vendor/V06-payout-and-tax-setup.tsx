@@ -46,6 +46,10 @@ export default function PayoutAndTaxSetup(_: ScreenProps) {
     },
   ]);
   const legalReady = [legalName, ein, address, years, owner].every((v) => v.trim().length > 0);
+  // Review change: a new pro has no bank account or W-9 on file yet (it showed the Pro Demo's Desert Credit Union •••• 4821
+  // and Copperwick's EIN); the W-9 card follows what they type in Legal and tax
+  const fresh = inProSetup();
+  const notYet = 'Not on file yet';
 
   const scheduleOptions = (instantNote: string) => (
     <div className="hc-pro-options" role="radiogroup" aria-label="Payout schedule">
@@ -68,9 +72,9 @@ export default function PayoutAndTaxSetup(_: ScreenProps) {
           was booked.
         </Banner>
         <div>
-          <DetailRow label="Payout account" value="Verified with our payments partner" />
-          <DetailRow label="Bank account" value="•••• 4821" actionLabel="Change" actionDisabled />
-          <DetailRow label="W-9" value="EIN on file · LLC" actionLabel="Edit" actionDisabled />
+          <DetailRow label="Payout account" value={fresh ? 'Not set up yet' : 'Verified with our payments partner'} />
+          <DetailRow label="Bank account" value={fresh ? 'Not connected' : '•••• 4821'} actionLabel={fresh ? 'Connect' : 'Change'} actionDisabled />
+          <DetailRow label="W-9" value={fresh ? notYet : 'EIN on file · LLC'} actionLabel={fresh ? 'Add' : 'Edit'} actionDisabled />
         </div>
         <p className="hc-medium-semibold hc-pro-sublabel">Payout schedule</p>
         {scheduleOptions('2.5% fee · released funds only')}
@@ -102,16 +106,23 @@ export default function PayoutAndTaxSetup(_: ScreenProps) {
         </ProCard>
         <ProCard title="Payout account">
           <div className="hc-v06-verified">
-            <p className="hc-medium">Identity and bank verified with our payments partner</p>
-            <StatusPill label="Verified" tone="success" />
+            <p className="hc-medium">
+              {fresh ? 'Verify your identity and bank with our payments partner' : 'Identity and bank verified with our payments partner'}
+            </p>
+            <StatusPill label={fresh ? 'Not verified' : 'Verified'} tone={fresh ? 'warning' : 'success'} />
           </div>
-          <DetailRow label="Bank account" value="Desert Credit Union •••• 4821" actionLabel="Change" actionDisabled />
+          <DetailRow
+            label="Bank account"
+            value={fresh ? 'Not connected' : 'Desert Credit Union •••• 4821'}
+            actionLabel={fresh ? 'Connect' : 'Change'}
+            actionDisabled
+          />
           <p className="hc-small hc-muted">Changing your bank sends a confirmation code; the next payout waits 24 hours.</p>
         </ProCard>
         <ProCard title="Tax (W-9)">
-          <DetailRow label="Tax ID" value={`EIN ${pro.ein}`} />
-          <DetailRow label="Legal name" value={pro.legalName} />
-          <DetailRow label="Classification" value="Limited liability company" actionLabel="Edit" actionDisabled />
+          <DetailRow label="Tax ID" value={fresh ? (ein.trim() ? `EIN ${ein.trim()}` : notYet) : `EIN ${pro.ein}`} />
+          <DetailRow label="Legal name" value={fresh ? legalName.trim() || notYet : pro.legalName} />
+          <DetailRow label="Classification" value={fresh ? notYet : 'Limited liability company'} actionLabel={fresh ? 'Add' : 'Edit'} actionDisabled />
           <p className="hc-small hc-muted">Stored by our tax provider. Sole proprietors can use an SSN.</p>
         </ProCard>
         <ProCard title="Fees, in plain words">

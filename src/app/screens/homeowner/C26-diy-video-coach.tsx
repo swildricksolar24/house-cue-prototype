@@ -4,7 +4,6 @@ import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { TimelineStep, type TimelineStepState } from '../../../components/TimelineStep/TimelineStep';
-import { planTaskDetails } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -12,6 +11,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C26-diy-video-coach.css';
+import { findPlanTask } from './_saved-tasks';
 
 /** Figma draws an empty (zero-width space) meta line under upcoming steps, which keeps their height */
 const EMPTY_META = '​';
@@ -49,7 +49,7 @@ const FIGMA: Coach = {
  * camera view, its steps (first confirmed, second in progress), its safety note and part (data/sample.ts planTaskDetails).
  */
 function coachFor(id: string | null): Coach {
-  const t = id ? planTaskDetails[id] : undefined;
+  const t = findPlanTask(id);
   if (!t) return FIGMA;
   return {
     subject: t.title,

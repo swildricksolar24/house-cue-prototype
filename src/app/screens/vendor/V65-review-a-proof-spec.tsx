@@ -9,6 +9,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
@@ -34,7 +35,10 @@ const SHOTS: Shot[] = [
   { id: 'condensate', title: 'Condensate pan, drain and float switch', phoneTitle: 'Condensate pan, drain and float switch', body: 'The pan, the drain line and the float switch on attic units.', status: 'todo', suggestion: '' },
 ];
 
-const PILL: Record<Status, { label: string; tone: 'success' | 'warning' | 'neutral' }> = {
+/** The drawn answer to "For pro review" (the placeholder, and the Pro Demo fill-in) */
+const ANSWER_EXAMPLE = '12–24 °F June–September; wider in monsoon humidity.';
+
+const PILL: Record<Status,{ label: string; tone: 'success' | 'warning' | 'neutral' }> = {
   accepted: { label: 'Accepted', tone: 'success' },
   changed: { label: 'Change suggested', tone: 'warning' },
   todo: { label: 'To review', tone: 'neutral' },
@@ -65,10 +69,32 @@ export default function ReviewAProofSpec(_: ScreenProps) {
   const [submittedNow, setSubmittedNow] = useState(false);
   const state = submittedNow ? 'submitted' : (screenState as string);
 
-  const [shots, setShots] = useState<Shot[]>(() => (state === 'submitted' ? SHOTS.map((s) => (s.status === 'todo' ? { ...s, status: 'accepted' } : s)) : SHOTS));
+  // Review change: everyone starts with every shot to review (no drawn Accept / suggestion) and Your answer blank, the
+  // drawn answers as placeholders; the drawn answers (2 accepted, the Capacitor suggestion, Your answer) are the helper
+  // menu's Pro Demo fill-in; ?state=submitted is unchanged
+  const [shots, setShots] = useState<Shot[]>(() =>
+    state === 'submitted'
+      ? SHOTS.map((s) => (s.status === 'todo' ? { ...s, status: 'accepted' } : s))
+      : SHOTS.map((s) => ({ ...s, status: 'todo', suggestion: '' })),
+  );
   const [open, setOpen] = useState<string[]>(mobile ? ['capacitor', 'split'] : []);
-  const [suggesting, setSuggesting] = useState<string[]>(['capacitor']);
-  const [answer, setAnswer] = useState('12–24 °F June–September; wider in monsoon humidity.');
+  const [suggesting, setSuggesting] = useState<string[]>([]);
+  const [answer, setAnswer] = useState('');
+  // The review form shows unless a state has its own page (submitted, empty, loading, error)
+  useDemoActions(
+    ['submitted', 'empty', 'loading', 'error'].includes(state)
+      ? []
+      : [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setShots(SHOTS);
+              setSuggesting(['capacitor']);
+              setAnswer(ANSWER_EXAMPLE);
+            },
+          },
+        ],
+  );
 
   const earnings = `${screenPath('V16', 'pro')}${keep}`;
   const credits = `${screenPath('V66', 'pro')}${keep}`;
@@ -95,6 +121,8 @@ export default function ReviewAProofSpec(_: ScreenProps) {
     const isOpen = open.includes(s.id);
     const isSuggesting = suggesting.includes(s.id);
     const pill = PILL[s.status];
+    // Review change: the drawn suggestion (Capacitor reading) as the placeholder
+    const example = SHOTS.find((x) => x.id === s.id)?.suggestion;
     return (
       <div key={s.id} className={`hc-v65-shot${isOpen ? ' hc-v65-shot--open' : ''}`}>
         <div className="hc-v65-shot__head">
@@ -109,7 +137,14 @@ export default function ReviewAProofSpec(_: ScreenProps) {
             <p className="hc-medium">{s.body}</p>
             {isSuggesting ? (
               <>
-                <Input label="Your suggestion" type="multiline" rows={3} value={s.suggestion} onValueChange={(v) => update(s.id, { suggestion: v })} />
+                <Input
+                  label="Your suggestion"
+                  type="multiline"
+                  rows={3}
+                  placeholder={example ? `e.g. ${example}` : undefined}
+                  value={s.suggestion}
+                  onValueChange={(v) => update(s.id, { suggestion: v })}
+                />
                 <div className="hc-pro-buttons">
                   <Button variant="secondary" onClick={() => saveSuggestion(s)} disabled={!s.suggestion.trim()}>
                     {s.status === 'changed' ? 'Update suggestion' : 'Save suggestion'}
@@ -149,7 +184,14 @@ export default function ReviewAProofSpec(_: ScreenProps) {
   const forPro = (
     <ProCard title="For pro review">
       <p className="hc-medium">What supply/return split should flag for review in Phoenix summers?</p>
-      <Input label="Your answer" type="multiline" rows={3} value={answer} onValueChange={setAnswer} />
+      <Input
+        label="Your answer"
+        type="multiline"
+        rows={3}
+        placeholder={`e.g. ${ANSWER_EXAMPLE}`}
+        value={answer}
+        onValueChange={setAnswer}
+      />
     </ProCard>
   );
   const hint = !allReviewed && <p className="hc-small hc-muted">Review every shot to submit · {shots.length - reviewed} left</p>;

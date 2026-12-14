@@ -7,6 +7,7 @@ import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlac
 import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
 import { UserBubble } from '../../../components/UserBubble/UserBubble';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -24,6 +25,8 @@ const VENDOR = 'Zephyrline HVAC';
 export default function MessagesWithVendor(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
+  // Review change: the new homeowner (New homeowner on the shortcuts panel) has added no items
+  const fresh = useNewUser() === 'homeowner';
   const [draft, setDraft] = useState('');
   const [sent, setSent] = useState<string[]>([]);
 
@@ -41,7 +44,9 @@ export default function MessagesWithVendor(_: ScreenProps) {
       <UserBubble>Great, the side gate is open.</UserBubble>
       <AgentCard name={VENDOR}>Found it: the run capacitor is failing. Photo below. I sent you a change order.</AgentCard>
       <ImagePlaceholder label="Photo from the pro" height={device === 'mobile' ? 118 : 160} />
-      <AgentCard>That part fits your Trane XR14, and $185 is in the usual range.</AgentCard>
+      {/* Review change: for the new homeowner, who hasn't added the AC's model, the agent says "That part fits your AC"
+          (was "fits your Trane XR14", the demo homeowner's unit) */}
+      <AgentCard>{`That part fits your ${fresh ? 'AC' : 'Trane XR14'}, and $185 is in the usual range.`}</AgentCard>
       {sent.map((m, i) => (
         <UserBubble key={i}>{m}</UserBubble>
       ))}

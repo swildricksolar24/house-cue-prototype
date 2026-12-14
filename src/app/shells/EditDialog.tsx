@@ -24,6 +24,8 @@ export type FormDialogField = {
   optional?: boolean;
   /** Extra check on a filled-in value; return the error message, or nothing when it's fine */
   validate?: (value: string) => string | undefined;
+  /** Review change: show the field only when this returns true for the values so far (hidden fields aren't checked or saved) */
+  showIf?: (values: Record<string, string>) => boolean;
 };
 
 type FormDialogProps = {
@@ -81,12 +83,14 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
     return () => opener.current?.focus({ preventScroll: true });
   }, []);
 
+  const shown = fields.filter((f) => !f.showIf || f.showIf(draft));
+
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     if (busy) return;
-    const clean = Object.fromEntries(fields.map((f) => [f.key, (draft[f.key] ?? '').trim()]));
+    const clean = Object.fromEntries(shown.map((f) => [f.key, (draft[f.key] ?? '').trim()]));
     const missing: Record<string, string> = {};
-    for (const f of fields) {
+    for (const f of shown) {
       if (!f.optional && !clean[f.key]) missing[f.key] = f.field.kind === 'select' ? 'Choose an option.' : f.field.kind === 'date' ? 'Choose a date.' : 'Enter a value.';
       else if (clean[f.key] && f.validate) {
         const err = f.validate(clean[f.key]);
@@ -96,7 +100,7 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
     const extraOk = beforeSave ? beforeSave() : true;
     if (Object.keys(missing).length) {
       setErrors(missing);
-      const first = fields.findIndex((f) => missing[f.key]);
+      const first = shown.findIndex((f) => missing[f.key]);
       panel.current?.querySelectorAll<HTMLElement>(FIELD_SELECTOR)[first]?.focus();
       return;
     }
@@ -141,7 +145,7 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
           {description && <p className="hc-medium hc-muted">{description}</p>}
         </div>
         {children}
-        {fields.map((f) =>
+        {shown.map((f) =>
           f.field.kind === 'date' ? (
             <DatePicker
               key={f.key}

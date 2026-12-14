@@ -12,7 +12,11 @@ const paths = <K extends string>(codes: Record<K, string>, userFor?: (key: K) =>
   for (const key of Object.keys(codes) as K[]) {
     // A code may carry a branch, e.g. 'C02?state=signin'
     const [code, query] = codes[key].split('?');
-    Object.defineProperty(out, key, { enumerable: true, get: () => screenPath(code, userFor?.(key)) + (query ? `?${query}` : '') });
+    // A code of '/' is the site root itself (the landing page), the same for every user
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      get: () => (code === '/' ? '/' : screenPath(code, userFor?.(key)) + (query ? `?${query}` : '')),
+    });
   }
   return out;
 };
@@ -91,7 +95,9 @@ export const rolePaths: { [R in AppRole]: Record<RoleNavKey[R], string> } = { ho
 
 /** HC/Web Top Bar links (marketing + onboarding) */
 export const topBarPaths = paths({
-  home: 'C39',
+  // Review change: the logo always opens the site root (/, the landing page), for every user; it opened C39 under the
+  // current user (e.g. /tenant/onboarding/1 on the tenant's sign-up)
+  home: '/',
   // Its own signed-out page: C39 with ?view=how-it-works (the three steps stacked)
   howItWorks: 'C39?view=how-it-works',
   // Signed-out versions (top bar, no side menu): see C28 / C32 ?visitor=1

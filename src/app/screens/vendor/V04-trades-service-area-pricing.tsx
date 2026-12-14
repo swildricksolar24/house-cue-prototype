@@ -5,6 +5,7 @@ import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { Switch } from '../../../components/Switch/Switch';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProBack, ProCard, ProChip, ProKeyValues, ProMobilePage, ProStack, ProTable, ProWebPage, useProNav } from './_pro-signup';
@@ -33,21 +34,43 @@ const SUB_STEPS: SubStep[] = ['Trades', 'Area', 'Pricing', 'Emergency'];
 /**
  * V04 Trades, service area, pricing — Figma J2 mobile 215:9417, web 215:10405 (B6 masters 211:17579 / 211:17580).
  * An account setup step, opened from the go-live checklist on the Account page (review change: was a sign-up step) (J2 order; Figma draws "2 of 8"). Web shows everything on one page; mobile splits it into four sub-steps (Trades, Area, Pricing,
- * Emergency) behind chips, opening on Pricing as drawn (the other three are built from the web content). Plumbing and
- * Water heaters start picked (the mobile pills and the pricing table both list them; the web chip draws Water heaters
- * unpicked). Continue → V02.
+ * Emergency) behind chips, opening on Pricing as drawn (the other three are built from the web content). Review change:
+ * nothing starts picked; the Pro Demo fill-in picks Plumbing and Water heaters (the mobile pills and the pricing table
+ * both list them; the web chip draws Water heaters unpicked). Continue → V02.
  */
 export default function TradesServiceAreaPricing(_: ScreenProps) {
   const { device } = usePrototype();
   const nav = useProNav();
-  const [trades, setTrades] = useState<string[]>(['Plumbing', 'Water heaters']);
-  const [area, setArea] = useState('cities');
+  // Review change: the form starts blank for everyone (no trades or area picked, no after-hours window); the sample
+  // answers are the helper menu's Pro Demo fill-in
+  const [trades, setTrades] = useState<string[]>([]);
+  const [area, setArea] = useState('');
   const [emergency, setEmergency] = useState(true);
-  const [afterHours, setAfterHours] = useState('6:00 PM – 7:00 AM, every day');
+  const [afterHours, setAfterHours] = useState('');
+  useDemoActions([
+    {
+      label: 'Pro Demo',
+      onClick: () => {
+        setTrades(['Plumbing', 'Water heaters']);
+        setArea('cities');
+        setAfterHours('6:00 PM – 7:00 AM, every day');
+      },
+    },
+  ]);
   const [sub, setSub] = useState<SubStep>('Pricing');
 
   const toggleTrade = (t: string) => setTrades((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]));
   const priced = trades.filter((t) => PRICES[t]);
+  // Review change: with no priced trade picked, a hint in place of the sample prices
+  const noPrices = priced.length === 0 && <p className="hc-small hc-muted">Pick your trades to set their prices.</p>;
+  const afterHoursInput = emergency && (
+    <Input
+      label="After-hours window"
+      placeholder="e.g. 6:00 PM – 7:00 AM, every day"
+      value={afterHours}
+      onValueChange={setAfterHours}
+    />
+  );
 
   const tradeChips = (
     <div className="hc-pro-chips" role="group" aria-label="Trades">
@@ -93,16 +116,22 @@ export default function TradesServiceAreaPricing(_: ScreenProps) {
                 <StatusPill key={t} label={t} tone="success" />
               ))}
             </div>
-            <p className="hc-medium-semibold hc-pro-sublabel">Plumbing</p>
-            <ProKeyValues
-              rows={[
-                { key: 'Trip or diagnostic fee', value: '$79' },
-                { key: 'Hourly rate', value: '$115' },
-                { key: 'Flat: water heater flush', value: '$149' },
-                { key: 'Flat: faucet replacement', value: '$189' },
-                { key: 'Emergency surcharge', value: '$150' },
-              ]}
-            />
+            {/* Review change: Plumbing's prices only once Plumbing is picked */}
+            {trades.includes('Plumbing') && (
+              <>
+                <p className="hc-medium-semibold hc-pro-sublabel">Plumbing</p>
+                <ProKeyValues
+                  rows={[
+                    { key: 'Trip or diagnostic fee', value: '$79' },
+                    { key: 'Hourly rate', value: '$115' },
+                    { key: 'Flat: water heater flush', value: '$149' },
+                    { key: 'Flat: faucet replacement', value: '$189' },
+                    { key: 'Emergency surcharge', value: '$150' },
+                  ]}
+                />
+              </>
+            )}
+            {noPrices}
             <Switch label="Take 24/7 emergencies for Plumbing" checked={emergency} onCheckedChange={setEmergency} />
             <p className="hc-small hc-muted">
               These show as typical prices on your profile. Your quote is always the real price. Trip fees, estimate fees and
@@ -113,7 +142,7 @@ export default function TradesServiceAreaPricing(_: ScreenProps) {
         {sub === 'Emergency' && (
           <>
             <Switch label="Plumbing: take emergencies" checked={emergency} onCheckedChange={setEmergency} />
-            {emergency && <Input label="After-hours window" value={afterHours} onValueChange={setAfterHours} />}
+            {afterHoursInput}
             <p className="hc-small hc-muted">Your emergency surcharge shows on your profile and to the homeowner before they accept.</p>
           </>
         )}
@@ -157,6 +186,7 @@ export default function TradesServiceAreaPricing(_: ScreenProps) {
               <StatusPill key="p" label={t === 'Plumbing' && emergency ? 'On' : 'Off'} tone={t === 'Plumbing' && emergency ? 'success' : 'neutral'} />,
             ])}
           />
+          {noPrices}
           <p className="hc-small hc-muted">
             Typical prices feed your profile now and the fair-price check from Wave 2. HouseCue’s fee applies to job value only:
             never to trip fees, estimate fees or emergency surcharges.
@@ -164,7 +194,7 @@ export default function TradesServiceAreaPricing(_: ScreenProps) {
         </ProCard>
         <ProCard title="Emergency (24/7)">
           <Switch label="Plumbing: take emergencies" checked={emergency} onCheckedChange={setEmergency} />
-          {emergency && <Input label="After-hours window" value={afterHours} onValueChange={setAfterHours} />}
+          {afterHoursInput}
           <p className="hc-small hc-muted">Your emergency surcharge shows on your profile and to the homeowner before they accept.</p>
         </ProCard>
       </ProStack>

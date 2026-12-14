@@ -8,9 +8,9 @@ import { PushCard } from '../../../components/PushCard/PushCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TabBar } from '../../../components/TabBar/TabBar';
 import { UserBubble } from '../../../components/UserBubble/UserBubble';
-import { agent, currentHome, findHomeItem, homeItems, landlord as landlordPerson, money, systems } from '../../data/sample';
+import { agent, currentHome, homeItems, landlord as landlordPerson, money, systems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
-import { getNewHome } from '../../prototype/newUser';
+import { getNewHome, isNewUser, NEW_PEOPLE } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
@@ -21,7 +21,8 @@ import { useTenantInvite } from '../../prototype/tenantInvite';
 import { tenantAnswer, tenantIntro } from './_tenant-agent';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { answerFor, type AgentAnswer } from './_agent-answer';
+import { answerFor, freshAnswerFor, savedItemAnswer, type AgentAnswer } from './_agent-answer';
+import { findItem, homeItemsFor, loadAddedItems } from './_items';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { Card } from '../../../components/Card/Card';
 import './C09-ai-agent-chat.css';
@@ -64,7 +65,12 @@ export default function AiAgentChat(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const flow = useFlow();
   const state: C09State = C09_STATES.includes(screenState as C09State) ? (screenState as C09State) : 'default';
-  const landlord = state === 'tenant-report' || state === 'rental-emergency';
+  const landlordState = state === 'tenant-report' || state === 'rental-emergency';
+  // Review change: a landlord who opens the agent from their app (Ask your agent on Portfolio or Jobs) gets the landlord
+  // view, their own nav and answers about their rentals; they used to land in the homeowner app (its Dashboard, Agent,
+  // Jobs, Plan and Account tabs, all the demo homeowner's), answered about 2218 W Palm Ln
+  const landlord = landlordState || getActiveUser() === 'landlord';
+  const landlordName = isNewUser('landlord') ? NEW_PEOPLE.landlord.firstName : landlordPerson.firstName;
   // Review change: on the tenant journey the agent works for the tenant (status only, nothing booked or paid)
   const tenantUser = !landlord && getActiveUser() === 'tenant';
   const { persona } = useTenantInvite();
@@ -73,10 +79,14 @@ export default function AiAgentChat(_: ScreenProps) {
   // about the item and the message box is filled in with it, ready to finish and send
   const [params] = useSearchParams();
   const itemId = params.get('item');
-  const item = !landlord && !tenantUser && itemId && homeItems.some((i) => i.id === itemId) ? findHomeItem(itemId) : null;
+  // Review change: an item saved on Add an item (_items.ts) opens here too
+  const ownerFresh = isNewUser('homeowner');
+  const item = !landlord && !tenantUser && itemId && homeItemsFor(ownerFresh).some((i) => i.id === itemId) ? findItem(itemId, ownerFresh) : null;
+  // What the agent knows about the item, leaving out what wasn't entered: "Bosch SHX78B75UC, kitchen, installed 2021"
+  const itemFacts = item ? [item.model !== 'Not added' && item.model, lc(item.where), item.installed && `installed ${item.installed}`].filter(Boolean).join(', ') : '';
   const itemFromList = params.get('from') === 'items';
   const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${item.model}, ${lc(item.where)}, installed ${item.installed}): ` : ''));
+  const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${itemFacts}): ` : ''));
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // Cursor at the end of the filled-in message
@@ -113,9 +123,19 @@ export default function AiAgentChat(_: ScreenProps) {
       window.setTimeout(() => setMessages((m) => [...m, { id: Date.now() + 1, from: 'agent', text: t.text, report: t.report ? text : undefined, emergency: t.emergency }]), 600);
       return;
     }
+    // Review change: a new homeowner or landlord hasn't added anything yet, so the agent answers without the demo home's
+    // systems, care plan or spending (freshAnswerFor)
+    const rentals = `${landlordPerson.company}’ rentals`;
+    // Review change: the items saved on Add an item (_items.ts): a question naming one is answered about it, and a new
+    // homeowner's plan, greeting and fallback answers name them. The demo homeowner's saved items that share a name
+    // with a sample item (its Dishwasher) keep the usual answer.
+    const saved = landlord ? [] : loadAddedItems(ownerFresh).filter((i) => ownerFresh || !homeItems.some((h) => h.name === i.name));
     const answer = landlord
-      ? answerFor(text, `${landlordPerson.company}’ rentals`, landlordPerson.firstName)
-      : answerFor(text, home.address);
+      ? isNewUser('landlord')
+        ? freshAnswerFor(text, rentals, landlordName, true)
+        : answerFor(text, rentals, landlordName)
+      : (savedItemAnswer(text, saved, home.address) ??
+        (ownerFresh ? freshAnswerFor(text, home.address, NEW_PEOPLE.homeowner.firstName, false, saved) : answerFor(text, home.address)));
     window.setTimeout(() => setMessages((m) => [...m, { id: Date.now() + 1, from: 'agent', text: answer.text, quote: answer.quote }]), 600);
   };
 
@@ -214,9 +234,9 @@ export default function AiAgentChat(_: ScreenProps) {
     const next = item.tasks?.[0];
     thread = (
       <AgentCard>
-        Asking about your {lc(item.name)}: {item.model}, in the {lc(item.where)}, installed {item.installed} (
-        {2025 - item.installed} years old; expected life {item.life}).{next ? ` Next up: ${lc(next.title)}, ${lc(next.meta)}.` : ''} What would
-        you like to know?
+        Asking about your {lc(item.name)}: {item.model !== 'Not added' && `${item.model}, `}in the {lc(item.where)}
+        {item.installed ? `, installed ${item.installed} (${2025 - item.installed} years old; expected life ${item.life})` : item.life !== 'Not known' ? ` (expected life ${item.life})` : ''}.
+        {next ? ` Next up: ${lc(next.title)}, ${lc(next.meta)}.` : ''} What would you like to know?
       </AgentCard>
     );
   }
@@ -388,12 +408,11 @@ export default function AiAgentChat(_: ScreenProps) {
               item && (
                 // The way here: the item's page, from the Systems and appliances list or from Home
                 <ConsoleBreadcrumb
-                  parent="Home"
+                  parent="Dashboard"
                   parentTo={screenPath('C08')}
                   trail={[
                     ...(itemFromList
                       ? [
-                          { label: 'Your home', to: screenPath('C08') },
                           { label: 'Systems and appliances', to: `${screenPath('C05')}?view=items` },
                         ]
                       : []),

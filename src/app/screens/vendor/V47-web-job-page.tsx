@@ -13,7 +13,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { ProCard, ProChip, ProKeyValues } from './_pro-signup';
+import { inProSetup, ProCard, ProChip, ProKeyValues } from './_pro-signup';
 import './V47-web-job-page.css';
 
 /**
@@ -83,7 +83,33 @@ const STATUS_BANNER: Partial<Record<Status, { tone: 'info' | 'warning'; title: s
 
 type Message = { from: string; text: string };
 
-export default function V47WebJobPage(_props: ScreenProps) {
+// Review change: a new pro who isn't live yet has no booked job, so the texted job link opens an empty signed-out page
+// ("No job here yet", the same layout as the expired link) instead of the demo water heater repair job
+export default function V47WebJobPageScreen(props: ScreenProps) {
+  return inProSetup() ? <NoJobYet /> : <V47WebJobPage {...props} />;
+}
+
+function NoJobYet() {
+  const { device } = usePrototype();
+  const body = (
+    <div className="hc-v47-stack">
+      <StateBlock
+        title="No job here yet"
+        body="When a homeowner books you through HouseCue, we text you a link that opens the job here. No app needed."
+      />
+    </div>
+  );
+  return device === 'mobile' ? (
+    <MobileShell header={{ title: 'Your HouseCue job', showBack: false }}>{body}</MobileShell>
+  ) : (
+    <WebShell layout="marketing" width="narrow">
+      <h1 className="hc-h3">Your HouseCue job</h1>
+      {body}
+    </WebShell>
+  );
+}
+
+function V47WebJobPage(_props: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const mobile = device === 'mobile';

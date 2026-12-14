@@ -147,7 +147,8 @@ function MemberBilling(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Billing', ...(fromSettings ? { onBack: back } : {}) }} tab="account">
-        <DetailRow label="Home" value={currentHome.address} />
+        {/* Review change: the new homeowner's own address (was always the demo's 2218 W Palm Ln) */}
+        <DetailRow label="Home" value={getNewHome()?.address ?? currentHome.address} />
         <DetailRow label="Plan" value="Member · annual · $49" actionLabel="Edit" onAction={() => flow.go('C28')} />
         <DetailRow label="Renews" value="Mar 15, 2027" />
         <DetailRow label="Billed to" value={`${card} (web checkout)`} actionLabel="Edit" onAction={() => flow.go('C30')} />

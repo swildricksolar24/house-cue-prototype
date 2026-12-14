@@ -7,7 +7,7 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V35-amount-owed.css';
 
 type Recovery = 'deduct' | 'card';
@@ -25,7 +25,24 @@ const REASON = 'Dispute ruling for the homeowner';
  * The phone's "Branch: Clawback freeze" hotspot: "your account freezes" in the banner opens V38 Account status in its
  * frozen state (?state=frozen).
  */
-export default function AmountOwed(_: ScreenProps) {
+// Review change: the new pro (not live, no jobs) sees "Nothing owed" with Finish setting up, under Earnings / Amount
+// owed; they used to see the Pro Demo's $120 clawback for job J-19004
+export default function AmountOwedScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage
+      active="earnings"
+      title="Amount owed"
+      subtitle="Not live yet"
+      emptyTitle="Nothing owed"
+      body="You don’t owe HouseCue anything. If a dispute or chargeback ever leaves an amount owed, it shows up here."
+      subPage
+    />
+  ) : (
+    <AmountOwed {...props} />
+  );
+}
+
+function AmountOwed(_: ScreenProps) {
   const { device } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();

@@ -2,6 +2,7 @@ import { Button } from '../../../components/Button/Button';
 import { Logo } from '../../../components/Logo/Logo';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { getNewHome, NEW_HOME_ADDRESS, NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { MobileShell } from '../../shells/MobileShell';
 import type { ScreenProps } from '../registry';
 import condenserPhoto from './assets/work-condenser.jpg';
@@ -19,6 +20,16 @@ export default function TransactionalEmails(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const mobile = device === 'mobile';
+  // Review change: the new homeowner's email greets them by name and has their own home's address (was "Hi Alex" and
+  // 2218 W Palm Ln, Phoenix, AZ for everyone)
+  const fresh = useNewUser() === 'homeowner';
+  const newHome = getNewHome();
+  const firstName = fresh ? NEW_PEOPLE.homeowner.firstName : 'Alex';
+  const where = fresh
+    ? newHome
+      ? `${newHome.address}, ${newHome.city}, AZ`
+      : NEW_HOME_ADDRESS.replace(/ \d{5}$/, '')
+    : '2218 W Palm Ln, Phoenix, AZ';
 
   // Review change: a plain email as a mail app shows it: subject, sender and date on top, then a simple letter
   // (greeting, a short list of the details, one button, sign-off) and a small footer. Was an app-style card with a
@@ -46,14 +57,14 @@ export default function TransactionalEmails(_: ScreenProps) {
           alt="An air conditioner’s outdoor unit beside a house in the sun"
           height={mobile ? 150 : 200}
         />
-        <p>Hi Alex,</p>
+        <p>Hi {firstName},</p>
         <p>Zephyrline HVAC is coming to fix “AC not cooling”.</p>
         <ul className="hc-x07-mail__details">
           <li>
             <strong>When:</strong> Thu, Nov 20 · 8–10 AM
           </li>
           <li>
-            <strong>Where:</strong> 2218 W Palm Ln, Phoenix, AZ
+            <strong>Where:</strong> {where}
           </li>
           <li>
             <strong>Price:</strong> $189.00, held until you approve the work

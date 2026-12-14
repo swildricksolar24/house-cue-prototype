@@ -5,6 +5,7 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -19,8 +20,8 @@ import './V51-vendor-account-recovery-request.css';
  * when you can't get an email code or a text-message code", Business name, EIN, License number, Last payout amount, New
  * email to use, Send request and the verification note. Phone: "Recover your account" app bar (back to sign in), the
  * "Lost your email and phone?" note, the four fields and Send request.
- * Fields start with the Figma values (the email starts empty with its placeholder); Send request needs every field (and
- * an email on web).
+ * Fields start empty with placeholders (Pro Demo on the shortcuts panel fills the four with the Figma values); Send
+ * request needs every field (and an email on web).
  * The note's key states: Form; Submitted (after Send: "Request sent", copy written to the note); ?state=verified
  * ("Verified → sign in": Log in opens sign in, C02 ?state=signin); ?state=not-verified (the details didn't match:
  * try again or contact Help); ?state=rate-limited (too many requests, Send disabled).
@@ -33,12 +34,29 @@ export default function VendorAccountRecoveryRequest(_: ScreenProps) {
   const state = screenState as string;
   const rateLimited = state === 'rate-limited';
 
-  const [business, setBusiness] = useState('Copperwick Pipe Co.');
-  const [ein, setEin] = useState('XX-XXX4821');
-  const [license, setLicense] = useState('ROC 312845');
-  const [payout, setPayout] = useState('$361.80');
+  // Review change: the four fields start blank for everyone, with placeholders; the Figma values are the helper menu's
+  // Pro Demo fill-in
+  const [business, setBusiness] = useState('');
+  const [ein, setEin] = useState('');
+  const [license, setLicense] = useState('');
+  const [payout, setPayout] = useState('');
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  useDemoActions(
+    state === 'verified' || sent
+      ? []
+      : [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setBusiness('Copperwick Pipe Co.');
+              setEin('XX-XXX4821');
+              setLicense('ROC 312845');
+              setPayout('$361.80');
+            },
+          },
+        ],
+  );
 
   const signIn = `${screenPath('C02', 'homeowner')}?state=signin`;
   const help = `${screenPath('C32', 'homeowner')}?visitor=1`;
@@ -69,10 +87,29 @@ export default function VendorAccountRecoveryRequest(_: ScreenProps) {
   const verified = state === 'verified';
   const fields = !verified && (
     <>
-      <Input label="Business name" value={business} onValueChange={setBusiness} disabled={sent} />
-      <Input label="EIN" value={ein} onValueChange={setEin} disabled={sent} />
-      <Input label="License number" value={license} onValueChange={setLicense} disabled={sent} />
-      <Input label="Last payout amount" type="number" value={payout} onValueChange={setPayout} disabled={sent} />
+      <Input
+        label="Business name"
+        placeholder="Your business"
+        value={business}
+        onValueChange={setBusiness}
+        disabled={sent}
+      />
+      <Input label="EIN" placeholder="XX-XXXXXXX" value={ein} onValueChange={setEin} disabled={sent} />
+      <Input
+        label="License number"
+        placeholder="e.g. ROC 312845"
+        value={license}
+        onValueChange={setLicense}
+        disabled={sent}
+      />
+      <Input
+        label="Last payout amount"
+        type="number"
+        placeholder="e.g. $361.80"
+        value={payout}
+        onValueChange={setPayout}
+        disabled={sent}
+      />
     </>
   );
 

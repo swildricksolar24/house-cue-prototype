@@ -6,7 +6,7 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProChip } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProChip, ProNotLivePage } from './_pro-signup';
 import { ProCustomerScore, useProLink } from './_pro-standing';
 import './V58-customer-score-panel.css';
 
@@ -24,7 +24,16 @@ const REASONS = ['Too busy', 'Out of scope', 'Too far', 'Other'];
  * States: ?state=new-customer (fewer than 3 rated jobs), ?state=hidden (flag off: no panel; the note says the flag is
  * OFF at launch), ?state=decline (opens Decline to quote). Open question in Figma (a "What is this?" link): left off.
  */
-export default function CustomerScorePanel(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no requests, so they see this page empty (ProNotLivePage, Finish setting up) instead of a water heater lead "you serviced this home in 2025" for a home they never serviced
+export default function CustomerScorePanelScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="requests" title="Request" subtitle="Not live yet" emptyTitle="No requests yet" body="Once you go live, quote requests from homeowners’ agents show up here with the homeowner’s brief." />
+  ) : (
+    <CustomerScorePanel {...props} />
+  );
+}
+
+function CustomerScorePanel(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const link = useProLink();

@@ -12,10 +12,15 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
+import { useNewUser } from '../../prototype/newUser';
+import { useTenantInvite } from '../../prototype/tenantInvite';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import './C20-job-completion-and-sign-off.css';
 
 const AUTO_APPROVE = 'No answer in 72 hours? The job is approved automatically.';
@@ -65,6 +70,14 @@ function HomeownerSignOff() {
   return (
     <WebShell nav="jobs">
       <div className="hc-web">
+        {/* Review change: opened from the job tracker's Check the work (C18 ?state=work-done), so the breadcrumb is
+            Jobs / AC repair / Check the work and sign off */}
+        <ConsoleBreadcrumb
+          parent="Jobs"
+          parentTo={screenPath('C40')}
+          trail={[{ label: 'AC repair', to: `${screenPath('C18')}?state=work-done` }]}
+          current="Check the work and sign off"
+        />
         <h1 className="hc-h2">Check the work and sign off</h1>
         <div className="hc-web__cols">
           <div className="hc-c20-web__main">
@@ -130,6 +143,36 @@ function LandlordSignOff() {
   const { device } = usePrototype();
   const flow = useFlow();
   const [flag, setFlag] = useState<Flag>('keep');
+  // Review change: the new landlord has no tenants or jobs yet, so there's nothing to sign off: an empty state with Go to
+  // Jobs (C86). They used to see the demo's kitchen sink repair (Clara Clayton confirmed it, Copperwick Pipe Co., $214,
+  // a tenant-caused damage flag).
+  const fresh = useNewUser() === 'landlord';
+  if (fresh) {
+    const empty = (
+      <StateBlock
+        title="Nothing to sign off yet"
+        body="When a pro finishes a job at one of your properties and the tenant confirms it, you check the work and release the payment here."
+        actionLabel="Go to Jobs"
+        onAction={() => flow.go('C86')}
+      />
+    );
+    if (device === 'mobile') {
+      return (
+        <MobileShell role="landlord" header={{ title: 'Sign off' }}>
+          {empty}
+        </MobileShell>
+      );
+    }
+    return (
+      <WebShell role="landlord" nav="jobs">
+        <div className="hc-web">
+          <ConsoleBreadcrumb parent="Jobs" parentTo={screenPath('C86')} current="Check the work and sign off" />
+          <h1 className="hc-h2">Check the work and sign off</h1>
+          {empty}
+        </div>
+      </WebShell>
+    );
+  }
 
   if (device === 'mobile') {
     return (
@@ -204,6 +247,41 @@ function TenantConfirm() {
   const { device } = usePrototype();
   const flow = useFlow();
   const [fixed, setFixed] = useState(true);
+  // Review change: the form starts blank for everyone (the private note empty, the sample answer as its placeholder);
+  // the sample note is the helper menu's Tenant Demo fill-in
+  const [note, setNote] = useState('');
+  // Review change: the new tenant has no finished repair to confirm (what they report waits on the landlord or a booked
+  // visit), so they get an empty state with Go to Jobs; they used to see the sample "Bluequail Air Service marked the
+  // bedroom AC repair done". No fill-in then: there's no form.
+  const { persona } = useTenantInvite();
+  const fresh = persona.tenantId === 'new-tenant';
+  useDemoActions(fresh ? [] : [{ label: 'Tenant Demo', onClick: () => setNote('Tech was on time and cleaned up') }]);
+  if (fresh) {
+    const empty = (
+      <StateBlock
+        title="Nothing to confirm yet"
+        body="When a pro finishes a repair you reported, you tell your landlord here whether it’s fixed."
+        actionLabel="Go to Jobs"
+        onAction={() => flow.go('C40')}
+      />
+    );
+    if (device === 'mobile') {
+      return (
+        <MobileShell role="tenant" header={{ title: 'Confirm the repair', onBack: () => flow.go('C40') }}>
+          {empty}
+        </MobileShell>
+      );
+    }
+    return (
+      <WebShell role="tenant" nav="jobs">
+        <div className="hc-web">
+          <ConsoleBreadcrumb parent="Jobs" parentTo={screenPath('C40')} current="Confirm the repair" />
+          <h1 className="hc-h2">Confirm the repair</h1>
+          {empty}
+        </div>
+      </WebShell>
+    );
+  }
 
   const body = (
     <>
@@ -231,7 +309,9 @@ function TenantConfirm() {
       <Input
         type="multiline"
         label="Private note to your landlord (optional)"
-        defaultValue="Tech was on time and cleaned up"
+        placeholder="e.g. Tech was on time and cleaned up"
+        value={note}
+        onValueChange={setNote}
         helper="Only your landlord sees this"
       />
     </>

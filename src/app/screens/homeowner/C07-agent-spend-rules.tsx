@@ -117,7 +117,7 @@ export default function AgentSpendRules(_: ScreenProps) {
     return (
       <WebShell nav="home">
         <div className="hc-c07-home">
-          <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C08')} current="Agent spending" />
+          <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C08')} current="Agent spending" />
           <h1 className="hc-h2">{title}</h1>
           {spend}
           <Card padding="large" gap={4}>

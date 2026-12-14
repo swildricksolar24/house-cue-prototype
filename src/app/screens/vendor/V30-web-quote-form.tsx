@@ -38,8 +38,13 @@ const LEAD = {
   },
 };
 
-/** "Pro Demo" (shortcuts card) fills the contact fields with an invented out-of-network business */
-const DEMO_BUSINESS = { name: 'Desert Bloom Plumbing', phone: '(520) 555-0100', email: 'office@desertbloom.example' };
+/** "Pro Demo" (shortcuts card) fills the quote with the sample answers and the contact fields with an invented
+ *  out-of-network business */
+const DEMO_BUSINESS = { name: 'Desert Bloom Plumbing', phone: '520-555-0100', email: 'office@desertbloom.example' };
+
+/** The drawn earliest slot and warranty (placeholders, and the Pro Demo fill-in) */
+const SLOT = 'Thu, Nov 20 · 9–11 AM';
+const WARRANTY = '1 year';
 
 type Done = 'sent' | 'opted-out' | null;
 
@@ -53,7 +58,7 @@ type Done = 'sent' | 'opted-out' | null;
  * unticked, Send quote, "Not interested · stop contacting me"). Phone: "Quote request", the AI-assistant note with the fee
  * line, the job, Photos (3), Quote by, Your price / Earliest slot / Workmanship warranty, Send quote / Stop contacting me.
  * Send quote needs a price and slot (web: also a scope, business name and a phone or email); "Pro Demo" in the shortcuts
- * card fills the business fields.
+ * card fills the quote and the business fields.
  * The note's key states: ?state=emergency (emergency lead: Burst pipe under a sink, the 12-minute countdown and a $150
  * surcharge; invented, from V08's emergency), Submitted (after Send: the quote goes to the homeowner marked out-of-network
  * with what was verified; copy written to the note, with a link to V27 to join), Opt out ("Stop contacting me": logged,
@@ -71,11 +76,14 @@ export default function WebQuoteForm(_: ScreenProps) {
   const won = state === 'won';
   const lead = emergency ? LEAD.emergency : LEAD.standard;
 
-  const [price, setPrice] = useState(lead.price);
-  const [surcharge, setSurcharge] = useState(lead.surcharge);
-  const [scope, setScope] = useState(lead.scope);
-  const [slot, setSlot] = useState('Thu, Nov 20 · 9–11 AM');
-  const [warranty, setWarranty] = useState('1 year');
+  // Review change: the quote fields start blank for everyone, the sample answers as placeholders (the won and closed
+  // states keep them: that quote was already sent); the sample answers are the helper menu's Pro Demo fill-in
+  const alreadySent = closed || won;
+  const [price, setPrice] = useState(alreadySent ? lead.price : '');
+  const [surcharge, setSurcharge] = useState(alreadySent ? lead.surcharge : '');
+  const [scope, setScope] = useState(alreadySent ? lead.scope : '');
+  const [slot, setSlot] = useState(alreadySent ? SLOT : '');
+  const [warranty, setWarranty] = useState(alreadySent ? WARRANTY : '');
   const [business, setBusiness] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -87,6 +95,11 @@ export default function WebQuoteForm(_: ScreenProps) {
     {
       label: 'Pro Demo',
       onClick: () => {
+        setPrice(lead.price);
+        setSurcharge(lead.surcharge);
+        setScope(lead.scope);
+        setSlot(SLOT);
+        setWarranty(WARRANTY);
         setBusiness(DEMO_BUSINESS.name);
         setPhone(DEMO_BUSINESS.phone);
         setEmail(DEMO_BUSINESS.email);
@@ -172,12 +185,38 @@ export default function WebQuoteForm(_: ScreenProps) {
           <p className="hc-medium-semibold">{lead.quoteByPhone}</p>
           {emergency && <StatusPill label="12 min left" tone="danger" />}
         </div>
-        <Input label="Your price" type="number" value={price} onValueChange={setPrice} disabled={readOnly} />
+        <Input
+          label="Your price"
+          type="number"
+          placeholder={`e.g. ${lead.price}`}
+          value={price}
+          onValueChange={setPrice}
+          disabled={readOnly}
+        />
         {emergency && (
-          <Input label="Emergency surcharge" type="number" value={surcharge} onValueChange={setSurcharge} disabled={readOnly} />
+          <Input
+            label="Emergency surcharge"
+            type="number"
+            placeholder={`e.g. ${lead.surcharge}`}
+            value={surcharge}
+            onValueChange={setSurcharge}
+            disabled={readOnly}
+          />
         )}
-        <Input label="Earliest slot" value={slot} onValueChange={setSlot} disabled={readOnly} />
-        <Input label="Workmanship warranty" value={warranty} onValueChange={setWarranty} disabled={readOnly} />
+        <Input
+          label="Earliest slot"
+          placeholder={`e.g. ${SLOT}`}
+          value={slot}
+          onValueChange={setSlot}
+          disabled={readOnly}
+        />
+        <Input
+          label="Workmanship warranty"
+          placeholder={`e.g. ${WARRANTY}`}
+          value={warranty}
+          onValueChange={setWarranty}
+          disabled={readOnly}
+        />
       </MobileShell>
     );
   }
@@ -213,26 +252,52 @@ export default function WebQuoteForm(_: ScreenProps) {
           <div className="hc-v30-web__quote">
             <ProCard title="Your quote">
               <div className="hc-v30-pair">
-                <Input label="Price" type="number" value={price} onValueChange={setPrice} disabled={readOnly} />
+                <Input
+                  label="Price"
+                  type="number"
+                  placeholder={`e.g. ${lead.price}`}
+                  value={price}
+                  onValueChange={setPrice}
+                  disabled={readOnly}
+                />
                 <Input
                   label="Emergency surcharge (if any)"
                   type="number"
+                  placeholder={`e.g. ${lead.surcharge}`}
                   value={surcharge}
                   onValueChange={setSurcharge}
                   disabled={readOnly}
                 />
               </div>
-              <Input label="Scope" value={scope} onValueChange={setScope} disabled={readOnly} />
+              <Input
+                label="Scope"
+                placeholder={`e.g. ${lead.scope}`}
+                value={scope}
+                onValueChange={setScope}
+                disabled={readOnly}
+              />
               <div className="hc-v30-pair">
-                <Input label="Earliest slot" value={slot} onValueChange={setSlot} disabled={readOnly} />
-                <Input label="Warranty" value={warranty} onValueChange={setWarranty} disabled={readOnly} />
+                <Input
+                  label="Earliest slot"
+                  placeholder={`e.g. ${SLOT}`}
+                  value={slot}
+                  onValueChange={setSlot}
+                  disabled={readOnly}
+                />
+                <Input
+                  label="Warranty"
+                  placeholder={`e.g. ${WARRANTY}`}
+                  value={warranty}
+                  onValueChange={setWarranty}
+                  disabled={readOnly}
+                />
               </div>
               <div className="hc-v30-pair">
                 <Input label="Business name" placeholder="Your business" value={business} onValueChange={setBusiness} disabled={readOnly} />
                 <Input
                   label="Phone"
                   type="phone"
-                  placeholder="+1 (520) 555-0100"
+                  placeholder="520-555-0100"
                   value={phone}
                   onValueChange={setPhone}
                   disabled={readOnly}

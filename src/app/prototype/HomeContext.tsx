@@ -38,8 +38,11 @@ export function HomeProvider({ children }: { children: ReactNode }) {
   const [joined, setJoined] = useState<AccountHome[]>(loadJoined);
   // Review change: the new homeowner (prototype/newUser.ts) has one home, the one they added on Your home (C04)
   const newUser = useNewUser();
+  // Review change: the new home's address is a dependency too, so the address saved on Your home shows straight away
+  // (it was only picked up when something else changed, e.g. a reload)
+  const newHomeKey = newUser === 'homeowner' ? JSON.stringify(getNewHome()) : '';
   const value = useMemo<HomeState>(() => {
-    const newHome = newUser === 'homeowner' ? getNewHome() : null;
+    const newHome: AccountHome | null = newHomeKey ? JSON.parse(newHomeKey) : null;
     const homes = newHome ? [newHome] : [...accountHomes, ...joined.filter((j) => !accountHomes.some((h) => h.id === j.id))];
     return {
       home: homes.find((h) => h.id === homeId) ?? homes[0],
@@ -64,7 +67,7 @@ export function HomeProvider({ children }: { children: ReactNode }) {
           return next;
         }),
     };
-  }, [homeId, joined, newUser]);
+  }, [homeId, joined, newHomeKey]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

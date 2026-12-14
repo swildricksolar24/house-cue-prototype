@@ -7,11 +7,12 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
-import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import { getProPlan, inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, ProTable, useProFrom } from './_pro-signup';
 import { standingViewForPlan } from './_pro-standing';
 import './V10-quote-builder.css';
 
@@ -113,7 +114,16 @@ const money = (n: number) => `$${n % 1 === 0 ? n.toLocaleString('en-US') : n.toF
  * "Quote sent" links to V59 / V60 (See where you stand). Not drawn: price range when a visit is needed (V32), above own
  * typical rate warning. Route-fill quotes (route-faucet, route-disposal from V45) are invented.
  */
-export default function QuoteBuilder(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no requests, so they see this page empty (ProNotLivePage, Finish setting up) instead of a water heater quote for a request they were never sent
+export default function QuoteBuilderScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="requests" title="Quote" subtitle="Not live yet" emptyTitle="No requests yet" body="Once you go live, you quote the requests homeowners’ agents send you here." />
+  ) : (
+    <QuoteBuilder {...props} />
+  );
+}
+
+function QuoteBuilder(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -125,16 +135,35 @@ export default function QuoteBuilder(_: ScreenProps) {
   const requestId = params.get('request') ?? 'water-heater';
   const q = QUOTES[requestId] ?? QUOTES['water-heater'];
 
-  const [scope, setScope] = useState(q.scope);
-  const [exclusions, setExclusions] = useState(q.exclusions);
-  const [slot, setSlot] = useState(q.slot);
+  // Review change: Scope, Exclusions, Earliest slot, Workmanship warranty and New total start blank for everyone (the
+  // sample answers as placeholders); Quote valid for keeps its 7-day default. The sample answers are the helper menu's
+  // Pro Demo fill-in (until the quote is sent)
+  const [scope, setScope] = useState('');
+  const [exclusions, setExclusions] = useState('');
+  const [slot, setSlot] = useState('');
   const [validFor, setValidFor] = useState('7 days');
-  const [warranty, setWarranty] = useState(q.warranty);
-  const [revised, setRevised] = useState('$335');
+  const [warranty, setWarranty] = useState('');
+  const [revised, setRevised] = useState('');
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [drafted, setDrafted] = useState(false);
   const [done, setDone] = useState<'sent' | 'draft' | null>(null);
   const sent = done === 'sent';
+  useDemoActions(
+    sent
+      ? []
+      : [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setScope(q.scope);
+              setExclusions(q.exclusions);
+              setSlot(q.slot);
+              setWarranty(q.warranty);
+              setRevised('$335');
+            },
+          },
+        ],
+  );
 
   // Fee on job value only (trip fee excluded), at the plan rate; with a revised total, on that total less the trip fee
   const original = q.lines.reduce((s, l) => s + l.amount, 0);
@@ -175,8 +204,15 @@ export default function QuoteBuilder(_: ScreenProps) {
       </Banner>
     ) : null;
 
-  const field = (label: string, value: string, set: (v: string) => void, number?: boolean) => (
-    <Input label={label} value={value} onValueChange={set} type={number ? 'number' : 'text'} disabled={sent} />
+  const field = (label: string, value: string, set: (v: string) => void, number?: boolean, example?: string) => (
+    <Input
+      label={label}
+      value={value}
+      onValueChange={set}
+      type={number ? 'number' : 'text'}
+      placeholder={example && `e.g. ${example}`}
+      disabled={sent}
+    />
   );
 
   const priceBanner = priceRequest && (
@@ -199,7 +235,14 @@ export default function QuoteBuilder(_: ScreenProps) {
         </>
       ) : (
         <>
-          <Input label="New total" type="number" value={revised} onValueChange={setRevised} disabled={sent} />
+          <Input
+            label="New total"
+            type="number"
+            placeholder="e.g. $335"
+            value={revised}
+            onValueChange={setRevised}
+            disabled={sent}
+          />
           <p className="hc-small hc-muted">The revised quote replaces the original. The homeowner approves the final price.</p>
           <div>
             <Button variant="secondary" disabled={sent} onClick={() => setKeepOriginal(true)}>
@@ -261,9 +304,9 @@ export default function QuoteBuilder(_: ScreenProps) {
           {q.title.charAt(0).toUpperCase() + q.title.slice(1)} · {q.area}
         </p>
         <ProKeyValues rows={[...q.lines.map((l) => ({ key: l.phone, value: money(l.amount) })), { key: 'Total', value: money(original) }]} />
-        {field('Scope', scope, setScope)}
-        {field('Earliest slot', slot, setSlot)}
-        {field('Workmanship warranty', warranty, setWarranty)}
+        {field('Scope', scope, setScope, false, q.scope)}
+        {field('Earliest slot', slot, setSlot, false, q.slot)}
+        {field('Workmanship warranty', warranty, setWarranty, false, q.warranty)}
         {revisedCard}
         <Banner tone="info" title="Your fee if you win and complete">
           {plan === 'pro'
@@ -302,13 +345,13 @@ export default function QuoteBuilder(_: ScreenProps) {
           <span className="hc-medium hc-muted">Total</span>
           <span className="hc-medium-semibold">{money(original)}</span>
         </div>
-        {field('Scope', scope, setScope)}
-        {field('Exclusions', exclusions, setExclusions)}
+        {field('Scope', scope, setScope, false, q.scope)}
+        {field('Exclusions', exclusions, setExclusions, false, q.exclusions)}
         <div className="hc-v10-pair">
-          {field('Earliest slot', slot, setSlot)}
+          {field('Earliest slot', slot, setSlot, false, q.slot)}
           {field('Quote valid for', validFor, setValidFor, true)}
         </div>
-        {field('Workmanship warranty', warranty, setWarranty)}
+        {field('Workmanship warranty', warranty, setWarranty, false, q.warranty)}
         <div role="radiogroup" aria-label="Permit">
           <OptionCard title="No permit needed" selected disabled={sent} />
         </div>

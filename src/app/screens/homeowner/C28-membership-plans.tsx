@@ -10,6 +10,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { stepPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { getNewHome, NEW_HOME_ADDRESS, useNewUser } from '../../prototype/newUser';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -68,6 +69,12 @@ export default function MembershipPlans(_: ScreenProps) {
   const navigate = useNavigate();
   const [billing, setBilling] = useState<Billing>('monthly');
   const [choice, setChoice] = useState<PortfolioChoice>('portfolio');
+  // Review change: the new homeowner sees their own home (the address from Your home, C04) and a banner about the free
+  // plan; was the demo homeowner's 5530 E Saguaro Dr and "You’ve used this month’s free credits" (they've used none)
+  const fresh = useNewUser() === 'homeowner';
+  const newHome = getNewHome();
+  const freshStreet = newHome?.address ?? NEW_HOME_ADDRESS.split(',')[0];
+  const freshPlace = newHome ? `${newHome.address}, ${newHome.city}` : NEW_HOME_ADDRESS.split(',').slice(0, 2).join(',');
 
   if (params.get('state') === 'portfolio') {
     return <PortfolioPlan device={device} choice={choice} setChoice={setChoice} onSwitch={flow.goNext} />;
@@ -96,7 +103,13 @@ export default function MembershipPlans(_: ScreenProps) {
     </>
   );
 
-  const banner = <Banner title="You’ve used this month’s free credits">{BANNER_BODY}</Banner>;
+  const banner = fresh ? (
+    <Banner title="You’re on the free plan">
+      Join to get more quotes for {freshStreet}. Members get 240 credits a year and can buy credit packs. Emergencies are always free.
+    </Banner>
+  ) : (
+    <Banner title="You’ve used this month’s free credits">{BANNER_BODY}</Banner>
+  );
 
   if (params.get('visitor') === '1') {
     // Review change: Get started opens Splash and welcome (C01) first, like the top bar's Get started (was Sign up, C02)
@@ -202,7 +215,7 @@ export default function MembershipPlans(_: ScreenProps) {
   return (
     <WebShell nav="account">
       <div className="hc-web">
-        <WebHead />
+        <WebHead place={fresh ? freshPlace : undefined} />
         {banner}
         <div className="hc-c28-web__cols hc-web__cols">
           <Card className="hc-c28-card">
@@ -240,11 +253,12 @@ export default function MembershipPlans(_: ScreenProps) {
   );
 }
 
-function WebHead() {
+/** place: the new homeowner's one home (no other homes, so no "Your other homes…" line) */
+function WebHead({ place }: { place?: string }) {
   return (
     <header className="hc-c28-web__head">
-      <h1 className="hc-h2">Membership for 5530 E Saguaro Dr, Tucson</h1>
-      <p className="hc-medium hc-muted">Membership is per home. Your other homes keep their own plans.</p>
+      <h1 className="hc-h2">Membership for {place ?? '5530 E Saguaro Dr, Tucson'}</h1>
+      <p className="hc-medium hc-muted">{place ? 'Membership is per home.' : 'Membership is per home. Your other homes keep their own plans.'}</p>
     </header>
   );
 }

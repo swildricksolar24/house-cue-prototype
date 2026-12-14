@@ -7,6 +7,7 @@ import { CodeEntry } from '../../../components/CodeEntry/CodeEntry';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { setSignedInAs } from '../../prototype/accounts';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -47,7 +48,10 @@ export default function DeleteAccountVendor(_: ScreenProps) {
   const keep = from ? `?from=${from}` : '';
   const mobile = device === 'mobile';
   const state = screenState as string;
-  const openJobs = state !== 'nothing-open';
+  // Review change: the new pro has no open jobs, so no "2 jobs still open" banner and deleting runs at once (signed out,
+  // the kept records listed); they used to see the Pro Demo's 2 open jobs and "Deletion request accepted"
+  const newPro = useNewUser() === 'pro';
+  const openJobs = state !== 'nothing-open' && !newPro;
   const onPro = state === 'on-pro' || getProPlan() === 'pro';
   const copy = mobile ? COPY.mobile : COPY.web;
 

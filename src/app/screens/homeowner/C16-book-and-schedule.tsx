@@ -5,8 +5,11 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ConsentRow } from '../../../components/ConsentRow/ConsentRow';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
-import { currentHome } from '../../data/sample';
+import { useCurrentHome } from '../../prototype/HomeContext';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
+import { saveText } from '../../prototype/store';
+import { BOOK_VISIT_KEY } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -26,6 +29,10 @@ const mobileSlots = ['Thu 13 · 8–10 AM', 'Thu 13 · 1–3 PM', 'Fri 14 · 8�
 const webSlots = ['Thu, Nov 13 · 8–10 AM', 'Thu, Nov 13 · 1–3 PM', 'Fri, Nov 14 · 8–10 AM', 'Mon, Nov 17 · 10–12 AM'];
 
 export default function BookAndSchedule(_: ScreenProps) {
+  // Review change: the home you're in (a new homeowner's own address), not the demo's 2218 W Palm Ln
+  const currentHome = useCurrentHome().home;
+  // Review change: the new homeowner (New homeowner on the shortcuts panel) has added no items, so no model is shown
+  const fresh = useNewUser() === 'homeowner';
   const { device } = usePrototype();
   const flow = useFlow();
   const navigate = useNavigate();
@@ -37,6 +44,8 @@ export default function BookAndSchedule(_: ScreenProps) {
   const [slot, setSlot] = useState(0);
 
   const continueToPayment = () => {
+    // Review change: the time picked goes to checkout, which saves the new homeowner's booked job with it (C17)
+    saveText('session', BOOK_VISIT_KEY, webSlots[slot]);
     if (oon) {
       if (flow.nextPath) navigate(`${flow.nextPath}?state=oon`);
     } else flow.goNext();
@@ -116,7 +125,9 @@ export default function BookAndSchedule(_: ScreenProps) {
               <h2 className="hc-large-bold">The job</h2>
               <div>
                 <DetailRow label="Scope" value={JOB} actionLabel="Edit" onAction={() => flow.go('C13')} />
-                <DetailRow label="Item" value="AC / heat pump · Trane XR14" />
+                {/* Review change: the new homeowner hasn't added the AC's brand or model, so the Item row reads "AC / heat
+                    pump" (was "AC / heat pump · Trane XR14", the demo homeowner's unit) */}
+                <DetailRow label="Item" value={fresh ? 'AC / heat pump' : 'AC / heat pump · Trane XR14'} />
                 <DetailRow label="Address" value={`${currentHome.address}, ${currentHome.city}`} />
               </div>
             </Card>

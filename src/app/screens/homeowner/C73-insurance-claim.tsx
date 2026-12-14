@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
@@ -5,10 +6,14 @@ import { Input } from '../../../components/Input/Input';
 import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { useSearchParams } from 'react-router-dom';
+import { screenPath } from '../../prototype/journeys';
 import './C73-insurance-claim.css';
 
 /** C73 Insurance claim — Figma mobile 218:17147, web 218:17910 (J1 Warranty / dispute, step 4). No state frames. */
@@ -21,9 +26,30 @@ const PREPARE_TITLE = "We'll prepare your claim; you submit it to your insurer";
 export default function InsuranceClaim(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
+  // Review change: opened from Issues and disputes (C31 File an insurance claim, ?from=issues): Jobs / Issues and disputes /
+  // Insurance claim. Otherwise the page's own Jobs / Insurance claim (AutoBreadcrumb).
+  const [params] = useSearchParams();
+  const fromIssues = params.get('from') === 'issues';
 
-  const insurer = <Input label="Insurer" defaultValue="Desert Mutual" />;
-  const deductible = <Input label="Deductible" type="number" defaultValue="$1,000" />;
+  // Review change: the form starts blank for everyone (Insurer, Policy number and Deductible empty, the sample answers
+  // as placeholders); the sample answers are the helper menu's Homeowner Demo fill-in
+  const [insurerName, setInsurerName] = useState('');
+  const [policy, setPolicy] = useState('');
+  const [deductibleAmount, setDeductibleAmount] = useState('');
+  useDemoActions([
+    {
+      label: 'Homeowner Demo',
+      onClick: () => {
+        setInsurerName('Desert Mutual');
+        setPolicy('HO-••••-2291');
+        setDeductibleAmount('$1,000');
+      },
+    },
+  ]);
+  const insurer = <Input label="Insurer" placeholder="e.g. Desert Mutual" value={insurerName} onValueChange={setInsurerName} />;
+  const deductible = (
+    <Input label="Deductible" type="number" placeholder="e.g. $1,000" value={deductibleAmount} onValueChange={setDeductibleAmount} />
+  );
 
   if (device === 'mobile') {
     return (
@@ -51,6 +77,14 @@ export default function InsuranceClaim(_: ScreenProps) {
   return (
     <WebShell nav="jobs">
       <div className="hc-web">
+        {fromIssues && (
+          <ConsoleBreadcrumb
+            parent="Jobs"
+            parentTo={screenPath('C40')}
+            trail={[{ label: 'Issues and disputes', to: screenPath('C31') }]}
+            current="Insurance claim"
+          />
+        )}
         <header className="hc-c73-web__head">
           <h1 className="hc-h2">Insurance claim</h1>
           <p className="hc-medium hc-muted">Water damage · Jan 4, 2027 · kitchen and hallway</p>
@@ -71,7 +105,7 @@ export default function InsuranceClaim(_: ScreenProps) {
               <p className="hc-small hc-muted">Maintenance history is attached to show the home was kept up.</p>
             </Card>
             {insurer}
-            <Input label="Policy number" defaultValue="HO-••••-2291" />
+            <Input label="Policy number" placeholder="e.g. HO-5183-2291" value={policy} onValueChange={setPolicy} />
             {deductible}
           </div>
           <aside className="hc-c73-web__side">

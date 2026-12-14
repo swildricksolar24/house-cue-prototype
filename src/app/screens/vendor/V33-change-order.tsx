@@ -7,9 +7,10 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, ProTable, useProFrom } from './_pro-signup';
 import './V33-change-order.css';
 
 /** As drawn: the quote was $373 (V10); the thermostat adds $48, so the new total is $421 (V14 / V16) */
@@ -36,7 +37,16 @@ const DIFF = LINES.reduce((s, l) => s + l.amount, 0);
  * Not drawn: those banners' copy is written to the note. Review change: Send needs a description; the hold note (phone
  * only in Figma) shows on web too, under the totals.
  */
-export default function ChangeOrder(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of a change order on the water heater job
+export default function ChangeOrderScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Change order" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, you can ask the homeowner to change a booked job here." />
+  ) : (
+    <ChangeOrder {...props} />
+  );
+}
+
+function ChangeOrder(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -45,11 +55,30 @@ export default function ChangeOrder(_: ScreenProps) {
   const state = screenState as string;
   const jobId = params.get('job') ?? 'water-heater';
 
-  const [description, setDescription] = useState(mobile ? 'Thermostat also failed' : 'Thermostat also failed during testing');
-  const [parts, setParts] = useState('Thermostat · Fri, Nov 21');
+  // Review change: the description and the part start blank for everyone, the drawn answers as placeholders (the
+  // approved / declined states keep them: that change order was already sent); the drawn answers are the helper menu's
+  // Pro Demo fill-in
+  const alreadySent = state === 'approved' || state === 'declined';
+  const drawnDescription = mobile ? 'Thermostat also failed' : 'Thermostat also failed during testing';
+  const drawnParts = 'Thermostat · Fri, Nov 21';
+  const [description, setDescription] = useState(alreadySent ? drawnDescription : '');
+  const [parts, setParts] = useState(alreadySent ? drawnParts : '');
   const [sent, setSent] = useState(false);
   // A new ?state= from the prototype bar starts the screen fresh.
   useEffect(() => setSent(false), [screenState]);
+  useDemoActions(
+    alreadySent || sent
+      ? []
+      : [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setDescription(drawnDescription);
+              setParts(drawnParts);
+            },
+          },
+        ],
+  );
 
   const q = [from ? `from=${from}` : '', `job=${jobId}`].filter(Boolean).join('&');
   const jobDetail = `${screenPath('V12', 'pro')}?${q}`;
@@ -119,10 +148,22 @@ export default function ChangeOrder(_: ScreenProps) {
         {sentBanner}
         {statusBanner}
         <p className="hc-medium-semibold">Water heater repair · in progress</p>
-        <Input label="What changed" value={description} onValueChange={setDescription} disabled={locked} />
+        <Input
+          label="What changed"
+          placeholder={`e.g. ${drawnDescription}`}
+          value={description}
+          onValueChange={setDescription}
+          disabled={locked}
+        />
         <ImagePlaceholder label="Photos (2)" height={110} />
         {partsNeeded ? (
-          <Input label="Part and expected date" value={parts} onValueChange={setParts} disabled={locked} />
+          <Input
+            label="Part and expected date"
+            placeholder={`e.g. ${drawnParts}`}
+            value={parts}
+            onValueChange={setParts}
+            disabled={locked}
+          />
         ) : (
           <ProKeyValues
             rows={[
@@ -158,7 +199,13 @@ export default function ChangeOrder(_: ScreenProps) {
       <div className="hc-v33-web__cols hc-web__cols">
         <div className="hc-web__col">
           <ProCard title="What changed and why">
-            <Input label="Description" value={description} onValueChange={setDescription} disabled={locked} />
+            <Input
+              label="Description"
+              placeholder={`e.g. ${drawnDescription}`}
+              value={description}
+              onValueChange={setDescription}
+              disabled={locked}
+            />
             <ImagePlaceholder label="Photos (2)" height={106} />
           </ProCard>
         </div>
@@ -174,7 +221,13 @@ export default function ChangeOrder(_: ScreenProps) {
             {!answered && <p className="hc-small hc-muted">{holdNote}</p>}
           </ProCard>
           <ProCard title="Parts needed instead?">
-            <Input label="Part and expected date" value={parts} onValueChange={setParts} disabled={locked} />
+            <Input
+              label="Part and expected date"
+              placeholder={`e.g. ${drawnParts}`}
+              value={parts}
+              onValueChange={setParts}
+              disabled={locked}
+            />
             <p className="hc-small hc-muted">A return visit is scheduled like an estimate visit.</p>
           </ProCard>
         </div>

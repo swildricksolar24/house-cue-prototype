@@ -103,8 +103,9 @@ export default function TenantInviteWelcome(_: ScreenProps) {
             <h2 className="hc-large-bold">Three quick steps</h2>
             <p className="hc-medium hc-muted">You’re signed in. Next: agree to the tenant terms, then set when pros can visit.</p>
             <ol className="hc-c83-steps">
-              <TimelineStep state="done" title="Sign in" meta="Passwordless, full account (#183)" />
-              <TimelineStep state="current" title="Tenant consents" meta="Terms, vendor contact for access, entry notices" />
+              {/* Review change: step names match the tenant stepper (TENANT_STEPS): were Sign in and Tenant consents */}
+              <TimelineStep state="done" title="Account" meta="Passwordless, full account (#183)" />
+              <TimelineStep state="current" title="Agreements" meta="Terms, vendor contact for access, entry notices" />
               <TimelineStep state="upcoming" title="Access times" meta="Optional, asked again at first visit" />
             </ol>
           </Card>

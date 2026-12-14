@@ -30,7 +30,9 @@ import { groupTone, isRequest, OWNER_DIY_JOBS, ownerWording, personaTenant, tena
 import './C18-job-tracker.css';
 import { useCompanyName } from '../../prototype/portfolio';
 import { Card } from '../../../components/Card/Card';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { plural } from '../../format';
+import { getOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
 
 /*
  * C18 Job tracker — Figma batch B4 (33:6).
@@ -38,10 +40,11 @@ import { plural } from '../../format';
  * Tenant: "Job tracker (tenant, status only)" J1 Tenant step 6 (272:34412 / 272:35524).
  * Branch states (?state=…): late (231:25599 / 242:17076), cancel-ask (231:25764, sheet), cancel-rebook (231:25925 / 242:17564),
  * change-order (231:26067 / 242:18084, dialog; also opens from Approve); tenant: costs (271:14297 / 271:14617).
+ * Review change: work-done (no Figma frame): the pro marked the work done, and Check the work opens sign-off (C20).
  */
 
-type Branch = 'default' | 'late' | 'cancel-ask' | 'cancel-rebook' | 'change-order' | 'costs';
-const BRANCHES: Branch[] = ['late', 'cancel-ask', 'cancel-rebook', 'change-order', 'costs'];
+type Branch = 'default' | 'late' | 'cancel-ask' | 'cancel-rebook' | 'change-order' | 'costs' | 'work-done';
+const BRANCHES: Branch[] = ['late', 'cancel-ask', 'cancel-rebook', 'change-order', 'costs', 'work-done'];
 
 type Step = { state: TimelineStepState; title: string; meta?: string };
 
@@ -68,6 +71,31 @@ const tenantSteps = (company: string): Step[] => [
   { state: 'current', title: 'Scheduled', meta: 'Thu Nov 13, 8–10 AM · Bluequail Air' },
   { state: 'upcoming', title: 'In progress' },
   { state: 'upcoming', title: 'Done', meta: 'You confirm the work is complete' },
+];
+
+/** Review change: the work-done state's timeline: every step done, Completed is now (checking the work) */
+const workDoneSteps = (steps: Step[]): Step[] =>
+  steps.map((s): Step =>
+    s.title === 'Completed'
+      ? { ...s, state: 'current', meta: 'Marked done at 11:20 AM · check the work and sign off' }
+      : s.title === 'Parts needed'
+        ? { ...s, state: 'done', meta: 'Not needed' }
+        : s.state === 'current'
+          ? { ...s, state: 'done', meta: '9:50–11:20 AM' }
+          : s,
+  );
+
+/**
+ * Review change: a job just booked at checkout (Review & book, C17, a saved job with ?job=<id>) starts at Booked: booked
+ * today with the hold, then each step still to come, the first on the booked visit time
+ */
+const bookedSteps = (j: OwnerJob, held: string, web: boolean): Step[] => [
+  { state: 'current', title: 'Booked', meta: web ? `Today · ${held} held` : 'Today' },
+  ...(web ? [{ state: 'upcoming' as const, title: 'Pro on the way', meta: j.visit ?? '' }] : []),
+  { state: 'upcoming', title: 'Arrived', meta: web ? undefined : j.visit },
+  { state: 'upcoming', title: 'In progress' },
+  ...(web ? [{ state: 'upcoming' as const, title: 'Parts needed', meta: 'Only if a part has to be ordered' }] : []),
+  { state: 'upcoming', title: 'Completed', meta: 'You’ll check the work and sign off' },
 ];
 
 function Timeline({ steps }: { steps: Step[] }) {
@@ -102,21 +130,36 @@ function HomeownerJobRoute() {
   // Review change: the homeowner's own DIY jobs too (a finished one opens here)
   const job = id ? [...tenantJobList(persona), ...OWNER_DIY_JOBS].find((j) => j.id === id) : undefined;
   if (job) return <OwnerJobDetailsPage key={job.id} job={ownerWording(job)} openedFrom={params.get('from') === 'home' ? 'home' : 'jobs'} />;
-  return <HomeownerJobTracker />;
+  // Review change: a job booked at checkout (prototype/ownerJobs.ts) opens the tracker at Booked
+  const saved = getOwnerJob(id);
+  return <HomeownerJobTracker key={saved?.id} booked={saved?.tracker ? saved : undefined} />;
 }
 
 /* ---------------------------------------------------------------- homeowner */
 
-function HomeownerJobTracker() {
+function HomeownerJobTracker({ booked }: { booked?: OwnerJob }) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [branch, setBranch] = useBranch();
-  const [order, setOrder] = useState<'pending' | 'approved' | 'declined'>('pending');
+  // Review change: work-done: the pro marked the job done (the change order was approved, $374), so the tracker leads to
+  // sign-off (C20 Check the work and sign off)
+  const workDone = branch === 'work-done';
+  const [order, setOrder] = useState<'pending' | 'approved' | 'declined'>(workDone ? 'approved' : 'pending');
+  const checkWork = () => flow.go('C20', '?from=tracker');
+  // Review change: a just-booked job has its own pro, time and hold ($175 out of network), and no change order yet
+  const bookedHeld = booked?.proId === 'ocotillo' ? '$175' : '$189';
+  const proName = booked?.proName ?? 'Zephyrline HVAC';
+  const mobileSteps = booked ? bookedSteps(booked, bookedHeld, false) : workDone ? workDoneSteps(MOBILE_STEPS) : MOBILE_STEPS;
+  const webSteps = booked ? bookedSteps(booked, bookedHeld, true) : workDone ? workDoneSteps(WEB_STEPS) : WEB_STEPS;
 
   const banner =
     branch === 'late' ? (
       <Banner tone="warning" title="Running about 35 minutes late">
         Zephyrline HVAC’s new ETA is 9:45 AM. Want your agent to reschedule instead?
+      </Banner>
+    ) : workDone ? (
+      <Banner tone="success" title="Zephyrline HVAC marked the work done">
+        Check the photos and checklist, then sign off. Your $374 stays on hold until you do.
       </Banner>
     ) : branch === 'cancel-rebook' ? (
       <Banner tone="success" title="Rebooked automatically">
@@ -126,7 +169,7 @@ function HomeownerJobTracker() {
     ) : null;
 
   const changeOrder =
-    order === 'pending' ? (
+    order === 'pending' && !booked ? (
       <ChangeOrderCard
         meta="From the pro · 10:05 AM"
         title="Replace the run capacitor (+$185)"
@@ -197,12 +240,17 @@ function HomeownerJobTracker() {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'AC repair' }} tab="jobs" className="hc-c18-mobile">
+      <MobileShell header={{ title: booked?.title ?? 'AC repair' }} tab="jobs" className="hc-c18-mobile">
         <div className="hc-c18-stack">
           {banner}
-          <p className="hc-small hc-muted">Zephyrline HVAC · Thu, Nov 13</p>
-          <Timeline steps={MOBILE_STEPS} />
+          <p className="hc-small hc-muted">{booked ? `${proName} · ${booked.visit}` : 'Zephyrline HVAC · Thu, Nov 13'}</p>
+          <Timeline steps={mobileSteps} />
           {changeOrder}
+          {workDone && (
+            <Button size="large" fullWidth onClick={checkWork}>
+              Check the work
+            </Button>
+          )}
           <div className="hc-c18-row">
             <Button variant="secondary" onClick={flow.goNext}>
               Message
@@ -218,27 +266,34 @@ function HomeownerJobTracker() {
     );
   }
 
-  const held = order === 'approved' ? '$374' : order === 'declined' ? '$189' : '$189 (+$185 if you approve)';
+  const held = booked ? bookedHeld : order === 'approved' ? '$374' : order === 'declined' ? '$189' : '$189 (+$185 if you approve)';
+  const statusPill = booked ? (
+    <StatusPill label="Booked" tone="info" />
+  ) : workDone ? (
+    <StatusPill label="Work done" tone="success" />
+  ) : (
+    <StatusPill label="In progress" tone="warning" />
+  );
 
   return (
     <WebShell nav="jobs">
       <div className="hc-web">
         <header className="hc-c18-web__head">
-          <h1 className="hc-h2">AC repair</h1>
-          <StatusPill label="In progress" tone="warning" />
-          <Button variant="secondary">Cancel job</Button>
+          <h1 className="hc-h2">{booked?.title ?? 'AC repair'}</h1>
+          {statusPill}
+          {workDone ? <Button onClick={checkWork}>Check the work</Button> : <Button variant="secondary">Cancel job</Button>}
         </header>
         {banner}
         <div className="hc-web__cols">
           <Card className="hc-c18-web__main" padding="large" gap={1}>
             <h2 className="hc-large-bold">Status</h2>
-            <Timeline steps={WEB_STEPS} />
+            <Timeline steps={webSteps} />
           </Card>
           <aside className="hc-c18-web__side">
             {changeOrder}
             <Card padding="large" gap={1}>
-              <DetailRow label="Pro" value="Zephyrline HVAC" />
-              <DetailRow label="When" value="Thu, Nov 13, 8–10 AM" />
+              <DetailRow label="Pro" value={proName} />
+              <DetailRow label="When" value={booked?.visit?.replace(' · ', ', ') ?? 'Thu, Nov 13, 8–10 AM'} />
               <DetailRow label="Held on your card" value={held} />
               <DetailRow label="Who’s home" value="You" actionLabel="Edit" actionDisabled />
             </Card>
@@ -270,13 +325,50 @@ function TenantJobTracker() {
   const request = getTenantRequest(id);
   const from: RequestFrom = fromParam === 'jobs' || fromParam === 'agent' || fromParam === 'home' ? fromParam : request?.from ?? 'jobs';
   if (job) return <TenantJobDetailsPage job={job} openedFrom={from} />;
+  // Review change: the new tenant has only what they reported. Opened without a job (the journey step), they see their
+  // latest report, or, with none, an empty state with Report an issue. They used to see the sample "Bedroom AC not
+  // cooling" job (reported Nov 8 by you, approved by the landlord, Bluequail Air booked).
+  if (persona.tenantId === 'new-tenant') {
+    const latest = tenantJobList(persona)[0];
+    return latest ? <TenantJobDetailsPage job={latest} openedFrom={from} /> : <TenantNoJobs />;
+  }
   return <TenantSampleTracker />;
+}
+
+/** The new tenant hasn't reported anything yet (Jobs says the same) */
+function TenantNoJobs() {
+  const { device } = usePrototype();
+  const flow = useFlow();
+  const empty = (
+    <StateBlock
+      title="No jobs yet"
+      body="Issues you report and the visits for them show up here."
+      actionLabel="Report an issue"
+      onAction={() => flow.go('C13')}
+    />
+  );
+  if (device === 'mobile') {
+    return (
+      <MobileShell role="tenant" tab="jobs" header={{ title: 'Job', onBack: () => flow.go('C40') }}>
+        {empty}
+      </MobileShell>
+    );
+  }
+  return (
+    <WebShell role="tenant" nav="jobs">
+      <div className="hc-web">
+        <ConsoleBreadcrumb parent="Jobs" parentTo={screenPath('C40')} current="Job" />
+        <h1 className="hc-h2">Job</h1>
+        {empty}
+      </div>
+    </WebShell>
+  );
 }
 
 const REQUEST_FROM = {
   jobs: { label: 'Jobs', code: 'C40', nav: 'jobs' },
   agent: { label: 'Agent', code: 'C09', nav: 'agent' },
-  home: { label: 'Home', code: 'C84', nav: 'home' },
+  home: { label: 'Dashboard', code: 'C84', nav: 'home' },
 } as const;
 
 /** Upkeep the landlord plans (no report from the tenant): Scheduled → Pro booked → Visit → Done */
@@ -345,7 +437,7 @@ const BID_STATUS: Record<BidStatus, { label: string; tone: 'info' | 'neutral' | 
   'not-chosen': { label: 'Not chosen', tone: 'neutral' },
 };
 
-/** "HVAC · ★ 4.8 · (602) 555-0152" */
+/** "HVAC · ★ 4.8 · 602-555-0152" */
 const proLine = (name: string, extra?: string) => {
   const info = PRO_INFO[name];
   return [info?.trade, info?.rating ? `★ ${info.rating}` : null, extra].filter(Boolean).join(' · ');
@@ -704,7 +796,7 @@ function TenantSampleTracker() {
     <WebShell role="tenant" nav="home">
       <div className="hc-web">
         {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
-        <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="AC repair" />
+        <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C84')} current="AC repair" />
         <header className="hc-c18-web__head">
           <h1 className="hc-h2">AC repair</h1>
           <StatusPill label="In progress" tone="warning" />
@@ -810,7 +902,7 @@ function ownerSteps(job: TenantJob, d: TenantJobDetails): Step[] {
 }
 
 const OWNER_FROM = {
-  home: { label: 'Home', code: 'C08', nav: 'home' },
+  home: { label: 'Dashboard', code: 'C08', nav: 'home' },
   jobs: { label: 'My jobs', code: 'C40', nav: 'jobs' },
 } as const;
 

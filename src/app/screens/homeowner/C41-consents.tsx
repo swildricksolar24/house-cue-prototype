@@ -10,7 +10,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { Dialog, WebCard, WebStepHeader } from './_onboarding';
+import { Dialog, LANDLORD_STEPS, OnboardingStepper, TENANT_STEPS, WebCard } from './_onboarding';
 import { getCompanyName } from '../../prototype/portfolio';
 import { getTenantPersona, rentalLabel } from '../../prototype/tenantInvite';
 
@@ -64,6 +64,7 @@ export default function Consents({ variant }: ScreenProps) {
   const items = tenant ? tenantConsents : homeownerConsents;
   const blocked = !tenant && screenState === 'error';
   const signUp = tenant || flow.journey.slug === 'landlord-portfolio';
+  const landlordSignUp = signUp && !tenant;
 
   // Review decision: nothing is ticked and no error shows when the step opens (Figma draws some items ticked and the
   // web frame with the error). The error banner appears only after "Agree and continue" with a required item
@@ -149,15 +150,12 @@ export default function Consents({ variant }: ScreenProps) {
     return (
       <MobileShell
         className="hc-onb-mobile"
-        header={
-          signUp
-            ? tenant
-              ? { title: 'Agreements', step: '2 of 3', progress: 2 / 3 }
-              : { title: 'Agreements', step: '3 of 4', progress: 3 / 4 }
-            : { title: 'Agreements' }
-        }
+        header={{ title: 'Agreements' }}
         bottom={<BottomActions primaryLabel={signUp ? 'Agree and continue' : 'Save'} onPrimary={submit} primaryDisabled={dialog || missing > 0} />}
       >
+        {/* Review change: the landlord's and tenant's labelled steppers (were the app bar's "3 of 4" / "2 of 3" and progress) */}
+        {landlordSignUp && <OnboardingStepper step={3} steps={LANDLORD_STEPS} />}
+        {tenant && <OnboardingStepper step={2} steps={TENANT_STEPS} />}
         {tenant ? (
           <p className="hc-medium hc-muted">{tenantIntro()}</p>
         ) : (
@@ -178,7 +176,7 @@ export default function Consents({ variant }: ScreenProps) {
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
         {/* Review change: the tenant's three steps (C83): sign in, agreements, access windows */}
-        {signUp && (tenant ? <WebStepHeader step={2} total={3} /> : <WebStepHeader step={3} total={4} />)}
+        {signUp && (tenant ? <OnboardingStepper step={2} steps={TENANT_STEPS} /> : <OnboardingStepper step={3} steps={LANDLORD_STEPS} />)}
         <h1 className="hc-h2">{tenant ? 'Tenant agreements' : 'A few agreements'}</h1>
         {tenant && <p className="hc-medium hc-muted">{tenantIntro()}</p>}
         {errorBanner}

@@ -1,6 +1,7 @@
 import type { IconName } from '../../../components/Icon/Icon';
-import { findHomeItem, planTaskDetails } from '../../data/sample';
+import { findHomeItem } from '../../data/sample';
 import { screenPath } from '../../prototype/journeys';
+import { findPlanTask } from './_saved-tasks';
 
 /**
  * Review change: the pros on Finding pros (C48), shared with the chat (C74) so a pro's Message button opens a chat with
@@ -261,9 +262,9 @@ export function taskOrigin(params: URLSearchParams) {
         : []),
       { label: item.name, to: `${screenPath('C23')}?item=${item.id}${viaList ? '&from=items' : ''}` },
     ];
-    return { parent: 'Home', parentTo: screenPath('C08'), nav: 'home' as const, trail, carry: `&item=${item.id}${viaList ? '&items=1' : ''}` };
+    return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home' as const, trail, carry: `&item=${item.id}${viaList ? '&items=1' : ''}` };
   }
-  if (params.get('from') === 'home') return { parent: 'Home', parentTo: screenPath('C08'), nav: 'home' as const, trail: [] as Crumb[], carry: '&from=home' };
+  if (params.get('from') === 'home') return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home' as const, trail: [] as Crumb[], carry: '&from=home' };
   // Review change: a saved job opened from My jobs (prototype/ownerJobs.ts) keeps My jobs as its start
   if (params.get('from') === 'jobs') return { parent: 'My jobs', parentTo: screenPath('C40'), nav: 'jobs' as const, trail: [] as Crumb[], carry: '&from=jobs' };
   return { parent: 'Plan', parentTo: screenPath('C11'), nav: 'plan' as const, trail: [] as Crumb[], carry: '' };
@@ -293,7 +294,7 @@ const homeCarry = (params: URLSearchParams) => {
 export const isNewJob = (params: URLSearchParams) => params.get('from') === 'jobs' || params.get('from') === 'plan';
 
 export function jobTrail(taskId: string | null, params: URLSearchParams) {
-  const t = taskId ? planTaskDetails[taskId] : undefined;
+  const t = findPlanTask(taskId);
   if (t) {
     const o = taskOrigin(params);
     const search = `task=${taskId}${o.carry}${homeCarry(params)}`;

@@ -161,7 +161,7 @@ export function TenantEmergencyScreen() {
       <WebShell role="tenant">
         <div className="hc-web hc-c22-tenant">
           {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
-          <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Emergency" />
+          <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C84')} current="Emergency" />
           <h1 className="hc-h2">Emergency</h1>
           {body}
         </div>
@@ -225,7 +225,7 @@ export function TenantEmergencyScreen() {
         <MobileShell
           role="tenant"
           header={{ title: emergencyTitle(emergency.kind), onBack: back }}
-          bottom={<BottomActions primaryLabel="Back to Home" onPrimary={home} />}
+          bottom={<BottomActions primaryLabel="Back to Dashboard" onPrimary={home} />}
         >
           <AgentCard>{agent}</AgentCard>
           {timeline}
@@ -239,12 +239,12 @@ export function TenantEmergencyScreen() {
       <WebShell role="tenant">
         <div className="hc-web hc-c22-tenant">
           {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
-          <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Emergency" />
+          <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C84')} current="Emergency" />
           <header className="hc-c22-web__head">
             <h1 className="hc-h2">
               {emergencyTitle(emergency.kind)} · alerted {ALERTED_AT}
             </h1>
-            <Button onClick={home}>Back to Home</Button>
+            <Button onClick={home}>Back to Dashboard</Button>
           </header>
           <div className="hc-web__cols">
             <div className="hc-c22-web__left">
@@ -319,7 +319,7 @@ export function TenantEmergencyScreen() {
     <WebShell role="tenant">
       <div className="hc-web hc-c22-tenant">
         {/* Review change: breadcrumb back to the tenant Home, where this page is opened from */}
-        <ConsoleBreadcrumb parent="Home" parentTo={screenPath('C84')} current="Emergency" />
+        <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C84')} current="Emergency" />
         <header className="hc-c22-web__head">
           <h1 className="hc-h2">Emergency</h1>
         </header>

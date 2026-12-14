@@ -101,3 +101,9 @@
 /* An item needing attention: its icon on the warning tint (same size as the room icons) */
 .hc-c08-home__item { align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--hc-radius-md); background: var(--hc-warning-bg); }
 .hc-c08-home__item > svg { width: 20px; height: 20px; }
+
+/* Review change: links to the home record's other pages, under the Your home tiles */
+.hc-c08-record { display: flex; flex-wrap: wrap; gap: var(--hc-space-2) var(--hc-space-5); margin-top: var(--hc-space-3); }
+.hc-c08-record__link { padding: 0; border: 0; background: none; color: var(--hc-link); cursor: pointer; }
+.hc-c08-record__link:hover { text-decoration: underline; }
+.hc-c08-record__link:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }

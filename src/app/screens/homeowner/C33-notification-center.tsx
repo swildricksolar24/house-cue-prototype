@@ -92,6 +92,10 @@ export default function NotificationCenter(_: ScreenProps) {
   const [sms, setSms] = useState(false);
   const web = device === 'web';
   const tenantUser = getActiveUser() === 'tenant';
+  // Review change: a landlord opens this from Settings (Export my data); they keep their own nav (Account) and Back returns
+  // to Settings. They used to get the homeowner app's nav (Dashboard, Agent, Jobs, Plan), all the demo homeowner's.
+  const landlordUser = getActiveUser() === 'landlord';
+  const role = tenantUser ? 'tenant' : landlordUser ? 'landlord' : 'homeowner';
   const tenantBack = useTenantBack();
   const { persona } = useTenantInvite();
   const all = tenantUser ? tenantNotices(persona) : notices;
@@ -192,7 +196,11 @@ export default function NotificationCenter(_: ScreenProps) {
   if (!web) {
     return (
       // Review change: a tenant's Back returns to where they opened Notifications (their Home), not a homeowner journey step
-      <MobileShell header={{ title: 'Notifications', onBack: tenantUser ? tenantBack : undefined }} tab="home" role={tenantUser ? 'tenant' : 'homeowner'}>
+      <MobileShell
+        header={{ title: 'Notifications', onBack: tenantUser ? tenantBack : landlordUser ? () => flow.go('C34') : undefined }}
+        tab={landlordUser ? 'account' : 'home'}
+        role={role}
+      >
         {chips}
         {list}
         {listReady && (
@@ -205,7 +213,7 @@ export default function NotificationCenter(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home" role={tenantUser ? 'tenant' : 'homeowner'}>
+    <WebShell nav={landlordUser ? 'account' : 'home'} role={role}>
       <div className="hc-web">
         <header className="hc-c33-web__head">
           <h1 className="hc-h2">Notifications</h1>

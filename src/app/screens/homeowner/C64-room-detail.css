@@ -35,3 +35,11 @@
   flex: 1 1 0;
   min-width: 0;
 }
+
+/* Review change: "Items in this room" with its count on the right */
+.hc-c64-items__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+}

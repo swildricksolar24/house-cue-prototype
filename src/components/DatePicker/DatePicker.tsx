@@ -17,6 +17,14 @@ export type DatePickerProps = {
   disabled?: boolean;
   /** "Today" for the calendar's marker and the month it opens on (default: the real today) */
   today?: Date;
+  /** Review change: the month the calendar opens on while no day is chosen (default: today's) */
+  openTo?: Date;
+  /** Review change: a year dropdown in the calendar's head, from the first year to the last (e.g. an install date years back) */
+  years?: [number, number];
+  /** Review change: open the calendar as soon as the field shows (a row tapped to edit) */
+  defaultOpen?: boolean;
+  /** Review change: called when the calendar closes (a day picked, Esc or a click outside) */
+  onClose?: () => void;
   className?: string;
 };
 
@@ -49,14 +57,14 @@ export const parseDisplayDate = (text: string) => {
  * 2026") with a calendar icon; it opens a month calendar under it: ‹ › for the month, today ringed, the chosen day
  * filled. Arrow keys move a day (↑↓ a week), Page Up / Down a month, Enter or Space picks, Esc or a click outside closes.
  */
-export function DatePicker({ label, hideLabel = false, value = '', onValueChange, placeholder = 'Choose a date', helper, error, disabled, today = new Date(), className }: DatePickerProps) {
+export function DatePicker({ label, hideLabel = false, value = '', onValueChange, placeholder = 'Choose a date', helper, error, disabled, today = new Date(), openTo, years, defaultOpen = false, onClose, className }: DatePickerProps) {
   const id = useId();
   const fieldId = `hc-date-${id}`;
   const helperId = helper ? `${fieldId}-helper` : undefined;
   const errorId = error ? `${fieldId}-error` : undefined;
   const chosen = fromIsoDate(value);
-  const [open, setOpen] = useState(false);
-  const [focus, setFocus] = useState<Date>(chosen ?? today);
+  const [open, setOpen] = useState(defaultOpen);
+  const [focus, setFocus] = useState<Date>(chosen ?? openTo ?? today);
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -65,23 +73,27 @@ export function DatePicker({ label, hideLabel = false, value = '', onValueChange
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+      if (root.current && !root.current.contains(e.target as Node)) {
+        setOpen(false);
+        onClose?.();
+      }
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
-  }, [open]);
+  }, [open, onClose]);
   // Keep keyboard focus on the focused day while open
   useEffect(() => {
     if (open) grid.current?.querySelector<HTMLButtonElement>(`[data-day="${toIsoDate(focus)}"]`)?.focus();
   }, [open, focus]);
 
   const openCalendar = () => {
-    setFocus(chosen ?? today);
+    setFocus(chosen ?? openTo ?? today);
     setOpen(true);
   };
   const close = () => {
     setOpen(false);
     trigger.current?.focus();
+    onClose?.();
   };
   const pick = (d: Date) => {
     onValueChange?.(toIsoDate(d));
@@ -133,7 +145,7 @@ export function DatePicker({ label, hideLabel = false, value = '', onValueChange
         aria-invalid={error ? true : undefined}
         aria-describedby={[helperId, errorId].filter(Boolean).join(' ') || undefined}
         disabled={disabled}
-        onClick={() => (open ? setOpen(false) : openCalendar())}
+        onClick={() => (open ? close() : openCalendar())}
       >
         <span className={chosen ? 'hc-date-picker__value' : 'hc-date-picker__value hc-date-picker__value--placeholder'}>{chosen ? formatIsoDate(value) : placeholder}</span>
         <Icon name="calendar" size={20} className="hc-input__icon" />
@@ -142,9 +154,27 @@ export function DatePicker({ label, hideLabel = false, value = '', onValueChange
         <div className="hc-date-picker__popover" role="dialog" aria-label="Choose a date" onKeyDown={onKeyDown}>
           <div className="hc-date-picker__head">
             <button type="button" className="hc-date-picker__nav hc-date-picker__nav--prev" aria-label="Previous month" onClick={() => move(0, -1)} />
-            <span className="hc-date-picker__month" aria-live="polite">
-              {MONTHS[month]} {year}
-            </span>
+            {years ? (
+              <span className="hc-date-picker__month" aria-live="polite">
+                {MONTHS[month]}{' '}
+                <select
+                  className="hc-date-picker__year"
+                  aria-label="Year"
+                  value={year}
+                  onChange={(e) => setFocus(new Date(Number(e.target.value), month, 1))}
+                >
+                  {Array.from({ length: years[1] - years[0] + 1 }, (_, i) => years[1] - i).map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            ) : (
+              <span className="hc-date-picker__month" aria-live="polite">
+                {MONTHS[month]} {year}
+              </span>
+            )}
             <button type="button" className="hc-date-picker__nav hc-date-picker__nav--next" aria-label="Next month" onClick={() => move(0, 1)} />
           </div>
           <div className="hc-date-picker__grid" role="grid" ref={grid}>

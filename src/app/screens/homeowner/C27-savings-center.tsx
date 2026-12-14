@@ -1,9 +1,11 @@
 import type { KeyboardEvent } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
+import { Button } from '../../../components/Button/Button';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
-import { currentHome } from '../../data/sample';
+import { useCurrentHome } from '../../prototype/HomeContext';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -27,8 +29,21 @@ const onKey = (open: () => void) => (e: KeyboardEvent) => {
 
 /** C27 Savings center — Figma mobile 218:19856, web 218:21231 (J1 Membership & credits step 6). Rebates open C68. */
 export default function SavingsCenter(_: ScreenProps) {
+  // Review change: the home you're in (a new homeowner's own address), not the demo's 2218 W Palm Ln
+  const currentHome = useCurrentHome().home;
   const { device } = usePrototype();
   const flow = useFlow();
+  // Review change: the new homeowner (prototype/newUser.ts) has claimed and saved nothing yet: $0 / 0 totals, no
+  // deadline banner, and short empty lines under Rebates and Fair-price checks that say what will show up there. They
+  // used to see the demo's rebates (SRP AC $400, Rheem $150, TEP $75 paid Nov 2), $312 saved and the Desert Air
+  // tune-up price check. "Start a rebate claim" still opens the rebate claim (C68), so the journey goes on.
+  const fresh = useNewUser() === 'homeowner';
+  const noRebates = (
+    <p className="hc-medium hc-muted">No rebates yet. When your agent finds a rebate your home qualifies for, it shows up here with its deadline.</p>
+  );
+  const noPriceChecks = (
+    <p className="hc-medium hc-muted">No fair-price checks yet. When you get a quote, your agent compares it with the local median here.</p>
+  );
 
   if (device === 'mobile') {
     return (
@@ -37,28 +52,45 @@ export default function SavingsCenter(_: ScreenProps) {
           <div className="hc-c27-row">
             <Card className="hc-c27-card--stat" as="div">
               <p className="hc-small hc-muted">Saved this year</p>
-              <p className="hc-large-bold">$312</p>
+              <p className="hc-large-bold">{fresh ? '$0' : '$312'}</p>
             </Card>
             <Card className="hc-c27-card--stat" as="div">
               <p className="hc-small hc-muted">Rebates open</p>
-              <p className="hc-large-bold">2</p>
+              <p className="hc-large-bold">{fresh ? '0' : '2'}</p>
             </Card>
           </div>
-          <Banner tone="warning" title="Deadline in 12 days">
-            SRP AC rebate closes Mar 31.
-          </Banner>
+          {!fresh && (
+            <Banner tone="warning" title="Deadline in 12 days">
+              SRP AC rebate closes Mar 31.
+            </Banner>
+          )}
           <Card>
             <h2 className="hc-large-bold">Rebates for your home</h2>
-            {REBATES.slice(0, 2).map((r) => (
-              <div key={r.id} role="button" tabIndex={0} className="hc-c27-rowbtn hc-focus-ring" onClick={flow.goNext} onKeyDown={onKey(flow.goNext)}>
-                <ListRow title={`${r.name} · ${r.amount}`} description={r.note} />
-              </div>
-            ))}
+            {fresh ? (
+              <>
+                {noRebates}
+                <Button variant="secondary" fullWidth onClick={flow.goNext}>
+                  Start a rebate claim
+                </Button>
+              </>
+            ) : (
+              REBATES.slice(0, 2).map((r) => (
+                <div key={r.id} role="button" tabIndex={0} className="hc-c27-rowbtn hc-focus-ring" onClick={flow.goNext} onKeyDown={onKey(flow.goNext)}>
+                  <ListRow title={`${r.name} · ${r.amount}`} description={r.note} />
+                </div>
+              ))
+            )}
           </Card>
           <Card>
             <h2 className="hc-large-bold">Fair-price checks</h2>
-            <MetricRow label="AC tune-up quote" value="$129" />
-            <MetricRow label="Local median" value="$149" />
+            {fresh ? (
+              noPriceChecks
+            ) : (
+              <>
+                <MetricRow label="AC tune-up quote" value="$129" />
+                <MetricRow label="Local median" value="$149" />
+              </>
+            )}
           </Card>
           <p className="hc-small hc-muted">Neighborhood deals arrive in Wave 3.</p>
         </div>
@@ -78,42 +110,61 @@ export default function SavingsCenter(_: ScreenProps) {
             <div className="hc-c27-row">
               <Card className="hc-c27-card--stat" as="div">
                 <p className="hc-small hc-muted">Saved this year</p>
-                <p className="hc-h3">$312</p>
-                <p className="hc-small hc-muted">Fair price $90 · warranty $222</p>
+                <p className="hc-h3">{fresh ? '$0' : '$312'}</p>
+                <p className="hc-small hc-muted">{fresh ? 'Nothing saved yet' : 'Fair price $90 · warranty $222'}</p>
               </Card>
               <Card className="hc-c27-card--stat" as="div">
                 <p className="hc-small hc-muted">Rebates open</p>
-                <p className="hc-h3">2</p>
-                <p className="hc-small hc-muted">$550 available</p>
+                <p className="hc-h3">{fresh ? '0' : '2'}</p>
+                <p className="hc-small hc-muted">{fresh ? '$0 available' : '$550 available'}</p>
               </Card>
             </div>
-            <table className="hc-c27-table">
-              <thead>
-                <tr>
-                  <th>Rebate</th>
-                  <th>Amount</th>
-                  <th>Deadline</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {REBATES.map((r) => (
-                  <tr key={r.id} tabIndex={0} onClick={flow.goNext} onKeyDown={onKey(flow.goNext)}>
-                    <td>{r.name}</td>
-                    <td>{r.amount}</td>
-                    <td>{r.deadline}</td>
-                    <td>{r.status}</td>
+            {/* Review change: the new homeowner gets an empty Rebates card in place of the demo's rebates table */}
+            {fresh ? (
+              <Card>
+                <h2 className="hc-large-bold">Rebates for your home</h2>
+                {noRebates}
+                <div>
+                  <Button variant="secondary" onClick={flow.goNext}>
+                    Start a rebate claim
+                  </Button>
+                </div>
+              </Card>
+            ) : (
+              <table className="hc-c27-table">
+                <thead>
+                  <tr>
+                    <th>Rebate</th>
+                    <th>Amount</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {REBATES.map((r) => (
+                    <tr key={r.id} tabIndex={0} onClick={flow.goNext} onKeyDown={onKey(flow.goNext)}>
+                      <td>{r.name}</td>
+                      <td>{r.amount}</td>
+                      <td>{r.deadline}</td>
+                      <td>{r.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
           <div className="hc-c27-web__side">
             <Card>
               <h2 className="hc-large-bold">Fair-price checks</h2>
-              <MetricRow label="AC tune-up · Desert Air" value="$129" />
-              <MetricRow label="Local median" value="$149" />
-              <MetricRow label="Permit needed" value="No" />
+              {fresh ? (
+                noPriceChecks
+              ) : (
+                <>
+                  <MetricRow label="AC tune-up · Desert Air" value="$129" />
+                  <MetricRow label="Local median" value="$149" />
+                  <MetricRow label="Permit needed" value="No" />
+                </>
+              )}
             </Card>
             <Banner title="Deals">Neighborhood deals join this page in Wave 3.</Banner>
           </div>

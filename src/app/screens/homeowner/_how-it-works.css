@@ -1,0 +1,65 @@
+/* How it works photo cards (_how-it-works.tsx, review change): three in a row on web, stacked on the phone and at
+   phone width */
+.hc-how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hc-space-5);
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-how--mobile { grid-template-columns: 1fr; gap: var(--hc-space-4); }
+@media (max-width: 767px) {
+  .hc-how { grid-template-columns: 1fr; gap: var(--hc-space-4); }
+}
+
+/* The photo runs edge to edge across the top of the card */
+.hc-how__card.hc-card { padding: 0; overflow: hidden; }
+.hc-how__photo { position: relative; height: 200px; background: var(--hc-tint); }
+.hc-how--mobile .hc-how__photo { height: 180px; }
+.hc-how__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Step number on the photo, like the How it works page's numbered steps */
+.hc-how__num {
+  position: absolute;
+  top: var(--hc-space-3);
+  left: var(--hc-space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-primary);
+  color: var(--hc-on-primary);
+  font: var(--hc-type-large-bold);
+}
+
+.hc-how__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-5);
+}
+.hc-how--mobile .hc-how__body { padding: var(--hc-space-4); }
+.hc-how .hc-how__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  margin-bottom: var(--hc-space-1);
+  color: var(--hc-link);
+  font-weight: 600;
+}
+
+/* Three points with a check */
+.hc-how__points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  margin: var(--hc-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hc-how__points li { display: flex; align-items: flex-start; gap: var(--hc-space-2); }
+.hc-how__check { flex-shrink: 0; margin-top: 2px; color: var(--hc-success); }

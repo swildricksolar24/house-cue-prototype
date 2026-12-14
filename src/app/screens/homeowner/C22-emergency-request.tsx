@@ -49,9 +49,9 @@ const PROS = [
 
 /** Kill-switch fallback list (Figma 230:40090) */
 const DIRECT_PROS = [
-  { name: 'Valley 24/7 Plumbing', meta: '(602) 555-0142 · surcharge $95' },
-  { name: 'Copper State Rooter', meta: '(602) 555-0188 · surcharge $120' },
-  { name: 'Dry Wash Water Damage', meta: '(520) 555-0117 · surcharge $150' },
+  { name: 'Valley 24/7 Plumbing', meta: '602-555-0142 · surcharge $95' },
+  { name: 'Copper State Rooter', meta: '602-555-0188 · surcharge $120' },
+  { name: 'Dry Wash Water Damage', meta: '520-555-0117 · surcharge $150' },
 ];
 
 /** C22 Emergency request — Figma mobile 218:15991, web 218:16363 (J1 Emergency step 1).

@@ -7,14 +7,18 @@ import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V14-job-completion.css';
 
 /** Checklist from the Care Library task, as drawn */
 const CHECKLIST = ['Lower element replaced', 'Tank flushed', 'Leak test passed'];
+
+/** The drawn partial-completion reason (the placeholder, and the Pro Demo fill-in) */
+const PARTIAL_REASON = 'Thermostat on back order; return visit Fri, Nov 21';
 
 /**
  * V14 Job completion — Figma B7 masters mobile 211:24533 / web 211:24534 (section 50:3125; J2 instances 486:57823 /
@@ -35,7 +39,16 @@ const CHECKLIST = ['Lower element replaced', 'Tank flushed', 'Leak test passed']
  * on C20, or 72 h once photos are consistent with the spec, clock paused in review); ?state=problem (the homeowner
  * reported a problem → return visit or dispute, V21). Banner copy for those not drawn is written to the note.
  */
-export default function JobCompletion(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of completion photos, checklist and invoice for the water heater job
+export default function JobCompletionScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Complete job" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, you finish each job here with photos, the checklist and your invoice." />
+  ) : (
+    <JobCompletion {...props} />
+  );
+}
+
+function JobCompletion(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -46,11 +59,31 @@ export default function JobCompletion(_: ScreenProps) {
 
   const shotsDone = state === 'shots-done';
   const permitNeeded = state === 'permit';
-  const [checked, setChecked] = useState<string[]>(CHECKLIST);
+  // Review change: the form starts blank for everyone: the checklist unticked and the partial-completion reason, part
+  // used and serial empty (the drawn answers as placeholders). The drawn answers are the helper menu's Pro Demo fill-in
+  // (until it's submitted)
+  const [checked, setChecked] = useState<string[]>([]);
   const [permitAttached, setPermitAttached] = useState(false);
   const [partial, setPartial] = useState(false);
-  const [partialReason, setPartialReason] = useState('Thermostat on back order; return visit Fri, Nov 21');
+  const [partialReason, setPartialReason] = useState('');
+  const [partUsed, setPartUsed] = useState('');
+  const [serial, setSerial] = useState('');
   const [submitted, setSubmitted] = useState<'full' | 'partial' | null>(null);
+  useDemoActions(
+    submitted === null
+      ? [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setChecked(CHECKLIST);
+              setPartialReason(PARTIAL_REASON);
+              setPartUsed('Heating element');
+              setSerial('None installed');
+            },
+          },
+        ]
+      : [],
+  );
   // A new ?state= from the prototype bar starts the screen fresh.
   useEffect(() => {
     setSubmitted(null);
@@ -183,7 +216,12 @@ export default function JobCompletion(_: ScreenProps) {
 
   const partialCard = partial && submitted === null && (
     <ProCard title="Partial completion">
-      <Input label="Reason" value={partialReason} onValueChange={setPartialReason} />
+      <Input
+        label="Reason"
+        placeholder={`e.g. ${PARTIAL_REASON}`}
+        value={partialReason}
+        onValueChange={setPartialReason}
+      />
       <ProKeyValues
         rows={[
           { key: 'Quoted lines (done)', value: '$373' },
@@ -297,8 +335,20 @@ export default function JobCompletion(_: ScreenProps) {
             <ProKeyValues rows={invoiceRows('Final total')} />
           </ProCard>
           <ProCard title="Parts and equipment">
-            <Input label="Part used" defaultValue="Heating element" disabled={submitted !== null} />
-            <Input label="New equipment serial" defaultValue="None installed" disabled={submitted !== null} />
+            <Input
+              label="Part used"
+              placeholder="e.g. Heating element"
+              value={partUsed}
+              onValueChange={setPartUsed}
+              disabled={submitted !== null}
+            />
+            <Input
+              label="New equipment serial"
+              placeholder="e.g. None installed"
+              value={serial}
+              onValueChange={setSerial}
+              disabled={submitted !== null}
+            />
           </ProCard>
           <ProCard title="Warranty">
             <p className="hc-medium">1 year, parts and labor (your terms)</p>

@@ -7,9 +7,10 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { Input } from '../../../components/Input/Input';
 import { Select } from '../../../components/Select/Select';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V34-cancel-job.css';
 
 /** The reasons offered; the first is drawn ("Reason: emergency elsewhere") */
@@ -39,7 +40,16 @@ const HOLD_NOTE =
  * ?state=late (late cancellation warning); ?state=partly-done (work partly done → open a dispute, V49, instead). "Homeowner
  * cancelled → fee due" shows on V12, not here.
  */
-export default function CancelJob(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of cancelling the demo pro’s faucet replacement job
+export default function CancelJobScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Cancel job" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, you can cancel a booked job here if you need to." />
+  ) : (
+    <CancelJob {...props} />
+  );
+}
+
+function CancelJob(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -48,11 +58,14 @@ export default function CancelJob(_: ScreenProps) {
   const state = screenState as string;
   const jobId = params.get('job') ?? 'faucet';
 
-  const [reason, setReason] = useState('emergency');
+  // Review change: everyone starts with no reason picked; the drawn reason (emergency elsewhere) is the helper menu's
+  // Pro Demo fill-in
+  const [reason, setReason] = useState('');
   const [notice, setNotice] = useState('');
   const [cancelled, setCancelled] = useState(false);
   // A new ?state= from the prototype bar starts the screen fresh.
   useEffect(() => setCancelled(false), [screenState]);
+  useDemoActions(cancelled ? [] : [{ label: 'Pro Demo', onClick: () => setReason('emergency') }]);
 
   const q = [from ? `from=${from}` : '', `job=${jobId}`].filter(Boolean).join('&');
   const jobDetail = `${screenPath('V12', 'pro')}?${q}`;
@@ -90,6 +103,7 @@ export default function CancelJob(_: ScreenProps) {
       <Select
         label="Reason"
         hideLabel
+        placeholder="Reason"
         options={REASONS}
         value={reason}
         onValueChange={setReason}

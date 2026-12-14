@@ -97,8 +97,8 @@ const doorsFromFile = (units: number, occupied: string): DoorTenancy[] => {
 };
 /** Review change: the Monthly budget drop-down (invented amounts); the current value is added if it isn't one of them */
 const BUDGETS = [100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000];
-const budgetOptions = (current: number) =>
-  [...new Set([...BUDGETS, current])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: `$${n.toLocaleString('en-US')} a month` }));
+const budgetOptions = (current: number | null) =>
+  [...new Set(current === null ? BUDGETS : [...BUDGETS, current])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: `$${n.toLocaleString('en-US')} a month` }));
 /** $500 → "$500"; a unit's share: $500 / 3 → "$166.67" (whole dollars when it divides evenly) */
 const usdWhole = (n: number) => `$${n.toLocaleString('en-US')}`;
 const perUnit = (budget: number, units: number) => {
@@ -137,7 +137,7 @@ export default function AddProperties(_: ScreenProps) {
     const { address: street, city } = splitAddress(address);
     const more = signupMore.map((a) => ({ ...splitAddress(a), units: 1, doors: ['vacant' as DoorTenancy] }));
     const added = addProperties(
-      [{ address: street, city, units, doors, tenants: doors.map((d, i) => (d === 'occupied' ? invitees[i] : undefined)), budget: monthlyBudget, billing: { plan, start }, details }, ...more],
+      [{ address: street, city, units, doors, tenants: doors.map((d, i) => (d === 'occupied' ? invitees[i] : undefined)), budget: monthlyBudget ?? undefined, billing: { plan, start }, details }, ...more],
       existingProperties(),
     );
     if (signup.length) setSignupAddresses([]);
@@ -158,19 +158,25 @@ export default function AddProperties(_: ScreenProps) {
     );
     flow.go('C79', "?added=" + added);
   };
-  // Review change: the address starts empty (was pre-filled with 1418 E Roosevelt St); Confirm address waits for one, and
-  // the shortcuts panel's Landlord Demo fills the sample address in
+  // Review change: the address starts empty (was pre-filled with 1418 E Roosevelt St); Confirm address waits for one
   const [address, setAddress] = useState(signup[0] ?? '');
   const hasAddress = address.trim().length > 0;
-  useDemoActions(mode === 'one' ? [{ label: 'Landlord Demo', onClick: () => setAddress(sampleAddress()) }] : []);
   const [units, setUnits] = useState(2);
   // Review change: each door's tenancy (was one Occupied now toggle); the list follows the Units count, new doors vacant
   const [doors, setDoors] = useState<DoorTenancy[]>(['vacant', 'vacant']);
-  // Review change: the address's monthly budget; null follows the Units count ($100 a door) until one is picked
+  // Review change: the address's monthly budget; null until one is picked
   const [budget, setBudget] = useState<number | null>(null);
   // Review change: Property details (optional, under Doors): imported or typed in, saved with the property
   const [details, setDetailsDraft] = useState<PropertyDetails>(EMPTY_DETAILS);
-  const monthlyBudget = budget ?? 100 * units;
+  // Review change: the form starts blank for everyone: the address empty and the budget unchosen (saved without one, the
+  // property gets the default $100 a door). The sample values (the sample address and $100 a door) are the helper menu's
+  // Landlord Demo fill-in
+  const monthlyBudget = budget;
+  useDemoActions(
+    mode === 'one'
+      ? [{ label: 'Landlord Demo', onClick: () => { setAddress(sampleAddress()); setBudget(100 * units); } }]
+      : [],
+  );
   // Review change: tenants invited on occupied doors (by door index): Edit next to "No tenant invited" opens a dialog for
   // their name and email, and Send invite emails them to join (prototype: nothing is sent)
   const [invitees, setInvitees] = useState<Record<number, Invitee>>({});
@@ -321,23 +327,28 @@ export default function AddProperties(_: ScreenProps) {
         </span>
       </div>
       {/* Review change: this address's monthly maintenance budget (what the Portfolio's Spent of budget measures against).
-          It follows the Units count ($100 a door) until one is picked */}
+          It starts unchosen; the Landlord Demo fill-in picks $100 a door */}
       <div className="hc-c80-row hc-c80-row--select">
         {/* Review change: a line under the label says how the budget splits across the units (updates as either changes) */}
         <span className="hc-c80-budget">
           <span className="hc-medium hc-muted">Monthly budget</span>
           <span className="hc-small hc-muted" aria-live="polite">
-            {units === 1
-              ? `The whole ${usdWhole(monthlyBudget)} goes to this unit each month.`
-              : `Divided evenly across the ${units} units: ${perUnit(monthlyBudget, units)} a unit each month.`}
+            {/* Review change: no amount in this line until a new user picks a budget */}
+            {monthlyBudget === null
+              ? units === 1
+                ? 'The whole budget goes to this unit each month.'
+                : `Divided evenly across the ${units} units each month.`
+              : units === 1
+                ? `The whole ${usdWhole(monthlyBudget)} goes to this unit each month.`
+                : `Divided evenly across the ${units} units: ${perUnit(monthlyBudget, units)} a unit each month.`}
           </span>
         </span>
         <Select
           label="Monthly budget"
           hideLabel
-          placeholder=""
+          placeholder="Choose a budget"
           options={budgetOptions(monthlyBudget)}
-          value={String(monthlyBudget)}
+          value={monthlyBudget === null ? '' : String(monthlyBudget)}
           onValueChange={(v) => setBudget(Number(v))}
           className="hc-c80-row__select"
         />

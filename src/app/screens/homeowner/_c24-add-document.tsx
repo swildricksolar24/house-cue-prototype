@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Upload } from '../../../components/Upload/Upload';
 import { homeDevices, systems } from '../../data/sample';
+import { useNewUser } from '../../prototype/newUser';
+import { loadAddedItems } from './_items';
 import { FormDialog } from '../../shells/EditDialog';
+import './C24-document-vault.css';
 
 /**
  * Review change: "Add a document" dialog for C24 Documents (Upload, the side drop zone and "Add a document" used to
@@ -16,9 +19,16 @@ const DOC_TYPES = ['Receipt', 'Warranty', 'Manual', 'Invoice', 'Inspection', 'Pe
  * "Linked to" (review change): the home's known things: Whole home, its systems, then every known device with its room
  * ("Smoke and CO alarm · Kitchen"), the same devices as C46 Connected devices.
  */
-const LINKS = ['Whole home', ...systems.map((s) => `${s.name} · ${s.model}`), ...homeDevices.map((d) => `${d.name} · ${d.room}`)];
+/* Review change: plus the items added on Add an item (_items.ts), after the systems. The new homeowner has only theirs:
+   none of the sample systems or devices (they listed the demo home's Trane XR14 and Nest thermostat). */
+const linksFor = (fresh: boolean) => [
+  'Whole home',
+  ...(fresh ? [] : systems.map((s) => `${s.name} · ${s.model}`)),
+  ...loadAddedItems(fresh).map((i) => (i.model === 'Not added' ? `${i.name} · ${i.where}` : `${i.name} · ${i.model}`)),
+  ...(fresh ? [] : homeDevices.map((d) => `${d.name} · ${d.room}`)),
+];
 
-type NewDocument = { title: string; type: string; linked: string; fileName: string; size: string };
+export type NewDocument = { title: string; type: string; linked: string; fileName: string; size: string };
 
 const sizeLabel = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -39,14 +49,19 @@ const MAX_BYTES = 25 * 1024 * 1024;
 
 export function AddDocumentDialog({
   initialFile,
+  linked,
   onAdd,
   onCancel,
 }: {
   /** A file already dropped on the page's drop zone */
   initialFile?: File | null;
+  /** Review change: Linked to filled in (an item's page adds documents for that item, C23) */
+  linked?: string;
   onAdd: (doc: NewDocument) => void;
   onCancel: () => void;
 }) {
+  const known = linksFor(useNewUser() === 'homeowner');
+  const links = linked && !known.includes(linked) ? [known[0], linked, ...known.slice(1)] : known;
   const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [fileError, setFileError] = useState<string>();
 
@@ -70,9 +85,9 @@ export function AddDocumentDialog({
       fields={[
         { key: 'title', label: 'Name', field: { kind: 'text', placeholder: 'e.g. Dishwasher receipt' } },
         { key: 'type', label: 'Type', field: { kind: 'select', options: DOC_TYPES } },
-        { key: 'linked', label: 'Linked to', field: { kind: 'select', options: LINKS }, optional: true },
+        { key: 'linked', label: 'Linked to', field: { kind: 'select', options: links }, optional: true },
       ]}
-      values={{ title: file ? nameFromFile(file.name) : '', type: file ? typeFromFile(file.name) : '', linked: '' }}
+      values={{ title: file ? nameFromFile(file.name) : '', type: file ? typeFromFile(file.name) : '', linked: linked ?? '' }}
       submitLabel="Add document"
       beforeSave={() => {
         if (file) return true;

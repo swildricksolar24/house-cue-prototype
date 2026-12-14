@@ -11,7 +11,7 @@ import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V63-proof-photo-capture.css';
 
 type ShotState = 'captured' | 'retake' | 'missing';
@@ -84,7 +84,24 @@ const ASSISTANT_DRAWN =
  * Camera guide / Consistent / Flagged on the phone only; web shows the same content in its layout (review change).
  * Review change: "Draft my quote from the brief" and "Summarize this home" have no use or screen here: disabled.
  */
-export default function ProofPhotoCapture(_: ScreenProps) {
+// Review change: the new pro (not live, no jobs) sees "No proof photos yet" with Finish setting up, under Jobs / Proof
+// photos; they used to see the Pro Demo's water heater replacement checklist (6 of 10 done, 1 retake)
+export default function ProofPhotoCaptureScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage
+      active="jobs"
+      title="Proof photos"
+      subtitle="Not live yet"
+      emptyTitle="No proof photos yet"
+      body="Proof photos for your jobs show up here. Once you go live and book a job, its checklist tells you which shots to take."
+      subPage
+    />
+  ) : (
+    <ProofPhotoCapture {...props} />
+  );
+}
+
+function ProofPhotoCapture(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();

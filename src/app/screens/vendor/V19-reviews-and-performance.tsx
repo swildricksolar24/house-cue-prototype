@@ -9,6 +9,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
@@ -65,7 +66,11 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
 
   const [selected, setSelected] = useState(REVIEWS[0].id);
   const [status, setStatus] = useState<Record<string, ReplyState>>(() => Object.fromEntries(REVIEWS.map((r) => [r.id, r.status])));
-  const [drafts, setDrafts] = useState<Record<string, string>>(() => Object.fromEntries(REVIEWS.map((r) => [r.id, r.reply])));
+  // Review change: draft replies start blank for everyone (the drawn reply is the placeholder) and the sample reply is
+  // the helper menu's Pro Demo fill-in; posted replies stay
+  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(REVIEWS.map((r) => [r.id, r.status === 'draft' ? '' : r.reply])),
+  );
   const [notice, setNotice] = useState<{ kind: 'replied' | 'reported'; name: string } | null>(null);
 
   const account = `${screenPath('V24', 'pro')}${keep}`;
@@ -73,6 +78,12 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
   const jobs = `${screenPath('V11', 'pro')}${keep}`;
   const review = REVIEWS.find((r) => r.id === selected) ?? REVIEWS[0];
   const current = status[review.id];
+
+  // The reply field shows only with the reviews (no empty / loading / error state) while the selected review is a draft
+  const replying = !['empty', 'error', 'loading'].includes(state) && current === 'draft';
+  useDemoActions(
+    replying ? [{ label: 'Pro Demo', onClick: () => setDrafts((d) => ({ ...d, [review.id]: review.reply })) }] : [],
+  );
 
   const reply = () => {
     setStatus((s) => ({ ...s, [review.id]: 'replied' }));
@@ -111,7 +122,12 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
     ) : (
       <>
         {current === 'draft' ? (
-          <Input label="Your public reply" value={drafts[review.id]} onValueChange={(v) => setDrafts((d) => ({ ...d, [review.id]: v }))} />
+          <Input
+            label="Your public reply"
+            placeholder={review.reply ? `e.g. ${review.reply}` : undefined}
+            value={drafts[review.id]}
+            onValueChange={(v) => setDrafts((d) => ({ ...d, [review.id]: v }))}
+          />
         ) : (
           <div className="hc-v19-reply">
             <p className="hc-small hc-muted">Your public reply</p>

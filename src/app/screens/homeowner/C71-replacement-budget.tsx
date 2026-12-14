@@ -4,6 +4,7 @@ import { Input } from '../../../components/Input/Input';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -33,8 +34,11 @@ export default function ReplacementBudget(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [lifespan, setLifespan] = useState('15 years');
-  const [saved, setSaved] = useState('$1,200');
+  // Review change: the form starts blank for everyone: Already saved is empty (the lifespan is a reference value,
+  // kept); the sample amount is the helper menu's Homeowner Demo fill-in (on the phone once Adjust assumptions is open)
+  const [saved, setSaved] = useState('');
   const [showAssumptions, setShowAssumptions] = useState(false);
+  useDemoActions(device === 'mobile' && !showAssumptions ? [] : [{ label: 'Homeowner Demo', onClick: () => setSaved('$1,200') }]);
 
   const stats = (
     <div className="hc-c71-stats">
@@ -51,7 +55,7 @@ export default function ReplacementBudget(_: ScreenProps) {
     <Card aria-label="Assumptions">
       <h2 className="hc-large-bold">Assumptions</h2>
       <Input label="AC condenser lifespan" type="number" value={lifespan} onValueChange={setLifespan} />
-      <Input label="Already saved" type="number" value={saved} onValueChange={setSaved} />
+      <Input label="Already saved" type="number" placeholder="e.g. $1,200" value={saved} onValueChange={setSaved} />
       <p className="hc-small hc-muted">Lifespans from the Care Library; costs from local fair-price data.</p>
       <div className="hc-c71-actions">
         <Button onClick={flow.goNext}>Save</Button>

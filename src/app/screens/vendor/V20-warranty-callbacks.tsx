@@ -10,9 +10,10 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V20-warranty-callbacks.css';
 
 type Decision = 'covered' | 'not-covered' | 'quote';
@@ -29,6 +30,9 @@ const OPTIONS: { value: Decision; title: string; web: string; mobile: string }[]
   { value: 'not-covered', title: 'Not covered', web: 'Reason required; the homeowner can appeal for free', mobile: 'Give a reason. The homeowner can appeal for free.' },
   { value: 'quote', title: 'Offer a quote', web: 'If the failure is outside your warranty', mobile: 'If the failure is outside your warranty' },
 ];
+
+/** The web's drawn Not covered reason (the placeholder on both, and the Pro Demo fill-in) */
+const REASON_EXAMPLE = 'Damage from a dropped object, not workmanship';
 
 /**
  * V20 Warranty callbacks — Figma J2 mobile 217:11064, web 217:12334 (B7 section 50:4339, masters 211:24539 /
@@ -47,7 +51,16 @@ const OPTIONS: { value: Decision; title: string; web: string; mobile: string }[]
  * ("No callbacks"), loading, error ("Couldn't load warranty callbacks"). Not built: "Vendor left the network" is the
  * homeowner's side.
  */
-export default function WarrantyCallbacks(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of warranty callbacks on the demo pro’s past jobs
+export default function WarrantyCallbacksScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Warranty callbacks" subtitle="Not live yet" emptyTitle="No callbacks yet" body="Once you go live, warranty callbacks on jobs you’ve done show up here." />
+  ) : (
+    <WarrantyCallbacks {...props} />
+  );
+}
+
+function WarrantyCallbacks(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();
@@ -59,10 +72,27 @@ export default function WarrantyCallbacks(_: ScreenProps) {
   const [selected, setSelected] = useState(CLAIMS[0].id);
   // Web draws Not covered picked with its reason; the phone draws Covered picked
   const [decision, setDecision] = useState<Decision>(mobile ? 'covered' : 'not-covered');
-  const [reason, setReason] = useState(mobile ? '' : 'Damage from a dropped object, not workmanship');
+  // Review change: the reason starts blank for everyone (the drawn reason is the placeholder); the helper menu's Pro
+  // Demo fill-in picks Not covered and fills the drawn reason
+  const [reason, setReason] = useState('');
   const [sent, setSent] = useState<Decision | null>(null);
 
   const claim = CLAIMS.find((c) => c.id === selected) ?? CLAIMS[0];
+  // The decision form shows with the claims (no empty / loading / error state) on the open claim, until it's decided
+  const deciding = !['empty', 'error', 'loading'].includes(state) && !escalated && !sent && (mobile || claim.open);
+  useDemoActions(
+    deciding
+      ? [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setDecision('not-covered');
+              setReason(REASON_EXAMPLE);
+            },
+          },
+        ]
+      : [],
+  );
   const jobs = `${screenPath('V11', 'pro')}${keep}`;
   const quote = `${screenPath('V10', 'pro')}?${from ? `from=${from}&` : ''}request=water-heater`;
   const visit = `${screenPath('V32', 'pro')}${keep}`;
@@ -129,7 +159,13 @@ export default function WarrantyCallbacks(_: ScreenProps) {
     </div>
   );
   const reasonField = decision === 'not-covered' && (
-    <Input label="Reason" value={reason} onValueChange={setReason} disabled={!!sent || escalated} />
+    <Input
+      label="Reason"
+      placeholder={`e.g. ${REASON_EXAMPLE}`}
+      value={reason}
+      onValueChange={setReason}
+      disabled={!!sent || escalated}
+    />
   );
 
   /* ---------------- Phone ---------------- */

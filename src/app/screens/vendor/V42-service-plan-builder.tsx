@@ -7,6 +7,7 @@ import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, useProFrom } from './_pro-signup';
@@ -16,6 +17,17 @@ type Cadence = 'monthly' | 'visit';
 
 /** Care Library tasks in the plan (review change: a plumber's tasks; Figma draws an HVAC plan) */
 const TASKS = ['Water heater flush', 'Drain and fixture check'];
+
+/** The drawn plan's answers: the live plan's values, the fields' placeholders and the Pro Demo fill-in */
+const PLAN = {
+  name: 'Plumbing care plan',
+  trades: 'Plumbing · water heater, drains',
+  visits: '2',
+  cancellation: '30 days’ notice',
+  monthly: '$15 a month',
+  term: '12 months',
+  discount: '10%',
+};
 
 /**
  * V42 Service plan builder — Figma J2 mobile 217:14165, web 217:16103 (W2 masters 211:54192 / 211:54193, section
@@ -47,17 +59,37 @@ export default function ServicePlanBuilder(_: ScreenProps) {
   const live = state === 'published';
   const belowApproved = state === 'below-approved';
 
-  const [name, setName] = useState('Plumbing care plan');
-  const [trades, setTrades] = useState('Plumbing · water heater, drains');
+  // Review change: a new plan starts blank for everyone, the drawn answers as placeholders (Billing cadence keeps
+  // Monthly; the live plan, ?state=published, keeps its values); the drawn answers are the helper menu's Pro Demo fill-in
+  const [name, setName] = useState(live ? PLAN.name : '');
+  const [trades, setTrades] = useState(live ? PLAN.trades : '');
   const [cadence, setCadence] = useState<Cadence>('monthly');
-  const [visits, setVisits] = useState('2');
-  const [cancellation, setCancellation] = useState('30 days’ notice');
-  const [monthly, setMonthly] = useState('$15 a month');
+  const [visits, setVisits] = useState(live ? PLAN.visits : '');
+  const [cancellation, setCancellation] = useState(live ? PLAN.cancellation : '');
+  const [monthly, setMonthly] = useState(live ? PLAN.monthly : '');
   const [perVisit, setPerVisit] = useState('');
-  const [term, setTerm] = useState('12 months');
-  const [discount, setDiscount] = useState('10%');
+  const [term, setTerm] = useState(live ? PLAN.term : '');
+  const [discount, setDiscount] = useState(live ? PLAN.discount : '');
   const [done, setDone] = useState<'published' | 'draft' | 'saved' | 'retired' | null>(null);
   const [retiring, setRetiring] = useState(false);
+  useDemoActions(
+    live || done === 'published' || done === 'retired'
+      ? []
+      : [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setName(PLAN.name);
+              setTrades(PLAN.trades);
+              setVisits(PLAN.visits);
+              setCancellation(PLAN.cancellation);
+              setMonthly(PLAN.monthly);
+              setTerm(PLAN.term);
+              setDiscount(PLAN.discount);
+            },
+          },
+        ],
+  );
 
   const account = `${screenPath('V24', 'pro')}${keep}`;
   const subscribers = `${screenPath('V43', 'pro')}?${from ? `from=${from}&` : ''}via=plan`;
@@ -68,7 +100,7 @@ export default function ServicePlanBuilder(_: ScreenProps) {
   const locked = done === 'published' || done === 'retired';
   // Published plan: what changed from the live plan
   const cadenceChanged = live && cadence !== 'monthly';
-  const priceChanged = live && monthly !== '$15 a month';
+  const priceChanged = live && monthly !== PLAN.monthly;
 
   const banner =
     done === 'published' ? (
@@ -137,9 +169,19 @@ export default function ServicePlanBuilder(_: ScreenProps) {
     </ProCard>
   );
 
-  const field = (label: string, value: string, set: (v: string) => void, type: 'text' | 'number' = 'text') => (
-    <Input label={label} value={value} onValueChange={set} type={type} disabled={locked} />
+  type FieldType = 'text' | 'number';
+  const field = (label: string, value: string, set: (v: string) => void, type: FieldType = 'text', example?: string) => (
+    <Input
+      label={label}
+      value={value}
+      onValueChange={set}
+      type={type}
+      placeholder={example && `e.g. ${example}`}
+      disabled={locked}
+    />
   );
+  // Review change: the price's example follows the cadence (none drawn per visit)
+  const priceExample = cadence === 'monthly' ? PLAN.monthly : undefined;
 
   const retire = live && !locked && (
     <div className="hc-v42-retire">
@@ -186,15 +228,15 @@ export default function ServicePlanBuilder(_: ScreenProps) {
         <h1 className="hc-visually-hidden">{live ? name : 'New service plan'}</h1>
         {banner}
         {stateBanner}
-        {field('Plan name', name, setName)}
-        {field('Visits per year', visits, setVisits, 'number')}
+        {field('Plan name', name, setName, 'text', PLAN.name)}
+        {field('Visits per year', visits, setVisits, 'number', PLAN.visits)}
         {tasks}
         <p className="hc-medium-semibold hc-pro-sublabel">Billing cadence</p>
         {cadenceCards}
         {cadenceNote}
         <div className="hc-v42-pair">
-          {field(priceLabel, price, setPrice)}
-          {field('Repair discount', discount, setDiscount, 'number')}
+          {field(priceLabel, price, setPrice, 'text', priceExample)}
+          {field('Repair discount', discount, setDiscount, 'number', PLAN.discount)}
         </div>
         {priceChanged && <p className="hc-small hc-muted">Applies at renewal. Each homeowner approves the new price.</p>}
         <div className="hc-v42-full">{primary}</div>
@@ -215,20 +257,20 @@ export default function ServicePlanBuilder(_: ScreenProps) {
       {stateBanner}
       <div className="hc-web__cols">
         <div className="hc-web__col">
-          {field('Plan name', name, setName)}
-          {field('Trades and items covered', trades, setTrades)}
+          {field('Plan name', name, setName, 'text', PLAN.name)}
+          {field('Trades and items covered', trades, setTrades, 'text', PLAN.trades)}
           <p className="hc-medium-semibold hc-pro-sublabel">Billing cadence (homeowners see this before buying)</p>
           {cadenceCards}
           {cadenceNote}
-          {field('Visits per year', visits, setVisits, 'number')}
+          {field('Visits per year', visits, setVisits, 'number', PLAN.visits)}
           {tasks}
-          {field('Cancellation terms', cancellation, setCancellation)}
+          {field('Cancellation terms', cancellation, setCancellation, 'text', PLAN.cancellation)}
         </div>
         <div className="hc-web__col hc-v42-web__side">
           <ProCard title="Price and term">
-            {field(cadence === 'monthly' ? 'Price' : 'Price per visit', price, setPrice)}
-            {field('Term', term, setTerm)}
-            {field('Repair discount', discount, setDiscount, 'number')}
+            {field(cadence === 'monthly' ? 'Price' : 'Price per visit', price, setPrice, 'text', priceExample)}
+            {field('Term', term, setTerm, 'text', PLAN.term)}
+            {field('Repair discount', discount, setDiscount, 'number', PLAN.discount)}
             {priceChanged && <p className="hc-small hc-muted">Applies at renewal. Each homeowner approves the new price.</p>}
           </ProCard>
           <Banner tone="info">

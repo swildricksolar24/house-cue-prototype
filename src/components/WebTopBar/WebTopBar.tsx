@@ -40,6 +40,8 @@ export type WebTopBarProps = {
   hideLogin?: boolean;
   /** Show the language picker (default true, as in Figma). The prototype hides it (review change). */
   showLanguage?: boolean;
+  /** Marketing: Get started runs this instead of following paths.getStarted (the prototype opens Who uses HouseCue) */
+  onGetStarted?: () => void;
   className?: string;
 };
 
@@ -51,6 +53,7 @@ export function WebTopBar({
   onLanguageClick,
   hideLogin = false,
   showLanguage = true,
+  onGetStarted,
   className,
 }: WebTopBarProps) {
   const to = { ...webTopBarPaths, ...paths };
@@ -87,7 +90,8 @@ export function WebTopBar({
             Log in
           </Button>
         )}
-        {type === 'marketing' && <Button to={to.getStarted}>Get started</Button>}
+        {type === 'marketing' &&
+          (onGetStarted ? <Button onClick={onGetStarted}>Get started</Button> : <Button to={to.getStarted}>Get started</Button>)}
       </nav>
     </header>
   );

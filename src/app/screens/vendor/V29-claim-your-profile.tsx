@@ -7,6 +7,7 @@ import { CodeEntry } from '../../../components/CodeEntry/CodeEntry';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { screenPath, stepPath } from '../../prototype/journeys';
+import { getNewProBusiness, NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import type { ScreenProps } from '../registry';
@@ -27,7 +28,7 @@ const MATCHES: Record<
     trades: 'Plumbing · Water heaters',
     areas: 'Tucson, Oro Valley, Marana',
     proof: '★ 4.7 · 212 Google reviews · License ROC 312845',
-    phone: '(520) ••• ••42',
+    phone: '520-•••-••42',
     email: 'office@sonoranpipe.example',
     license: 'ROC 312845',
   },
@@ -37,11 +38,30 @@ const MATCHES: Record<
     trades: 'Plumbing',
     areas: 'Phoenix',
     proof: '★ 4.2 · 48 Google reviews · License ROC 298114',
-    phone: '(602) ••• ••34',
+    phone: '602-•••-••34',
     email: 'office@sonoranplumbingdrain.example',
     license: 'ROC 298114',
   },
 };
+
+/**
+ * Review change: the new pro's own listing, in Copperwick's place: the business they typed at sign-up (or Hill Valley
+ * Plumbing), their own business phone (masked the same way) and email, no reviews yet, an invented license
+ */
+function newProMatch(): (typeof MATCHES)[MatchId] {
+  const name = getNewProBusiness() ?? NEW_PEOPLE.pro.business ?? 'Hill Valley Plumbing';
+  const [area = '520', , line = '0172'] = NEW_PEOPLE.pro.phone.split('-');
+  return {
+    name,
+    description: 'Plumbing · Tucson · no reviews yet',
+    trades: 'Plumbing',
+    areas: 'Tucson',
+    proof: 'No reviews yet · License ROC 327716',
+    phone: `${area}-•••-••${line.slice(-2)}`,
+    email: NEW_PEOPLE.pro.email,
+    license: 'ROC 327716',
+  };
+}
 
 /** The note's outcomes (?state=), each a banner with what happens next */
 type Outcome = 'no-match' | 'cant-verify' | 'already-claimed' | 'removed' | 'unqualified';
@@ -60,7 +80,7 @@ const OUTCOMES: Outcome[] = ['no-match', 'cant-verify', 'already-claimed', 'remo
  * admin review, setup continues; already-claimed → support dispute (V28 Help), setup blocked; removed → not accepted,
  * appeal (V39); unqualified → what to fix (license expired).
  * Review changes: no "1 of 8" (claiming is not one of the 10 sign-up steps; the counter starts at V01); Copperwick's
- * business phone reads (520) ••• ••42, the sample pro's business phone (Figma: (602) ••• ••34, now Sonoran's, with an
+ * business phone reads 520-•••-••42, the sample pro's business phone (Figma: 602-•••-••34, now Sonoran's, with an
  * invented email and license for Sonoran); the verify ways follow the picked match; the phone's "None of these is my
  * business" is a link under the card.
  */
@@ -71,6 +91,10 @@ export default function ClaimYourProfile(_: ScreenProps) {
   const keep = from ? `?from=${from}` : '';
   const mobile = device === 'mobile';
   const signUp = () => navigate(`${screenPath('V01', 'pro')}${keep}`);
+  // Review change: the new pro's match is their own business (name, masked phone, email, license; no reviews yet), on
+  // the phone's Match card and as the first web match; they used to see the Pro Demo's Copperwick Pipe Co. with
+  // office@sonoranpipe.example. Sonoran Plumbing & Drain stays as the second web match
+  const matches = useNewUser() === 'pro' ? { ...MATCHES, copperwick: newProMatch() } : MATCHES;
 
   const [match, setMatch] = useState<MatchId | 'none'>('copperwick');
   const [method, setMethod] = useState<Method>('sms');
@@ -79,7 +103,7 @@ export default function ClaimYourProfile(_: ScreenProps) {
   const [toReview, setToReview] = useState(false);
 
   const outcome: Outcome | null = toReview ? 'cant-verify' : OUTCOMES.includes(screenState as Outcome) ? (screenState as Outcome) : null;
-  const picked = MATCHES[match === 'none' ? 'copperwick' : match];
+  const picked = matches[match === 'none' ? 'copperwick' : match];
 
   const pickMatch = (m: MatchId | 'none') => {
     setMatch(m);
@@ -197,10 +221,10 @@ export default function ClaimYourProfile(_: ScreenProps) {
         <>
           <p className="hc-medium">We found a match in the HouseCue Vendor Network.</p>
           {tucsonNote}
-          <ProCard title={MATCHES.copperwick.name} aside={<StatusPill label="Match" tone="success" />}>
-            <p className="hc-medium">{MATCHES.copperwick.trades}</p>
-            <p className="hc-medium">{MATCHES.copperwick.areas}</p>
-            <p className="hc-small hc-muted">{MATCHES.copperwick.proof}</p>
+          <ProCard title={matches.copperwick.name} aside={<StatusPill label="Match" tone="success" />}>
+            <p className="hc-medium">{matches.copperwick.trades}</p>
+            <p className="hc-medium">{matches.copperwick.areas}</p>
+            <p className="hc-small hc-muted">{matches.copperwick.proof}</p>
           </ProCard>
           <h2 className="hc-large-bold">Verify you own it</h2>
           {methods}
@@ -244,8 +268,8 @@ export default function ClaimYourProfile(_: ScreenProps) {
           <ProCol>
             <ProCard title="Matches in the Vendor Network">
               <div className="hc-pro-options" role="radiogroup" aria-label="Matches in the Vendor Network">
-                {(Object.keys(MATCHES) as MatchId[]).map((id) => (
-                  <OptionCard key={id} title={MATCHES[id].name} description={MATCHES[id].description} selected={match === id} onClick={() => pickMatch(id)} />
+                {(Object.keys(matches) as MatchId[]).map((id) => (
+                  <OptionCard key={id} title={matches[id].name} description={matches[id].description} selected={match === id} onClick={() => pickMatch(id)} />
                 ))}
                 <OptionCard title="None of these" description="Start a new application" selected={match === 'none'} onClick={() => pickMatch('none')} />
               </div>

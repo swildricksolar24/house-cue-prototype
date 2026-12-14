@@ -7,10 +7,11 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { Input } from '../../../components/Input/Input';
 import { Select } from '../../../components/Select/Select';
 import { TimelineStep, type TimelineStepState } from '../../../components/TimelineStep/TimelineStep';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProCol, ProCols, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProCol, ProCols, ProNotLivePage, useProFrom } from './_pro-signup';
 import { PRO_JOBS, proJobId, proJobPath } from './V12-job-detail';
 import './V13-on-site-check-in-and-status.css';
 
@@ -42,7 +43,16 @@ const REASONS = [
  * the wait banner names the $79 trip fee (V10's quote, disclosed at booking); the phone's Running late and I can't get
  * in open the same cards as the web; the web gets Report a safety issue too (the note: urgent, → V28).
  */
-export default function OnSiteCheckIn(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of check-in and status for the water heater job
+export default function OnSiteCheckInScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="On site" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, you check in and keep the homeowner posted here on the day of each job." />
+  ) : (
+    <OnSiteCheckIn {...props} />
+  );
+}
+
+function OnSiteCheckIn(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -58,12 +68,27 @@ export default function OnSiteCheckIn(_: ScreenProps) {
   const technician = state === 'technician';
   const arrived = !onMyWay && !locationOff;
 
-  const [eta, setEta] = useState<string>(t.late);
-  const [reason, setReason] = useState('previous');
+  // Review change: Running late starts blank for everyone (New ETA empty with the drawn time as placeholder, no reason
+  // picked); the drawn answers are the helper menu's Pro Demo fill-in while the card is open and the ETA not yet shared
+  const [eta, setEta] = useState<string>('');
+  const [reason, setReason] = useState('');
   const [etaShared, setEtaShared] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [lateOpen, setLateOpen] = useState(false);
   const [cantOpen, setCantOpen] = useState(cantGetIn);
+  useDemoActions(
+    (!mobile || lateOpen) && !etaShared
+      ? [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setEta(t.late);
+              setReason('previous');
+            },
+          },
+        ]
+      : [],
+  );
 
   const to = (code: string, extra?: string) => proJobPath(code, from, job, extra);
   const jobs = `${screenPath('V11', 'pro')}${from ? `?from=${from}` : ''}`;
@@ -127,8 +152,8 @@ export default function OnSiteCheckIn(_: ScreenProps) {
 
   const lateCard = (
     <ProCard title="Running late">
-      <Input label="New ETA" value={eta} onValueChange={setEta} />
-      <Select label="Reason" hideLabel options={REASONS} value={reason} onValueChange={setReason} />
+      <Input label="New ETA" placeholder={`e.g. ${t.late}`} value={eta} onValueChange={setEta} />
+      <Select label="Reason" hideLabel placeholder="Reason" options={REASONS} value={reason} onValueChange={setReason} />
       <p className="hc-small hc-muted">Over 30 minutes late, the homeowner is offered a reschedule.</p>
       <div className="hc-pro-buttons">
         <Button variant="secondary" disabled={etaShared || !eta.trim()} onClick={() => setEtaShared(true)}>

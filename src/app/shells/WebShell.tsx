@@ -14,6 +14,7 @@ import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupBackButton, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
 import { MenuButton, SiteMenu, type SiteMenuLink } from './SiteMenu';
+import { WhoUsesDialog } from './WhoUsesDialog';
 import {
   disabledNavFor,
   emergencyDisabled,
@@ -129,6 +130,9 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: at phone width the side menu (signed in) and the top bar's links (landing and top-bar pages) fold
   // into a ☰ that opens the same full-screen menu as the mobile landing page (SiteMenu)
   const [menuOpen, setMenuOpen] = useState(false);
+  // Review change: the signed-out top bar's Get started (and its phone-width menu's) opens the Who uses HouseCue pop-up,
+  // as the landing page's Get started free does; it went to the homeowner sign-up
+  const [whoOpen, setWhoOpen] = useState(false);
   const r = (role ?? 'homeowner') as AppRole;
   // Review change: setup steps opened from the C08 checklist keep Home highlighted in the menu, whichever section the
   // screen belongs to (Agent preferences, Payments, …)
@@ -168,7 +172,13 @@ export function WebShell<R extends AppRole = 'homeowner'>({
       <div className={classes}>
         {/* Review change: no language picker in the prototype's top bar */}
         {/* Review change: no Log in while onboarding (onboarding-style top bar); the landing and top-bar pages keep it */}
-        <WebTopBar type={layout} paths={topBarPaths} showLanguage={false} hideLogin={layout === 'onboarding'} />
+        <WebTopBar
+          type={layout}
+          paths={topBarPaths}
+          showLanguage={false}
+          hideLogin={layout === 'onboarding'}
+          onGetStarted={() => setWhoOpen(true)}
+        />
         {layout === 'marketing' && (
           <>
             <div className="hc-web-shell__mbar">
@@ -192,7 +202,14 @@ export function WebShell<R extends AppRole = 'homeowner'>({
                     <Button variant="secondary" size="large" fullWidth onClick={() => navigate(topBarPaths.login)}>
                       Log in
                     </Button>
-                    <Button size="large" fullWidth onClick={() => navigate(topBarPaths.getStarted)}>
+                    <Button
+                      size="large"
+                      fullWidth
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setWhoOpen(true);
+                      }}
+                    >
                       Get started
                     </Button>
                   </>
@@ -202,6 +219,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
           </>
         )}
         {content}
+        {whoOpen && <WhoUsesDialog mobile={false} onClose={() => setWhoOpen(false)} />}
         <ReceivedInvite />
       </div>
     );

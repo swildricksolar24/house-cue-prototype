@@ -5,7 +5,9 @@ import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { useFlow } from '../../prototype/flow';
+import { getNewHome, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -38,17 +40,47 @@ const trades = ['Electrical', 'HVAC', 'Plumbing', 'Pool care', 'Roofing', 'Appli
 export default function RecommendVendor(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  const [source, setSource] = useState<Source>('jobs');
-  const [proId, setProId] = useState('zephyrline');
-  const [why, setWhy] = useState('On time, explained the repair, fair price.');
-  const [business, setBusiness] = useState('Saguaro Spark Electric');
-  const [trade, setTrade] = useState('Electrical');
-  const [contact, setContact] = useState('(480) 555-0147');
-  const [outsideWhy, setOutsideWhy] = useState('Rewired our panel, clean work');
+  // Review change: the new homeowner (prototype/newUser.ts) has hired no one yet, so "From my jobs" lists no pros (a
+  // muted "Pros you hire show up here" note instead, and its Recommend button is off), the page opens on "Not on
+  // HouseCue", and every field starts blank. The helper menu's fill-in (New homeowner) fills that not-on-HouseCue form.
+  // They used to see the demo's pros from jobs (Zephyrline HVAC · 2 jobs · last Oct 2026, Bluequail, Fernhollow,
+  // Copperwick) with Zephyrline picked and the demo's answers already typed in.
+  const fresh = useNewUser() === 'homeowner';
+  const [source, setSource] = useState<Source>(fresh ? 'outside' : 'jobs');
+  // Review change: the form starts blank for every user (no pro picked, nothing typed; the demo homeowner used to see
+  // Zephyrline picked and their answers typed in). The helper menu fills it: Current homeowner picks Zephyrline and
+  // fills both tabs; New homeowner (no pros from jobs) fills the not-on-HouseCue form.
+  const [proId, setProId] = useState('');
+  const [why, setWhy] = useState('');
+  const [business, setBusiness] = useState('');
+  const [trade, setTrade] = useState('');
+  const [contact, setContact] = useState('');
+  const [outsideWhy, setOutsideWhy] = useState('');
+  useDemoActions([
+    {
+      label: 'Homeowner Demo',
+      onClick: () => {
+        if (fresh) setSource('outside');
+        else {
+          setProId('zephyrline');
+          setWhy('On time, explained the repair, fair price.');
+        }
+        setBusiness('Saguaro Spark Electric');
+        setTrade('Electrical');
+        setContact('480-555-0147');
+        setOutsideWhy('Rewired our panel, clean work');
+      },
+    },
+  ]);
+  // Review change: the new homeowner's own ZIP in "A homeowner in …" (was the demo's 85254)
+  const zip = (fresh && getNewHome()?.zip) || '85254';
 
   const isWeb = device === 'web';
   const pro = pros.find((p) => p.id === proId) ?? pros[0];
-  const primaryLabel = source === 'jobs' ? `Recommend ${pro.name}` : 'Send recommendation';
+  // Review change: with no pros from jobs (the new homeowner) there is no one to recommend on that tab
+  // and with no pro picked yet, the button is off and says "Recommend a pro"
+  const noJobPros = source === 'jobs' && (fresh || !proId);
+  const primaryLabel = source === 'jobs' ? (fresh || !proId ? 'Recommend a pro' : `Recommend ${pro.name}`) : 'Send recommendation';
 
   const segmented = (
     <div className="hc-c90-segmented" role="tablist" aria-label="Who do you recommend?">
@@ -92,7 +124,11 @@ export default function RecommendVendor(_: ScreenProps) {
     </div>
   );
 
-  const fromJobs = (
+  const fromJobs = fresh ? (
+    <p className="hc-medium hc-muted">
+      Pros you hire show up here. To recommend a business you found yourself, choose {isWeb ? 'A business not on HouseCue' : 'Not on HouseCue'}.
+    </p>
+  ) : (
     <>
       {proOptions}
       <Input
@@ -117,14 +153,22 @@ export default function RecommendVendor(_: ScreenProps) {
     return (
       <MobileShell
         header={{ title: 'Recommend a pro' }}
-        bottom={<BottomActions primaryLabel={primaryLabel} onPrimary={flow.goNext} secondaryLabel="Cancel" onSecondary={flow.goBack} />}
+        bottom={
+          <BottomActions
+            primaryLabel={primaryLabel}
+            onPrimary={flow.goNext}
+            primaryDisabled={noJobPros}
+            secondaryLabel="Cancel"
+            onSecondary={flow.goBack}
+          />
+        }
       >
         <h1 className="hc-h3">Who do you recommend?</h1>
         {segmented}
         {source === 'jobs' ? fromJobs : outside}
         <Banner tone="info">
           {source === 'jobs'
-            ? 'Pros see “A homeowner in 85254”, never your name. If you delete your account, it keeps counting, de-identified.'
+            ? `Pros see “A homeowner in ${zip}”, never your name. If you delete your account, it keeps counting, de-identified.`
             : 'We’ll invite them: “A HouseCue homeowner recommended you.” Your recommendation is held and counts when they join. Your name is never shared.'}
         </Banner>
       </MobileShell>
@@ -155,7 +199,9 @@ export default function RecommendVendor(_: ScreenProps) {
               </Banner>
             )}
             <div className="hc-c90-actions">
-              <Button onClick={flow.goNext}>{primaryLabel}</Button>
+              <Button onClick={flow.goNext} disabled={noJobPros}>
+                {primaryLabel}
+              </Button>
               <Button variant="tertiary" onClick={flow.goBack}>
                 Cancel
               </Button>
@@ -171,7 +217,7 @@ export default function RecommendVendor(_: ScreenProps) {
               <p className="hc-medium">• One per pro. Remove it any time in My contributions.</p>
             </Card>
             <Banner tone="info" title="Your name stays private">
-              Pros see “A homeowner in 85254, Nov 2026”. If you later delete your account, the recommendation keeps counting, de-identified.
+              Pros see “A homeowner in {zip}, Nov 2026”. If you later delete your account, the recommendation keeps counting, de-identified.
             </Banner>
           </aside>
         </div>

@@ -7,6 +7,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { screenPath } from '../../prototype/journeys';
+import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
@@ -44,7 +45,11 @@ export default function PlanSubscribers(_: ScreenProps) {
   const from = useProFrom();
   const keep = from ? `?from=${from}` : '';
   const mobile = device === 'mobile';
-  const state = screenState as string;
+  // Review change: the new pro sees the empty page ("No subscribers yet", Open the plan builder) in place of the Pro
+  // Demo's 38 subscribers, its visits and renewals; its note says homeowners can subscribe once they're live (the Pro
+  // Demo's reads "we offer it to your past customers", which a new pro doesn't have)
+  const newPro = useNewUser() === 'pro';
+  const state = useNewUserState(screenState, ['pro']) as string;
   const viaPlan = params.get('via') === 'plan';
 
   const builder = `${screenPath('V42', 'pro')}${keep}`;
@@ -57,7 +62,11 @@ export default function PlanSubscribers(_: ScreenProps) {
     state === 'empty' ? (
       <StateBlock
         title="No subscribers yet"
-        body="Publish a service plan and we offer it to your past customers."
+        body={
+          newPro
+            ? 'Publish a service plan and homeowners can subscribe once you’re live.'
+            : 'Publish a service plan and we offer it to your past customers.'
+        }
         actionLabel="Open the plan builder"
         onAction={() => navigate(builder)}
       />

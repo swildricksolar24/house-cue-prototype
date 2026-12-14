@@ -6,6 +6,7 @@ import { Switch } from '../../../components/Switch/Switch';
 import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -27,7 +28,10 @@ export default function TransferHome(_: ScreenProps) {
   const flow = useFlow();
   const [included, setIncluded] = useState<Record<Part['id'], boolean>>({ items: true, documents: true, warranties: true, shutoff: true });
   const [buyer, setBuyer] = useState('');
-  const [closing, setClosing] = useState('Feb 14, 2027');
+  // Review change: the form starts blank for everyone (Closing date empty, the sample answer as its placeholder); the
+  // sample date is the helper menu's Homeowner Demo fill-in
+  const [closing, setClosing] = useState('');
+  useDemoActions([{ label: 'Homeowner Demo', onClick: () => setClosing('Feb 14, 2027') }]);
 
   const toggles = parts.map((p) => (
     <div key={p.id} className="hc-c67-toggle">
@@ -42,7 +46,12 @@ export default function TransferHome(_: ScreenProps) {
   const fields = (
     <>
       <Input label="Buyer email or phone" type="email" placeholder="buyer@example.com" value={buyer} onValueChange={setBuyer} />
-      <Input label="Closing date (optional)" value={closing} onValueChange={setClosing} />
+      <Input
+        label="Closing date (optional)"
+        placeholder="e.g. Feb 14, 2027"
+        value={closing}
+        onValueChange={setClosing}
+      />
     </>
   );
 

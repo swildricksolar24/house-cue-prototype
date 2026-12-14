@@ -18,7 +18,7 @@ import { Switch } from '../../components/Switch/Switch';
 import { setSignedInAs, type SignedInAs } from './accounts';
 import { setAgentPaused, useAgentPaused } from './agentPaused';
 import { setConnectFail, useConnectFailSwitch } from './connectFail';
-import { openDemoUser, setDemoUserKind, useDemoUserKind, type DemoUserKind } from './demoUser';
+import { setDemoUserKind, useDemoRole, useDemoUserKind, type DemoUserKind } from './demoUser';
 import { NEW_USER_LABEL } from './newUser';
 import { useOptionalFlow } from './flow';
 import { getActiveUser, screenPath } from './journeys';
@@ -36,6 +36,16 @@ const DEMO_ACCOUNTS: { label: string; who: SignedInAs | 'tenant' }[] = [
   // The pro demo (Jordan Diaz, Copperwick Pipe Co.); its sign in opens the pro's Today (V08)
   { label: 'Pro Demo', who: 'pro' },
 ];
+/**
+ * Review change: the panel shows the demo accounts' fill-ins as "Current <role>", like the Who uses HouseCue cards (was
+ * "<Role> Demo"). Screens still offer them under "<Role> Demo" (useDemoActions); only the button text changes.
+ */
+const CURRENT_LABEL: Record<SignedInAs | 'tenant', string> = {
+  homeowner: 'Current homeowner',
+  landlord: 'Current landlord',
+  tenant: 'Current tenant',
+  pro: 'Current pro',
+};
 /** Every user button's label: the four new users (prototype/newUser.ts) and the four demo accounts */
 const USER_LABELS = [...DEMO_ACCOUNTS.map((a) => a.label), ...DEMO_ACCOUNTS.map((a) => NEW_USER_LABEL[a.who])];
 
@@ -209,6 +219,13 @@ function write(key: string, v: unknown) {
   }
 }
 
+/** Review change: open the panel from elsewhere (the Who uses HouseCue buttons do, so its fill-ins are in view) */
+const openListeners = new Set<() => void>();
+export function showShortcuts() {
+  write('hc-proto-demo-open', true);
+  openListeners.forEach((listener) => listener());
+}
+
 /** Keep the panel fully on screen */
 function clamp(p: Pos, el: HTMLElement | null): Pos {
   const w = el?.offsetWidth ?? 288;
@@ -245,10 +262,36 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
   const agentPaused = useAgentPaused();
   const pageLoading = usePageLoadingSetting();
   const demoUser = useDemoUserKind();
+  const pickedRole = useDemoRole();
+  // The user fill-ins this page offers (none on a code step: Fill in 6-digit code is the one to use there), as the
+  // panel's user buttons ran them: the page's own New label (sign in lists all eight), else "<Role> Demo" under the
+  // label of the group used last
+  const fillIns = codeStep
+    ? []
+    : (['new', 'current'] as DemoUserKind[]).flatMap((kind) =>
+        DEMO_ACCOUNTS.flatMap((account) => {
+          // Review change: only the user picked in the Who uses HouseCue pop-up (New or Current <role>), once one is
+          if (pickedRole && (account.who !== pickedRole || kind !== demoUser)) return [];
+          const label = kind === 'new' ? NEW_USER_LABEL[account.who] : account.label;
+          const own = labels.includes(NEW_USER_LABEL[account.who]);
+          const i = own ? labels.indexOf(label) : demoUser === kind ? labels.indexOf(account.label) : -1;
+          const text = kind === 'new' ? label : CURRENT_LABEL[account.who];
+          return i >= 0 ? [{ label, text, kind, i }] : [];
+        }),
+      );
+  const otherShortcuts = labels.flatMap((label, i) => (USER_LABELS.includes(label) ? [] : [{ label, i }]));
   const [open, setOpenState] = useState<boolean>(() => read('hc-proto-demo-open', true));
   const [pos, setPos] = useState<Pos | null>(() => read<Pos | null>('hc-proto-demo-pos', null));
   const panel = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
+
+  useEffect(() => {
+    const listener = () => setOpenState(true);
+    openListeners.add(listener);
+    return () => {
+      openListeners.delete(listener);
+    };
+  }, []);
 
   const setOpen = (next: boolean) => {
     setOpenState(next);
@@ -420,67 +463,37 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
             className="hc-proto-demo__fail"
           />
         )}
-        {/* Review change: a divider between the switches and the demo accounts (Other pages below has its own) */}
-        <hr className="hc-proto-demo__divider" />
-        {/* Review change: eight users in two groups (was a New user / Current user switch over four buttons). New users
-            (prototype/newUser.ts) start that role's sign-up and see empty pages; current users sign in as the demo
-            account. Each button:
-            - fills in this step when the screen offers it: under its own label (sign in on C02 lists all eight), or
-              under "<Role> Demo" (Your home, Agreements, the pro's setup steps…), which the button of the group used last
-              runs (the new user's on a sign-up)
-            - otherwise, on a signed-out page, starts that user's sign-up or sign in
-            - otherwise (you're signed in) it's disabled: sign out first to switch users
-            On a code step they're all disabled; Fill in 6-digit code is the one to use. */}
-        {(['new', 'current'] as DemoUserKind[]).map((kind) => (
-          <div key={kind} className="hc-proto-demo__actions" role="group" aria-label={kind === 'new' ? 'New users' : 'Current users'}>
-            <p className="hc-small hc-muted hc-proto-demo__group">{kind === 'new' ? 'New users' : 'Current users'}</p>
-            {DEMO_ACCOUNTS.map((account) => {
-              const label = kind === 'new' ? NEW_USER_LABEL[account.who] : account.label;
-              if (codeStep)
-                return (
-                  <Button key={label} {...PANEL_BUTTON} disabled title="Verify the code first">
-                    {label}
-                  </Button>
-                );
-              const own = labels.includes(NEW_USER_LABEL[account.who]);
-              const i = own ? labels.indexOf(label) : demoUser === kind ? labels.indexOf(account.label) : -1;
-              if (i >= 0)
-                return (
-                  <Button
-                    key={label}
-                    {...PANEL_BUTTON}
-                    onClick={() => {
-                      setDemoUserKind(kind);
-                      actionsRef.current[i]?.onClick();
-                    }}
-                  >
-                    {label}
-                  </Button>
-                );
-              return (
-                <Button
-                  key={label}
-                  {...PANEL_BUTTON}
-                  disabled={!signedOut}
-                  title={signedOut ? undefined : 'You’re signed in. Sign out to use another user.'}
-                  onClick={() => navigate(openDemoUser(account.who, kind))}
-                >
-                  {label}
-                </Button>
-              );
-            })}
+        {/* Review change: the New users and Current users buttons moved to the Who uses HouseCue pop-up (each role's card,
+            shells/WhoUsesDialog.tsx; opened by Get started). The panel keeps only what this page offers: a user's fill-in
+            (sign in on C02 lists all eight; "<Role> Demo" on Your home, Agreements, the pro's setup steps…, run as the
+            new user's on a sign-up when New was used last) and any other shortcut, e.g. Fill in 6-digit code. */}
+        {(fillIns.length > 0 || otherShortcuts.length > 0) && <hr className="hc-proto-demo__divider" />}
+        {fillIns.length > 0 && (
+          <div className="hc-proto-demo__actions" role="group" aria-label="Fill in this page">
+            <p className="hc-small hc-muted hc-proto-demo__group">Fill in this page</p>
+            {fillIns.map(({ label, text, kind, i }) => (
+              <Button
+                key={label}
+                {...PANEL_BUTTON}
+                onClick={() => {
+                  setDemoUserKind(kind);
+                  actionsRef.current[i]?.onClick();
+                }}
+              >
+                {text}
+              </Button>
+            ))}
           </div>
-        ))}
-        <div className="hc-proto-demo__actions">
-          {/* Any other shortcut a screen offers (none at the moment) */}
-          {labels.map((label, i) =>
-            USER_LABELS.includes(label) ? null : (
+        )}
+        {otherShortcuts.length > 0 && (
+          <div className="hc-proto-demo__actions">
+            {otherShortcuts.map(({ label, i }) => (
               <Button key={label} {...PANEL_BUTTON} onClick={() => actionsRef.current[i]?.onClick()}>
                 {label}
               </Button>
-            ),
-          )}
-        </div>
+            ))}
+          </div>
+        )}
         {/* Review change: Sign out is its own section, under a divider */}
         <hr className="hc-proto-demo__divider" />
         <div className="hc-proto-demo__actions">

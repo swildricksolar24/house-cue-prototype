@@ -1,6 +1,6 @@
 import { Button } from '../../../components/Button/Button';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
-import { currentHome } from '../../data/sample';
+import { useCurrentHome } from '../../prototype/HomeContext';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -12,6 +12,8 @@ const SAVINGS = [{ date: 'Aug 30', source: 'Warranty claim · dishwasher pump', 
 
 /** C51 Money saved — Figma mobile 218:19730, web 218:21096 (J1 Membership & credits step 5) */
 export default function MoneySaved(_: ScreenProps) {
+  // Review change: the home you're in (a new homeowner's own address), not the demo's 2218 W Palm Ln
+  const currentHome = useCurrentHome().home;
   const { device } = usePrototype();
 
   if (device === 'mobile') {

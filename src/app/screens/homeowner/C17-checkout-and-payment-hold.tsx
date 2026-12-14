@@ -8,6 +8,9 @@ import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { HoldExplainer } from '../../../components/HoldExplainer/HoldExplainer';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
+import { BOOK_VISIT_KEY, saveBookedJob } from '../../prototype/ownerJobs';
+import { loadText } from '../../prototype/store';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
@@ -50,6 +53,21 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
   const amount = oon ? '$175' : '$189';
   const blocked = oon && !ack;
   const authorizeLabel = `Authorize ${amount} hold`;
+  // Review change: authorizing books the job; the new homeowner's is saved (prototype/ownerJobs.ts) with the pro and
+  // the time picked on Book and schedule, so My jobs (next) lists it
+  const fresh = useNewUser() === 'homeowner';
+  const book = () => {
+    if (fresh)
+      saveBookedJob({
+        title: 'AC repair',
+        item: 'AC / heat pump',
+        proId: oon ? 'ocotillo' : 'zephyrline',
+        proName: oon ? 'Ocotillo Air Repair' : 'Zephyrline HVAC',
+        visit: loadText('session', BOOK_VISIT_KEY) ?? 'Thu, Nov 13 · 8–10 AM',
+        tracker: true,
+      });
+    flow.goNext();
+  };
 
   const oonBlock = oon && (
     <>
@@ -74,7 +92,7 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
         <p className="hc-medium hc-muted">
           Total out-of-pocket for AC repair: $374 job + $38 trip fee. Auto-book is on, but anything over your cap needs your OK.
         </p>
-        <Button fullWidth onClick={flow.goNext}>
+        <Button fullWidth onClick={book}>
           Approve $412 and book
         </Button>
         <Button fullWidth variant="secondary" onClick={() => setSheetOpen(false)}>
@@ -93,7 +111,7 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
         bottom={
           <BottomActions
             primaryLabel={authorizeLabel}
-            onPrimary={flow.goNext}
+            onPrimary={book}
             primaryDisabled={blocked}
             secondaryLabel="Back"
             onSecondary={flow.goBack}
@@ -155,7 +173,7 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
             {oonBlock}
             {explainer}
             <Card padding="large">
-              <Button fullWidth onClick={flow.goNext} disabled={blocked}>
+              <Button fullWidth onClick={book} disabled={blocked}>
                 {authorizeLabel}
               </Button>
               <p className="hc-small hc-muted">By authorizing you agree to this pro’s terms. Legally reviewed copy pending.</p>

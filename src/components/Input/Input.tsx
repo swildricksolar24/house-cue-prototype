@@ -64,6 +64,19 @@ const typeDefaults: Partial<Record<InputType, InputHTMLAttributes<HTMLInputEleme
   password: { autoComplete: 'current-password', spellCheck: false },
 };
 
+/**
+ * A US phone number as 602-555-0119: digits only, at most 10 (a leading 1 country code is dropped), dashes added after
+ * the 3rd and 6th digit once more digits follow, so deleting backwards never gets stuck on a dash.
+ */
+export function formatPhone(raw: string): string {
+  let d = raw.replace(/\D/g, '');
+  if (d.length > 10 && d.startsWith('1')) d = d.slice(1);
+  d = d.slice(0, 10);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
+  return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
 /** HC/Input (Figma 177:1592) — Type 7 × State 6 × Size 2. Focus, filled and placeholder come from CSS; Error, Disabled and Read-only are props. */
 export function Input({
   label,
@@ -102,7 +115,8 @@ export function Input({
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    update(event.target.value);
+    // Phone: dashes go in as you type (602-555-0119)
+    update(type === 'phone' ? formatPhone(event.target.value) : event.target.value);
     onChange?.(event);
   };
 
@@ -125,7 +139,8 @@ export function Input({
   const shared = {
     id: inputId,
     className: 'hc-input__control',
-    value: current,
+    // A phone number set from outside (a demo fill, saved data) shows in the same 602-555-0119 form
+    value: type === 'phone' ? formatPhone(current) : current,
     onChange: handleChange,
     disabled,
     readOnly,

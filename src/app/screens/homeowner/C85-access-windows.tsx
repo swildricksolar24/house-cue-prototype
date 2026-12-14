@@ -18,7 +18,7 @@ import { AddAccessTimeDialog } from './_add-access-time';
 import { useTenantBack } from './_tenant-back';
 import { personaTenant, savePersonaTenant } from './_tenant-jobs';
 import { Card } from '../../../components/Card/Card';
-import { WebCard, WebStepHeader } from './_onboarding';
+import { OnboardingStepper, TENANT_STEPS, WebCard } from './_onboarding';
 import './_onboarding.css';
 import './C85-access-windows.css';
 
@@ -122,7 +122,7 @@ export default function AccessWindows(_: ScreenProps) {
         className={onboarding ? 'hc-onb-mobile' : undefined}
         header={
           onboarding
-            ? { title: 'Access & entry', step: '3 of 3', progress: 1, onBack: () => flow.go('C41') }
+            ? { title: 'Access & entry', onBack: () => flow.go('C41') }
             : { title: 'Access & entry', onBack: back }
         }
         bottom={
@@ -134,6 +134,8 @@ export default function AccessWindows(_: ScreenProps) {
           />
         }
       >
+        {/* Review change: the tenant's labelled stepper (was the app bar's "3 of 3" and progress) */}
+        {onboarding && <OnboardingStepper step={3} steps={TENANT_STEPS} />}
         <h2 className="hc-c85-label">Usual times you’re home</h2>
         {chips()}
         <SettingRow
@@ -152,7 +154,7 @@ export default function AccessWindows(_: ScreenProps) {
     return (
       <WebShell layout="onboarding" className="hc-onb-web">
         <WebCard>
-          <WebStepHeader step={3} total={3} />
+          <OnboardingStepper step={3} steps={TENANT_STEPS} />
           <h1 className="hc-h2">When can pros visit?</h1>
           <p className="hc-medium hc-muted">
             Pros visit during these times. Entry needs 2 days’ notice in Arizona unless you waive it or it is an emergency.
@@ -187,7 +189,7 @@ export default function AccessWindows(_: ScreenProps) {
           <div className="hc-c85-web__title">
             {/* Review change: Home / Access & entry ("Your home" went back a journey step, to Report an issue) */}
             <ConsoleBreadcrumb
-              parent={fromSettings ? 'Account' : 'Home'}
+              parent={fromSettings ? 'Account' : 'Dashboard'}
               parentTo={screenPath(fromSettings ? 'C34' : 'C84')}
               current="Access & entry"
             />

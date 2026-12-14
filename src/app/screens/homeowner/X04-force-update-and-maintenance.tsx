@@ -21,7 +21,7 @@ const MAINTENANCE_BODY = 'HouseCue is down for planned maintenance until 2:00 AM
 function EmergencyBanner() {
   return (
     <Banner tone="warning" title="Active emergency?">
-      Call your pro directly: Saguaro Flow Plumbing, (602) 555-0142. If anyone is in danger, call 911.
+      Call your pro directly: Saguaro Flow Plumbing, 602-555-0142. If anyone is in danger, call 911.
     </Banner>
   );
 }

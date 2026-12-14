@@ -7,12 +7,16 @@ import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { screenPath } from '../../prototype/journeys';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
-import { ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, useProFrom } from './_pro-signup';
+import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProJobsBreadcrumb, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V21-dispute-response.css';
 
 type Offer = 'fix' | 'refund';
+
+/** The drawn "What happened" answer (the placeholder, and the Pro Demo fill-in) */
+const HAPPENED_EXAMPLE = 'The element works; the breaker tripped after we left';
 
 /**
  * V21 Dispute response — Figma J2 mobile 217:11147, web 217:12503 (B7 section 50:4581, masters 211:24541 / 211:24542).
@@ -32,7 +36,16 @@ type Offer = 'fix' | 'refund';
  * 7 shown); web draws only the ruling and the phone only the response, so each stage is a state on both devices.
  * Not drawn: funds outcomes beyond the ruling card (clawback → V35).
  */
-export default function DisputeResponse(_: ScreenProps) {
+// Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of the demo pro’s dispute with its AI ruling and evidence
+export default function DisputeResponseScreen(props: ScreenProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="jobs" title="Dispute" subtitle="Not live yet" emptyTitle="No disputes" body="Once you go live, if a homeowner disputes one of your jobs, you respond here." />
+  ) : (
+    <DisputeResponse {...props} />
+  );
+}
+
+function DisputeResponse(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const navigate = useNavigate();
   const from = useProFrom();
@@ -43,13 +56,29 @@ export default function DisputeResponse(_: ScreenProps) {
   const free = state === 'ruling-free';
   const missed = state === 'missed';
 
-  const [happened, setHappened] = useState('The element works; the breaker tripped after we left');
+  // Review change: What happened and Refund amount start blank for everyone (the drawn answers as placeholders); the
+  // drawn answers are the helper menu's Pro Demo fill-in
+  const [happened, setHappened] = useState('');
   const [photos, setPhotos] = useState(false);
   const [invoice, setInvoice] = useState(false);
   const [offer, setOffer] = useState<Offer>('fix');
-  const [refund, setRefund] = useState('$100');
+  const [refund, setRefund] = useState('');
   const [sent, setSent] = useState(false);
   const [appealed, setAppealed] = useState(false);
+
+  useDemoActions(
+    ruling || sent || missed
+      ? []
+      : [
+          {
+            label: 'Pro Demo',
+            onClick: () => {
+              setHappened(HAPPENED_EXAMPLE);
+              setRefund('$100');
+            },
+          },
+        ],
+  );
 
   const jobs = `${screenPath('V11', 'pro')}${keep}`;
   const canSend = !missed && happened.trim() !== '' && (offer === 'fix' || Number(refund.replace(/[^0-9.]/g, '')) > 0);
@@ -141,7 +170,13 @@ export default function DisputeResponse(_: ScreenProps) {
   const locked = sent || missed;
   const responseForm = (
     <>
-      <Input label="What happened" value={happened} onValueChange={setHappened} disabled={locked} />
+      <Input
+        label="What happened"
+        placeholder={`e.g. ${HAPPENED_EXAMPLE}`}
+        value={happened}
+        onValueChange={setHappened}
+        disabled={locked}
+      />
       <div className="hc-pro-buttons">
         <Button variant="secondary" aria-pressed={photos} disabled={locked} onClick={() => setPhotos((p) => !p)}>
           {photos ? '3 photos added' : 'Add photos'}
@@ -160,7 +195,16 @@ export default function DisputeResponse(_: ScreenProps) {
           onClick={() => setOffer('refund')}
         />
       </div>
-      {offer === 'refund' && <Input label="Refund amount" type="number" value={refund} onValueChange={setRefund} disabled={locked} />}
+      {offer === 'refund' && (
+        <Input
+          label="Refund amount"
+          type="number"
+          placeholder="e.g. $100"
+          value={refund}
+          onValueChange={setRefund}
+          disabled={locked}
+        />
+      )}
     </>
   );
 

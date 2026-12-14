@@ -9,7 +9,7 @@ import { QuoteStandingPanel } from '../../../components/QuoteStandingPanel/Quote
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { NOT_BUILT } from '../../shells/navPaths';
-import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProTable, useProFrom } from './_pro-signup';
+import { getProPlan, inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, ProTable, useProFrom } from './_pro-signup';
 import './_pro-standing.css';
 
 /**
@@ -140,6 +140,14 @@ const LINES = [
   { item: 'Trip fee', phone: 'Trip fee', type: 'Fee (100% yours)', amount: '$79' },
 ];
 
+/** The sent quote's answers, as drawn */
+const SENT = {
+  scope: 'Replace lower element and thermostat; flush tank',
+  exclusions: 'Tank replacement; drywall',
+  slot: 'Thu, Nov 20 · 9–11 AM',
+  warranty: '1 year, parts and labor',
+};
+
 /**
  * The sent water heater quote, as V59 / V60 draw it. Web: "Quote · water heater not heating", sent / revision note,
  * Withdraw / Send revision, the editable line items card, and the standing panel at the side (signed-in pages stack it
@@ -148,18 +156,32 @@ const LINES = [
  * then "Quote withdrawn" (copy not drawn, written to the note). Breadcrumb "Requests / Quote" and back go to V09 with
  * the request selected.
  */
-export function ProSentQuote({ panel, hiddenNote = false, code }: { panel: ReactNode; hiddenNote?: boolean; code: 'V59' | 'V60' }) {
+// Review change: a new pro who isn't live yet has sent no quotes, so V59 and V60 show "Your quote" empty
+// (ProNotLivePage, Finish setting up) instead of the demo pro's sent water heater quote with blank fields
+type SentQuoteProps = { panel: ReactNode; hiddenNote?: boolean; code: 'V59' | 'V60' };
+export function ProSentQuote(props: SentQuoteProps) {
+  return inProSetup() ? (
+    <ProNotLivePage subPage active="requests" title="Your quote" subtitle="Not live yet" emptyTitle="No quotes yet" body="Once you go live, the quotes you send show up here, with where each one stands." />
+  ) : (
+    <SentQuote {...props} />
+  );
+}
+
+function SentQuote({ panel, hiddenNote = false, code }: SentQuoteProps) {
   const { device } = usePrototype();
   const navigate = useNavigate();
   const link = useProLink();
   const mobile = device === 'mobile';
   const requests = link('V09', 'request=water-heater');
 
-  const [scope, setScope] = useState('Replace lower element and thermostat; flush tank');
-  const [exclusions, setExclusions] = useState('Tank replacement; drywall');
-  const [slot, setSlot] = useState('Thu, Nov 20 · 9–11 AM');
+  // Review change: this is a quote already sent, so the Pro Demo sees its answers (a saved record, not a form to fill
+  // out). A new pro never gets here now (ProSentQuote shows them the not-live page), so the blank fields and their
+  // Pro Demo fill-in for a new pro are gone
+  const [scope, setScope] = useState(SENT.scope);
+  const [exclusions, setExclusions] = useState(SENT.exclusions);
+  const [slot, setSlot] = useState(SENT.slot);
   const [validFor, setValidFor] = useState('7 days');
-  const [warranty, setWarranty] = useState('1 year, parts and labor');
+  const [warranty, setWarranty] = useState(SENT.warranty);
   const [result, setResult] = useState<'revised' | 'withdrawing' | 'withdrawn' | null>(null);
   const [revision, setRevision] = useState(2);
   const withdrawn = result === 'withdrawn';
@@ -209,8 +231,15 @@ export function ProSentQuote({ panel, hiddenNote = false, code }: { panel: React
     );
   }
 
-  const field = (label: string, value: string, set: (v: string) => void, number?: boolean) => (
-    <Input label={label} value={value} onValueChange={set} type={number ? 'number' : 'text'} disabled={withdrawn} />
+  const field = (label: string, value: string, set: (v: string) => void, number?: boolean, example?: string) => (
+    <Input
+      label={label}
+      value={value}
+      onValueChange={set}
+      type={number ? 'number' : 'text'}
+      placeholder={example && `e.g. ${example}`}
+      disabled={withdrawn}
+    />
   );
 
   return (
@@ -246,13 +275,13 @@ export function ProSentQuote({ panel, hiddenNote = false, code }: { panel: React
               <span className="hc-medium hc-muted">Total</span>
               <span className="hc-medium-semibold">$373</span>
             </div>
-            {field('Scope', scope, setScope)}
-            {field('Exclusions', exclusions, setExclusions)}
+            {field('Scope', scope, setScope, false, SENT.scope)}
+            {field('Exclusions', exclusions, setExclusions, false, SENT.exclusions)}
             <div className="hc-pro-standing__pair">
-              {field('Earliest slot', slot, setSlot)}
+              {field('Earliest slot', slot, setSlot, false, SENT.slot)}
               {field('Quote valid for', validFor, setValidFor, true)}
             </div>
-            {field('Workmanship warranty', warranty, setWarranty)}
+            {field('Workmanship warranty', warranty, setWarranty, false, SENT.warranty)}
             <div role="radiogroup" aria-label="Permit">
               <OptionCard title="No permit needed" selected disabled={withdrawn} />
             </div>
