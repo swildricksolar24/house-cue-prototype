@@ -1,0 +1,35 @@
+/* AD26 Fraud queue. Roomy cells come from hc-admin-table. */
+
+/* The case cell is a button that opens the case under its row: title, the muted line under it */
+.hc-ad26-case { color: inherit; font-weight: inherit; }
+.hc-ad26-table td:nth-child(3) { width: 1%; }
+
+/* A closed case or report: its row reads quieter */
+.hc-ad26-closed:not(.is-current) > * { color: var(--hc-text-muted); }
+
+/* The open case, under its row: the facts in three columns, then the panels and the buttons */
+.hc-ad26-detail > td { padding-top: 0; }
+.hc-ad26-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad26-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
+.hc-ad26-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ad26-facts dd { margin: 0; }
+
+/* The proposal and the linked accounts: a card inside the open row */
+.hc-ad26-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad26-panel h3 { margin: 0; }
+.hc-ad26-linked { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; padding: 0; list-style: none; }
+
+/* A closed case: what happened, and Undo */
+.hc-ad26-done { display: flex; align-items: center; gap: var(--hc-space-4); }
+.hc-ad26-done p { margin: 0; }
+
+/* The open case's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad26-detail) > * { border-bottom: 0; }

@@ -1,0 +1,45 @@
+/* AD27 View as user */
+
+/* Session (or Start a session) and Audit log side by side, as tall as each other */
+.hc-ad27-top { align-items: stretch; }
+.hc-ad27-card h2 { margin: 0; }
+.hc-ad27-card > p { margin: 0; }
+
+/* Audit log and agent activity: time, then what happened */
+.hc-ad27-log { display: flex; flex-direction: column; gap: var(--hc-space-3); margin: 0; padding: 0; list-style: none; }
+.hc-ad27-log li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* The user's app, framed: a bar saying whose app and read-only, its tabs, then the tab */
+.hc-ad27-app {
+  display: flex;
+  flex-direction: column;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-page);
+  overflow: hidden;
+}
+.hc-ad27-app__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-bottom: var(--hc-hairline);
+  background: var(--hc-tint);
+}
+.hc-ad27-tabs { padding: 0 var(--hc-space-4); background: var(--hc-card); }
+.hc-ad27-app__body { display: flex; flex-direction: column; gap: var(--hc-space-4); padding: var(--hc-space-4); }
+
+/* What's next on their Home: title and line, the status, their main button (disabled: read-only) */
+.hc-ad27-next {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad27-next > .hc-admin-cell { flex: 1 1 auto; min-width: 0; }
+
+.hc-ad27-table td:nth-child(2) { width: 1%; }

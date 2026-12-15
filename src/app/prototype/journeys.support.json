@@ -1,0 +1,170 @@
+[
+  {
+    "slug": "support-sign-in",
+    "name": "Support sign-in",
+    "workflows": "SW1",
+    "figma": "214:2",
+    "steps": [
+      {
+        "code": "SS01",
+        "label": "Staff sign-in",
+        "web": "214:43"
+      },
+      {
+        "code": "SS19",
+        "label": "Policy acknowledgement",
+        "web": "214:100"
+      }
+    ]
+  },
+  {
+    "slug": "support-queue",
+    "name": "Support queues",
+    "workflows": "SW2, SW11, SW23",
+    "figma": "214:102",
+    "steps": [
+      {
+        "code": "SS02",
+        "label": "My queue",
+        "web": "214:325"
+      },
+      {
+        "code": "SS03",
+        "label": "Ticket inbox",
+        "web": "214:549"
+      },
+      {
+        "code": "SS15",
+        "label": "Escalations queue",
+        "web": "214:734"
+      },
+      {
+        "code": "SS12",
+        "label": "Emergency dispatch board",
+        "web": "214:971"
+      }
+    ]
+  },
+  {
+    "slug": "support-cases",
+    "name": "Support cases",
+    "workflows": "SW2–SW10, SW13–SW17, SW19, SW24–SW26",
+    "figma": "214:975",
+    "steps": [
+      {
+        "code": "SS04",
+        "label": "Ticket detail",
+        "web": "214:1253"
+      },
+      {
+        "code": "SS05",
+        "label": "Live chat workspace",
+        "web": "214:1482"
+      },
+      {
+        "code": "SS06",
+        "label": "Customer 360",
+        "web": "214:1703"
+      },
+      {
+        "code": "SS22",
+        "label": "Privacy and opt-out log",
+        "web": "214:1885"
+      },
+      {
+        "code": "SS07",
+        "label": "Vendor 360",
+        "web": "214:2123"
+      },
+      {
+        "code": "SS08",
+        "label": "Job timeline",
+        "web": "214:2386"
+      },
+      {
+        "code": "SS23",
+        "label": "Record cancellation",
+        "web": "214:2604"
+      },
+      {
+        "code": "SS09",
+        "label": "Dispute case workspace",
+        "web": "214:2810"
+      },
+      {
+        "code": "SS17",
+        "label": "Warranty claim handling",
+        "web": "214:3006"
+      },
+      {
+        "code": "SS20",
+        "label": "Identity verification panel",
+        "web": "214:3221"
+      },
+      {
+        "code": "SS21",
+        "label": "Suspension or removal proposal",
+        "web": "214:3428"
+      }
+    ]
+  },
+  {
+    "slug": "support-tools",
+    "name": "Support tools",
+    "workflows": "SW4, SW5, SW12, SW22",
+    "figma": "214:3439",
+    "steps": [
+      {
+        "code": "SS10",
+        "label": "Refund and credit tool",
+        "web": "214:3683"
+      },
+      {
+        "code": "SS11",
+        "label": "Agent conversation review",
+        "web": "214:3949"
+      },
+      {
+        "code": "SS13",
+        "label": "Macros and canned replies",
+        "web": "214:4132"
+      }
+    ]
+  },
+  {
+    "slug": "support-content",
+    "name": "Support content and metrics",
+    "workflows": "SW18",
+    "figma": "214:4135",
+    "steps": [
+      {
+        "code": "SS14",
+        "label": "Help article editor",
+        "web": "214:4340"
+      },
+      {
+        "code": "SS16",
+        "label": "Support metrics",
+        "web": "214:4500"
+      }
+    ]
+  },
+  {
+    "slug": "support-verification",
+    "name": "Verification adjudication",
+    "workflows": "SW31",
+    "figma": "486:65300",
+    "steps": [
+      {
+        "code": "SS25",
+        "label": "Verification adjudication",
+        "web": "486:65308"
+      },
+      {
+        "code": "SS08",
+        "label": "Job timeline (paused and resumed clock)",
+        "web": "486:65526"
+      }
+    ]
+  }
+]

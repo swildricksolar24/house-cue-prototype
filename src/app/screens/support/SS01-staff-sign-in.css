@@ -1,0 +1,11 @@
+/* SS01 Staff sign-in */
+.hc-ss01-sso { align-self: flex-start; }
+.hc-ss01-done { display: flex; align-items: center; gap: var(--hc-space-2); margin: 0; color: var(--hc-success); font-weight: 600; }
+.hc-ss01-rule { width: 100%; margin: 0; border: 0; border-top: var(--hc-hairline); }
+/* The code is centred in its field, as drawn */
+.hc-ss01-code input { text-align: center; letter-spacing: 0.3em; }
+/* Review change: "or", then sign in with a username or email and password */
+.hc-ss01-or { display: flex; align-items: center; gap: var(--hc-space-3); margin: 0; }
+.hc-ss01-or::before,
+.hc-ss01-or::after { content: ''; flex: 1 1 auto; border-top: var(--hc-hairline); }
+.hc-ss01-form { display: flex; flex-direction: column; gap: var(--hc-space-3); }

@@ -1,0 +1,32 @@
+/* AD29 First super-admin bootstrap */
+.hc-ad29-steps { display: flex; flex-direction: column; margin: 0; padding: 0; }
+.hc-ad29-rule { width: 100%; margin: 0; border: 0; border-top: var(--hc-hairline); }
+.hc-ad29-start { align-self: flex-start; }
+.hc-ad29-form { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad29-form > p,
+.hc-ad29-form > h2 { margin: 0; }
+/* "or" between SSO and the username or email form, as on Staff sign-in */
+.hc-ad29-or { display: flex; align-items: center; gap: var(--hc-space-3); margin: 0; }
+.hc-ad29-or::before,
+.hc-ad29-or::after { content: ''; flex: 1 1 auto; border-top: var(--hc-hairline); }
+/* The setup key, in a tinted box */
+.hc-ad29-key {
+  align-self: flex-start;
+  padding: var(--hc-space-2) var(--hc-space-3);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  letter-spacing: 0.08em;
+}
+.hc-ad29-code input { text-align: center; letter-spacing: 0.3em; }
+.hc-ad29-done { display: flex; align-items: center; gap: var(--hc-space-2); color: var(--hc-success); font-weight: 600; }
+.hc-ad29-codes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--hc-space-2);
+  margin: 0;
+  padding: var(--hc-space-3);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  list-style: none;
+  letter-spacing: 0.04em;
+}

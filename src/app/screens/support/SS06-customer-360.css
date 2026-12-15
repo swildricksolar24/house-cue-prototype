@@ -1,0 +1,27 @@
+/* SS06 People list: search and the filter chips on one row */
+.hc-ss06-find { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3) var(--hc-space-4); }
+.hc-ss06-find > :first-child { flex: 1 1 260px; min-width: 0; }
+
+/* The same roomy cells as the Jobs and Disputes lists (16px top and bottom, 24px at the table's outer edges) */
+.hc-ss06-table th,
+.hc-ss06-table td { padding-top: var(--hc-space-4); padding-bottom: var(--hc-space-4); }
+.hc-ss06-table tr > :first-child { padding-left: var(--hc-space-5); }
+.hc-ss06-table tr > :last-child { padding-right: var(--hc-space-5); }
+
+/* A person: initials, then the name and a line under it */
+.hc-ss06-person { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-ss06-person__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hc-tint);
+  color: var(--hc-text);
+  font: var(--hc-type-small);
+  font-weight: 600;
+}
+.hc-ss06-person__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ss06-person__text .hc-muted { font-weight: 400; }

@@ -1,0 +1,37 @@
+/* AD14 Review moderation. Roomy cells come from hc-admin-table. */
+
+/* The review cell is a button that opens the review under its row */
+.hc-ad14-title { color: inherit; font-weight: inherit; }
+
+/* A decided row reads quieter */
+.hc-ad14-done-row:not(.is-current) > * { color: var(--hc-text-muted); }
+
+/* The open review, under its row: the text, the facts in three columns, then the buttons and the rule */
+.hc-ad14-detail > td { padding-top: 0; }
+.hc-ad14-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad14-detail__body p { margin: 0; }
+.hc-ad14-quote {
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-left: 3px solid var(--hc-border);
+  border-radius: 0 var(--hc-radius-md) var(--hc-radius-md) 0;
+  background: var(--hc-card);
+}
+.hc-ad14-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
+.hc-ad14-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ad14-facts dd { margin: 0; }
+.hc-ad14-act { display: flex; align-items: center; gap: var(--hc-space-4); }
+
+/* Remove asks first */
+.hc-ad14-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad14-confirm .hc-support-actions { margin-top: var(--hc-space-2); }
+
+/* The open review's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad14-detail) > * { border-bottom: 0; }

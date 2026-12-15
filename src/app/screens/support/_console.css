@@ -1,0 +1,122 @@
+/* J3 Support console (web). Review change: the same centred 1024px area as every other signed-in web page (side nav +
+   content, the shell's hc-web-shell--app; Figma draws it 1440 wide), so the content is about 730px wide */
+.hc-support__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-5);
+}
+.hc-support__head { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-support__title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-support__title .hc-console-breadcrumb { margin-bottom: var(--hc-space-2); }
+.hc-support__actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-3); flex-shrink: 0; }
+
+/* Staff sign-in and policy: a 640px column near the top of the page */
+.hc-support-gate { min-height: 100vh; background: var(--hc-page); padding: var(--hc-space-7) var(--hc-space-5); }
+.hc-support-gate__col { display: flex; flex-direction: column; gap: var(--hc-space-5); max-width: 640px; margin: 0 auto; }
+
+/* Main + side columns (Ticket detail, Customer 360, Job timeline, …): Figma draws a 420px side column beside the main
+   one; in the 1024px area the side column goes under the main one, full width, as on the other users' pages */
+.hc-support__cols { display: flex; flex-direction: column; align-items: stretch; gap: var(--hc-space-5); }
+.hc-support__col { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
+.hc-support__side { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
+
+/* Stat tiles across */
+.hc-support__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hc-space-3); }
+.hc-support__tile-alert .hc-stat-tile__value { color: var(--hc-danger); }
+
+/* Data table (Known gap: no shared Table yet), as in Figma: tinted header row, hairlines, rows that open a page */
+.hc-support-table-wrap { overflow-x: auto; border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); }
+.hc-support-table { width: 100%; border-collapse: collapse; }
+.hc-support-table th,
+.hc-support-table td {
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-bottom: var(--hc-hairline);
+  font: var(--hc-type-medium);
+  color: var(--hc-text);
+  text-align: left;
+  vertical-align: middle;
+}
+.hc-support-table thead th { font: var(--hc-type-small); background: var(--hc-tint); }
+.hc-support-table tbody tr:last-child > * { border-bottom: 0; }
+.hc-support-table tbody th { font-weight: 600; }
+.hc-support-table tbody tr.is-current { background: var(--hc-selected); }
+.hc-support-table tbody tr:has(.hc-support-table__link):hover { background: var(--hc-tint); cursor: pointer; }
+.hc-support-table__link { color: inherit; text-decoration: none; }
+/* The row's link covers the whole row */
+.hc-support-table tbody tr:has(.hc-support-table__link) { position: relative; }
+.hc-support-table__link::after { content: ''; position: absolute; inset: 0; }
+.hc-support-table__link:focus-visible { outline: none; }
+.hc-support-table tbody tr:has(.hc-support-table__link:focus-visible) { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
+
+/* Linked records: a ticked circle, title and meta (Figma SS04 / SS08) */
+.hc-support-records { display: flex; flex-direction: column; gap: var(--hc-space-4); margin: 0; padding: 0; list-style: none; }
+.hc-support-record { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-support-record__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-info-bg);
+  color: var(--hc-info);
+}
+.hc-support-record__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-support-record__text a { color: var(--hc-text); font: var(--hc-type-medium-semibold); text-decoration: none; }
+.hc-support-record__text a:hover { text-decoration: underline; }
+
+/* Key-value rows (Money, Customer, Account cards) */
+.hc-support-kv { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; }
+.hc-support-kv > div { display: flex; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-support-kv dt { font: var(--hc-type-medium); color: var(--hc-text-muted); }
+.hc-support-kv dd { margin: 0; font: var(--hc-type-medium-semibold); color: var(--hc-text); text-align: right; }
+
+/* Conversation: theirs on the left (light), yours on the right (dark), then the reply box */
+.hc-support-thread { display: flex; flex-direction: column; gap: var(--hc-space-3); margin: 0; padding: 0; list-style: none; }
+.hc-support-msg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-support-msg--you { align-items: flex-end; }
+.hc-support-msg__bubble {
+  max-width: min(520px, 80%);
+  margin: 0;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+  overflow-wrap: break-word;
+}
+.hc-support-msg--you .hc-support-msg__bubble { background: var(--hc-primary); color: var(--hc-on-primary); }
+.hc-support-reply { display: flex; align-items: flex-end; gap: var(--hc-space-3); }
+.hc-support-reply > :first-child { flex: 1 1 auto; min-width: 0; }
+
+/* Tabs under the page head (Customer 360): text tabs with an underline on the current one */
+.hc-support-tabs { display: flex; flex-wrap: wrap; gap: var(--hc-space-5); border-bottom: var(--hc-hairline); }
+.hc-support-tabs__tab {
+  margin-bottom: -1px;
+  padding: var(--hc-space-2) 0 var(--hc-space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--hc-text-muted);
+  font: var(--hc-type-medium);
+  cursor: pointer;
+}
+.hc-support-tabs__tab:hover:not(:disabled) { color: var(--hc-text); }
+.hc-support-tabs__tab[aria-selected='true'] { border-bottom-color: var(--hc-text); color: var(--hc-text); font-weight: 600; }
+.hc-support-tabs__tab:disabled { cursor: default; opacity: 0.5; }
+
+.hc-support__stack { display: flex; flex-direction: column; gap: var(--hc-space-5); }
+.hc-support__grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-4); }
+
+/* Choices with a line under each (decisions, proposals) */
+.hc-support-radios { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.hc-support-radios legend { margin-bottom: var(--hc-space-2); padding: 0; }
+.hc-support-radios__item > p { margin: -6px 0 0 44px; }
+/* A row picked with a button: the button covers the row, like the row links */
+.hc-support-table__select { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+/* A small label pill beside a title (Shadow mode, Draft) */
+.hc-support__head-pill { align-self: flex-start; }
+.hc-support-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-3); }
+.hc-support__grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-4); }
+.hc-support-table td a, .hc-support-kv dd a { color: var(--hc-link); }
+.hc-support__start { align-self: flex-start; }

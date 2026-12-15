@@ -1,0 +1,24 @@
+/* AD09 a case: the Case card's lines, its two records under them */
+.hc-ad09-records { margin-top: var(--hc-space-2); }
+
+/* Your ruling: the three option cards across, each as tall as the tallest */
+.hc-ad09-options { align-items: stretch; }
+.hc-ad09-options .hc-option-card { height: 100%; }
+.hc-ad09-options .hc-option-card:disabled { cursor: default; }
+.hc-ad09-options .hc-option-card:disabled:not(.hc-option-card--selected) { color: var(--hc-text-muted); background: var(--hc-card); }
+
+/* The note and Issue final ruling at the bottom of the card */
+.hc-ad09-issue { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-4); }
+.hc-ad09-issue p { margin: 0; }
+.hc-ad09-issue .hc-button { flex-shrink: 0; }
+
+/* Take it back: a text button inside the banner */
+.hc-ad09-inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

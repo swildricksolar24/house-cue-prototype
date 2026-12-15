@@ -1,0 +1,31 @@
+/* AD01 Operations overview */
+/* A tile is a link to its screen: the whole tile is the target */
+.hc-ad01-tile { display: flex; border-radius: var(--hc-radius-lg); color: inherit; text-decoration: none; }
+.hc-ad01-tile:hover .hc-stat-tile { background: var(--hc-tint); }
+.hc-ad01-tile:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
+
+/* Alerts: a row each, the text and its pill; the row opens its screen */
+.hc-ad01-alerts,
+.hc-ad01-links { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-ad01-alert,
+.hc-ad01-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+  margin: 0 calc(-1 * var(--hc-space-2));
+  padding: var(--hc-space-2);
+  border-radius: var(--hc-radius-md);
+  color: var(--hc-text);
+  text-decoration: none;
+}
+.hc-ad01-alert:hover,
+.hc-ad01-link:hover { background: var(--hc-tint); }
+.hc-ad01-alert:focus-visible,
+.hc-ad01-link:focus-visible { outline: var(--hc-focus-outline); outline-offset: 0; }
+.hc-ad01-alert .hc-status-pill { flex: none; }
+.hc-ad01-link__go { flex: none; color: var(--hc-text-muted); font: var(--hc-type-large-bold); }
+
+.hc-ad01-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-ad01-section { margin: var(--hc-space-2) 0 calc(-1 * var(--hc-space-2)); }
+.hc-ad01-unit { font: var(--hc-type-medium-semibold); letter-spacing: 0; }

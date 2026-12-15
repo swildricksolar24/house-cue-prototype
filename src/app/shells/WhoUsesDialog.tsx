@@ -4,12 +4,13 @@ import { Card } from '../../components/Card/Card';
 import { Icon, type IconName } from '../../components/Icon/Icon';
 import { showShortcuts } from '../prototype/DemoTools';
 import { openDemoUser, type DemoRole } from '../prototype/demoUser';
+import { stepPath } from '../prototype/journeys';
 import { NEW_USER_LABEL } from '../prototype/newUser';
 // The onboarding pop-up (scrim, panel, ×); no shared HC/Dialog component exists yet
 import { Dialog } from '../screens/homeowner/_onboarding';
 import './WhoUsesDialog.css';
 
-type User = { icon: IconName; name: string; body: string; role?: DemoRole; demo?: string; note?: string };
+type User = { icon: IconName; name: string; body: string; role?: DemoRole; demo?: string; note?: string; staff?: { label: string; to: string } };
 
 /**
  * Review change: "Who uses HouseCue" (the six users from the prototype's old home page) as a pop-up, opened by Get
@@ -18,7 +19,9 @@ type User = { icon: IconName; name: string; body: string; role?: DemoRole; demo?
  * - Review change: Homeowners, Landlords, Tenants and Pros each have that role's two user buttons, moved here from the
  *   shortcuts panel (was one Go button): New <role> starts a new user, blank (the sign-up; a new tenant signs in from the
  *   landlord's invite), and Current <role> (review change: was <Role> Demo) signs in as the demo account with its email filled in (openDemoUser in
- *   demoUser.ts, as the panel's buttons did). Support team and Admins are HouseCue staff, dimmed, no buttons.
+ *   demoUser.ts, as the panel's buttons did). Admins have one button, Admin, which opens the staff sign-in for the admin console (J4).
+ * - Review change: Support team has one button, Support agent, which opens the staff console's sign-in (SS01, J3); the
+ *   helper menu's Fill in 6-digit code and Support Demo get through sign-in and the policy.
  * - A button closes the pop-up first. × and Close shut it. Web: 3 x 2 cards; phone: stacked, the pop-up scrolls.
  */
 export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: () => void }) {
@@ -64,12 +67,14 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
       name: 'Support team',
       body: 'HouseCue’s support team helps homeowners, tenants and pros by chat, email and call-back.',
       note: 'HouseCue staff',
+      staff: { label: 'Support agent', to: stepPath('support-sign-in', 1, 'support') },
     },
     {
       icon: 'shield',
       name: 'Admins',
       body: 'Run the platform: approving pros, payments, disputes and the safety controls on every agent.',
       note: 'HouseCue staff',
+      staff: { label: 'Admin', to: stepPath('admin-sign-in', 1, 'admin') },
     },
   ];
 
@@ -90,8 +95,8 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
         {users.map((u) => (
           <Card
             key={u.name}
-            className={`hc-who__user${u.role ? '' : ' hc-who__user--disabled'}`}
-            aria-disabled={u.role ? undefined : true}
+            className={`hc-who__user${u.role || u.staff ? '' : ' hc-who__user--disabled'}`}
+            aria-disabled={u.role || u.staff ? undefined : true}
             as="li"
             padding="large"
             gap={3}
@@ -110,6 +115,20 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
                   <Button variant="secondary" size="small" onClick={() => start(u.role!, 'current')}>
                     {u.demo}
                   </Button>
+                </>
+              ) : u.staff ? (
+                <>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      onClose();
+                      navigate(u.staff!.to);
+                      showShortcuts();
+                    }}
+                  >
+                    {u.staff.label}
+                  </Button>
+                  <p className="hc-small hc-muted">{u.note}</p>
                 </>
               ) : (
                 <p className="hc-small hc-muted">{u.note}</p>

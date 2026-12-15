@@ -1,0 +1,109 @@
+[
+  {
+    "slug": "admin-sign-in",
+    "name": "Admin sign-in",
+    "workflows": "AW1",
+    "figma": "215:2",
+    "steps": [{ "code": "SS01", "label": "Staff sign-in", "web": "215:77" }]
+  },
+  {
+    "slug": "admin-setup",
+    "name": "Admin setup",
+    "workflows": "AW1",
+    "figma": "215:2",
+    "steps": [
+      { "code": "AD29", "label": "First super-admin bootstrap", "web": "215:9" },
+      { "code": "AD30", "label": "Provider connections", "web": "215:113" }
+    ]
+  },
+  {
+    "slug": "admin-platform",
+    "name": "Admin platform",
+    "workflows": "AW1",
+    "figma": "215:2",
+    "steps": [{ "code": "AD01", "label": "Operations overview", "web": "215:357" }]
+  },
+  {
+    "slug": "admin-queues",
+    "name": "Admin queues",
+    "workflows": "AW3, AW12, AW13, AW22",
+    "figma": "215:526",
+    "steps": [
+      { "code": "AD04", "label": "Vendor verification queue", "web": "215:533" },
+      { "code": "AD26", "label": "Fraud queue", "web": "215:765" },
+      { "code": "AD14", "label": "Review moderation", "web": "215:961" },
+      { "code": "AD19", "label": "Message moderation", "web": "215:1136" },
+      { "code": "AD15", "label": "Privacy requests", "web": "215:1286" }
+    ]
+  },
+  {
+    "slug": "admin-cases",
+    "name": "Admin cases",
+    "workflows": "AW3, AW4, AW6, AW11, AW14, AW17, AW26",
+    "figma": "215:1463",
+    "steps": [
+      { "code": "AD05", "label": "Vendor compliance detail", "web": "215:1470" },
+      { "code": "AD06", "label": "Background check tracker", "web": "215:1698" },
+      { "code": "AD02", "label": "User management", "web": "215:1879" },
+      { "code": "AD09", "label": "Dispute decisions and appeals", "web": "215:2087" },
+      { "code": "AD27", "label": "View as user", "web": "215:2302" }
+    ]
+  },
+  {
+    "slug": "admin-money",
+    "name": "Admin money tools",
+    "workflows": "AW7–AW10, AW30, AW31",
+    "figma": "215:2433",
+    "steps": [
+      { "code": "AD07", "label": "Payments and holdback ledger", "web": "215:2440" },
+      { "code": "AD08", "label": "Payout release and overrides", "web": "215:2673" },
+      { "code": "AD33", "label": "Clawbacks and freezes", "web": "215:2868" },
+      { "code": "AD37", "label": "Vendor subscriptions", "web": "215:3074" },
+      { "code": "AD17", "label": "Fees, pricing, surge rules", "web": "215:3271" },
+      { "code": "AD20", "label": "Promotions and savings guarantee", "web": "215:3502" }
+    ]
+  },
+  {
+    "slug": "admin-agent",
+    "name": "Admin agent and safety",
+    "workflows": "AW15, AW16, AW32, AW37, AW38",
+    "figma": "215:3700",
+    "steps": [
+      { "code": "AD10", "label": "Agent action audit log", "web": "215:3707" },
+      { "code": "AD11", "label": "Agent policy and guardrails", "web": "215:3906" },
+      { "code": "AD38", "label": "Customer score parameters", "web": "215:4239" },
+      { "code": "AD24", "label": "Agent kill switch", "web": "215:4509" },
+      { "code": "AD42", "label": "Agent skills registry", "web": "486:74858" },
+      { "code": "AD43", "label": "Beta and rater oversight", "web": "486:75532" }
+    ]
+  },
+  {
+    "slug": "admin-settings",
+    "name": "Admin settings and configuration",
+    "workflows": "AW2, AW5, AW18–AW25, AW27",
+    "figma": "215:4753",
+    "steps": [
+      { "code": "AD03", "label": "Staff roles and permissions", "web": "215:4760" },
+      { "code": "AD31", "label": "Queue, metro and language assignment", "web": "215:5089" },
+      { "code": "AD32", "label": "Routing rules and SLA targets", "web": "215:5229" },
+      { "code": "AD25", "label": "Scoring and tier configuration", "web": "215:5422" },
+      { "code": "AD36", "label": "Score input correction", "web": "215:5673" },
+      { "code": "AD12", "label": "Metro and coverage manager", "web": "215:5837" },
+      { "code": "AD22", "label": "Feature flags and app config", "web": "215:6077" },
+      { "code": "AD13", "label": "Service catalog and maintenance templates", "web": "215:6227" },
+      { "code": "AD18", "label": "Content and notification templates", "web": "215:6410" },
+      { "code": "AD16", "label": "System audit log", "web": "215:6596" },
+      { "code": "AD21", "label": "Reports and exports", "web": "215:6763" },
+      { "code": "AD34", "label": "Partner programs", "web": "215:6964" },
+      { "code": "AD28", "label": "Affiliate partners", "web": "215:7145" },
+      { "code": "AD35", "label": "Data licensing", "web": "215:7323" }
+    ]
+  },
+  {
+    "slug": "admin-community",
+    "name": "Admin community contributions",
+    "workflows": "AW35, AW36",
+    "figma": "299:62668",
+    "steps": [{ "code": "AD41", "label": "Guide suggestion review", "web": "299:62676" }]
+  }
+]

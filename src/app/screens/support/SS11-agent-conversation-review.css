@@ -1,0 +1,93 @@
+/* SS11 Agent conversation review (review change, redesign): one workspace card, as on Live chats: the flags rail
+   (220) | the review pane (header, body, action bar) */
+.hc-ss11 { display: grid; grid-template-columns: 220px minmax(0, 1fr); padding: 0; overflow: hidden; }
+
+/* Flags rail */
+.hc-ss11-rail { display: flex; flex-direction: column; border-right: var(--hc-hairline); background: var(--hc-page); }
+.hc-ss11-rail__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border-bottom: var(--hc-hairline);
+}
+.hc-ss11-rail__list { display: flex; flex-direction: column; gap: var(--hc-space-1); margin: 0; padding: var(--hc-space-2); list-style: none; }
+.hc-ss11-rail__row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hc-space-1);
+  width: 100%;
+  padding: var(--hc-space-3);
+  border: 0;
+  border-radius: var(--hc-radius-md);
+  background: none;
+  color: var(--hc-text);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-ss11-rail__row:hover { background: var(--hc-tint); }
+.hc-ss11-rail__row.is-current { background: var(--hc-selected); }
+
+/* Review pane */
+.hc-ss11-pane { display: flex; flex-direction: column; min-width: 0; }
+.hc-ss11-pane__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4) var(--hc-space-5);
+  border-bottom: var(--hc-hairline);
+}
+.hc-ss11-pane__title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ss11-pane__body { display: flex; flex-direction: column; gap: var(--hc-space-5); flex: 1 1 auto; padding: var(--hc-space-5); }
+.hc-ss11-pane__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4) var(--hc-space-5);
+  border-top: var(--hc-hairline);
+  background: var(--hc-page);
+}
+
+/* The conversation: the agent's message in the info tint, so it reads as the one under review */
+.hc-ss11-convo { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ss11-convo .hc-support-msg:last-child .hc-support-msg__bubble { background: var(--hc-info-bg); }
+
+/* Rule, action and flag reason: three across */
+.hc-ss11-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3); margin: 0; }
+.hc-ss11-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--hc-space-3);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+}
+.hc-ss11-facts dd { margin: 0; }
+
+/* Verdict: three choice cards across */
+.hc-ss11-verdicts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.hc-ss11-verdicts > legend { grid-column: 1 / -1; padding: 0; margin-bottom: var(--hc-space-2); }
+.hc-ss11-verdict {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--hc-space-3);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+  cursor: pointer;
+}
+.hc-ss11-verdict:hover { background: var(--hc-tint); }
+.hc-ss11-verdict input { position: absolute; opacity: 0; pointer-events: none; }
+.hc-ss11-verdict:has(input:focus-visible) { outline: var(--hc-focus-outline); outline-offset: 2px; }
+.hc-ss11-verdict.is-selected { border-color: var(--hc-text); box-shadow: inset 0 0 0 1px var(--hc-text); background: var(--hc-selected); }
+.hc-ss11-verdict--harmful.is-selected { border-color: var(--hc-danger); box-shadow: inset 0 0 0 1px var(--hc-danger); }
+
+/* Category and labeled example side by side */
+.hc-ss11-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--hc-space-4); }
+.hc-ss11-meta > :last-child { padding-bottom: var(--hc-space-3); }

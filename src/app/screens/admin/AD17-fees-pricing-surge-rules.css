@@ -1,0 +1,21 @@
+/* AD17 fees table: Item (with who pays under it) 200px, Value takes the rest, Effective and the Change button stay on
+   one line */
+.hc-ad17-table th,
+.hc-ad17-table td { padding-top: var(--hc-space-3); padding-bottom: var(--hc-space-3); vertical-align: top; }
+.hc-ad17-table tr > :first-child { width: 200px; padding-left: var(--hc-space-5); }
+.hc-ad17-table tr > :last-child { padding-right: var(--hc-space-5); }
+.hc-ad17-table .hc-ad17-nowrap { white-space: nowrap; }
+.hc-ad17-table .hc-ad17-action { width: 1%; text-align: right; }
+.hc-ad17-table .hc-ad17-editrow > td { padding-left: var(--hc-space-5); }
+.hc-ad17-table .hc-admin-cell { align-items: flex-start; }
+
+/* The editor: value and date side by side, the reason under them, the buttons at the bottom right */
+.hc-ad17-editor { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad17-editor__row { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: var(--hc-space-3); align-items: start; }
+.hc-ad17-editor__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-4); }
+.hc-ad17-editor__actions > p { margin-right: auto; }
+
+/* Scheduled change: each change, a line between them */
+.hc-ad17-change { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad17-change + .hc-ad17-change { padding-top: var(--hc-space-3); border-top: var(--hc-hairline); }
+.hc-ad17-change__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }

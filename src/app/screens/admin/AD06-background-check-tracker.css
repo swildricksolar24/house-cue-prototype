@@ -1,0 +1,2 @@
+/* AD06 Background check tracker: the check's status and its flag side by side */
+.hc-ad06-status { display: flex; flex-wrap: nowrap; gap: var(--hc-space-2); }

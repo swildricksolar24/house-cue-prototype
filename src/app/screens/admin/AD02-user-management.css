@@ -1,0 +1,36 @@
+/* AD02 User management. Roomy cells come from hc-admin-table. */
+
+/* Search over the filter chips */
+.hc-ad02-find { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+
+/* The account cell is a button that opens the account under its row: name, then type · metro · detail */
+.hc-ad02-account { color: inherit; font-weight: inherit; }
+.hc-ad02-table td:nth-child(2) { width: 1%; }
+.hc-ad02-table td:nth-child(3) { width: 26%; }
+
+/* The open account, under its row: details in three columns, the proposal, the buttons, the rule */
+.hc-ad02-detail > td { padding-top: 0; }
+.hc-ad02-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad02-detail__body p { margin: 0; }
+.hc-ad02-facts { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
+.hc-ad02-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ad02-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Figma's "Proposal from trust and safety" card, and the confirm step, inside the open row */
+.hc-ad02-panel,
+.hc-ad02-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad02-panel h3 { margin: 0; }
+.hc-ad02-confirm { gap: var(--hc-space-2); }
+.hc-ad02-confirm .hc-support-actions { margin-top: var(--hc-space-2); }
+.hc-ad02-panel .hc-ad02-confirm { padding: var(--hc-space-3) 0 0; border: 0; border-top: var(--hc-hairline); border-radius: 0; }
+
+/* The open account's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad02-detail) > * { border-bottom: 0; }

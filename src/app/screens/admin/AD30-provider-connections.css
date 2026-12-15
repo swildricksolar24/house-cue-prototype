@@ -1,0 +1,16 @@
+/* AD30 Provider connections */
+/* Test sits above the row's link (which covers the row), so it gets its own clicks */
+.hc-ad30-test { position: relative; z-index: 1; width: 1%; }
+
+/* The open provider, under its row: the facts, then Disconnect or the key and Connect */
+.hc-ad30-detail > td { padding-top: 0; }
+.hc-ad30-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad30-detail__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
+.hc-ad30-detail__facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ad30-detail__facts dd { margin: 0; }
+.hc-ad30-detail__act { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad30-detail__act p { margin: 0; }
+.hc-ad30-connect { display: flex; flex-direction: column; gap: var(--hc-space-3); max-width: 420px; }
+.hc-ad30-connect > button { align-self: flex-start; }
+/* The open provider's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad30-detail) > * { border-bottom: 0; }

@@ -28,6 +28,10 @@ function endPath(journey: Journey) {
   if (journey.slug === 'landlord-portfolio') return screenPath('C79');
   if (journey.slug === 'tenant') return screenPath('C84');
   if (journey.slug === 'pro-sign-up') return screenPath('V07');
+  // Support console: My queue (SS02)
+  if (journey.slug.startsWith('support-')) return screenPath('SS02', 'support');
+  // Admin console: Operations overview (AD01)
+  if (journey.slug.startsWith('admin-')) return screenPath('AD01', 'admin');
   return screenPath('C08');
 }
 

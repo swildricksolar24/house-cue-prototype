@@ -1,5 +1,7 @@
 import homeowner from './journeys.homeowner.json';
 import vendor from './journeys.vendor.json';
+import support from './journeys.support.json';
+import admin from './journeys.admin.json';
 
 /** One step of a journey, from the Figma J pages ("<n>. <code> <label> (Mobile|Web)") */
 export type JourneyStep = {
@@ -25,18 +27,24 @@ export type Journey = {
 
 /**
  * Screen set (src/app/screens/<role>/). All J1 screens, homeowner, landlord and tenant, live in "homeowner"; the J2
- * pro (vendor) screens live in "vendor".
+ * pro (vendor) screens live in "vendor"; the J3 support console's in "support"; the J4 admin console's in "admin".
  */
-export type RoleKey = 'homeowner' | 'vendor';
+export type RoleKey = 'homeowner' | 'vendor' | 'support' | 'admin';
 
 export const journeys: Record<RoleKey, Journey[]> = {
   homeowner: homeowner as Journey[],
   vendor: vendor as Journey[],
+  // J3 Support console (screens in screens/support)
+  support: support as Journey[],
+  // J4 Admin console (screens in screens/admin)
+  admin: admin as Journey[],
 };
 
 export const roleNames: Record<RoleKey, string> = {
   homeowner: 'Homeowner',
   vendor: 'Vendor (pro)',
+  support: 'Support agent',
+  admin: 'Admin',
 };
 
 const roleKeys = Object.keys(journeys) as RoleKey[];
@@ -65,8 +73,8 @@ export function journeyRole(journey: Journey): RoleKey {
 /* ------------------------------------------------------------------ */
 
 /** The vendor is "pro" in addresses, as in the homeowner-facing copy (For pros, Join as a pro) */
-export type UserKey = 'homeowner' | 'landlord' | 'tenant' | 'pro';
-export const userKeys: UserKey[] = ['homeowner', 'landlord', 'tenant', 'pro'];
+export type UserKey = 'homeowner' | 'landlord' | 'tenant' | 'pro' | 'support' | 'admin';
+export const userKeys: UserKey[] = ['homeowner', 'landlord', 'tenant', 'pro', 'support', 'admin'];
 
 /** Journeys that belong to one user, with the short slug used in their URL: /landlord/portfolio/1, /tenant/home/1 */
 const ownJourneys: Record<string, { user: UserKey; slug: string }> = {
@@ -84,6 +92,24 @@ const ownJourneys: Record<string, { user: UserKey; slug: string }> = {
   'pro-earnings': { user: 'pro', slug: 'earnings' },
   // The pro's Jobs pages (V11 Job list, the Jobs tab; V52, V49, V12 Job detail, V13 On-site check-in, V15 Messages, V33 Change order, V14 Job completion, V34 Cancel job, V32 Visit scheduling, V57 Rate the homeowner, V47 Web job page, V20 Warranty callbacks, V21 Dispute response): /pro/jobs/1 … /14
   'pro-jobs': { user: 'pro', slug: 'jobs' },
+  // J3 Support console: /support/sign-in/1, /support/queue/1 …
+  'support-sign-in': { user: 'support', slug: 'sign-in' },
+  'support-queue': { user: 'support', slug: 'queue' },
+  'support-cases': { user: 'support', slug: 'cases' },
+  'support-tools': { user: 'support', slug: 'tools' },
+  'support-content': { user: 'support', slug: 'content' },
+  'support-verification': { user: 'support', slug: 'verification' },
+  // J4 Admin console: /admin/sign-in/1, /admin/setup/1–2, /admin/platform/1, /admin/queues/1–5, /admin/cases/1–5,
+  // /admin/money/1–6, /admin/agent/1–6, /admin/settings/1–14, /admin/community/1
+  'admin-sign-in': { user: 'admin', slug: 'sign-in' },
+  'admin-setup': { user: 'admin', slug: 'setup' },
+  'admin-platform': { user: 'admin', slug: 'platform' },
+  'admin-queues': { user: 'admin', slug: 'queues' },
+  'admin-cases': { user: 'admin', slug: 'cases' },
+  'admin-money': { user: 'admin', slug: 'money' },
+  'admin-agent': { user: 'admin', slug: 'agent' },
+  'admin-settings': { user: 'admin', slug: 'settings' },
+  'admin-community': { user: 'admin', slug: 'community' },
 };
 
 /** The user whose step is on screen. Set by StepPage on every render, so links built anywhere keep that user. */

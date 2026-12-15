@@ -62,6 +62,8 @@ export const userTypes: UserType[] = [
     name: 'Support agent',
     icon: 'help',
     summary: 'HouseCue staff working the support console: queue, conversations, people, jobs, disputes, money and the AI agent.',
+    // The support console: staff sign-in (SS01) first
+    start: stepPath('support-sign-in', 1, 'support'),
     figma: { label: 'J3 Support Journey', node: '213:4' },
     surfaces: 'Web console',
   },
@@ -71,6 +73,8 @@ export const userTypes: UserType[] = [
     icon: 'shield',
     summary: 'Runs the platform: settings, vendors, money, disputes, the AI agent’s rules and the safety kill switches.',
     includes: 'Role templates, including the portfolio manager role.',
+    // The admin console: staff sign-in (SS01) first
+    start: stepPath('admin-sign-in', 1, 'admin'),
     figma: { label: 'J4 Admin Journey', node: '213:5' },
     surfaces: 'Web console',
   },

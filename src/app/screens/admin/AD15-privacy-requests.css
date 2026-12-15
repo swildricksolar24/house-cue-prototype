@@ -1,0 +1,9 @@
+/* AD15 Privacy requests: a request opens under its row (the facts, the retention list, the buttons) */
+.hc-ad15-detail > td { padding-top: 0; }
+.hc-ad15-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad15-detail__body > p { margin: 0; }
+.hc-ad15-notes { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad15-notes h3,
+.hc-ad15-notes p { margin: 0; }
+/* The open request's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad15-detail) > * { border-bottom: 0; }

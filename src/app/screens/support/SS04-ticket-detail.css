@@ -1,0 +1,2 @@
+/* SS04 Ticket detail: the action buttons wrap, two to a row as drawn */
+.hc-ss04-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-3); }

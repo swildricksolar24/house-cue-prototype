@@ -1,0 +1,11 @@
+/* AD05 Vendor compliance detail */
+/* The decision card's title, with how long the pro has waited on the right */
+.hc-ad05-decide__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-ad05-decide__head h2 { margin: 0; }
+/* Reject: the reasons, then the buttons */
+.hc-ad05-reject { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+/* Renewal uploaded and History side by side; the cards keep their own height */
+.hc-ad05-cards { align-items: start; }
+.hc-ad05-renewal-actions,
+.hc-ad05-renewal-status { margin-top: var(--hc-space-2); }
+.hc-ad05-renewal-status { align-self: flex-start; }

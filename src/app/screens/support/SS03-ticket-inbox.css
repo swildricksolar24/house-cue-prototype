@@ -1,0 +1,7 @@
+/* SS03 Ticket inbox: the Type column wraps (Chargeback evidence), as drawn */
+.hc-ss03-table td:nth-child(3) { max-width: 160px; }
+/* In the 1024px area (review change: same width as the other users): 8px between cells, 16px at the table edges as elsewhere, so it fits without scrolling sideways */
+.hc-ss03-table th,
+.hc-ss03-table td { padding-left: var(--hc-space-2); padding-right: var(--hc-space-2); }
+.hc-ss03-table tr > :first-child { padding-left: var(--hc-space-4); }
+.hc-ss03-table tr > :last-child { padding-right: var(--hc-space-4); }
