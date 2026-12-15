@@ -9,7 +9,7 @@ import { homeItemsFor } from './_items';
 import { loadRooms } from './_rooms';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { useHomeNickname } from '../../prototype/homeNickname';
-import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
+import { newHomeowner, useNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -45,7 +45,7 @@ export default function HomeDashboard(_: ScreenProps) {
   // Review change: the new homeowner (prototype/newUser.ts) starts empty: their own name, no rooms or items yet, nothing
   // spent by the agent, a tip about getting started
   const fresh = useNewUser() === 'homeowner';
-  const firstName = fresh ? NEW_PEOPLE.homeowner.firstName : homeowner.firstName;
+  const firstName = fresh ? newHomeowner().firstName : homeowner.firstName;
   // Review change: the rooms kept on Rooms and materials (_rooms.ts), so ones added there are counted here
   const rooms = loadRooms(fresh).map((r) => r.name);
   // Review change: and the items added on Add an item (_items.ts)

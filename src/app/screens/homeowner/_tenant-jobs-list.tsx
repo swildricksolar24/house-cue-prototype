@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { onActivateKey } from '../../shells/DialogClose';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Pagination } from '../../../components/Pagination/Pagination';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -17,7 +18,7 @@ import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { emergencyRow } from './_tenant-emergency';
 import { jobIconKind, TaskIcon } from './_task-icon';
-import { groupTone, OWNER_DIY_JOBS, ownerWording, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
+import { endedOn, groupTone, OWNER_DIY_JOBS, OWNER_PAST_JOBS, ownerWording, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
 import './C40-my-jobs.css';
 
 /**
@@ -52,7 +53,9 @@ const TENANT_JOBS_NOTE =
  * a card of their own); `filters={false}` hides the filter buttons. `whenInJob` (web, Home's Requests and visits) puts the
  * When under the job's name instead of in a column of its own. `jobIcons` shows an icon for each job, to the left of its
  * name (_task-icon.tsx jobIconKind). `owner` (the homeowner's Home and Jobs) words the statuses for someone with no
- * landlord (ownerWording).
+ * landlord (ownerWording). `pageSize` (My jobs' Past jobs) lists every job in the groups, not two per status, newest
+ * first, that many a page with a page tracker (Pagination) under them; the page is kept in the address (?past=2), and a job
+ * opened from it carries the page so Back returns there.
  */
 export function TenantJobsList({
   device,
@@ -64,6 +67,7 @@ export function TenantJobsList({
   whenInJob = false,
   jobIcons = false,
   owner = false,
+  pageSize,
 }: {
   device: 'mobile' | 'web';
   from: 'jobs' | 'home';
@@ -80,6 +84,8 @@ export function TenantJobsList({
   jobIcons?: boolean;
   /** The homeowner's view: no "With your landlord" statuses */
   owner?: boolean;
+  /** Every job in the groups, newest first, this many a page with a page tracker (My jobs' Past jobs) */
+  pageSize?: number;
 }) {
   const navigate = useNavigate();
   const { persona } = useTenantInvite();
@@ -93,6 +99,7 @@ export function TenantJobsList({
   const freshOwner = useNewUser() === 'homeowner' && owner;
   const savedRows = owner ? ownerJobs.map((j) => ownerJobRow(j, from)) : [];
   const [filter, setFilter] = useState<'all' | TenantGroup>('all');
+  const [params, setParams] = useSearchParams();
 
   const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...(freshOwner ? [] : tenantJobList(persona))].map((j) =>
     owner ? ownerWording(j) : j,
@@ -104,16 +111,34 @@ export function TenantJobsList({
       ...OWNER_DIY_JOBS.map((j): TenantJob =>
         j.diy?.task && doneTasks.includes(j.diy.task) ? { ...j, status: 'Done by you', tone: 'success', kind: 'closed', next: 'Done today', when: 'Today' } : j,
       ),
+      // Review change: the homeowner's older job history (Home still shows two per status, so only Past jobs gets more)
+      ...OWNER_PAST_JOBS,
     );
   const order = TENANT_GROUPS.map((g) => g.key);
   // Review change: two jobs per status (the first two of each), so each status has a second example
-  const perStatus = [...savedRows, ...list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2)];
+  // Review change: a paged list (My jobs' Past jobs) shows them all
+  const perStatus = [...savedRows, ...(pageSize ? list : list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2))];
   // Review change: the homeowner's saved jobs sit at the top, newest first, then the rest by group
   const saved = (j: TenantJob) => (savedRows.includes(j) ? 0 : 1);
   const sorted = perStatus
     .filter((j) => groups.includes(tenantGroup(j)))
-    .sort((a, b) => saved(a) - saved(b) || order.indexOf(tenantGroup(a)) - order.indexOf(tenantGroup(b)));
-  const shown = filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
+    .sort((a, b) => saved(a) - saved(b) || order.indexOf(tenantGroup(a)) - order.indexOf(tenantGroup(b)) || (pageSize ? endedOn(b) - endedOn(a) : 0));
+  const filtered = filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
+  // Review change: the page tracker (paged lists only); the page is kept in ?past=
+  const pageCount = pageSize ? Math.max(1, Math.ceil(filtered.length / pageSize)) : 1;
+  const page = Math.min(pageCount, Math.max(1, Number(params.get('past')) || 1));
+  const setPage = (p: number) =>
+    setParams(
+      (q) => {
+        if (p > 1) q.set('past', String(p));
+        else q.delete('past');
+        return q;
+      },
+      { replace: true },
+    );
+  const shown = pageSize ? filtered.slice((page - 1) * pageSize, page * pageSize) : filtered;
+  const pastParam = pageSize && page > 1 ? `&past=${page}` : '';
+  const pager = pageCount > 1 && <Pagination className="hc-c40-pages" page={page} pageCount={pageCount} onPageChange={setPage} label="Past jobs pages" />;
   const count = (f: 'all' | TenantGroup) => (f === 'all' ? sorted.length : sorted.filter((j) => tenantGroup(j) === f).length);
   const when = (j: TenantJob) => j.when ?? j.next;
   const vendorLine = (name?: string) => {
@@ -128,7 +153,7 @@ export function TenantJobsList({
       : // Review change: a DIY job still to do opens its Plan task page (C12), with Mark done and the DIY coach
         j.diy?.task
         ? navigate(`${screenPath('C12')}?task=${j.diy.task}&from=${from}`)
-        : navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${from}`);
+        : navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${from}${pastParam}`);
   // Review change: the job's icon in a tile, left of its name
   const jobIcon = (j: TenantJob) =>
     jobIcons ? (
@@ -181,6 +206,7 @@ export function TenantJobsList({
               ))
             : empty}
         </div>
+        {pager}
         {note}
       </>
     );
@@ -251,6 +277,7 @@ export function TenantJobsList({
       ) : (
         empty
       )}
+      {pager}
       {note}
     </>
   );

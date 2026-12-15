@@ -11,7 +11,7 @@ import { Radio } from '../../../components/Radio/Radio';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { homeItems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
-import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
+import { newHomeowner, shortName, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
@@ -379,7 +379,7 @@ function SuggestChange({ device, onSend, onCancel }: { device: 'mobile' | 'web';
   const [type, setType] = useState(changeTypes[0]);
   const [text, setText] = useState('Filters by the return vent can be 1 or 4 inches thick; check the old one before you buy.');
   const web = device === 'web';
-  const creditName = useNewUser() === 'homeowner' ? `${NEW_PEOPLE.homeowner.firstName} ${NEW_PEOPLE.homeowner.lastName[0]}.` : 'Marty M.';
+  const creditName = useNewUser() === 'homeowner' ? shortName(newHomeowner()) : 'Marty M.';
 
   const body: ReactNode = (
     <>

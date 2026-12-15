@@ -42,7 +42,8 @@ export function WebStepHeader({ step, total = 6 }: { step: number; total?: numbe
 }
 
 /** The homeowner sign-up's three steps (shorter onboarding, Option A) */
-const ONBOARDING_STEPS = ['Account', 'Your home', 'Your agent'] as const;
+// Review change: Profile (C94) after Account, so the homeowner sign-up is 4 steps
+const ONBOARDING_STEPS = ['Account', 'Profile', 'Your home', 'Your agent'] as const;
 
 /**
  * Review change: the landlord sign-up's four steps (C02, C03, C41, C04 rental owner), shown with the same labelled

@@ -1,0 +1,4 @@
+/* C94 Your profile (new homeowner sign-up, step 2 of 4) */
+.hc-c94-required { color: var(--hc-danger); }
+/* The email and phone from sign-up, as rows with a note under them */
+.hc-c94-contact { display: flex; flex-direction: column; gap: var(--hc-space-1); }

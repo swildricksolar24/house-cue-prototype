@@ -12,7 +12,7 @@ import { TabBar } from '../../../components/TabBar/TabBar';
 import { UserBubble } from '../../../components/UserBubble/UserBubble';
 import { agent, currentHome, homeItems, landlord as landlordPerson, money, systems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
-import { getNewHome, isNewUser, NEW_PEOPLE } from '../../prototype/newUser';
+import { getNewHome, isNewUser, NEW_PEOPLE, newHomeowner } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
@@ -138,7 +138,7 @@ export default function AiAgentChat(_: ScreenProps) {
         ? freshAnswerFor(text, rentals, landlordName, true)
         : answerFor(text, rentals, landlordName)
       : (savedItemAnswer(text, saved, home.address) ??
-        (ownerFresh ? freshAnswerFor(text, home.address, NEW_PEOPLE.homeowner.firstName, false, saved) : answerFor(text, home.address)));
+        (ownerFresh ? freshAnswerFor(text, home.address, newHomeowner().firstName, false, saved) : answerFor(text, home.address)));
     window.setTimeout(() => setMessages((m) => [...m, { id: Date.now() + 1, from: 'agent', text: answer.text, quote: answer.quote }]), 600);
   };
 

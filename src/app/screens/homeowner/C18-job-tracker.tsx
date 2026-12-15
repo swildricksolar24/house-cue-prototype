@@ -26,7 +26,7 @@ import { cancelTenantRequest, getTenantRequest, REQUEST_BOOKING, updateTenantReq
 import { useTenantBack } from './_tenant-back';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { TENANT_JOB_DETAILS, type BidStatus, type TenantJobDetails } from './_tenant-job-details';
-import { groupTone, isRequest, OWNER_DIY_JOBS, ownerWording, personaTenant, tenantJobList, type TenantJob } from './_tenant-jobs';
+import { groupTone, isRequest, OWNER_DIY_JOBS, OWNER_PAST_JOBS, ownerWording, personaTenant, tenantJobList, type TenantJob } from './_tenant-jobs';
 import './C18-job-tracker.css';
 import { useCompanyName } from '../../prototype/portfolio';
 import { Card } from '../../../components/Card/Card';
@@ -127,8 +127,8 @@ function HomeownerJobRoute() {
   const [params] = useSearchParams();
   const { persona } = useTenantInvite();
   const id = params.get('job');
-  // Review change: the homeowner's own DIY jobs too (a finished one opens here)
-  const job = id ? [...tenantJobList(persona), ...OWNER_DIY_JOBS].find((j) => j.id === id) : undefined;
+  // Review change: the homeowner's own DIY jobs too (a finished one opens here), and their older past jobs
+  const job = id ? [...tenantJobList(persona), ...OWNER_DIY_JOBS, ...OWNER_PAST_JOBS].find((j) => j.id === id) : undefined;
   if (job) return <OwnerJobDetailsPage key={job.id} job={ownerWording(job)} openedFrom={params.get('from') === 'home' ? 'home' : 'jobs'} />;
   // Review change: a job booked at checkout (prototype/ownerJobs.ts) opens the tracker at Booked
   const saved = getOwnerJob(id);
@@ -573,7 +573,10 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
   const stage = job.stage ?? 'approval';
   useDemoActions(request && request.stage === 'sent' ? [{ label: 'Landlord approves', onClick: () => updateTenantRequest(request.id, { stage: 'booked' }) }] : []);
   const from = REQUEST_FROM[openedFrom];
-  const backTo = () => navigate(screenPath(from.code));
+  // Review change: opened from a later page of Jobs' Past jobs (?past=), Back and the breadcrumb return to that page
+  const [params] = useSearchParams();
+  const pastPage = params.get('past') ? `?past=${params.get('past')}` : '';
+  const backTo = () => navigate(`${screenPath(from.code)}${pastPage}`);
   const cancel =
     request && request.stage === 'sent'
       ? () => {
@@ -705,7 +708,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
   return (
     <WebShell role="tenant" nav={from.nav}>
       <div className="hc-web">
-        <ConsoleBreadcrumb parent={from.label} parentTo={screenPath(from.code)} current={job.title} />
+        <ConsoleBreadcrumb parent={from.label} parentTo={`${screenPath(from.code)}${pastPage}`} current={job.title} />
         <header className="hc-c18-web__head">
           <div className="hc-c18-request__title">
             <h1 className="hc-h2">{job.title}</h1>
@@ -839,6 +842,8 @@ const ownerText = (s: string) =>
 
 /** The job's cost lines (estimate, approved, held, paid) from the job's facts, or a report's estimate */
 function ownerCosts(job: TenantJob): [string, string][] {
+  // Review change: a past job from the homeowner's history has what they paid
+  if (job.paid) return [['Paid', job.paid]];
   const other = OTHER_JOBS.find((o) => o.id === job.id);
   if (other) {
     const rows = other.facts.filter(([label]) => ['Estimate', 'Approved up to', 'Approved', 'Cost', 'Paid', 'Payment'].includes(label));
@@ -853,7 +858,7 @@ const ownerTriage = (job: TenantJob) =>
   OTHER_JOBS.find((o) => o.id === job.id)?.facts.find(([label]) => label === 'Agent triage')?.[1] ?? reports.find((r) => r.id === job.id)?.triage;
 
 /** The price held or paid ("$125"), for Sign off and pay */
-const ownerPrice = (job: TenantJob) => OTHER_JOBS.find((o) => o.id === job.id)?.cost.match(/^\$[\d,]+/)?.[0];
+const ownerPrice = (job: TenantJob) => (job.paid ?? OTHER_JOBS.find((o) => o.id === job.id)?.cost)?.match(/^\$[\d,]+/)?.[0];
 
 /** Where the job is, in the homeowner's words: they approve, pick the pro and sign off (no landlord) */
 function ownerSteps(job: TenantJob, d: TenantJobDetails): Step[] {
@@ -921,7 +926,10 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
   const flow = useFlow();
   const [action, setAction] = useState<OwnerAction | null>(null);
   const from = OWNER_FROM[openedFrom];
-  const backTo = () => flow.go(from.code);
+  // Review change: opened from a later page of My jobs' Past jobs (?past=), Back and the breadcrumb return to that page
+  const [params] = useSearchParams();
+  const pastPage = openedFrom === 'jobs' && params.get('past') ? `?past=${params.get('past')}` : '';
+  const backTo = () => flow.go(from.code, pastPage || undefined);
 
   const job: TenantJob =
     action === 'approved'
@@ -1077,7 +1085,7 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
   return (
     <WebShell nav={from.nav}>
       <div className="hc-web">
-        <ConsoleBreadcrumb parent={from.label} parentTo={screenPath(from.code)} current={job.title} />
+        <ConsoleBreadcrumb parent={from.label} parentTo={`${screenPath(from.code)}${pastPage}`} current={job.title} />
         <header className="hc-c18-web__head">
           <div className="hc-c18-request__title">
             <h1 className="hc-h2">{job.title}</h1>
