@@ -24,7 +24,7 @@ export function RequestsVisitsCard({ device, owner = false }: { device: 'mobile'
   // Review change: a new homeowner or tenant with nothing yet gets a line saying so, not an empty table
   const nothingYet = useNoJobsYet(owner);
   // Review change: on the tenant Home the card is called Jobs (the homeowner Home keeps Requests and visits)
-  const title = owner ? 'Requests and visits' : 'Jobs';
+  const title = owner ? 'Requests and Visits' : 'Jobs';
   const list = nothingYet ? (
     <p className="hc-medium hc-muted">
       {owner ? 'No requests or visits yet. Jobs you start show up here.' : 'There are currently no jobs. Issues you report show up here.'}

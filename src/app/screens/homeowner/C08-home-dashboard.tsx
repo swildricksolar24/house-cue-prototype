@@ -54,7 +54,7 @@ export default function HomeDashboard(_: ScreenProps) {
   const checklist = (
     <SetupChecklist
       // Review change: once all 9 items are done the title says so
-      title={done >= setupChecklist.length ? 'You’re all set' : 'Finish setting up your home'}
+      title={done >= setupChecklist.length ? 'You’re All Set' : 'Finish Setting Up Your Home'}
       completed={done}
       total={setupChecklist.length}
       numbered
@@ -73,7 +73,7 @@ export default function HomeDashboard(_: ScreenProps) {
   );
 
 
-  const tip = <AgentCard>{fresh ? NEW_TIP : AGENT_TIP}</AgentCard>;
+  const tip = <AgentCard name="HouseCue Agent">{fresh ? NEW_TIP : AGENT_TIP}</AgentCard>;
 
   // Review change: a homeowner has no landlord, so Home doesn't show the tenant's Rental info and access card. In its
   // place, Your home: the permanent way in to the home's rooms (C63 Rooms and materials) and its systems and appliances
@@ -109,7 +109,7 @@ export default function HomeDashboard(_: ScreenProps) {
           <Icon name="home" size={24} />
         </span>
         <span className="hc-c08-home__text">
-          <span className="hc-medium-semibold">Rooms and materials</span>
+          <span className="hc-medium-semibold">Rooms and Materials</span>
           <span className="hc-c08-home__count">
             <span className="hc-h3">{rooms.length}</span>
             <span className="hc-medium hc-muted">{rooms.length === 1 ? 'room' : 'rooms'}</span>
@@ -134,7 +134,7 @@ export default function HomeDashboard(_: ScreenProps) {
           <TaskIcon kind="ac-unit" />
         </span>
         <span className="hc-c08-home__text">
-          <span className="hc-medium-semibold">Systems and appliances</span>
+          <span className="hc-medium-semibold">Systems and Appliances</span>
           <span className="hc-c08-home__count">
             <span className="hc-h3">{items.length}</span>
             <span className="hc-medium hc-muted">{items.length === 1 ? 'item' : 'items'}</span>
@@ -159,7 +159,7 @@ export default function HomeDashboard(_: ScreenProps) {
         {/* Review change: the tenant Home's Requests and visits (same data, same UI; was Due soon, no See plan link),
             above the setup checklist */}
         <RequestsVisitsCard owner device="mobile" />
-        <h2 className="hc-large-bold">Your home</h2>
+        <h2 className="hc-large-bold">Your Home</h2>
         {homeTiles}
         {homeRecord}
         {checklist}
@@ -198,7 +198,7 @@ export default function HomeDashboard(_: ScreenProps) {
               <div className="hc-c08-budget__head">
                 <div className="hc-c08-budget__title">
                   <h2 className="hc-large-bold" id="hc-c08-budget-title">
-                    Agent budget
+                    Agent Budget
                   </h2>
                   <p className="hc-small hc-muted">What your agent can spend for you each month before it asks.</p>
                 </div>
@@ -231,7 +231,7 @@ export default function HomeDashboard(_: ScreenProps) {
                 Home's Requests and visits card (was Due soon), same data, same UI (_tenant-home-cards.tsx), above the
                 setup checklist */}
             <Card className="hc-c84-card--gap" padding="large" gap={1}>
-              <h2 className="hc-large-bold">Your home</h2>
+              <h2 className="hc-large-bold">Your Home</h2>
               {homeTiles}
               {homeRecord}
             </Card>
