@@ -69,17 +69,8 @@ export default function AgentIntro(_: ScreenProps) {
   // it was moved to Account (C34) and moved back here
   const spend = (
     <>
-      {/* Review change: no lines between the parts; the ability cards and the spend card already box them */}
-      <section className="hc-c06-spend" aria-labelledby="hc-c06-spend-title">
-        <div className="hc-c06-spend__head">
-          <h2 id="hc-c06-spend-title" className="hc-h4">
-            How much can I spend without asking?
-          </h2>
-          <p className="hc-small hc-muted">Per booking. Anything over it, I check with you first.</p>
-        </div>
-        <SpendCard value={limit} onChange={setLimit} autoBook={autoBook} onAutoBookChange={setAutoBook} />
-      </section>
-      {/* Review change: the agent-contact consent redesigned like the spending limit above it: a question with a short
+      {/* Review change: Can I contact pros for you? comes first, above the spending limit (was below it) */}
+      {/* Review change: the agent-contact consent redesigned like the spending limit (now below it): a question with a short
           explainer, then the consent in a card that turns blue when ticked (review change: the Email / Text / Call tiles
           that were in the card are removed). "Needed to request quotes" moved from the link to the explainer. */}
       <section className="hc-c06-spend" aria-labelledby="hc-c06-consent-title">
@@ -101,6 +92,16 @@ export default function AgentIntro(_: ScreenProps) {
           </ConsentRow>
         </Card>
       </section>
+      {/* Review change: no lines between the parts; the ability cards and the spend card already box them */}
+      <section className="hc-c06-spend" aria-labelledby="hc-c06-spend-title">
+        <div className="hc-c06-spend__head">
+          <h2 id="hc-c06-spend-title" className="hc-h4">
+            How much can I spend without asking?
+          </h2>
+          <p className="hc-small hc-muted">Per booking. Anything over it, I check with you first.</p>
+        </div>
+        <SpendCard value={limit} onChange={setLimit} autoBook={autoBook} onAutoBookChange={setAutoBook} />
+      </section>
       <p className="hc-small hc-muted">
         Quotes per request, price negotiation, free estimates and what happens if a pro cancels start with our defaults. Change
         them any time in Agent preferences.
@@ -117,7 +118,7 @@ export default function AgentIntro(_: ScreenProps) {
         header={{ title: 'Your agent', onBack: () => flow.go('C04', '?from=agent') }}
         bottom={<BottomActions primaryLabel="Finish setup" onPrimary={flow.goNext} />}
       >
-        <OnboardingStepper step={3} />
+        <OnboardingStepper step={4} />
         <AgentCard>{GREETING}</AgentCard>
         {list}
         {spend}
@@ -129,7 +130,7 @@ export default function AgentIntro(_: ScreenProps) {
     <WebShell layout="onboarding" className="hc-onb-web">
       {/* Review change: wider than the other onboarding steps (560) so the three ability cards fit side by side */}
       <WebCard width={720}>
-        <OnboardingStepper step={3} />
+        <OnboardingStepper step={4} />
         <AgentCard>{GREETING}</AgentCard>
         {list}
         {spend}

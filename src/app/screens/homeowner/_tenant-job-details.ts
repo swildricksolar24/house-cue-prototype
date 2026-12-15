@@ -81,6 +81,19 @@ export const TENANT_JOB_DETAILS: Record<string, TenantJobDetails> = {
   'history-water-heater': { description: 'Water heater flush (yearly upkeep)', room: 'Utility closet · water heater', category: 'Plumbing', attachments: 'None', reported: 'Planned by your landlord' },
   'history-hvac-filter': { description: 'HVAC filter replaced (routine upkeep)', room: 'Hallway · return vent', category: 'HVAC', attachments: 'None', reported: 'Planned by your landlord' },
 
+  // Review change: the homeowner's past jobs (_tenant-jobs.ts OWNER_PAST_JOBS; homeowner only). Upkeep reads "Your care plan".
+  'past-patio-tile': { description: 'Quote to re-tile the back patio; a few tiles are loose and faded', room: 'Back patio · tile', category: 'Tile', attachments: '4 photos', reported: 'Jul 1, 2025' },
+  'past-roof-tiles': { description: 'Two cracked tiles on the roof line, found at a photo check-up', room: 'Roof · tile', category: 'Roofing', attachments: '3 photos', reported: 'Jun 12, 2025' },
+  'past-drip-line': { description: 'Drip line split by the back bed; water pooling against the wall', room: 'Back yard · irrigation', category: 'Irrigation', attachments: '2 photos', reported: 'Jun 20, 2025' },
+  'past-garage-tuneup': { description: 'Garage door springs and rollers tuned (yearly upkeep)', room: 'Garage · door opener', category: 'Garage doors', attachments: 'None', reported: 'Planned by your landlord' },
+  'past-ac-tuneup': { description: 'AC tune-up before summer (yearly upkeep)', room: 'Side yard · AC / heat pump', category: 'HVAC', attachments: 'None', reported: 'Planned by your landlord' },
+  'past-pool-motor': { description: 'Pool pump hums but won’t start; the seal is leaking', room: 'Back yard · pool pump', category: 'Pool', attachments: '1 video', reported: 'Feb 3, 2025' },
+  'past-water-heater-flush': { description: 'Water heater tank flush (yearly upkeep)', room: 'Garage · water heater', category: 'Plumbing', attachments: 'None', reported: 'Planned by your landlord' },
+  'past-dryer-vent': { description: 'Vent hose crushed behind the dryer; clothes take two cycles to dry', room: 'Laundry · dryer vent', category: 'Duct cleaning', attachments: '1 photo', reported: 'Sep 30, 2024' },
+  'past-softener-service': { description: 'Resin bed serviced and hardness tested (yearly upkeep)', room: 'Garage · water softener', category: 'Water treatment', attachments: 'None', reported: 'Planned by your landlord' },
+  'past-dishwasher-gasket': { description: 'Water leaking from the bottom of the dishwasher door', room: 'Kitchen · dishwasher', category: 'Appliances', attachments: '2 photos', reported: 'May 1, 2024' },
+  'past-ice-maker': { description: 'Ice maker stopped making ice', room: 'Kitchen · refrigerator', category: 'Appliances', attachments: '1 photo', reported: 'Jan 9, 2024' },
+
   // Marvin Berry · 812 S 4th Ave
   'water-heater': { description: 'No hot water; the water heater pilot light is out', room: 'Garage · water heater', category: 'Plumbing', attachments: '2 photos', reported: 'Yesterday' },
   'ac-filter-fourth': { description: 'AC filter replacement (routine upkeep)', room: 'Hallway · return vent', category: 'HVAC', attachments: 'None', reported: 'Planned by your landlord' },

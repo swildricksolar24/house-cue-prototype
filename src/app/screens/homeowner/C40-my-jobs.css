@@ -119,3 +119,5 @@
 }
 .hc-c40-job-icon > svg { width: 24px; height: 24px; }
 .hc-c40-job-cell { display: flex; align-items: center; gap: var(--hc-space-3); }
+/* Review change: the Past jobs page tracker, under the last row */
+.hc-c40-pages { padding-top: var(--hc-space-1); }

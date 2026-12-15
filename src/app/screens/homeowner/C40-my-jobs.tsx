@@ -13,6 +13,9 @@ import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C40-my-jobs.css';
 
+/** Review change: Past jobs list 5 a page, with a page tracker under them (homeowner and tenant, web and phone) */
+const PAST_PAGE_SIZE = 5;
+
 /** C40 My jobs — Figma mobile 211:11348, web 211:11349 (J1 Review & book step 5, Job in progress step 1).
  *  States: ?state=empty|loading|error (109:4106…109:4617), ?state=tenant (tenant view, status only, 272:35989 / 321:75712). */
 export default function MyJobs(_: ScreenProps) {
@@ -72,7 +75,7 @@ export default function MyJobs(_: ScreenProps) {
               {/* Review change: current jobs (Upcoming, Active), then Past jobs on their own */}
               <TenantJobsList jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} />
               <h2 className="hc-large-bold">Past jobs</h2>
-              <TenantJobsList jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} />
+              <TenantJobsList jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
             </>
           )}
         </MobileShell>
@@ -102,7 +105,7 @@ export default function MyJobs(_: ScreenProps) {
                 <h2 id="hc-c40-past-title" className="hc-large-bold">
                   Past jobs
                 </h2>
-                <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
+                <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
               </Card>
             </>
           )}
@@ -123,7 +126,7 @@ export default function MyJobs(_: ScreenProps) {
           <>
             <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} />
             <h2 className="hc-large-bold">Past jobs</h2>
-            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} />
+            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
           </>
         )}
       </MobileShell>
@@ -151,7 +154,7 @@ export default function MyJobs(_: ScreenProps) {
               <h2 id="hc-c40-past-title" className="hc-large-bold">
                 Past jobs
               </h2>
-              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} />
+              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
             </Card>
           </>
         )}

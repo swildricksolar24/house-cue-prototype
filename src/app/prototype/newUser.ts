@@ -79,7 +79,52 @@ export function clearNewUser() {
   // Review change: and the home confirmed on Your home (C04, screens/homeowner/_onboarding.tsx saveHome), so the next
   // user's Your home starts blank
   saveText('session', 'hc-signup-home', null);
+  // Review change: and the new homeowner's profile (sign-up email and phone, then Your profile, C94)
+  saveText('session', OWNER_PROFILE_KEY, null);
   signal.emit();
+}
+
+/**
+ * Review change: the new homeowner's own details: the email and phone typed on sign-up (C02), then their name, language
+ * and theme from Your profile (C94, the second sign-up step). Account's Profile card (C34) shows and edits them, and the
+ * pages that greet or credit them use the name. Cleared with the rest of the new user on any sign-in or sign-out.
+ */
+export type ThemePref = 'device' | 'light' | 'dark';
+export type OwnerProfile = { firstName: string; lastName: string; email: string; phone: string; language: string; theme: ThemePref };
+const OWNER_PROFILE_KEY = 'hc-new-owner-profile';
+const getOwnerProfile = () => loadJson<Partial<OwnerProfile>>('session', OWNER_PROFILE_KEY, {});
+export function saveNewOwnerProfile(changes: Partial<OwnerProfile>) {
+  saveJson('session', OWNER_PROFILE_KEY, { ...getOwnerProfile(), ...changes });
+  signal.emit();
+}
+/** What the new homeowner has given so far (empty until sign-up) */
+export const getNewOwnerProfile = getOwnerProfile;
+/**
+ * The new homeowner as they gave their details, with Lorraine Baines (NEW_PEOPLE) for anything not given yet (a page
+ * opened without signing up)
+ */
+/** A full name as first name and the rest (Your profile, C94, and Account ask for one Full name) */
+export function splitName(full: string): { firstName: string; lastName: string } {
+  const [firstName = '', ...rest] = full.trim().split(/\s+/);
+  return { firstName, lastName: rest.join(' ') };
+}
+
+/** The name on credits: first name and last initial ("Lorraine B."), or just the first name */
+export const shortName = (p: { firstName: string; lastName: string }) =>
+  p.lastName ? `${p.firstName} ${p.lastName[0]}.` : p.firstName;
+
+export function newHomeowner(): OwnerProfile {
+  const p = getOwnerProfile();
+  const base = NEW_PEOPLE.homeowner;
+  return {
+    firstName: p.firstName || base.firstName,
+    // A one-word name has no last name (not the sample one)
+    lastName: p.firstName ? (p.lastName ?? '') : base.lastName,
+    email: p.email || base.email,
+    phone: p.phone || base.phone,
+    language: p.language || 'English',
+    theme: p.theme || 'device',
+  };
 }
 
 /**

@@ -10,7 +10,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { accountHomes, currentHome, homeowner } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
-import { getNewHome, NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
+import { getNewHome, newHomeowner, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
@@ -68,7 +68,7 @@ function NewOwnerBilling() {
   const { device } = usePrototype();
   const flow = useFlow();
   const fromSettings = useSearchParams()[0].get('from') === 'settings';
-  const person = NEW_PEOPLE.homeowner;
+  const person = newHomeowner();
   const [email, setEmail] = useState(person.email);
   const home = getNewHome();
   const back = () => flow.go('C34');
