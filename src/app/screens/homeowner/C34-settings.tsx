@@ -4,7 +4,7 @@ import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { demoAccount, homeowner, landlord, landlordDemoAccount } from '../../data/sample';
 import { useCurrentHome } from '../../prototype/HomeContext';
-import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
+import { NEW_PEOPLE, newHomeowner, saveNewOwnerProfile, splitName, useNewUser, type OwnerProfile, type ThemePref } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { getActiveUser } from '../../prototype/journeys';
 import { firstName, rentalLabel, useTenantInvite } from '../../prototype/tenantInvite';
@@ -21,7 +21,6 @@ import { defaultSignIn, signInSummary, SignInDialog } from './_sign-in-dialog';
 import { Card } from '../../../components/Card/Card';
 import './C34-settings.css';
 
-type ThemePref = 'device' | 'light' | 'dark';
 const themeLabels: Record<ThemePref, string> = { device: 'Match my device', light: 'Light', dark: 'Dark' };
 
 /**
@@ -58,7 +57,7 @@ function SettingsPage(_: ScreenProps) {
         : isTenant
           ? { ...tenantMe, phone: tenantMe.phone || (newUser === 'tenant' ? NEW_PEOPLE.tenant.phone : '') }
           : newUser === 'homeowner'
-            ? NEW_PEOPLE.homeowner
+            ? newHomeowner()
             : { ...homeowner, phone: demoAccount.phone };
   const { home } = useCurrentHome();
   const role = isLandlord ? 'landlord' : isTenant ? 'tenant' : 'homeowner';
@@ -77,8 +76,16 @@ function SettingsPage(_: ScreenProps) {
       <DetailRow label="Entry notices" value="Text and email, 24 h before a visit" />
     </>
   );
-  // Editable profile (prototype state only)
-  const [name, setName] = useState(me.firstName);
+  // Editable profile (prototype state only). Review change: the new homeowner's is what they gave on sign-up and Your
+  // profile (C94): their full name, email, phone, language and theme, and changes here are saved back
+  const ownerNew = newUser === 'homeowner' && !isLandlord && !isTenant;
+  const profile = ownerNew ? newHomeowner() : null;
+  const keep = (changes: Partial<OwnerProfile>) => ownerNew && saveNewOwnerProfile(changes);
+  const [name, setNameState] = useState(profile ? `${profile.firstName} ${profile.lastName}`.trim() : me.firstName);
+  const setName = (v: string) => {
+    setNameState(v);
+    keep(splitName(v));
+  };
   // Review change: Manage on the Sign-in card opens the Sign-in & security dialog; its changes update the card
   // A tenant who just joined has one sign-in (the email code, this browser); so does a new user (prototype/newUser.ts)
   const [signIn, setSignIn] = useState(() => {
@@ -86,14 +93,18 @@ function SettingsPage(_: ScreenProps) {
     return isTenant || newUser ? { ...d, apple: false, sessions: d.sessions.slice(0, 1) } : d;
   });
   const [managingSignIn, setManagingSignIn] = useState(false);
-  const [email, setEmail] = useState(me.email);
-  const [phone, setPhone] = useState(me.phone);
-  const [language, setLanguage] = useState('English');
+  const [email, setEmailState] = useState(me.email);
+  const [phone, setPhoneState] = useState(me.phone);
+  const [language, setLanguageState] = useState(profile?.language ?? 'English');
+  const setEmail = (v: string) => (setEmailState(v), keep({ email: v }));
+  const setPhone = (v: string) => (setPhoneState(v), keep({ phone: v }));
+  const setLanguage = (v: string) => (setLanguageState(v), keep({ language: v }));
   const [valuables, setValuables] = useState('Owners only');
-  const [themePref, setThemePref] = useState<ThemePref>('device');
+  const [themePref, setThemePref] = useState<ThemePref>(profile?.theme ?? 'device');
   // Theme actually switches the prototype; "Match my device" follows the OS setting
   const applyTheme = (pref: ThemePref) => {
     setThemePref(pref);
+    keep({ theme: pref });
     if (pref === 'device') setTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     else setTheme(pref);
   };
@@ -187,28 +198,9 @@ function SettingsPage(_: ScreenProps) {
     </Button>
   );
 
-  if (device === 'mobile') {
-    return (
-      <MobileShell header={{ title: 'Settings', showBack: false }} tab="account" role={role}>
-        <h2 className="hc-large-bold">{isTenant ? 'Your rental' : 'Billing'}</h2>
-        {isTenant ? rentalRows : billingRow}
-        {managersRow}
-        <h2 className="hc-large-bold">Privacy</h2>
-        {isTenant ? tenantPrivacy : privacyRows}
-        <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
-        {/* Review change: no Export my data for tenants */}
-        {!isTenant && exportRow}
-        {!isLandlord && !isTenant && deactivateHomeRow}
-        {deleteLink}
-        {logOut}
-      </MobileShell>
-    );
-  }
-
-  // Review change: the web cards as pieces, so the tenant's single column can list them in its own order
-  const profileCard = (
-    <Card padding="large" gap={1}>
-      <h2 className="hc-large-bold">Profile</h2>
+  // Review change: the profile rows, shared by the web Profile card and the phone's Profile section (the phone had none)
+  const profileRows = (
+    <>
       {/* Review change: every Edit opens an inline editor (prototype only; nothing is sent) */}
       <EditableRow kind="text" label="Name" display={name} value={name} onSave={setName} />
       {/* Review change: landlord only, the business name (shown on Portfolio, billing, tenants' screens, invites) */}
@@ -234,6 +226,35 @@ function SettingsPage(_: ScreenProps) {
         options={Object.entries(themeLabels).map(([v, l]) => ({ value: v, label: l }))}
         onSave={(v) => applyTheme(v as ThemePref)}
       />
+    </>
+  );
+
+  if (device === 'mobile') {
+    return (
+      <MobileShell header={{ title: 'Settings', showBack: false }} tab="account" role={role}>
+        {/* Review change: Profile on the phone too (was web only), first, as on web */}
+        <h2 className="hc-large-bold">Profile</h2>
+        {profileRows}
+        <h2 className="hc-large-bold">{isTenant ? 'Your rental' : 'Billing'}</h2>
+        {isTenant ? rentalRows : billingRow}
+        {managersRow}
+        <h2 className="hc-large-bold">Privacy</h2>
+        {isTenant ? tenantPrivacy : privacyRows}
+        <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
+        {/* Review change: no Export my data for tenants */}
+        {!isTenant && exportRow}
+        {!isLandlord && !isTenant && deactivateHomeRow}
+        {deleteLink}
+        {logOut}
+      </MobileShell>
+    );
+  }
+
+  // Review change: the web cards as pieces, so the tenant's single column can list them in its own order
+  const profileCard = (
+    <Card padding="large" gap={1}>
+      <h2 className="hc-large-bold">Profile</h2>
+      {profileRows}
     </Card>
   );
   const signInCard = (

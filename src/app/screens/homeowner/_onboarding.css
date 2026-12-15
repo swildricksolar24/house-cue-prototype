@@ -168,7 +168,28 @@
 }
 .hc-onb-stepper__item--done .hc-onb-stepper__dot,
 .hc-onb-stepper__item--current .hc-onb-stepper__dot { background: var(--hc-primary); color: var(--hc-on-primary); }
-.hc-onb-stepper__item--current .hc-onb-stepper__dot { box-shadow: 0 0 0 4px var(--hc-selected); }
+/* Review change: the current step's ring pulses, looping (was a still 4px halo): it grows a little (to 1.1×; review change:
+   was 1.2×) while fading in from 0 to 40%, and is back at 0 when it reaches full size; then it starts again (review
+   change: it used to shrink back at 40%). A still ring at 40% for reduced motion. */
+.hc-onb-stepper__item--current .hc-onb-stepper__dot { position: relative; }
+.hc-onb-stepper__item--current .hc-onb-stepper__dot::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--hc-primary); /* review change: 1.5px for a while, which most screens draw as 1px */
+  border-radius: var(--hc-radius-pill);
+  pointer-events: none;
+  opacity: 0;
+  animation: hc-onb-stepper-ring 2.4s ease-out infinite;
+}
+@keyframes hc-onb-stepper-ring {
+  0% { opacity: 0; transform: scale(1); }
+  50% { opacity: 0.4; }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-onb-stepper__item--current .hc-onb-stepper__dot::before { animation: none; opacity: 0.4; }
+}
 .hc-onb-stepper__item--todo .hc-onb-stepper__dot { border: 2px solid var(--hc-border-strong); color: var(--hc-text-muted); }
 .hc-onb-stepper__label { font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }
 .hc-onb-stepper__item--current .hc-onb-stepper__label { color: var(--hc-text); }

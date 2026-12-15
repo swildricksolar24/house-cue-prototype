@@ -37,6 +37,10 @@ export type TenantJob = {
   href?: string;
   /** Review change: the job's own icon (saved homeowner jobs: the item's icon); else it's picked from the title */
   icon?: TaskIconKind;
+  /** Review change: when a past job ended (ISO date), so Past jobs list newest first; else it's read from `when` / `next` */
+  ended?: string;
+  /** Review change: what the homeowner paid for a past job ("$140 · Jun 28, 2025 · Visa ending 4242"), its Cost card */
+  paid?: string;
 };
 
 /**
@@ -55,8 +59,8 @@ export const groupTone = (j: TenantJob): StatusTone => TENANT_GROUPS.find((g) =>
 
 /** Prior maintenance the sample tenant (Clara, Unit A) can see; a tenant who just joined sees only their closed jobs */
 const SAMPLE_HISTORY: TenantJob[] = [
-  { id: 'history-water-heater', title: 'Water heater flushed', status: 'Done', tone: 'success', next: 'Jun 2026 · Copperwick Pipe Co.', when: 'Jun 2026', vendor: 'Copperwick Pipe Co.', kind: 'closed', stage: 'done' },
-  { id: 'history-hvac-filter', title: 'HVAC filter replaced', status: 'Done', tone: 'success', next: 'Apr 2026 · Bluequail Air Service', when: 'Apr 2026', vendor: 'Bluequail Air Service', kind: 'closed', stage: 'done' },
+  { id: 'history-water-heater', title: 'Water heater flushed', status: 'Done', tone: 'success', next: 'Done Jun 2026', vendor: 'Copperwick Pipe Co.', kind: 'closed', stage: 'done' },
+  { id: 'history-hvac-filter', title: 'HVAC filter replaced', status: 'Done', tone: 'success', next: 'Done Apr 2026', vendor: 'Bluequail Air Service', kind: 'closed', stage: 'done' },
 ];
 
 /** Review change: a request the tenant sent with Report an issue, as a job: "With your landlord" until it's booked */
@@ -101,6 +105,60 @@ export const OWNER_DIY_JOBS: TenantJob[] = [
     diy: { due: 'Sep 20', room: 'Kitchen · disposal', category: 'Appliances', cost: '$0', work: 'Ground ice and baking soda, then flushed it with cold water' },
   },
 ];
+/**
+ * Review change: more of the homeowner's job history for My jobs' Past jobs (homeowner only; Home's Requests and visits
+ * still shows two per status, so it doesn't change). The pro jobs and DIY tasks are the ones on each item's History tab
+ * (_item-details.ts: same work, pro, date and cost), plus a job the homeowner declined. Their details pages read
+ * _tenant-job-details.ts (pro jobs) or `diy` (DIY).
+ */
+const pastPro = (id: string, title: string, vendor: string, ended: string, cost: string, fixed = true): TenantJob => {
+  const day = new Date(`${ended}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return { id, title, status: 'Done', tone: 'success', next: `${fixed ? 'Fixed' : 'Done'} ${day}`, vendor, kind: 'closed', stage: 'done', ended, paid: `${cost} · ${day} · Visa ending 4242` };
+};
+const pastDiy = (id: string, title: string, ended: string, diy: Required<Omit<NonNullable<TenantJob['diy']>, 'task'>>): TenantJob => ({
+  id,
+  title,
+  status: 'Done by you',
+  tone: 'success',
+  next: `Done ${diy.due}`,
+  kind: 'closed',
+  vendor: 'You',
+  stage: 'done',
+  ended,
+  diy,
+});
+export const OWNER_PAST_JOBS: TenantJob[] = [
+  pastDiy('past-softener-salt', 'Added softener salt', '2025-11-10', { due: 'Nov 10, 2025', room: 'Garage · water softener', category: 'Plumbing', cost: '$12 · two bags of salt', work: 'Topped up the brine tank with two bags of salt' }),
+  pastDiy('past-dishwasher-filter', 'Cleaned the dishwasher filter', '2025-09-22', { due: 'Sep 22, 2025', room: 'Kitchen · dishwasher', category: 'Appliances', cost: '$0', work: 'Took the filter out, rinsed it and cleared the drain' }),
+  pastDiy('past-fridge-filter', 'Replaced the fridge water filter', '2025-08-03', { due: 'Aug 3, 2025', room: 'Kitchen · refrigerator', category: 'Appliances', cost: '$45 · one filter', work: 'Swapped the water filter, then ran two gallons through it' }),
+  { id: 'past-patio-tile', title: 'Re-tile the patio', status: 'Declined', tone: 'neutral', next: 'Declined Jul 8, 2025', kind: 'closed', stage: 'declined', ended: '2025-07-08' },
+  pastPro('past-roof-tiles', 'Cracked roof tiles replaced', 'Summit Tile & Roof', '2025-07-02', '$240'),
+  pastPro('past-drip-line', 'Broken drip line fixed', 'Greenline Irrigation', '2025-06-28', '$140'),
+  pastPro('past-garage-tuneup', 'Garage door springs and rollers tuned', 'Ocotillo Garage Doors', '2025-04-22', '$129', false),
+  pastPro('past-ac-tuneup', 'AC tune-up', 'Zephyrline HVAC', '2025-03-12', '$149', false),
+  pastPro('past-pool-motor', 'Pool pump motor repaired', 'Fernhollow Pool Care', '2025-02-18', '$310'),
+  pastPro('past-water-heater-flush', 'Water heater tank flushed', 'Ironwood Plumbing', '2024-12-02', '$135', false),
+  pastPro('past-dryer-vent', 'Dryer vent cleaned', 'Cactus Duct Pros', '2024-10-14', '$95'),
+  pastPro('past-softener-service', 'Water softener serviced', 'Clearwater Soft Water', '2024-09-05', '$110', false),
+  pastPro('past-dishwasher-gasket', 'Dishwasher door gasket replaced', 'Pinnacle Appliance Repair', '2024-05-05', '$85'),
+  pastPro('past-ice-maker', 'Ice maker repaired', 'Pinnacle Appliance Repair', '2024-01-14', '$165'),
+];
+
+/**
+ * Review change: when a past job ended, for sorting Past jobs newest first: its `ended` date, else the date in its When or
+ * status line ("Fixed Oct 28", "Jun 2026", "Done Sep 20"; no year means this year, 2026). Today and just now come first.
+ */
+const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function endedOn(j: TenantJob): number {
+  if (j.ended) return Date.parse(j.ended);
+  const text = `${j.when ?? ''} ${j.next}`;
+  if (/today|just now/i.test(text)) return Number.MAX_SAFE_INTEGER;
+  if (/yesterday/i.test(text)) return Number.MAX_SAFE_INTEGER - 1;
+  const m = text.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)?\.?\s+(?:(\d{1,2})(?!\d))?,?\s*(\d{4})?/);
+  if (!m) return 0;
+  return Date.UTC(m[3] ? Number(m[3]) : 2026, MONTH_ABBR.indexOf(m[1]), m[2] ? Number(m[2]) : 1);
+}
+
 /** A sent request's id (it opens its status page, C18 ?request=) */
 export const isRequest = (j: TenantJob) => j.id.startsWith('req-');
 

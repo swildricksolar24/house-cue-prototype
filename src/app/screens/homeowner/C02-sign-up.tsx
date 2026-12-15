@@ -11,7 +11,7 @@ import { getActiveUser, screenPath, stepPath } from '../../prototype/journeys';
 import { acceptTenantInvite, getTenantInvite, signInTenantDemo, tenantInviteDetails } from '../../prototype/tenantInvite';
 import { useDemoActions, VERIFY_CODE } from '../../prototype/DemoTools';
 import { openDemoUser } from '../../prototype/demoUser';
-import { isNewUser, NEW_PEOPLE, NEW_USER_LABEL, resetNewUser, startNewUser } from '../../prototype/newUser';
+import { isNewUser, NEW_PEOPLE, NEW_USER_LABEL, resetNewUser, saveNewOwnerProfile, startNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -34,7 +34,7 @@ type Mode = 'signup' | 'signin';
  * (?state=signin, or "I have an account"): "Welcome back", email only, no step counter; Verify goes to Home (C08).
  * Continue with Apple / Google skips the email code on sign in (→ Home); on the homeowner and landlord sign-up it fills in the email.
  *
- * Review change (shorter onboarding, Option A): the homeowner sign-up is step 1 of 3 and carries the agreements as one
+ * Review change (shorter onboarding, Option A): the homeowner sign-up is step 1 of 3 (review change: of 4, with Profile, C94) and carries the agreements as one
  * line under the form (Terms, how disputes work, Privacy Policy → X08); the separate Agreements step (C41) is gone.
  * The landlord sign-up keeps 6 steps and its C41 step.
  *
@@ -77,7 +77,7 @@ export default function SignUp(_: ScreenProps) {
   const shortFlow = flow.journey.slug === 'onboarding';
   // Review change: the landlord sign-up counts 4 steps (sign up, language, agreements, your home); it said "of 6" but
   // has no step 5 or 6 (the address step goes on to Add property)
-  const total = shortFlow ? 3 : flow.journey.slug === 'landlord-portfolio' ? 4 : 6;
+  const total = shortFlow ? 4 : flow.journey.slug === 'landlord-portfolio' ? 4 : 6;
   const landlordSignUp = flow.journey.slug === 'landlord-portfolio';
   const tenantSignIn = getActiveUser() === 'tenant';
   const routeKey: AccountKey =
@@ -184,6 +184,8 @@ export default function SignUp(_: ScreenProps) {
       // Review change: a new sign-up starts fresh (nothing kept from an earlier new homeowner or landlord)
       resetNewUser(role);
       startNewUser(role);
+      // Review change: the new homeowner's email and phone, for Your profile (C94) and Account's Profile card
+      if (role === 'homeowner') saveNewOwnerProfile({ email: email.trim(), phone: phone.trim() });
     }
     if (invite) {
       const joined = completePendingInvite();

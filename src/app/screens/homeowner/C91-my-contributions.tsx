@@ -7,7 +7,7 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
-import { NEW_PEOPLE, useNewUser, useNewUserState } from '../../prototype/newUser';
+import { newHomeowner, shortName, useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -123,7 +123,7 @@ export default function MyContributions({ variant }: ScreenProps) {
   // step 4 · Pending review", …). A state picked on the prototype bar (?state=, Default included) still shows that state.
   const screenState = useNewUserState(rawState, ['homeowner']);
   // Review change: the footnote example on How guide credits work uses the new homeowner's own name (was Marty M.)
-  const creditName = useNewUser() === 'homeowner' ? `${NEW_PEOPLE.homeowner.firstName} ${NEW_PEOPLE.homeowner.lastName[0]}.` : 'Marty M.';
+  const creditName = useNewUser() === 'homeowner' ? shortName(newHomeowner()) : 'Marty M.';
   const flow = useFlow();
   const [tab, setTab] = useState<Tab>(variant.includes('guide suggestions') ? 'guides' : 'recs');
   const [removed, setRemoved] = useState<string[]>([]);

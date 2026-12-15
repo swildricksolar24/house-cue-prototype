@@ -2,7 +2,7 @@ import { Button } from '../../../components/Button/Button';
 import { Logo } from '../../../components/Logo/Logo';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { getNewHome, NEW_HOME_ADDRESS, NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
+import { getNewHome, NEW_HOME_ADDRESS, newHomeowner, useNewUser } from '../../prototype/newUser';
 import { MobileShell } from '../../shells/MobileShell';
 import type { ScreenProps } from '../registry';
 import condenserPhoto from './assets/work-condenser.jpg';
@@ -24,7 +24,7 @@ export default function TransactionalEmails(_: ScreenProps) {
   // 2218 W Palm Ln, Phoenix, AZ for everyone)
   const fresh = useNewUser() === 'homeowner';
   const newHome = getNewHome();
-  const firstName = fresh ? NEW_PEOPLE.homeowner.firstName : 'Alex';
+  const firstName = fresh ? newHomeowner().firstName : 'Alex';
   const where = fresh
     ? newHome
       ? `${newHome.address}, ${newHome.city}, AZ`

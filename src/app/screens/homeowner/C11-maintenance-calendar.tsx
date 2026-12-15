@@ -116,9 +116,11 @@ export default function MaintenanceCalendar(_: ScreenProps) {
       opens: 'C12',
     }))
     .filter((t) => MONTHS.includes(t.month));
-  const dueNow = savedTasks.filter((t) => t.month === 'November' && t.id !== doneId && !done.includes(t.id)).length;
-  const doneCount = savedTasks.filter((t) => t.id === doneId || done.includes(t.id)).length;
   const allTasks = [...(newOwner ? [] : tasks), ...savedTasks];
+  // Review change: This year counts the task list itself, for every homeowner: Done is the list's tasks marked done,
+  // Due this month is November's tasks still on the list (was a fixed 12 done / 1 skipped / 4 due for the current
+  // homeowner). Nothing on the list can be skipped yet, so Skipped is 0.
+  const doneCount = allTasks.filter((t) => t.id === doneId || done.includes(t.id)).length;
   const doneTask = allTasks.find((t) => t.id === doneId);
   const fresh = newOwner && jobs.length === 0 && savedTasks.length === 0;
   const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
@@ -145,6 +147,8 @@ export default function MaintenanceCalendar(_: ScreenProps) {
     (a, b) => MONTHS.indexOf(a.month) - MONTHS.indexOf(b.month) || a.day - b.day,
   );
   const months = MONTHS.filter((m) => visible.some((t) => t.month === m));
+  const dueNow = visible.filter((t) => t.month === 'November').length;
+  const diyCount = visible.filter((t) => t.tag === 'DIY').length;
   const doneBanner = doneTask && (
     <Banner tone="success" title={`Marked done: ${doneTask.title}`}>
       Nice work. It’s off your list, and the next one is scheduled in your plan.
@@ -399,6 +403,28 @@ export default function MaintenanceCalendar(_: ScreenProps) {
     ));
   };
 
+  // Review change: "This year" sits at the top as three stat tiles across the column, in its own card
+  // Review change: the This year card shows on the phone too (under Savings center), not only on web
+  const yearCard = (
+    <Card className={['hc-c11-year', device === 'mobile' && 'hc-c11-year--mobile'].filter(Boolean).join(' ')} padding="large" gap={1} aria-labelledby="hc-c11-year-title">
+      <h2 id="hc-c11-year-title" className="hc-large-bold">
+        This year
+      </h2>
+      <div className="hc-c11-year__tiles">
+        {/* Review change: Done on a green background */}
+        {/* Review change: the tasks on the list marked done */}
+        <StatTile label="Done" value={String(doneCount)} meta={doneCount === 1 ? 'task' : 'tasks'} className="hc-c11-year__done" />
+        {/* Review change: Skipped on a yellow background */}
+        <StatTile label="Skipped" value="0" meta="tasks" className="hc-c11-year__skipped" />
+        {/* Review change: the DIY tasks still on the list, on a blue background */}
+        <StatTile label="DIY" value={String(diyCount)} meta={diyCount === 1 ? 'task' : 'tasks'} className="hc-c11-year__diy" />
+        {/* Review change: Due this month sits at the right end, on a red background */}
+        {/* Review change: November's tasks still on the list */}
+        <StatTile label="Due this month" value={String(dueNow)} meta={dueNow === 1 ? 'task' : 'tasks'} className="hc-c11-year__due" />
+      </div>
+    </Card>
+  );
+
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Plan', showBack: false }} tab="plan">
@@ -411,6 +437,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
         <Button fullWidth variant="secondary" onClick={() => flow.go('C27')}>
           Savings center
         </Button>
+        {yearCard}
         {/* Review change: the List / Calendar toggle is its own card on the phone too */}
         {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
         {sections()}
@@ -433,22 +460,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
           </div>
         </header>
         {doneBanner}
-        {/* Review change: "This year" sits at the top as three stat tiles across the column, in its own card */}
-        <Card className="hc-c11-year" padding="large" gap={1} aria-labelledby="hc-c11-year-title">
-          <h2 id="hc-c11-year-title" className="hc-large-bold">
-            This year
-          </h2>
-          <div className="hc-c11-year__tiles">
-            {/* Review change: Done on a green background */}
-            {/* Review change: the new homeowner's count is their saved items' tasks marked done */}
-            <StatTile label="Done" value={newOwner ? String(doneCount) : '12'} meta={newOwner && doneCount === 1 ? 'task' : 'tasks'} className="hc-c11-year__done" />
-            {/* Review change: Skipped on a yellow background */}
-            <StatTile label="Skipped" value={newOwner ? '0' : '1'} meta={newOwner ? 'tasks' : 'task'} className="hc-c11-year__skipped" />
-            {/* Review change: Due this month sits at the right end, on a red background */}
-            {/* Review change: the new homeowner's count is their saved items' tasks due in November */}
-            <StatTile label="Due this month" value={newOwner ? String(dueNow) : '4'} meta={newOwner && dueNow === 1 ? 'task' : 'tasks'} className="hc-c11-year__due" />
-          </div>
-        </Card>
+        {yearCard}
         {/* Review change: the List / Calendar toggle is its own card, under the This year card */}
         {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
         <div className="hc-web__cols">

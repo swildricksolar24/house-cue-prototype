@@ -24,6 +24,10 @@
         "web": "215:14016"
       },
       {
+        "code": "C94",
+        "label": "Your profile"
+      },
+      {
         "code": "C04",
         "label": "Home profile setup",
         "mobile": "215:11979",

@@ -339,7 +339,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
     );
   }
 
-  /* ---------- Homeowner onboarding (step 2 of 3) ---------- */
+  /* ---------- Homeowner onboarding (step 3 of 4; Profile, C94, is step 2) ---------- */
   // Prototype address suggestions (same three as the Figma "A4a" frame); picking one confirms the address
   // Review change: the three sample addresses show only while they match what's typed; otherwise the address as typed is
   // the suggestion, so picking it keeps it (the Dashboard then shows that address). Before, the list was always the three
@@ -405,7 +405,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
           header={{ title: 'Your home', onBack: () => setStage('address') }}
           bottom={<BottomActions primaryLabel={filledIn ? 'Looks right' : 'Continue'} onPrimary={finish} />}
         >
-          <OnboardingStepper step={2} />
+          <OnboardingStepper step={3} />
           {detailsStep(mobileDetails)}
           {bookingBanner}
         </MobileShell>
@@ -414,10 +414,11 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
     return (
       <MobileShell
         className="hc-onb-mobile"
-        header={{ title: 'Your home' }}
+        // Review change: Back returns to Your profile (C94, step 2)
+        header={{ title: 'Your home', onBack: () => flow.go('C94') }}
         bottom={<BottomActions primaryLabel="Continue" onPrimary={() => setStage('confirm')} primaryDisabled={!confirmed} />}
       >
-        <OnboardingStepper step={2} />
+        <OnboardingStepper step={3} />
         <h1 className="hc-h3">Where’s your home?</h1>
         {addressStep}
       </MobileShell>
@@ -427,7 +428,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
   return (
     <WebShell layout="onboarding" className="hc-onb-web">
       <WebCard>
-        <OnboardingStepper step={2} />
+        <OnboardingStepper step={3} />
         <h1 className="hc-h2">Where’s your home?</h1>
         {addressStep}
         {detailsStep(webDetails)}
@@ -435,6 +436,10 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
         <div className="hc-onb-actions">
           <Button fullWidth onClick={finish} disabled={!confirmed}>
             Continue
+          </Button>
+          {/* Review change: Back returns to Your profile (C94, step 2) */}
+          <Button variant="secondary" fullWidth onClick={() => flow.go('C94')}>
+            Back
           </Button>
         </div>
       </WebCard>
