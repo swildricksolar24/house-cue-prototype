@@ -48,8 +48,8 @@ export default function LogAnOutsideJob(_: ScreenProps) {
   // Last step of the journey: saving goes to My jobs
   const save = () => (flow.nextPath ? flow.goNext() : flow.go('C40'));
 
-  const contractorField = <Input label="Contractor" placeholder="Business name" value={contractor} onValueChange={setContractor} />;
-  const dateField = <Input label="Date" placeholder="e.g. Nov 4, 2026" value={date} onValueChange={setDate} />;
+  const contractorField = <Input label="Contractor" required placeholder="Business name" value={contractor} onValueChange={setContractor} />;
+  const dateField = <Input label="Date" required placeholder="e.g. Nov 4, 2026" value={date} onValueChange={setDate} />;
   const itemField = (
     <Select
       label="Item"
@@ -61,7 +61,7 @@ export default function LogAnOutsideJob(_: ScreenProps) {
     />
   );
   const workField = (
-    <Input label="What was done" placeholder="e.g. Replaced heating element" value={work} onValueChange={setWork} />
+    <Input label="What was done" required placeholder="e.g. Replaced heating element" value={work} onValueChange={setWork} />
   );
   const costField = <Input type="number" label="Cost" placeholder="e.g. $240" value={cost} onValueChange={setCost} />;
   const historySwitch = <Switch label="Add to the item’s history" checked={history} onCheckedChange={setHistory} />;

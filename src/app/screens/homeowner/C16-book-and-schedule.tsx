@@ -127,7 +127,7 @@ export default function BookAndSchedule(_: ScreenProps) {
                 <DetailRow label="Scope" value={JOB} actionLabel="Edit" onAction={() => flow.go('C13')} />
                 {/* Review change: the new homeowner hasn't added the AC's brand or model, so the Item row reads "AC / heat
                     pump" (was "AC / heat pump · Trane XR14", the demo homeowner's unit) */}
-                <DetailRow label="Item" value={fresh ? 'AC / heat pump' : 'AC / heat pump · Trane XR14'} />
+                <DetailRow label="Item" value={fresh ? 'AC / Heat Pump' : 'AC / Heat Pump · Trane XR14'} />
                 <DetailRow label="Address" value={`${currentHome.address}, ${currentHome.city}`} />
               </div>
             </Card>

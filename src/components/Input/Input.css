@@ -12,6 +12,9 @@
   color: var(--hc-text);
 }
 
+/* Review change: a required field's asterisk (RequiredMark) */
+.hc-input__required { color: var(--hc-danger); }
+
 .hc-input__label--hidden {
   position: absolute;
   width: 1px;

@@ -80,7 +80,7 @@ export default function LicenseAndInsurance(_: ScreenProps) {
   const licenseCard = (
     <ProCard title="Licenses">
       <p className="hc-small hc-muted">Needed for: Plumbing (license required). Water heaters is covered by the same class.</p>
-      <Input label="License number" value={license} onValueChange={setLicense} />
+      <Input label="License number" required value={license} onValueChange={setLicense} />
       <Select
         label="Issuing board"
         hideLabel
@@ -89,17 +89,17 @@ export default function LicenseAndInsurance(_: ScreenProps) {
         value={board}
         onValueChange={setBoard}
       />
-      <Input label="Class" value={licenseClass} onValueChange={setLicenseClass} />
-      <Input label="Expiry date" placeholder="MM/DD/YYYY" value={licenseExpiry} onValueChange={setLicenseExpiry} />
+      <Input label="Class" required value={licenseClass} onValueChange={setLicenseClass} />
+      <Input label="Expiry date" required placeholder="MM/DD/YYYY" value={licenseExpiry} onValueChange={setLicenseExpiry} />
       <ImagePlaceholder label="License photo" height={120} className="hc-v02-photo" />
     </ProCard>
   );
   const insuranceCard = (
     <ProCard title="Insurance">
-      <Input label="General liability carrier" value={carrier} onValueChange={setCarrier} />
-      <Input label="Policy number" value={policy} onValueChange={setPolicy} />
-      <Input label="Limits" value={limits} onValueChange={setLimits} />
-      <Input label="Expiry date" placeholder="MM/DD/YYYY" value={insuranceExpiry} onValueChange={setInsuranceExpiry} error={expiryError} />
+      <Input label="General liability carrier" required value={carrier} onValueChange={setCarrier} />
+      <Input label="Policy number" required value={policy} onValueChange={setPolicy} />
+      <Input label="Limits" required value={limits} onValueChange={setLimits} />
+      <Input label="Expiry date" required placeholder="MM/DD/YYYY" value={insuranceExpiry} onValueChange={setInsuranceExpiry} error={expiryError} />
       <Button variant="secondary" onClick={() => fileInput.current?.click()}>
         Upload certificate (PDF)
       </Button>

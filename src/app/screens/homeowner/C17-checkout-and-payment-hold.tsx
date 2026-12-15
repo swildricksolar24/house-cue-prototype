@@ -60,7 +60,7 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
     if (fresh)
       saveBookedJob({
         title: 'AC repair',
-        item: 'AC / heat pump',
+        item: 'AC / Heat Pump',
         proId: oon ? 'ocotillo' : 'zephyrline',
         proName: oon ? 'Ocotillo Air Repair' : 'Zephyrline HVAC',
         visit: loadText('session', BOOK_VISIT_KEY) ?? 'Thu, Nov 13 · 8–10 AM',

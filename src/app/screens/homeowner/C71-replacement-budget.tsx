@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RecordsCrumb, RECORDS_BACK } from './_home-records';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
@@ -14,7 +15,7 @@ import './C71-replacement-budget.css';
 type Item = { id: string; name: string; year: string; cost: string; age: string; mobileMeta?: string };
 
 const ITEMS: Item[] = [
-  { id: 'water-heater', name: 'Water heater', year: '2028', cost: '$1,650', age: '9 of 12 yrs', mobileMeta: '$1,650 est. · age 9 of 12 years' },
+  { id: 'water-heater', name: 'Water Heater', year: '2028', cost: '$1,650', age: '9 of 12 yrs', mobileMeta: '$1,650 est. · age 9 of 12 years' },
   { id: 'ac', name: 'AC condenser', year: '2029', cost: '$6,200', age: '11 of 15 yrs', mobileMeta: '$6,200 est. · age 11 of 15 years' },
   { id: 'roof', name: 'Roof coating', year: '2031', cost: '$2,400', age: '5 of 10 yrs', mobileMeta: '$2,400 est. · last done 2021' },
   { id: 'dishwasher', name: 'Dishwasher', year: '2032', cost: '$900', age: '4 of 10 yrs' },
@@ -65,7 +66,7 @@ export default function ReplacementBudget(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Replacement budget' }} tab="home" background="page">
+      <MobileShell header={{ title: 'Replacement budget', backTo: RECORDS_BACK }} tab="house" background="page">
         <div className="hc-c71-content">
           {stats}
           {ITEMS.filter((i) => i.mobileMeta).map((i) => (
@@ -86,8 +87,10 @@ export default function ReplacementBudget(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav="house">
       <div className="hc-web">
+        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
+        <RecordsCrumb current="Replacement Budget" />
         <header className="hc-c71-web__head">
           <h1 className="hc-h2">Replacement budget</h1>
           <p className="hc-medium hc-muted">When big items are due and what to set aside each month</p>

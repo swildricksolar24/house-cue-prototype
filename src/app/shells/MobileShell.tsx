@@ -1,15 +1,19 @@
 import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppBar, type AppBarProps } from '../../components/AppBar/AppBar';
 import { HomeHeader } from '../../components/HomeHeader/HomeHeader';
 import { StatusBar } from '../../components/StatusBar/StatusBar';
 import { TabBar, type AppRole, type RoleNavKey } from '../../components/TabBar/TabBar';
 import { AGENT_PAUSED, useAgentPaused } from '../prototype/agentPaused';
 import { useOptionalFlow } from '../prototype/flow';
+import { backOr } from '../prototype/historyBack';
 import { useCurrentHome } from '../prototype/HomeContext';
+import { useHomeNickname } from '../prototype/homeNickname';
 import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
 import { disabledNavFor, NOT_BUILT, rolePaths, utilityPaths } from './navPaths';
+import { useEmbedded } from './Embedded';
 import './shells.css';
 
 
@@ -21,7 +25,7 @@ type MobileShellProps<R extends AppRole = 'homeowner'> = {
    * - any node: custom header
    * - omitted: nothing (splash, full-bleed screens)
    */
-  header?: 'home' | AppBarProps | ReactNode;
+  header?: 'home' | ShellAppBar | ReactNode;
   /** Role whose tab bar to show. Default homeowner */
   role?: R;
   /** Active tab; when set, the HC/Tab Bar is shown */
@@ -36,7 +40,15 @@ type MobileShellProps<R extends AppRole = 'homeowner'> = {
   className?: string;
 };
 
-function isAppBarProps(h: unknown): h is AppBarProps {
+/**
+ * Review change: the app bar's back goes to the previous page (browser history), whatever the screen wires it to; the
+ * screen's own back (or backTo, or the previous journey step) is used only when there's no page before it in this tab.
+ * backInPage keeps the screen's own back for a step inside the page (a form's previous stage, a viewer closing).
+ * Setup steps opened from the dashboard checklist keep theirs too.
+ */
+type ShellAppBar = AppBarProps & { backInPage?: boolean };
+
+function isAppBarProps(h: unknown): h is ShellAppBar {
   return typeof h === 'object' && h !== null && 'title' in h && !('$$typeof' in h);
 }
 
@@ -52,6 +64,7 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
   className,
 }: MobileShellProps<R>) {
   const flow = useOptionalFlow();
+  const navigate = useNavigate();
   const { fromSetup, backToDashboard } = useSetupFlow();
   const setupEdits = useSetupEdits();
   const setupTitle = useSetupTitle();
@@ -59,23 +72,37 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
   const [picking, setPicking] = useState(false);
   // Review change: the shortcuts panel's Agent paused switch greys out the Agent tab
   const agentPaused = useAgentPaused();
+  // Review change: the home's nickname (My Home, Property tab) shows in the home header in place of the address when set
+  const nickname = useHomeNickname();
   const r = (role ?? 'homeowner') as AppRole;
+  // Review change: shown inside another page (Embedded.tsx): just the content and its bottom actions, no frame
+  const embedded = useEmbedded();
+  if (embedded) {
+    return (
+      <div className={['hc-embedded', className].filter(Boolean).join(' ')}>
+        {children}
+        {bottom}
+      </div>
+    );
+  }
 
   let top: ReactNode = null;
   if (header === 'home') {
     top = (
       <HomeHeader
-        address={home.address}
+        address={nickname || home.address}
         emergencyTo={utilityPaths.emergency}
         notificationsTo={utilityPaths.notifications}
         onSwitchHome={() => setPicking(true)}
       />
     );
   } else if (isAppBarProps(header)) {
-    // Default back = previous journey step, unless the screen passes its own onBack or backTo. Review change: on a
-    // setup screen opened from the C08 checklist (?from=setup) it goes back to the dashboard.
-    const defaultBack = fromSetup ? backToDashboard : flow?.goBack;
-    top = <AppBar {...header} onBack={header.onBack ?? (header.backTo ? undefined : defaultBack)} />;
+    // The screen's own back (onBack, backTo), else the previous journey step; on a setup screen opened from the C08
+    // checklist (?from=setup) the dashboard. Review change: wrapped in backOr: history first (see ShellAppBar).
+    const { backInPage, backTo, onBack, ...bar } = header;
+    const own = onBack ?? (backTo ? () => navigate(backTo) : fromSetup ? backToDashboard : flow?.goBack);
+    const back = fromSetup || backInPage ? own : own ? backOr(own) : undefined;
+    top = <AppBar {...bar} onBack={back} />;
   } else if (header) {
     top = header;
   }

@@ -28,7 +28,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Turn the furnace off at the thermostat before you open the panel.',
     },
   ],
-  'Evaporative cooler': [
+  'Evaporative Cooler': [
     {
       id: 'cooler-pads',
       title: 'Replace evaporative cooler pads',
@@ -64,7 +64,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Unplug it first; keep the door shut so the food stays frozen.',
     },
   ],
-  'Range / oven': [
+  'Range / Oven': [
     {
       id: 'oven-clean',
       title: 'Clean the oven and check the burners',
@@ -118,7 +118,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Unplug it before you take out the filter.',
     },
   ],
-  'Range hood': [
+  'Range Hood': [
     {
       id: 'hood-filter',
       title: 'Clean range hood filters',
@@ -136,7 +136,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'The filters can have sharp edges; wear gloves.',
     },
   ],
-  'Garbage disposal': [
+  'Garbage Disposal': [
     {
       id: 'disposal-clean',
       title: 'Clean the garbage disposal',
@@ -154,7 +154,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Never put your hand in the disposal; switch it off at the wall before reaching near it.',
     },
   ],
-  'Water filtration': [
+  'Water Filtration': [
     {
       id: 'water-filter',
       title: 'Replace water filter cartridges',
@@ -173,7 +173,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Keep a bucket and towel under the housing; some water spills out.',
     },
   ],
-  'Sink and faucet': [
+  'Sink and Faucet': [
     {
       id: 'faucet-aerator',
       title: 'Clean the faucet aerator and check for leaks',
@@ -209,7 +209,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Don’t overtighten the floor bolts; it can crack the porcelain.',
     },
   ],
-  'Shower / tub': [
+  'Shower / Tub': [
     {
       id: 'shower-caulk',
       title: 'Check shower caulk and grout',
@@ -227,7 +227,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Open a window or run the fan when you use cleaners.',
     },
   ],
-  'Bath exhaust fan': [
+  'Bath Exhaust Fan': [
     {
       id: 'bath-fan',
       title: 'Clean the bath exhaust fan',
@@ -245,7 +245,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Switch it off at the breaker, not just the wall switch; use a steady step stool.',
     },
   ],
-  'Utility sink': [
+  'Utility Sink': [
     {
       id: 'utility-sink',
       title: 'Flush the utility sink drain',
@@ -263,7 +263,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Don’t mix vinegar with bleach or drain cleaner.',
     },
   ],
-  'Sump pump': [
+  'Sump Pump': [
     {
       id: 'sump-test',
       title: 'Test the sump pump',
@@ -281,7 +281,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Keep your hands out of the pit while the pump is plugged in.',
     },
   ],
-  'Attic fan': [
+  'Attic Fan': [
     {
       id: 'attic-fan',
       title: 'Check the attic fan',
@@ -299,7 +299,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
       safety: 'Step only on the joists in the attic, and go up in the morning when it’s cooler.',
     },
   ],
-  'Outdoor lighting': [
+  'Outdoor Lighting': [
     {
       id: 'outdoor-lights',
       title: 'Check outdoor lights and timers',
@@ -378,7 +378,7 @@ export const CARE_LIBRARY: Record<string, CareTask[]> = {
  * "Smoke / CO alarm" gets the sample plan's smoke alarm test
  */
 export const CARE_ALIASES: Record<string, string> = {
-  'Smoke / CO alarm': 'Smoke alarms',
-  'Ceiling fan': 'Ceiling fans',
-  'Irrigation controller': 'Irrigation',
+  'Smoke / CO Alarm': 'Smoke Alarms',
+  'Ceiling Fan': 'Ceiling Fans',
+  'Irrigation Controller': 'Irrigation',
 };

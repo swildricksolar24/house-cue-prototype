@@ -121,10 +121,10 @@ export default function SubscriptionBilling(_: ScreenProps) {
   const noCard = newPro && !newCard;
   const form = editing && (
     <ProCard title={owed ? 'Update card and pay $25' : noCard ? 'Add card' : 'Update card'}>
-      <Input label="Card number" value={card} onValueChange={setCard} autoComplete="off" />
+      <Input label="Card number" required value={card} onValueChange={setCard} autoComplete="off" />
       <div className="hc-v55-pair">
-        <Input label="Expiry" placeholder="MM/YY" value={expiry} onValueChange={setExpiry} autoComplete="off" />
-        <Input label="CVC" type="password" placeholder="•••" value={cvc} onValueChange={setCvc} autoComplete="off" />
+        <Input label="Expiry" required placeholder="MM/YY" value={expiry} onValueChange={setExpiry} autoComplete="off" />
+        <Input label="CVC" required type="password" placeholder="•••" value={cvc} onValueChange={setCvc} autoComplete="off" />
       </div>
       <p className="hc-small hc-muted">Billed to your card, never through app stores.</p>
       <div className="hc-pro-buttons">

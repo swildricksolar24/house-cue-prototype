@@ -21,6 +21,8 @@ export const WithHome: Story = {
 };
 
 /** Review change: one level, on a main menu page */
+// Review change: the back arrow at the start (in the app it comes from the page frame and goes to the previous page)
+export const WithBack: Story = { args: { parentTo: '/support/queue', onBack: () => {} } };
 export const SingleLevel: Story = { args: { parent: 'Jobs', current: null } };
 
 /** Review change: more than two levels (landlord unit page) */

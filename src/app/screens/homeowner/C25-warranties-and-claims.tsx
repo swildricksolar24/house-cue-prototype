@@ -92,7 +92,7 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
         title="No warranties yet"
         body="Add a warranty or receipt and we’ll track coverage for you."
         actionLabel="Add a warranty"
-        onAction={() => flow.go('C24')}
+        onAction={() => flow.go('C95', '?tab=documents')}
       />
     ) : screenState === 'error' ? (
       <StateBlock

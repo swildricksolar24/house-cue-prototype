@@ -87,7 +87,7 @@ export default function AvailabilityCalendar(_: ScreenProps) {
           <ListRow title="Dec 24 – Dec 26" description="Holiday" />
         )}
         <Link className="hc-pro-row-link" to={calendar()}>
-          <ListRow title="Connect a calendar (optional)" description="Google, Microsoft or Apple. Without it, we use these hours." />
+          <ListRow title="Connect a calendar" description="Google, Microsoft or Apple. Without it, we use these hours." />
         </Link>
       </ProMobilePage>
     );

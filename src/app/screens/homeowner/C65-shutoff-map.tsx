@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RecordsCrumb, RECORDS_BACK } from './_home-records';
 import { Button } from '../../../components/Button/Button';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
@@ -29,7 +30,7 @@ type Circuit = { id: string; name: string; amps: string };
 const CIRCUITS: Circuit[] = [
   { id: '1', name: 'Kitchen counters', amps: '20 A' },
   { id: '2', name: 'AC condenser', amps: '40 A' },
-  { id: '3', name: 'Water heater', amps: '30 A' },
+  { id: '3', name: 'Water Heater', amps: '30 A' },
 ];
 
 /**
@@ -48,7 +49,7 @@ export default function ShutoffMap(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Shutoff map' }} tab="home" background="page">
+      <MobileShell header={{ title: 'Shutoff map', backTo: RECORDS_BACK }} tab="house" background="page">
         <div className="hc-c65-content">
           {map}
           {rows(MOBILE_SHUTOFFS)}
@@ -64,8 +65,10 @@ export default function ShutoffMap(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav="house">
       <div className="hc-web">
+        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
+        <RecordsCrumb current="Shutoff Map" />
         <header className="hc-c65-web__head">
           <h1 className="hc-h2">Shutoff map</h1>
           <p className="hc-medium hc-muted">Water, gas and power shutoffs, pinned to rooms · available offline</p>

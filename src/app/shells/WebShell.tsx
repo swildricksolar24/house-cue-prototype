@@ -9,7 +9,9 @@ import { WebTopBar, type WebTopBarType } from '../../components/WebTopBar/WebTop
 import { AGENT_PAUSED, useAgentPaused } from '../prototype/agentPaused';
 import { useAccounts } from '../prototype/accounts';
 import { useCurrentHome } from '../prototype/HomeContext';
-import { AutoBreadcrumb } from './AutoBreadcrumb';
+import { AutoBreadcrumb, TitleBack } from './AutoBreadcrumb';
+import { BreadcrumbBackContext } from '../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { useHistoryBack } from '../prototype/historyBack';
 import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupBackButton, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
@@ -25,15 +27,9 @@ import {
   utilityPaths,
 } from './navPaths';
 import { SiteFooter } from './SiteFooter';
+import { useEmbedded } from './Embedded';
 import './shells.css';
 
-/** Review change: which kind of account you're signed in as, shown under Account in the side nav (no name) */
-const signedInNote: Partial<Record<AppRole, string>> = {
-  homeowner: 'Homeowner',
-  landlord: 'Landlord',
-  // Review change: the tenant journey's Account note too
-  tenant: 'Tenant',
-};
 
 type WebShellProps<R extends AppRole = 'homeowner'> = {
   /**
@@ -145,10 +141,17 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const setupEdits = useSetupEdits();
   // …and the page title gets the step number in a circle
   const setupTitle = useSetupTitle();
+  const embedded = useEmbedded();
+  // Review change: Back on every signed-in page: the arrow at the start of its breadcrumb, or before its title when it has
+  // none (TitleBack). It goes to the previous page, or the user's home page when there isn't one (prototype/historyBack.ts).
+  // Setup steps keep their own Back and Save, so none there.
+  const history = useHistoryBack();
+  const pageBack = layout === 'app' && !fromSetup && history.show ? history.goBack : null;
   const section = activeNav ?? (r === 'landlord' ? 'portfolio' : 'home');
   const sectionPath = (rolePaths[r] as Record<string, string>)[section];
   const classes = ['hc-web-shell', `hc-web-shell--${layout}`, `hc-web-shell--${background}`, className].filter(Boolean).join(' ');
   const content = (
+    <BreadcrumbBackContext.Provider value={pageBack}>
     <main
       className={[`hc-web-shell__main hc-web-shell__main--${width}`, layout === 'app' && setupTitle.className].filter(Boolean).join(' ')}
       style={layout === 'app' ? setupTitle.style : undefined}
@@ -164,8 +167,13 @@ export function WebShell<R extends AppRole = 'homeowner'>({
       {layout === 'app' && <SetupTracker variant="web" />}
       {children}
       {layout === 'app' && <SetupActions variant="web" edited={setupEdits.edited} />}
+      {layout === 'app' && <TitleBack onBack={history.goBack} hidden={!pageBack} />}
     </main>
+    </BreadcrumbBackContext.Provider>
   );
+
+  // Review change: shown inside another page (Embedded.tsx): just the content, no side nav, breadcrumb or footer
+  if (embedded) return <div className={['hc-embedded', className].filter(Boolean).join(' ')}>{children}</div>;
 
   if (layout !== 'app') {
     return (
@@ -259,8 +267,8 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         // Review change: the account switcher card is hidden in the side nav (Account still lists the accounts; the
         // phone-width ☰ menu keeps its home switcher)
         hideSwitcher
-        // Review change: under Account, the kind of account you're signed in as (Homeowner or Landlord)
-        itemNotes={signedInNote[r] ? { account: signedInNote[r] } : undefined}
+        // Review change: no note under Account any more; the kind of account you're signed in as is on the Prototype
+        // shortcuts card (prototype/DemoTools.tsx)
         emergencyTo={utilityPaths.emergency}
         logoTo={logoPaths[r]}
         className="hc-web-shell__nav"

@@ -1,0 +1,42 @@
+/* Review change: Properties (_properties-list.tsx), the homeowner's properties as a table (web) or rows (phone), and
+   Add Property's type chips (_add-property-dialog.tsx) */
+.hc-properties-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-4); }
+.hc-properties-table {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-properties-table__head,
+.hc-properties-table__row {
+  display: grid;
+  /* Property (name, address under it) | Type | Your role | Plan */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--hc-space-4);
+  align-items: center;
+  padding: var(--hc-space-3) var(--hc-space-4);
+}
+.hc-properties-table__head {
+  padding-block: var(--hc-space-2);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-semibold);
+}
+.hc-properties-table__row {
+  border-top: var(--hc-hairline);
+  color: var(--hc-text);
+  font: var(--hc-type-medium);
+  cursor: pointer;
+}
+.hc-properties-table__row:hover { background: var(--hc-page); }
+.hc-properties-table__row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--hc-info); }
+.hc-properties-name { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
+.hc-properties-name > :first-child { font: var(--hc-type-medium-semibold); }
+.hc-properties-types-list { display: flex; flex-wrap: wrap; gap: var(--hc-space-1); }
+
+/* Add Property: Property Type, chips you can pick more than one of */
+.hc-properties-types { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; border: 0; }
+.hc-properties-types > legend { padding: 0; margin-bottom: var(--hc-space-2); }
+

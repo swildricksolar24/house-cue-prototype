@@ -289,7 +289,7 @@ export function TenantEmergencyScreen() {
     </Card>
   );
   const noteField = (
-    <Input type="multiline" rows={2} label="What’s going on? (optional)" placeholder="e.g. Water coming through the bathroom ceiling" value={note} onValueChange={setNote} />
+    <Input type="multiline" rows={2} label="What’s going on?" placeholder="e.g. Water coming through the bathroom ceiling" value={note} onValueChange={setNote} />
   );
   const goes = (
     <Banner title="Goes to your landlord">

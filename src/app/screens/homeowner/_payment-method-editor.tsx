@@ -50,10 +50,10 @@ export function CardEditForm({ details, onSave, onCancel }: { details: CardDetai
   };
   return (
     <div className="hc-pay-card__edit" role="group" aria-label="Edit card">
-      <Input label="Name on card" {...field('name')} />
+      <Input label="Name on card" required {...field('name')} />
       <div className="hc-pay-editor__row hc-pay-editor__row--two">
-        <Input label="Expiry" placeholder="MM/YY" {...field('exp')} />
-        <Input label="Billing ZIP" inputMode="numeric" {...field('zip')} />
+        <Input label="Expiry" required placeholder="MM/YY" {...field('exp')} />
+        <Input label="Billing ZIP" required inputMode="numeric" {...field('zip')} />
       </div>
       <p className="hc-small hc-muted">To use a different card number, add a new card.</p>
       <div className="hc-pay-editor__actions">
@@ -281,12 +281,12 @@ export function PaymentMethodEditor({
       {adding ? (
         <div className="hc-pay-editor__new" role="group" aria-label="Add a card">
           <span className="hc-medium-semibold">Add a card</span>
-          <Input label="Name on card" {...field('name')} />
-          <Input label="Card number" inputMode="numeric" autoComplete="off" placeholder="1234 5678 9012 3456" {...field('number')} />
+          <Input label="Name on card" required {...field('name')} />
+          <Input label="Card number" required inputMode="numeric" autoComplete="off" placeholder="1234 5678 9012 3456" {...field('number')} />
           <div className="hc-pay-editor__row">
-            <Input label="Expiry" placeholder="MM/YY" {...field('exp')} />
-            <Input label="Security code" inputMode="numeric" autoComplete="off" placeholder="CVC" {...field('cvc')} />
-            <Input label="Billing ZIP" inputMode="numeric" {...field('zip')} />
+            <Input label="Expiry" required placeholder="MM/YY" {...field('exp')} />
+            <Input label="Security code" required inputMode="numeric" autoComplete="off" placeholder="CVC" {...field('cvc')} />
+            <Input label="Billing ZIP" required inputMode="numeric" {...field('zip')} />
           </div>
           <p className="hc-small hc-muted">Only the last 4 digits are kept. Prototype only: nothing is charged.</p>
           <div className="hc-pay-editor__actions">

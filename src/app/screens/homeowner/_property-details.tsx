@@ -232,7 +232,7 @@ export function PropertyDetailsEditor({
         <div className="hc-pd__grid">
           {select('electric', 'Electric provider', ELECTRIC)}
           {select('internet', 'Internet / cable provider', INTERNET)}
-          <Input label="Gate access (optional)" placeholder="Gate code or how to get in" value={d.gate} onValueChange={(v) => set('gate', v)} />
+          <Input label="Gate access" data-setup-optional placeholder="Gate code or how to get in" value={d.gate} onValueChange={(v) => set('gate', v)} />
         </div>
       ),
     },
@@ -322,7 +322,7 @@ export function PropertyDetailsEditor({
       <div className="hc-pd__head">
         {!inCard && (
           <h2 id="hc-pd-title" className="hc-large-bold">
-            Property details <span className="hc-small hc-muted hc-pd__optional">Optional</span>
+            Property details
           </h2>
         )}
         <p className="hc-small hc-muted">Import what’s on record or in a document, then check it. Your agent uses these to plan maintenance and brief pros.</p>

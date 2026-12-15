@@ -100,7 +100,7 @@ export function TenantAccessForm({
       <section className="hc-tenants-access__section" aria-label="Tenant">
         {editingName ? (
           <Input
-            label="Tenant name"
+            label="Tenant name" required
             placeholder="e.g. Otis Peabody"
             value={name}
             onValueChange={(v) => {
@@ -147,7 +147,7 @@ export function TenantAccessForm({
       </section>
       <div className="hc-tenants-access__grid">
         <Input
-          label="Email"
+          label="Email" required
           type="email"
           placeholder="name@example.com"
           value={email}
@@ -158,7 +158,7 @@ export function TenantAccessForm({
           error={errors.email}
         />
         <Input
-          label="Phone (optional)"
+          label="Phone"
           type="phone"
           placeholder="602-555-0142"
           value={phone}
@@ -169,7 +169,7 @@ export function TenantAccessForm({
           error={errors.phone}
         />
         <Select label="Access times" placeholder="" options={ACCESS_WINDOWS.map((w) => ({ value: w, label: w }))} value={windows} onValueChange={setWindows} />
-        <DatePicker label="Move-in date (optional)" value={moveIn} onValueChange={setMoveIn} />
+        <DatePicker label="Move-in date" value={moveIn} onValueChange={setMoveIn} />
       </div>
       <p className="hc-small hc-muted">They will see: Plumbing, HVAC, Electrical, Appliances, Pests, Locks · status only · prior maintenance history.</p>
       <Banner tone="info" title="What tenants see">

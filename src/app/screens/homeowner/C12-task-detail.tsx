@@ -121,7 +121,7 @@ function Task() {
   const itemModel = modelParts.join(' · ');
   // Review change: the Model row shows the item's own icon (a dryer for the dryer, a fridge for the fridge), as on
   // Systems and appliances; anything not on that list is matched by its name (Electrical → an outlet)
-  const itemIcon = homeItems.find((i) => i.name === itemName)?.icon ?? jobIconKind(itemName);
+  const itemIcon = homeItems.find((i) => i.name.toLowerCase() === itemName.toLowerCase())?.icon ?? jobIconKind(itemName);
   // "About" when it's a description, not a model (e.g. "concrete tile, 14 years old", "6 GFCI outlets…")
   // Review change: the new homeowner hasn't added this item, so the row reads "Model | Not added" (was the demo
   // homeowner's model or description, e.g. "Model | Trane XR14"); the card keeps the item type as its title
@@ -356,7 +356,7 @@ function Guide({ withSuggest = false }: { withSuggest?: boolean }) {
             <Card className="hc-c12-card hc-c12-card--rows" padding="large" gap={3}>
               {/* Review change: for the new homeowner the Item row reads "AC / heat pump" (was "AC / heat pump · Trane
                   XR14", the demo homeowner's unit). The step footnotes' credits are other members' and stay. */}
-              <DetailRow label="Item" value={fresh ? 'AC / heat pump' : 'AC / heat pump · Trane XR14'} />
+              <DetailRow label="Item" value={fresh ? 'AC / Heat Pump' : 'AC / Heat Pump · Trane XR14'} />
               <DetailRow label="Time" value="About 15 minutes" />
               <DetailRow label="Cost" value="$12–$25 for the filter" />
             </Card>

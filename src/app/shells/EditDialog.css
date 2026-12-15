@@ -76,3 +76,6 @@
   .hc-edit-dialog__scrim,
   .hc-edit-dialog__panel { animation: none; }
 }
+
+/* Review change: a drop-down and its Other field (shown when Other is picked) */
+.hc-edit-dialog__select { display: flex; flex-direction: column; gap: var(--hc-space-3); }

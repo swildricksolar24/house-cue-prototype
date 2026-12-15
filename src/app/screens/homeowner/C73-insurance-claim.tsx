@@ -46,7 +46,7 @@ export default function InsuranceClaim(_: ScreenProps) {
       },
     },
   ]);
-  const insurer = <Input label="Insurer" placeholder="e.g. Desert Mutual" value={insurerName} onValueChange={setInsurerName} />;
+  const insurer = <Input label="Insurer" required placeholder="e.g. Desert Mutual" value={insurerName} onValueChange={setInsurerName} />;
   const deductible = (
     <Input label="Deductible" type="number" placeholder="e.g. $1,000" value={deductibleAmount} onValueChange={setDeductibleAmount} />
   );
@@ -105,7 +105,7 @@ export default function InsuranceClaim(_: ScreenProps) {
               <p className="hc-small hc-muted">Maintenance history is attached to show the home was kept up.</p>
             </Card>
             {insurer}
-            <Input label="Policy number" placeholder="e.g. HO-5183-2291" value={policy} onValueChange={setPolicy} />
+            <Input label="Policy number" required placeholder="e.g. HO-5183-2291" value={policy} onValueChange={setPolicy} />
             {deductible}
           </div>
           <aside className="hc-c73-web__side">

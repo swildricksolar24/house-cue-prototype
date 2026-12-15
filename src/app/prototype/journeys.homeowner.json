@@ -210,6 +210,10 @@
         "label": "DIY safety acknowledgment",
         "mobile": "486:34998",
         "web": "486:35242"
+      },
+      {
+        "code": "C95",
+        "label": "Home"
       }
     ]
   },

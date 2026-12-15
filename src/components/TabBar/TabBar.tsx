@@ -8,11 +8,14 @@ export type NavItem<K extends string = string> = {
   label: string;
   icon: IconName;
   to: string;
+  /** Review change: in the web side nav (and its phone-width menu) only, not the phone's tab bar, which has room for six */
+  webOnly?: boolean;
 };
 
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
-export type HomeownerNavKey = 'home' | 'plan' | 'agent' | 'jobs' | 'account';
+/** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
+export type HomeownerNavKey = 'home' | 'house' | 'appliances' | 'plan' | 'documents' | 'agent' | 'jobs' | 'account';
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
 export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account';
@@ -33,8 +36,14 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     // Review change: Plan sits under Jobs (was second), in the tab bar and the web side nav
     { key: 'home', label: 'Dashboard', icon: 'home', to: '/home' },
     { key: 'agent', label: 'Agent', icon: 'chat', to: '/agent' },
+    // Review change: Home (the home's record, C95) under Agent
+    // Review change: Property (was Home): the homeowner's properties, then each one's page
+    { key: 'house', label: 'Property', icon: 'house', to: '/house' },
+    // Review change: Appliances and Documents (web menu only): they open My Home's Appliances and Documents tabs
+    { key: 'appliances', label: 'Appliances', icon: 'devices', to: '/appliances', webOnly: true },
     { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/jobs' },
     { key: 'plan', label: 'Plan', icon: 'calendar', to: '/plan' },
+    { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true },
     { key: 'account', label: 'Account', icon: 'account', to: '/account' },
   ],
   landlord: [
@@ -129,6 +138,6 @@ export function TabBarList<K extends string>({
 
 /** HC/Tab Bar (Figma 5:188) — Role Homeowner/Landlord/Tenant × Active. Mobile bottom navigation. */
 export function TabBar<R extends AppRole = 'homeowner'>({ role, ...props }: TabBarProps<R>) {
-  const items = roleNavItems[(role ?? 'homeowner') as AppRole] as NavItem<RoleNavKey[R]>[];
+  const items = (roleNavItems[(role ?? 'homeowner') as AppRole] as NavItem<RoleNavKey[R]>[]).filter((i) => !i.webOnly);
   return <TabBarList items={items} {...props} />;
 }

@@ -45,9 +45,9 @@ export default function TransferHome(_: ScreenProps) {
 
   const fields = (
     <>
-      <Input label="Buyer email or phone" type="email" placeholder="buyer@example.com" value={buyer} onValueChange={setBuyer} />
+      <Input label="Buyer email or phone" required type="email" placeholder="buyer@example.com" value={buyer} onValueChange={setBuyer} />
       <Input
-        label="Closing date (optional)"
+        label="Closing date"
         placeholder="e.g. Feb 14, 2027"
         value={closing}
         onValueChange={setClosing}

@@ -296,6 +296,7 @@ export default function RateVerificationCases(_: ScreenProps) {
           active="earnings"
           appTitle="Rate cases"
           onBack={() => setViewer(null)}
+          backInPage
           bottom={<BottomActions primaryLabel="Back to rating" onPrimary={() => setViewer(null)} />}
         >
           <h1 className="hc-visually-hidden">Photo full screen</h1>

@@ -31,7 +31,7 @@ type Doc = {
 };
 
 const DOCS: Doc[] = [
-  { id: 'wh', title: 'Water heater warranty', type: 'Warranty', tone: 'info', from: 'Retailer', date: 'Mar 3, 2024', amount: '—', item: 'Water heater', meta: 'Retailer · Mar 3, 2024', suggestion: 'Suggested item: Water heater', action: 'Keep' },
+  { id: 'wh', title: 'Water heater warranty', type: 'Warranty', tone: 'info', from: 'Retailer', date: 'Mar 3, 2024', amount: '—', item: 'Water Heater', meta: 'Retailer · Mar 3, 2024', suggestion: 'Suggested item: Water heater', action: 'Keep' },
   { id: 'ac', title: 'AC service invoice', type: 'Invoice', tone: 'neutral', from: 'HVAC company', date: 'Jun 12, 2026', amount: '$189', item: 'New: Heat pump', meta: 'HVAC company · Jun 12, 2026 · $189', suggestion: 'Suggests a new item: Heat pump', action: 'Add item' },
   { id: 'dw', title: 'Dishwasher receipt', type: 'Receipt', tone: 'success', from: 'Retailer', date: 'Jan 8, 2025', amount: '$749', item: 'Dishwasher', meta: '', suggestion: '', action: 'Keep' },
   { id: 'pest', title: 'Pest control contract', type: 'Contract', tone: 'warning', from: 'Service co.', date: 'Feb 1, 2026', amount: '$39/mo', item: '—', meta: '', suggestion: '', action: 'Link' },

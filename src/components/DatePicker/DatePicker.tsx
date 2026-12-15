@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../Icon/Icon';
+import { RequiredMark } from '../Input/Input';
 import '../Input/Input.css';
 import './DatePicker.css';
 
 export type DatePickerProps = {
   label: ReactNode;
   hideLabel?: boolean;
+  /** Review change: must be filled: a red asterisk after the label (Input's RequiredMark) and aria-required */
+  required?: boolean;
   /** The chosen day as YYYY-MM-DD, or '' for none */
   value?: string;
   onValueChange?: (value: string) => void;
@@ -57,7 +60,7 @@ export const parseDisplayDate = (text: string) => {
  * 2026") with a calendar icon; it opens a month calendar under it: ‹ › for the month, today ringed, the chosen day
  * filled. Arrow keys move a day (↑↓ a week), Page Up / Down a month, Enter or Space picks, Esc or a click outside closes.
  */
-export function DatePicker({ label, hideLabel = false, value = '', onValueChange, placeholder = 'Choose a date', helper, error, disabled, today = new Date(), openTo, years, defaultOpen = false, onClose, className }: DatePickerProps) {
+export function DatePicker({ label, hideLabel = false, required = false, value = '', onValueChange, placeholder = 'Choose a date', helper, error, disabled, today = new Date(), openTo, years, defaultOpen = false, onClose, className }: DatePickerProps) {
   const id = useId();
   const fieldId = `hc-date-${id}`;
   const helperId = helper ? `${fieldId}-helper` : undefined;
@@ -134,6 +137,7 @@ export function DatePicker({ label, hideLabel = false, value = '', onValueChange
     <div className={classes} ref={root}>
       <label htmlFor={fieldId} className={hideLabel ? 'hc-input__label hc-input__label--hidden' : 'hc-input__label'}>
         {label}
+        {required && <RequiredMark />}
       </label>
       <button
         ref={trigger}
@@ -141,6 +145,7 @@ export function DatePicker({ label, hideLabel = false, value = '', onValueChange
         type="button"
         className="hc-input__field hc-date-picker__field"
         aria-haspopup="dialog"
+        aria-required={required || undefined}
         aria-expanded={open}
         aria-invalid={error ? true : undefined}
         aria-describedby={[helperId, errorId].filter(Boolean).join(' ') || undefined}

@@ -52,8 +52,8 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
   ]);
 
   const ready = name.trim() && dob.trim() && agreed && (mobile || (ssn.trim() && address.trim()));
-  const nameInput = <Input label="Owner legal name" value={name} onValueChange={setName} />;
-  const dobInput = <Input label="Date of birth" placeholder="MM/DD/YYYY" value={dob} onValueChange={setDob} />;
+  const nameInput = <Input label="Owner legal name" required value={name} onValueChange={setName} />;
+  const dobInput = <Input label="Date of birth" required placeholder="MM/DD/YYYY" value={dob} onValueChange={setDob} />;
 
   if (mobile) {
     return (
@@ -112,8 +112,8 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
         <ProCard title="Owner details">
           {nameInput}
           {dobInput}
-          <Input label="SSN" type="password" placeholder="•••-••-••••" value={ssn} onValueChange={setSsn} />
-          <Input label="Home address" placeholder="Street, city, state, ZIP" value={address} onValueChange={setAddress} />
+          <Input label="SSN" required type="password" placeholder="•••-••-••••" value={ssn} onValueChange={setSsn} />
+          <Input label="Home address" required placeholder="Street, city, state, ZIP" value={address} onValueChange={setAddress} />
           <Checkbox
             label="I’ve read the disclosure and authorize the background check"
             checked={agreed}

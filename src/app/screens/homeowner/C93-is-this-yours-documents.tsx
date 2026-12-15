@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { usePropertyAddress } from '../../prototype/homeNickname';
+import { homeTab, propertiesPath } from './_home-links';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -69,8 +71,10 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
     }
   };
 
-  const toDocuments = () => flow.go('C24');
-  const toUnsorted = () => flow.go('C24', '?filter=unsorted');
+  // Review change: Documents lives on My Home (its Documents tab)
+  const propName = usePropertyAddress();
+  const toDocuments = () => flow.go('C95', '?tab=documents');
+  const toUnsorted = () => flow.go('C95', '?tab=documents&filter=unsorted');
   const back = fromEmail ? () => flow.go('C45') : toDocuments;
   const retry = () =>
     setParams(
@@ -276,9 +280,9 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
       <div className="hc-web">
         {/* Breadcrumb of the real path: Home / Documents / …, or Home / Found in your email / … from C45 */}
         <ConsoleBreadcrumb
-          parent="Dashboard"
-          parentTo={screenPath('C08')}
-          trail={fromEmail ? [{ label: 'Found in your email', to: screenPath('C45') }] : [{ label: 'Documents', to: screenPath('C24') }]}
+          parent={fromEmail ? 'Dashboard' : 'Properties'}
+          parentTo={fromEmail ? screenPath('C08') : propertiesPath()}
+          trail={fromEmail ? [{ label: 'Found in your email', to: screenPath('C45') }] : [{ label: propName, to: homeTab('property') }, { label: 'Documents', to: homeTab('documents') }]}
           current="Is this yours?"
         />
         {state ?? (

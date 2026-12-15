@@ -149,7 +149,7 @@ function ChangeOrder(_: ScreenProps) {
         {statusBanner}
         <p className="hc-medium-semibold">Water heater repair · in progress</p>
         <Input
-          label="What changed"
+          label="What changed" required
           placeholder={`e.g. ${drawnDescription}`}
           value={description}
           onValueChange={setDescription}
@@ -200,7 +200,7 @@ function ChangeOrder(_: ScreenProps) {
         <div className="hc-web__col">
           <ProCard title="What changed and why">
             <Input
-              label="Description"
+              label="Description" required
               placeholder={`e.g. ${drawnDescription}`}
               value={description}
               onValueChange={setDescription}

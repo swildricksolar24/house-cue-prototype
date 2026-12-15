@@ -1,12 +1,12 @@
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { BottomActions } from '../../../components/BottomActions/BottomActions';
+import { usePropertyAddress } from '../../prototype/homeNickname';
 import { Button } from '../../../components/Button/Button';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { useSearchParams } from 'react-router-dom';
-import { useCurrentHome } from '../../prototype/HomeContext';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { logActivity } from '../../prototype/activityLog';
 import { useFlow } from '../../prototype/flow';
-import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { onActivateKey } from '../../shells/DialogClose';
@@ -14,64 +14,298 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
-import { plural } from '../../format';
+import { plural, titleWords } from '../../format';
 import { TaskIcon } from './_task-icon';
-import { itemsInRoom, loadRooms, SAMPLE_ROOMS } from './_rooms';
+import { Icon } from '../../../components/Icon/Icon';
+import { FormDialog } from '../../shells/EditDialog';
+import { itemsInRoom, LEVELS, loadRooms, SAMPLE_ROOMS, saveRooms, updateRoom, type Room } from './_rooms';
+import { loadRoomHistory, MaterialCards, RoomPhotoDialog, saveRoomHistory, UndoRow } from './_room-materials';
+import { roomDocs, roomJobs } from './_room-records';
+import { AddDocumentDialog } from './_c24-add-document';
+import { OWNER_STAGE_LABEL, ownerJobHref, shortIso } from './_owner-jobs';
+import { PageTabs } from './_page-tabs';
+import { AddApplianceDialog } from './_add-appliance-dialog';
+import { homeTab, ITEM_DIALOG_STATE, propertiesPath } from './_home-links';
+import { ItemDialog } from './_item-dialog';
+import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
-
-/* The sample kitchen's size and materials (the demo homeowner's Kitchen); other rooms show their floor */
-const SIZE = '12 × 14 ft';
-
-const WALLS = { label: 'Walls', value: 'Swiss Coffee · eggshell' };
-const COUNTERS = { label: 'Countertops', value: 'Quartz · 2019' };
-const CABINETS = { label: 'Cabinets', value: 'Shaker, painted' };
-
-function KeyValues({ rows }: { rows: { label: string; value: string }[] }) {
-  return (
-    <dl className="hc-c64-kv">
-      {rows.map((r) => (
-        <div key={r.label} className="hc-c64-kv__row">
-          <dt className="hc-medium hc-muted">{r.label}</dt>
-          <dd className="hc-medium-semibold">{r.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 /**
  * C64 Room detail — Figma mobile 215:12712 (batch 211:38896), web 215:15651 (batch 211:38897). J1 Onboarding step 14.
  * Review change: the room tapped on Rooms and materials (?room=<id>, from _rooms.ts), not always the Kitchen, and its
- * items: the home's systems and appliances in that room (itemsInRoom), each opening its item page (C23, which goes back
- * here). With none, "No items in this room yet" and Add an item (the Systems and appliances form, this room chosen).
- * Without ?room= (the journey step) it's the first room.
+ * appliances: the home's systems and appliances in that room (itemsInRoom), each opening its item page (C23, which goes
+ * back here). With none, "No appliances in this room yet" and Add an Appliance (the Systems and appliances form, this
+ * room chosen). Without ?room= (the journey step) it's the first room.
+ * Review change: one column: Size and Materials (Add from a Photo at its top), then Appliances, then the Undo row. Each
+ * value is edited where it is and saved as you go (MaterialCards), like My Home's Property tab; empty ones say "Add".
+ * The pencil by the name changes the name or level, or deletes the room. It sits under My Home (its Rooms tab).
+ * Review change: under the name, the room's level and how many appliances, documents and jobs it has; then tabs (kept in
+ * the address, ?tab=) in place of one long page: Materials, Appliances (Add Appliance), Documents (Add Document: the
+ * room's own, or one of its appliances') and Jobs (open ones, then past ones from its appliances' history; New Job
+ * starts with this room). Add contents is gone.
  */
 export default function RoomDetail(_: ScreenProps) {
-  // Review change: the home you're in (a new homeowner's own address), not the demo's 2218 W Palm Ln
-  const currentHome = useCurrentHome().home;
   const { device } = usePrototype();
   const flow = useFlow();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const fresh = useNewUser() === 'homeowner';
+  const propName = usePropertyAddress();
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const [dialog, setDialog] = useState<'photo' | 'room' | 'delete' | 'doc' | 'item' | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  // Review change: the room page sits under My Home (its Rooms tab), not the Dashboard: back and the breadcrumb go there
+  const backToRooms = () => flow.go('C95', '?tab=rooms');
+  // Back (phone app bar, web breadcrumb arrow) returns to the screen you were on; with none, My Home's Rooms tab
+  const navigate = useNavigate();
   const rooms = loadRooms(fresh);
   const room = rooms.find((r) => r.id === params.get('room')) ?? rooms[0] ?? (fresh ? null : SAMPLE_ROOMS[0]);
   const items = room ? itemsInRoom(room.name, fresh) : [];
-  // The sample kitchen keeps its full materials; any other room shows the floor it was added with
-  const sampleKitchen = !fresh && room?.id === 'kitchen';
-  const floor = { label: 'Floor', value: sampleKitchen ? 'Porcelain tile 12×24 · 2019' : room?.floor || 'Not added' };
-  const materials = sampleKitchen ? [floor, WALLS, COUNTERS, CABINETS] : [floor];
+  const docs = room ? roomDocs(room, items, fresh) : [];
+  const jobs = room ? roomJobs(room, items) : [];
   const name = room?.name ?? 'Room';
-  const openItem = (id: string) => flow.go('C23', `?item=${id}&from=room&room=${room?.id ?? ''}`);
-  // Saving or cancelling it comes back here (&back=<room id>)
-  const addItem = () => flow.go('C05', `?view=items&add=1&room=${encodeURIComponent(name)}&back=${room?.id ?? ''}`);
+  const history = room ? loadRoomHistory(fresh, room.id) : [];
+  // The "… saved" note is for the room it was saved on
+  const roomId = room?.id;
+  useEffect(() => setNote(null), [roomId]);
+  const top = history[history.length - 1];
 
-  const noRoom = (
-    <StateBlock title="No rooms yet" body="Add rooms to track materials and finishes." actionLabel="Add a room" onAction={() => flow.go('C63')} />
+  // Every change saves at once and goes on the room's Undo history (log: false when the change logged itself)
+  const commit = (next: Room, label: string, log = true) => {
+    if (!room) return;
+    saveRoomHistory(fresh, room.id, [...history, { label, before: room }]);
+    updateRoom(fresh, room.id, () => next);
+    if (log) logActivity({ category: 'home', title: `Updated ${next.name}`, detail: label });
+    setNote(`${label} saved`);
+    setDialog(null);
+    refresh();
+  };
+  const undo = () => {
+    if (!room || !top) return;
+    saveRoomHistory(fresh, room.id, history.slice(0, -1));
+    updateRoom(fresh, room.id, () => top.before);
+    logActivity({ category: 'home', title: `Undid a change to ${top.before.name}`, detail: top.label });
+    setNote(`${top.label} undone`);
+    refresh();
+  };
+
+  const dialogs =
+    room && dialog === 'photo' ? (
+      <RoomPhotoDialog room={room} onSave={(next) => commit(next, 'Photo Materials', false)} onCancel={() => setDialog(null)} />
+    ) : room && dialog === 'room' ? (
+      // Review change: the room's name and level, and Delete room, moved here from the Edit button on its row (C63)
+      <FormDialog
+        title={`Edit ${name}`}
+        description="Its appliances and materials stay with it."
+        fields={[
+          { key: 'name', label: 'Room Name', field: { kind: 'text', placeholder: 'e.g. Guest bedroom' } },
+          { key: 'level', label: 'Level', field: { kind: 'select', options: LEVELS } },
+        ]}
+        values={{ name, level: room.level }}
+        onSave={(v) => {
+          if (v.name === room.name && v.level === room.level) return setDialog(null);
+          commit({ ...room, name: v.name, level: v.level }, v.name !== room.name ? 'Room Name' : 'Level');
+        }}
+        onCancel={() => setDialog(null)}
+        extraAction={{ label: 'Delete Room', onClick: () => setDialog('delete') }}
+      />
+    ) : room && dialog === 'item' ? (
+      // Review change: Add Appliance is a pop-up here (it went to the Systems and appliances form and back)
+      <AddApplianceDialog
+        room={name}
+        onSaved={() => {
+          setDialog(null);
+          refresh();
+        }}
+        onCancel={() => setDialog(null)}
+      />
+    ) : room && dialog === 'doc' ? (
+      // Linked to starts on this room; linked to one of its appliances, the document is kept with that item (its page shows it too)
+      <AddDocumentDialog
+        // Review change: linked to this room to start with; any other rooms, appliances and jobs can be added
+        links={[{ kind: 'room', id: room.id, label: name }]}
+        onCancel={() => setDialog(null)}
+        onAdd={(d) => {
+          logActivity({ category: 'home', title: `Added ${d.title}`, detail: d.linked });
+          setNote('Document saved');
+          setDialog(null);
+          refresh();
+        }}
+      />
+    ) : room && dialog === 'delete' ? (
+      <FormDialog
+        title={`Delete ${name}?`}
+        description={
+          items.length
+            ? `The room is removed from your home record. Its ${plural(items.length, 'appliance')} ${items.length === 1 ? 'stays' : 'stay'} in your home, just not linked to a room.`
+            : 'The room is removed from your home record.'
+        }
+        fields={[]}
+        values={{}}
+        submitLabel="Delete Room"
+        submitVariant="destructive"
+        onSave={() => {
+          saveRooms(fresh, rooms.filter((r) => r.id !== room.id));
+          saveRoomHistory(fresh, room.id, []);
+          logActivity({ category: 'home', title: `Deleted ${room.name}` });
+          backToRooms();
+        }}
+        onCancel={() => setDialog(null)}
+      />
+    ) : null;
+  // A clean pencil by the room's name opens its name and level
+  const editRoom = (
+    <button type="button" className="hc-c64-edit hc-focus-ring" aria-label={`Edit ${name}`} onClick={() => setDialog('room')}>
+      <Icon name="edit" size={20} />
+    </button>
   );
-  const itemList =
+  // Review change: an appliance opens as a pop-up right here in the room (?item=<id>; it was on the property's
+  // Appliances tab). Back or × closes it and you're still in the room
+  const openItemId = params.get('item');
+  // Review change: from the Documents tab an appliance's document opens the pop-up on its Documents tab (?itab=)
+  const openItem = (id: string, itemTab?: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('item', id);
+        if (itemTab) next.set('itab', itemTab);
+        else next.delete('itab');
+        return next;
+      },
+      { state: ITEM_DIALOG_STATE },
+    );
+  const closeItem = () => {
+    if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('item');
+        next.delete('itab');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  // Review change: Previous and Next go through this room's appliances (the address changes in place)
+  const goItem = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('item', id);
+        // another appliance opens on its Overview
+        next.delete('itab');
+        return next;
+      },
+      { replace: true, state: location.state },
+    );
+  const itemDialog = openItemId && <ItemDialog current={openItemId} ids={items.map((i) => i.id)} onGo={goItem} onClose={closeItem} />;
+  const addItem = () => setDialog('item');
+
+  const noRoom = <StateBlock title="No rooms yet" body="Add rooms to track materials and finishes." actionLabel="Add Room" onAction={backToRooms} />;
+  const heading = device === 'mobile' ? 'hc-medium-semibold' : 'hc-large-bold';
+  const mobile = device === 'mobile';
+
+  // A tab's heading, with its count and button on the right
+  // Review change: just the number next to the title (was "3 appliances"), in the same badge as the tab's count
+  const section = (id: string, title: string, count: number | null, action: ReactNode, body: ReactNode) => (
+    <section className="hc-c64-section" aria-labelledby={`hc-c64-${id}`}>
+      <header className="hc-c64-section__head">
+        <div className="hc-c64-section__title">
+          <h2 id={`hc-c64-${id}`} className={heading}>
+            {title}
+          </h2>
+          {count !== null && <span className="hc-c79-tab__count">{count}</span>}
+        </div>
+        {action}
+      </header>
+      {body}
+    </section>
+  );
+  // Review change: primary buttons (were secondary): Add Appliance, Add Document, New Job
+  const add = (label: string, onClick: () => void) => (
+    <Button variant="primary" size="small" leadingIcon="plus" onClick={onClick}>
+      {label}
+    </Button>
+  );
+
+  // My jobs' rows: an icon tile, the name with a line under it, the columns (web), a pill at the right
+  type Row = { key: string; icon: ReactNode; title: string; sub: string; cells: string[]; mobileSub: string; pill: ReactNode; onClick?: () => void };
+  const rows = (cols: string[], list: Row[]) =>
+    mobile ? (
+      <div className="hc-c40-tenant-list">
+        {list.map((r) => (
+          <div
+            key={r.key}
+            className={r.onClick ? 'hc-c40-tenant-row hc-c40-tenant-row--link' : 'hc-c40-tenant-row'}
+            onClick={r.onClick}
+            onKeyDown={r.onClick ? onActivateKey(r.onClick) : undefined}
+            role={r.onClick ? 'button' : undefined}
+            tabIndex={r.onClick ? 0 : undefined}
+          >
+            <span className="hc-c40-job-icon" aria-hidden>
+              {r.icon}
+            </span>
+            <div className="hc-c40-tenant-row__text">
+              <p className="hc-medium-semibold">{r.title}</p>
+              <p className="hc-small hc-muted">{r.mobileSub}</p>
+            </div>
+            {r.pill}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
+        <table className="hc-c40-table hc-c64-table">
+          <thead>
+            <tr>
+              {cols.map((c) => (
+                <th key={c} scope="col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((r) => (
+              <tr key={r.key} className={r.onClick ? 'hc-c40-row--link' : undefined} onClick={r.onClick} onKeyDown={r.onClick ? onActivateKey(r.onClick) : undefined} tabIndex={r.onClick ? 0 : undefined}>
+                <th scope="row">
+                  <div className="hc-c40-job-cell">
+                    <span className="hc-c40-job-icon" aria-hidden>
+                      {r.icon}
+                    </span>
+                    <div className="hc-c40-job">
+                      <span>{r.title}</span>
+                      {r.sub && <span className="hc-small hc-muted">{r.sub}</span>}
+                    </div>
+                  </div>
+                </th>
+                {r.cells.map((c, i) => (
+                  <td key={i}>{c}</td>
+                ))}
+                <td>{r.pill}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+
+  // Review change: just the cards (the Size and Materials heading and Add from a Photo are gone for now; the photo
+  // pop-up, RoomPhotoDialog, is still here to bring back). key: each room starts with its own fields
+  const materials = room && <MaterialCards key={room.id} room={room} onCommit={commit} />;
+  const appliances = section(
+    'appliances',
+    'Appliances',
+    items.length || null,
+    items.length > 0 && add('Add Appliance', addItem),
     items.length === 0 ? (
-      <StateBlock title="No items in this room yet" body={`Add the systems and appliances in your ${name.toLowerCase()} to track their care.`} actionLabel="Add an item" onAction={addItem} />
+      <StateBlock
+        title="No appliances in this room yet"
+        body={`Add the systems and appliances in your ${name.toLowerCase()} to track their care.`}
+        actionLabel="Add Appliance"
+        onAction={addItem}
+      />
     ) : (
       /* The Systems and appliances rows: icon, name, model and year under it, status on the right */
       <div className="hc-c40-tenant-list">
@@ -82,75 +316,147 @@ export default function RoomDetail(_: ScreenProps) {
             </span>
             <div className="hc-c40-tenant-row__text">
               <p className="hc-medium-semibold">{i.name}</p>
-              <p className="hc-small hc-muted">
-                {i.installed ? `${i.model} · ${i.installed}` : i.model}
-              </p>
+              <p className="hc-small hc-muted">{i.installed ? `${i.model} · ${i.installed}` : i.model}</p>
             </div>
             <StatusPill label={i.status} tone={i.tone} />
           </div>
         ))}
       </div>
-    );
-  const itemsHead = (
-    <header className="hc-c64-items__head">
-      <h2 className={device === 'mobile' ? 'hc-medium-semibold' : 'hc-large-bold'}>Items in this room</h2>
-      {items.length > 0 && <span className="hc-small hc-muted">{plural(items.length, 'item')}</span>}
-    </header>
+    ),
+  );
+  const documents = section(
+    'documents',
+    'Documents',
+    docs.length || null,
+    docs.length > 0 && add('Add Document', () => setDialog('doc')),
+    docs.length === 0 ? (
+      <StateBlock
+        title="No documents for this room yet"
+        body="Add receipts, manuals, warranties, permits or photos of work done here."
+        actionLabel="Add Document"
+        onAction={() => setDialog('doc')}
+      />
+    ) : (
+      rows(
+        ['Document', 'For', 'Type'],
+        docs.map((d) => ({
+          key: d.key,
+          icon: <Icon name="document" size={24} />,
+          title: d.title,
+          sub: d.meta,
+          cells: [d.for],
+          mobileSub: [d.for, d.meta].filter(Boolean).join(' · '),
+          pill: <StatusPill label={d.tag} tone={d.tone} />,
+          onClick: d.itemId ? () => openItem(d.itemId!, 'documents') : undefined,
+        })),
+      )
+    ),
+  );
+  const newJob = () => flow.go('C13', `?from=jobs&room=${encodeURIComponent(name)}`);
+  const jobsSection = section(
+    'jobs',
+    'Jobs',
+    jobs.length || null,
+    jobs.length > 0 && add('New Job', newJob),
+    jobs.length === 0 ? (
+      <StateBlock title="No jobs in this room yet" body={`Jobs for your ${name.toLowerCase()} and its appliances show up here.`} actionLabel="New Job" onAction={newJob} />
+    ) : (
+      rows(
+        ['Job', 'For', 'Pro', 'Cost', 'Status'],
+        jobs.map((j) =>
+          j.open
+            ? {
+                key: j.key,
+                icon: <TaskIcon kind="wrench" />,
+                title: j.job.title,
+                sub: j.job.stage === 'booked' && j.job.visit ? j.job.visit : j.job.needBy ? `Needed by ${shortIso(j.job.needBy)}` : 'Open',
+                cells: [j.for, j.job.proName ?? '—', '—'],
+                mobileSub: [j.for, j.job.stage === 'booked' ? j.job.proName : null].filter(Boolean).join(' · '),
+                pill: <StatusPill label={OWNER_STAGE_LABEL[j.job.stage]} tone="info" />,
+                onClick: () => navigate(ownerJobHref(j.job, 'jobs')),
+              }
+            : {
+                key: j.key,
+                icon: <TaskIcon kind="wrench" />,
+                title: j.title,
+                sub: j.date,
+                cells: [j.for, j.by, j.cost ?? '—'],
+                mobileSub: [j.date, j.for, j.cost].filter(Boolean).join(' · '),
+                pill: <StatusPill label="Done" tone="success" />,
+                // Review change: a past job opens its appliance's pop-up on History, where the job is logged
+                onClick: () => openItem(j.itemId, 'history'),
+              },
+        ),
+      )
+    ),
+  );
+  const undoRow = <UndoRow note={note} top={top} onUndo={undo} />;
+  // Level, then how many appliances, documents and jobs the room has
+  // Review change: in Title Case (Ground Floor · 3 Appliances · 6 Documents · 3 Jobs)
+  const summary = room && titleWords([room.level, plural(items.length, 'appliance'), plural(docs.length, 'document'), plural(jobs.length, 'job')].filter(Boolean).join(' · '));
+  // Review change: each tab's list sits in a card on the phone too, now that the tab panel behind is plain (like Details)
+  const panel = (body: ReactNode) => <Card>{body}</Card>;
+  const tabs = room && (
+    <PageTabs
+      label="Room sections"
+      tabs={[
+        // Review change: Materials is its own cards (like My Home's Details), not one card
+        { id: 'materials', label: 'Materials', content: materials },
+        { id: 'appliances', label: 'Appliances', count: items.length, content: panel(appliances) },
+        { id: 'documents', label: 'Documents', count: docs.length, content: panel(documents) },
+        { id: 'jobs', label: 'Jobs', count: jobs.length, content: panel(jobsSection) },
+      ]}
+    />
   );
 
   if (device === 'mobile') {
     return (
       <MobileShell
-        header={{ title: name, onBack: () => flow.go('C63') }}
-        bottom={room ? <BottomActions primaryLabel="Add contents" onPrimary={flow.goNext} /> : undefined}
+        header={{ title: name, onBack: backToRooms, action: room ? editRoom : undefined }}
+        tab="house"
+        className="hc-c64"
       >
         {room ? (
           <div className="hc-c64-content">
-            <KeyValues rows={sampleKitchen ? [{ label: 'Size', value: SIZE }, ...materials] : materials} />
-            {itemsHead}
-            {itemList}
+            <p className="hc-small hc-muted">{summary}</p>
+            {tabs}
+            {undoRow}
           </div>
         ) : (
           noRoom
         )}
+        {dialogs}
+        {itemDialog}
       </MobileShell>
     );
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav="house" className="hc-c64">
       <div className="hc-web">
-        {/* Review change: Dashboard / Rooms and materials / <room>, like an item's page (Dashboard / Systems and appliances /
-            <item>); it was Dashboard / Kitchen */}
-        <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C08')} trail={[{ label: 'Rooms and materials', to: screenPath('C63') }]} current={name} />
+        {/* Review change: Properties / <property> / Rooms / <room> (was My Home / Rooms / <room>, and before that Dashboard / Rooms and
+            materials / <room>) */}
+        <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} trail={[{ label: propName, to: homeTab('property') }, { label: 'Rooms', to: homeTab('rooms') }]} current={name} />
         {room ? (
           <>
             <header className="hc-c64-web__head">
               <div>
-                <h1 className="hc-h2">{name}</h1>
-                <p className="hc-medium hc-muted">
-                  {currentHome.address}
-                  {sampleKitchen && ` · ${SIZE}`}
-                </p>
+                <div className="hc-c64-title">
+                  <h1 className="hc-h2">{name}</h1>
+                  {editRoom}
+                </div>
+                <p className="hc-medium hc-muted">{summary}</p>
               </div>
-              <Button onClick={flow.goNext}>Add contents</Button>
             </header>
-            <div className="hc-web__cols">
-              <Card className="hc-c64-card">
-                <h2 className="hc-large-bold">Materials</h2>
-                <KeyValues rows={sampleKitchen ? [...materials, { label: 'Ceiling', value: 'Flat white' }, { label: 'Windows', value: 'Dual-pane vinyl' }] : materials} />
-                {sampleKitchen && <p className="hc-small hc-muted">Paint codes are saved for touch-ups and quotes.</p>}
-              </Card>
-              <Card className="hc-c64-card">
-                {itemsHead}
-                {itemList}
-              </Card>
-            </div>
+            {tabs}
+            {undoRow}
           </>
         ) : (
           noRoom
         )}
       </div>
+      {dialogs}
+      {itemDialog}
     </WebShell>
   );
 }

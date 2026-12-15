@@ -192,7 +192,6 @@
 /* Review change: the New job page's Timing step from Plan (three-month calendar, When you're home chips, summary) */
 .hc-c13-timing { gap: var(--hc-space-4); }
 .hc-c13-timing__group { display: flex; flex-direction: column; gap: var(--hc-space-2); }
-.hc-c13-optional { margin-left: var(--hc-space-1); font-weight: 400; color: var(--hc-text-muted); }
 /* HC Chip, a little shorter here (8px top and bottom) */
 .hc-c13-chip { padding: var(--hc-space-2) var(--hc-space-4); }
 .hc-c13-timing__summary {

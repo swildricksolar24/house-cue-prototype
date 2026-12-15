@@ -1,4 +1,5 @@
 import { Banner } from '../../../components/Banner/Banner';
+import { RecordsCrumb, RECORDS_BACK } from './_home-records';
 import { Button } from '../../../components/Button/Button';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
@@ -53,7 +54,7 @@ export default function PermitTracking(_: ScreenProps) {
 
   if (mobile) {
     return (
-      <MobileShell header={{ title: 'Permit tracking' }} tab="home" background="page">
+      <MobileShell header={{ title: 'Permit tracking', backTo: RECORDS_BACK }} tab="house" background="page">
         {fresh ? (
           empty
         ) : (
@@ -74,8 +75,10 @@ export default function PermitTracking(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav="house">
       <div className="hc-web">
+        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
+        <RecordsCrumb current="Permits" />
         <header className="hc-c77-web__head">
           <h1 className="hc-h2">Permit tracking</h1>
           <p className="hc-medium hc-muted">Permits for home projects, from application to final inspection</p>

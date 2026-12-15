@@ -88,15 +88,15 @@ export default function VendorAccountRecoveryRequest(_: ScreenProps) {
   const fields = !verified && (
     <>
       <Input
-        label="Business name"
+        label="Business name" required
         placeholder="Your business"
         value={business}
         onValueChange={setBusiness}
         disabled={sent}
       />
-      <Input label="EIN" placeholder="XX-XXXXXXX" value={ein} onValueChange={setEin} disabled={sent} />
+      <Input label="EIN" required placeholder="XX-XXXXXXX" value={ein} onValueChange={setEin} disabled={sent} />
       <Input
-        label="License number"
+        label="License number" required
         placeholder="e.g. ROC 312845"
         value={license}
         onValueChange={setLicense}
@@ -149,7 +149,7 @@ export default function VendorAccountRecoveryRequest(_: ScreenProps) {
         {fields}
         {!verified && (
           <Input
-            label="New email to use"
+            label="New email to use" required
             type="email"
             placeholder="you@yourbusiness.com"
             value={email}

@@ -1,10 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { useHistoryBack } from '../../prototype/historyBack';
+import { TitleBack } from '../../shells/AutoBreadcrumb';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { Chip } from '../../../components/Chip/Chip';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { ListRow } from '../../../components/ListRow/ListRow';
-import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { BreadcrumbBackContext, ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { VendorTabBar, type VendorNavKey } from '../../../components/VendorTabBar/VendorTabBar';
 import { VendorWebSideNav } from '../../../components/VendorWebSideNav/VendorWebSideNav';
 import { useFlow } from '../../prototype/flow';
@@ -400,6 +402,8 @@ export function ProMobilePage({
       header={{
         title: appTitle,
         onBack: nav.back,
+        // Review change: the sign-up steps keep their own order (previous step), not browser history
+        backInPage: true,
       }}
       bottom={bottom}
     >
@@ -527,7 +531,12 @@ export function ProAppWebPage({
   const from = useProFrom();
   const onHelp = active === 'help';
   const navActive = onHelp ? undefined : active;
+  // Review change: Back, as on the other signed-in pages (WebShell): the arrow at the start of the breadcrumb, or before
+  // the title when there's none; the previous page, else Today (prototype/historyBack.ts)
+  const history = useHistoryBack();
+  const pageBack = history.show ? history.goBack : null;
   return (
+    <BreadcrumbBackContext.Provider value={pageBack}>
     <div className={['hc-web-shell hc-web-shell--app hc-web-shell--page hc-pro-app', className].filter(Boolean).join(' ')}>
       <div className="hc-web-shell__navcol">
         <VendorWebSideNav
@@ -556,8 +565,10 @@ export function ProAppWebPage({
           {actions && <div className="hc-pro-web__actions">{actions}</div>}
         </div>
         {children}
+        <TitleBack onBack={history.goBack} hidden={!pageBack} />
       </main>
     </div>
+    </BreadcrumbBackContext.Provider>
   );
 }
 
@@ -566,12 +577,15 @@ export function ProAppMobilePage({
   active = 'account',
   appTitle,
   onBack,
+  backInPage,
   bottom,
   children,
 }: {
   active?: VendorNavKey;
   appTitle: string;
   onBack?: () => void;
+  /** Review change: back is a step inside the page (a viewer closing), not the previous page (see MobileShell) */
+  backInPage?: boolean;
   /** Sticky bottom actions in place of the tab bar (V39 draws Send appeal there) */
   bottom?: ReactNode;
   children: ReactNode;
@@ -581,7 +595,7 @@ export function ProAppMobilePage({
     <MobileShell
       className="hc-pro-mobile"
       background="page"
-      header={onBack ? { title: appTitle, onBack } : { title: appTitle, showBack: false }}
+      header={onBack ? { title: appTitle, onBack, backInPage } : { title: appTitle, showBack: false }}
       bottom={bottom ?? <VendorTabBar active={active} paths={paths} disabled={proNavDisabled(active)} disabledTitle={NOT_BUILT} />}
     >
       {children}

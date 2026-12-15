@@ -46,3 +46,23 @@ button.hc-console-breadcrumb__parent:hover { text-decoration: underline; }
 .hc-console-breadcrumb__home .hc-icon { display: block; width: 14px !important; height: 14px !important; }
 .hc-console-breadcrumb__home:hover { border-color: var(--hc-link); background: var(--hc-selected); color: var(--hc-link); }
 .hc-console-breadcrumb__home:focus-visible { box-shadow: var(--hc-focus-ring); }
+
+/* Review change: the back arrow at the start (previous page): just the arrow, a 28px target, a little space after it */
+.hc-console-breadcrumb__back-item { display: inline-flex; margin-right: var(--hc-space-1); }
+.hc-console-breadcrumb__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: var(--hc-text-muted);
+  cursor: pointer;
+  outline: none;
+}
+.hc-console-breadcrumb__back:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-console-breadcrumb__back:focus-visible { box-shadow: var(--hc-focus-ring); }

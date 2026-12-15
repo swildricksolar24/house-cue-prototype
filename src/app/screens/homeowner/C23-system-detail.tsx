@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { logActivity } from '../../prototype/activityLog';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEmbedded } from '../../shells/Embedded';
+import { homeTab, itemPath } from './_home-links';
 import { Button } from '../../../components/Button/Button';
-import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { screenPath } from '../../prototype/journeys';
 import { DatePicker, formatIsoDate, fromIsoDate } from '../../../components/DatePicker/DatePicker';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Input } from '../../../components/Input/Input';
@@ -18,6 +19,9 @@ import { useNewUser } from '../../prototype/newUser';
 import { loadRooms } from './_rooms';
 import { PhotoDrop } from './_photo-drop';
 import { AddDocumentDialog } from './_c24-add-document';
+import { AddWarrantyDialog, WarrantyDetailsDialog } from './_add-warranty-dialog';
+import { warrantyActive, warrantyEnds, warrantySummary, type Warranty } from './_warranties';
+import { asDocRow, docsLinkedToItem, useLinkedDocsChanged } from './_linked-docs';
 import { findItem, isAddedItem, loadItemExtras, saveItemExtras } from './_items';
 import { savedItemTasks } from './_saved-tasks';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -25,11 +29,12 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
-import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C40-my-jobs.css';
+import './C79-portfolio-dashboard.css';
 import './C23-system-detail.css';
 
-type Tab = 'History' | 'Warranty' | 'Documents' | 'Tasks' | 'Live data';
+// Review change: Overview first (the item's details and photo), then the rest
+type Tab = 'Overview' | 'History' | 'Warranty' | 'Documents' | 'Tasks' | 'Live Data';
 
 /**
  * The Plan task (its planTaskDetails id) for one of an item's tasks: the same title, or the same item and last word
@@ -51,8 +56,19 @@ const KIND_TONE: Record<HistoryKind, StatusTone> = { Job: 'info', Task: 'success
  * C05 ?view=items); with no item it's the AC as before. Each item's history, warranty, documents and devices come from
  * _item-details.ts.
  * Opened from the list (&from=items) the back link returns to it, otherwise to Home.
+ * Review change: an appliance lives on My Home: it opens as a pop-up on the Appliances tab (_item-dialog.tsx shows this
+ * screen inside it). Opened on its own (an old link, the journey step) it goes there, so there's no page for it under
+ * the Dashboard any more.
  */
-export default function SystemDetail(_: ScreenProps) {
+export default function SystemDetail(props: ScreenProps) {
+  const embedded = useEmbedded();
+  const [params] = useSearchParams();
+  const fresh = useNewUser() === 'homeowner';
+  if (!embedded) return <Navigate to={itemPath(findItem(params.get('item'), fresh).id)} replace />;
+  return <ItemPage {...props} />;
+}
+
+function ItemPage(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [params] = useSearchParams();
@@ -67,15 +83,10 @@ export default function SystemDetail(_: ScreenProps) {
   // empty lines. They used to see the demo homeowner's unit (e.g. Trane XR14, serial XR14-•••-2291, installed 2011 ·
   // 14 years, the Zephyrline HVAC tune-up in History).
   const details = fresh ? undefined : itemDetails[item.id];
-  // Review change: opened from a Room detail (?from=room&room=<id>) it goes back to that room, and the breadcrumb is
-  // Dashboard / Rooms and materials / <room> / <item>
-  const fromRoom = params.get('from') === 'room' ? loadRooms(fresh).find((r) => r.id === params.get('room')) : undefined;
-  const fromList = params.get('from') === 'items' || !!fromRoom;
-  const back = fromRoom
-    ? { label: fromRoom.name, go: () => flow.go('C64', `?room=${fromRoom.id}`) }
-    : fromList
-      ? { label: 'Systems and appliances', go: () => flow.go('C05', '?view=items') }
-      : { label: 'Dashboard', go: () => flow.go('C08') };
+  // Review change: it's always the pop-up on My Home's Appliances tab now (it had a back link to a room, Systems and
+  // appliances or the Dashboard), so the pages it opens (the agent, a task) lead back there
+  const fromList = true;
+  const navigate = useNavigate();
   // Review change: a saved item's Tasks are its care tasks from the plan (_saved-tasks.ts); each opens its own task
   const upcoming: { title: string; meta: string; tag: string; id?: string }[] = isAddedItem(item)
     ? savedItemTasks(fresh)
@@ -88,7 +99,8 @@ export default function SystemDetail(_: ScreenProps) {
   const agentPaused = useAgentPaused();
   // Review change: Ask the agent opens the agent with this item's details filled in (was an empty chat)
   const askAgent = () => flow.go('C09', `?item=${item.id}${fromList ? '&from=items' : ''}`);
-  const [tab, setTab] = useState<Tab>('History');
+  // Review change: ?itab= opens a tab other than Overview (a room's Documents tab opens the item's Documents)
+  const [tab, setTab] = useState<Tab>(() => (['History', 'Warranty', 'Documents', 'Tasks', 'Live Data'] as Tab[]).find((t) => t.toLowerCase().replace(' ', '-') === params.get('itab')) ?? 'Overview');
   const [editing, setEditing] = useState<string | null>(null);
   // Review change: the photo and installed date set here are kept for the tab (_items.ts item extras)
   const extras = loadItemExtras(fresh, item.id);
@@ -114,7 +126,7 @@ export default function SystemDetail(_: ScreenProps) {
     location: blankFacts ? 'Not added' : item.where,
   });
   const [webEdit, setWebEdit] = useState(false);
-  const [addedDocs, setAddedDocs] = useState<DocRow[]>(extras.docs ?? []);
+  const addedDocs: DocRow[] = extras.docs ?? [];
   const [addingDoc, setAddingDoc] = useState(false);
   // Review change: edits to Brand and model, Serial, Location, Age and Expected life are kept too (item extras), once the edit ends: web's Done,
   // or the phone row closing (Enter, tapping away, or a room picked). Only what changed is saved; an emptied field reads
@@ -164,7 +176,8 @@ export default function SystemDetail(_: ScreenProps) {
     </div>
   );
 
-  const tabs: Tab[] = device === 'mobile' ? ['History', 'Warranty', 'Documents', 'Tasks'] : ['History', 'Warranty', 'Documents', 'Tasks', 'Live data'];
+  // Review change: the tabs head the pop-up, the same on web and phone (Live data was web only)
+  const tabs: Tab[] = ['Overview', 'History', 'Warranty', 'Documents', 'Tasks', 'Live Data'];
 
   const tabId = (t: Tab) => `hc-c23-tab-${t.toLowerCase().replace(' ', '-')}`;
   // Arrow keys, Home and End move between the tabs (and show that tab)
@@ -219,7 +232,8 @@ export default function SystemDetail(_: ScreenProps) {
         ))}
       </div>
     ) : (
-      <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
+      // Review change: the table's own border only (it sat in a card, a border around a border)
+      <div className="hc-c40-table-wrap">
         <table className={`hc-c40-table hc-c23-table hc-c23-table--cols-${cols.length}`}>
           <thead>
             <tr>
@@ -277,14 +291,55 @@ export default function SystemDetail(_: ScreenProps) {
     : empty('Nothing logged yet. Jobs, tasks and check-ups for this item show up here.');
 
   // Warranty: who gives it (the kind of cover under it), when it ends, Active / Expired
+  // Review change: Add Warranty adds the homeowner's own (type, provider, length, coverage, terms, documents, files and
+  // web links; _add-warranty-dialog.tsx), listed first and kept with the item; one opens in the same pop-up to change
+  // or remove it
   const warranty = details?.warranty;
-  const warrantyBody = warranty
+  const [warranties, setWarranties] = useState<Warranty[]>(extras.warranties ?? []);
+  const [warrantyDialog, setWarrantyDialog] = useState<Warranty | 'new' | null>(null);
+  // Review change: a warranty row opens its details (Edit Warranty there opens the form)
+  const [viewing, setViewing] = useState<Warranty | null>(null);
+  const saveWarranties = (next: Warranty[], title: string) => {
+    setWarranties(next);
+    saveItemExtras(fresh, item.id, { warranties: next });
+    logActivity({ category: 'home', title, detail: item.name });
+    setWarrantyDialog(null);
+  };
+  const ownWarrantyRows = warranties.map((w) => ({
+    key: w.id,
+    icon: <Icon name="shield" size={24} />,
+    title: w.provider,
+    sub: warrantySummary(w),
+    cells: [warrantyEnds(w)],
+    mobileSub: `${warrantySummary(w)} · ends ${warrantyEnds(w)}`,
+    pill: <StatusPill label={warrantyActive(w) ? 'Active' : 'Expired'} tone={warrantyActive(w) ? 'success' : 'neutral'} />,
+    onClick: () => setViewing(w),
+  }));
+  // The warranty that came with the appliance, in the same shape, for its details (no Edit or Remove); its documents
+  // are the appliance's warranty documents
+  const sampleWarranty: Warranty | null = warranty
+    ? {
+        id: 'sample',
+        type: warranty.meta.startsWith('Manufacturer') ? 'Manufacturer – Standard' : warranty.meta.split(' · ')[0],
+        provider: warranty.title,
+        start: '',
+        length: '',
+        coverage: [],
+        policy: '',
+        terms: '',
+        docs: (details?.documents ?? []).filter((d) => d.tag === 'Warranty').map((d) => d.title),
+        files: [],
+        links: [],
+      }
+    : null;
+  const warrantyTable = warranty || warranties.length
     ? (() => {
-        const [kind, ends] = warranty.meta.split(' · ');
+        const [kind, ends] = warranty ? warranty.meta.split(' · ') : ['', ''];
         return itemTable(
           ['Warranty', 'Ends', 'Status'],
           [
-            {
+            ...ownWarrantyRows,
+            ...(!warranty ? [] : [{
               key: warranty.title,
               icon: <Icon name="shield" size={24} />,
               title: warranty.title,
@@ -292,16 +347,27 @@ export default function SystemDetail(_: ScreenProps) {
               cells: [ends.replace(/^(ends|ended) /, '').replace(/^./, (c) => c.toUpperCase())],
               mobileSub: warranty.meta,
               pill: <StatusPill label={warranty.tag} tone={warranty.tag === 'Active' ? 'success' : 'neutral'} />,
-            },
+              onClick: () => setViewing(sampleWarranty!),
+            }]),
           ],
         );
       })()
     : empty('No warranty added for this item.');
+  const warrantyBody = (
+    <div className="hc-c23-docs">
+      {warrantyTable}
+      <Button variant="primary" size="small" leadingIcon="plus" onClick={() => setWarrantyDialog('new')}>
+        Add Warranty
+      </Button>
+    </div>
+  );
 
   // Documents: the document (where it's from and its date under it), its type
   // Review change: "Add a document" under the list (or under "No documents…") opens the Documents page's Add a document
   // dialog with Linked to set to this item; what's added goes at the top and is kept for the tab (item extras)
-  const docs = [...addedDocs, ...(details?.documents ?? [])];
+  // Review change: plus the documents linked to this item (or one of its jobs) with Add Document's Link To, newest first
+  useLinkedDocsChanged();
+  const docs = [...docsLinkedToItem(fresh, item.id).map(asDocRow), ...addedDocs, ...(details?.documents ?? [])];
   const docsTable = docs.length
     ? itemTable(
         ['Document', 'Type'],
@@ -319,28 +385,49 @@ export default function SystemDetail(_: ScreenProps) {
   const docsBody = (
     <div className="hc-c23-docs">
       {docsTable}
-      <Button variant="secondary" size="small" onClick={() => setAddingDoc(true)}>
-        Add a document
+      <Button variant="primary" size="small" leadingIcon="plus" onClick={() => setAddingDoc(true)}>
+        Add Document
       </Button>
     </div>
   );
-  const itemLink = item.model === 'Not added' ? `${item.name} · ${item.where}` : `${item.name} · ${item.model}`;
   const docDialog = addingDoc && (
     <AddDocumentDialog
-      linked={itemLink}
+      links={[{ kind: 'item', id: item.id, label: item.name }]}
       onCancel={() => setAddingDoc(false)}
-      onAdd={(d) => {
-        const row: DocRow = {
-          title: d.title,
-          meta: `${d.size} · added today`,
-          tag: d.type,
-          tone: ['Receipt', 'Warranty'].includes(d.type) ? 'success' : ['Manual', 'Invoice'].includes(d.type) ? 'info' : d.type === 'Inspection' ? 'warning' : 'info',
-        };
-        const next = [row, ...addedDocs];
-        setAddedDocs(next);
-        saveItemExtras(fresh, item.id, { docs: next });
-        setAddingDoc(false);
+      onAdd={() => setAddingDoc(false)}
+    />
+  );
+  const viewingSample = viewing?.id === 'sample';
+  const warrantyPopup = viewing ? (
+    <WarrantyDetailsDialog
+      warranty={viewing}
+      ends={viewingSample && warranty ? warranty.meta.split(' · ')[1].replace(/^(ends|ended) /, '') : warrantyEnds(viewing)}
+      active={viewingSample && warranty ? warranty.tag === 'Active' : warrantyActive(viewing)}
+      onEdit={viewingSample ? undefined : () => {
+        setWarrantyDialog(viewing);
+        setViewing(null);
       }}
+      onRemove={viewingSample ? undefined : () => {
+        saveWarranties(warranties.filter((x) => x.id !== viewing.id), `Removed the ${viewing.provider} warranty`);
+        setViewing(null);
+      }}
+      onClose={() => setViewing(null)}
+    />
+  ) : warrantyDialog && (
+    <AddWarrantyDialog
+      warranty={warrantyDialog === 'new' ? undefined : warrantyDialog}
+      itemName={item.name}
+      docOptions={docs.map((d) => d.title)}
+      onCancel={() => setWarrantyDialog(null)}
+      onSave={(w) => {
+        saveWarranties(
+          warrantyDialog === 'new' ? [w, ...warranties] : warranties.map((x) => (x.id === w.id ? w : x)),
+          warrantyDialog === 'new' ? `Added a warranty from ${w.provider}` : `Updated the ${w.provider} warranty`,
+        );
+        // A change goes back to its details
+        if (warrantyDialog !== 'new') setViewing(w);
+      }}
+      onRemove={() => warrantyDialog !== 'new' && saveWarranties(warranties.filter((x) => x.id !== warrantyDialog.id), `Removed the ${warrantyDialog.provider} warranty`)}
     />
   );
 
@@ -400,40 +487,38 @@ export default function SystemDetail(_: ScreenProps) {
   );
 
   // Review change: no All warranties and claims or Open the document vault links in their tabs
-  const panel: Record<Tab, ReactNode> = {
+  const panel: Record<Exclude<Tab, 'Overview'>, ReactNode> = {
     History: historyBody,
     Warranty: warrantyBody,
     Documents: docsBody,
     Tasks: tasksBody,
-    'Live data': devicesBody,
+    'Live Data': devicesBody,
   };
 
-  // Review change: the section tabs and their content share one card; each tab shows its content below the tabs (was
-  // chips above the cards, with Warranty, Documents and Live data opening their own pages)
-  const sections = (
-    <Card className="hc-c23-sections" padding="large" gap={1} aria-label={`${item.name} details`}>
-      <ChipGroup className="hc-c23-chips" role="tablist" aria-label="Sections" onKeyDown={onTabKey}>
-        {tabs.map((t) => (
-          <Chip
-            key={t}
-            id={tabId(t)}
-            className="hc-c23-chip"
-            role="tab"
-            selected={tab === t}
-            aria-selected={tab === t}
-            aria-controls="hc-c23-panel"
-            tabIndex={tab === t ? 0 : -1}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </Chip>
-        ))}
-      </ChipGroup>
-      <div id="hc-c23-panel" className="hc-c23-panel" role="tabpanel" aria-labelledby={tabId(tab)}>
-        {panel[tab]}
-      </div>
-    </Card>
+  // Review change: the tabs sit at the top (the same tabs as a property's or a room's page), Overview first; each tab's
+  // content is its own card under them (they were chips inside one card next to the details)
+  const tabRow = (
+    <div className="hc-c79-tabs hc-c23-tabs" role="tablist" aria-label="Sections" onKeyDown={onTabKey}>
+      {tabs.map((t) => (
+        <button
+          key={t}
+          type="button"
+          id={tabId(t)}
+          role="tab"
+          className={tab === t ? 'hc-c79-tab is-selected' : 'hc-c79-tab'}
+          aria-selected={tab === t}
+          aria-controls="hc-c23-panel"
+          tabIndex={tab === t ? 0 : -1}
+          onClick={() => setTab(t)}
+        >
+          {t}
+        </button>
+      ))}
+    </div>
   );
+  // Review change: the newest active warranty the homeowner added, else the sample one
+  const ownActive = warranties.find(warrantyActive);
+  const warrantyLine = ownActive ? `${ownActive.provider} · ends ${warrantyEnds(ownActive)}` : warranty ? `${warranty.title} · ${warranty.meta.split(' · ')[1]}` : 'Not added';
 
   // Review change: Location is a dropdown of only the rooms the homeowner has added on Rooms and materials (was every
   // place: the sample rooms, Outside, Whole home), as on Add an item. It starts on the item's room when that's one of them
@@ -455,8 +540,8 @@ export default function SystemDetail(_: ScreenProps) {
         noRooms ? (
           <>
             Add your rooms first on{' '}
-            <a className="hc-link" href={screenPath('C63')} onClick={(e) => { e.preventDefault(); flow.go('C63'); }}>
-              Rooms and materials
+            <a className="hc-link" href={homeTab('rooms')} onClick={(e) => { e.preventDefault(); navigate(homeTab('rooms')); }}>
+              this property's Rooms tab
             </a>
             .
           </>
@@ -488,29 +573,41 @@ export default function SystemDetail(_: ScreenProps) {
         />
       </div>
     ) : (
-      <DetailRow key={key} label={label} value={facts[key]} onAction={() => setEditing(key)} />
+      // Review change: a pencil (was the word Edit), like the web pop-up's
+      <DetailRow key={key} label={label} value={facts[key]} onAction={() => setEditing(key)} actionIcon />
     );
 
   if (device === 'mobile') {
-    return (
-      <MobileShell header={fromList ? { title: item.name, onBack: back.go } : { title: item.name }} tab="home">
-        <PhotoDrop label="Photo of the unit" height={140} compact value={extras.photo} onChange={savePhoto} />
+    // Review change: Overview is the details (tap a row to change it), then the photo
+    const overview = (
+      <Card className="hc-c23-overview" padding="large" gap={1}>
         {field('model', 'Model')}
-        {/* Review change: Serial on the phone too (web only before); saved like the other edits */}
         {field('serial', 'Serial')}
         {field('installed', 'Installed')}
         {field('age', 'Age')}
-        {/* Review change: Expected life on the phone too (web only before), so both show the same details */}
         {field('life', 'Expected life')}
         {field('location', 'Location')}
-        {/* Review change: Warranty on the phone too (web only before), read-only as on web; its details are on the Warranty tab */}
-        <DetailRow label="Warranty" value={warranty ? `${warranty.title} · ${warranty.meta.split(' · ')[1]}` : 'Not added'} />
-        {/* Review change: Ask the agent on mobile too (web only before), with this item's details filled in */}
-        <Button fullWidth onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
-          Ask the agent
-        </Button>
-        {sections}
+        <DetailRow label="Warranty" value={warrantyLine} />
+        <PhotoDrop label="Photo of the unit" height={140} compact value={extras.photo} onChange={savePhoto} />
+      </Card>
+    );
+    return (
+      <MobileShell header={{ title: item.name }} tab="home">
+        {/* In the pop-up (no app bar) the name heads it, with Ask Agent next to it */}
+        <div className="hc-c23-head">
+          <h2 id="hc-item-dialog-title" className="hc-h3">
+            {item.name}
+          </h2>
+          <Button variant="secondary" size="small" leadingIcon="chat" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
+            Ask Agent
+          </Button>
+        </div>
+        {tabRow}
+        <div id="hc-c23-panel" className="hc-c23-tabpanel" role="tabpanel" aria-labelledby={tabId(tab)}>
+          {tab === 'Overview' ? overview : <Card className="hc-c23-panel" padding="large" gap={1}>{panel[tab]}</Card>}
+        </div>
         {docDialog}
+        {warrantyPopup}
       </MobileShell>
     );
   }
@@ -530,47 +627,59 @@ export default function SystemDetail(_: ScreenProps) {
       <DetailRow key={key} label={label} value={facts[key]} />
     );
 
+  // Review change: Overview: the details on the left (two to a row), the photo on the right
+  const overview = (
+    <Card className="hc-c23-overview" padding="large" gap={3}>
+      <div className="hc-c23-facts">
+        {webField('model', 'Brand and model')}
+        {webField('serial', 'Serial')}
+        {webField('installed', 'Installed')}
+        {webField('age', 'Age')}
+        {webField('life', 'Expected life')}
+        {webField('location', 'Location')}
+        <DetailRow label="Warranty" value={warrantyLine} />
+      </div>
+      <PhotoDrop label="Photo of the unit" height={220} value={extras.photo} onChange={savePhoto} />
+    </Card>
+  );
+  // Review change: Edit is a pencil (a tick while editing, which ends it); it opens Overview if another tab is showing
+  const toggleEdit = () => {
+    setTab('Overview');
+    setWebEdit((e) => !e);
+  };
+
   return (
     <WebShell nav="home">
       <div className="hc-web">
-        {/* Review change: opened from Systems and appliances the breadcrumb goes through it (Home / Systems and
-            appliances / <item>); otherwise it's the automatic Home / <item> */}
-        {fromList && <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C08')} trail={fromRoom ? [{ label: 'Rooms and materials', to: screenPath('C63') }, { label: fromRoom.name, onClick: back.go }] : [{ label: 'Systems and appliances', onClick: back.go }]} current={item.name} />}
-        {/* Review change: no ‹ Systems and appliances back link when opened from the list (the breadcrumb goes back) */}
-        {!fromList && (
-          <button type="button" className="hc-c23-back" onClick={back.go}>
-            ‹ {back.label}
+        {/* Review change: in the pop-up there's no breadcrumb or back link (× closes it), and the name is its title */}
+        <div className="hc-c23-head">
+          <h2 id="hc-item-dialog-title" className="hc-h2">
+            {item.name}
+          </h2>
+          <button
+            type="button"
+            className="hc-c23-icon-btn hc-focus-ring"
+            onClick={toggleEdit}
+            aria-label={webEdit ? 'Done editing' : `Edit ${item.name}`}
+            title={webEdit ? 'Done' : 'Edit'}
+            aria-pressed={webEdit}
+          >
+            <Icon name={webEdit ? 'check' : 'edit'} size={20} />
           </button>
-        )}
-        <div className="hc-c23-web__head">
-          <h1 className="hc-h2">{item.name}</h1>
-          <Button variant="secondary" onClick={() => setWebEdit((e) => !e)}>
-            {webEdit ? 'Done' : 'Edit'}
+          <span className="hc-c23-head__spacer" />
+          {/* Review change: Ask Agent (was Ask the agent) opens the agent with this item's details filled in */}
+          {/* Review change: secondary, with the side menu's Agent icon */}
+          <Button variant="secondary" leadingIcon="chat" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
+            Ask Agent
           </Button>
-          {/* Review change: Ask the agent opens the agent with this item's details filled in (was an empty chat) */}
-          <Button onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>Ask the agent</Button>
         </div>
-        <div className="hc-web__cols">
-          <Card className="hc-c23-web__facts" padding="large" gap={1}>
-            <PhotoDrop label="Photo of the unit" height={180} value={extras.photo} onChange={savePhoto} />
-            {/* Review change: the details two to a row (was one per row), also while editing */}
-            <div className="hc-c23-facts">
-              {webField('model', 'Brand and model')}
-              {webField('serial', 'Serial')}
-              {webField('installed', 'Installed')}
-              {/* Review change: Age on web too (phone only before), so both show the same details */}
-              {webField('age', 'Age')}
-              {webField('life', 'Expected life')}
-              {webField('location', 'Location')}
-              <DetailRow label="Warranty" value={warranty ? `${warranty.title} · ${warranty.meta.split(' · ')[1]}` : 'Not added'} />
-            </div>
-          </Card>
-          <div className="hc-c23-web__main">
-            {sections}
-          </div>
+        {tabRow}
+        <div id="hc-c23-panel" className="hc-c23-tabpanel" role="tabpanel" aria-labelledby={tabId(tab)}>
+          {tab === 'Overview' ? overview : <div className="hc-c23-panel">{panel[tab]}</div>}
         </div>
       </div>
       {docDialog}
+      {warrantyPopup}
     </WebShell>
   );
 }

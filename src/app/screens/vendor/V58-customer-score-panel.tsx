@@ -84,8 +84,8 @@ function CustomerScorePanel(_: ScreenProps) {
   const decline = (
     <div className="hc-v58-decline">
       <p className="hc-medium-semibold">Decline this request?</p>
-      <p className="hc-small hc-muted">A reason is optional and never shared with the homeowner.</p>
-      <div className="hc-pro-chips" role="group" aria-label="Reason (optional)">
+      <p className="hc-small hc-muted">A reason is never shared with the homeowner.</p>
+      <div className="hc-pro-chips" role="group" aria-label="Reason">
         {REASONS.map((r) => (
           <ProChip key={r} label={r} selected={reason === r} onClick={() => setReason(reason === r ? null : r)} />
         ))}

@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { accountHomes, type AccountHome } from '../data/sample';
 import { getNewHome, useNewUser } from './newUser';
+import { loadAddedHomes, usePropertiesChanged } from './properties';
 
 const STORAGE_KEY = 'hc-current-home';
 /** Review change: homes joined by accepting an invite (prototype shortcuts → Receive an invite) */
@@ -33,6 +34,10 @@ function loadJoined(): AccountHome[] {
 }
 
 /** The home picked in the header / side nav home picker, remembered per viewer. */
+/** Review change: the current home as last drawn, for code that isn't a component (breadcrumb builders) */
+let currentHome: AccountHome = accountHomes[0];
+export const currentHomeNow = () => currentHome;
+
 export function HomeProvider({ children }: { children: ReactNode }) {
   const [homeId, setId] = useState(() => load() ?? accountHomes[0].id);
   const [joined, setJoined] = useState<AccountHome[]>(loadJoined);
@@ -41,11 +46,16 @@ export function HomeProvider({ children }: { children: ReactNode }) {
   // Review change: the new home's address is a dependency too, so the address saved on Your home shows straight away
   // (it was only picked up when something else changed, e.g. a reload)
   const newHomeKey = newUser === 'homeowner' ? JSON.stringify(getNewHome()) : '';
+  // Review change: and the properties added with Add Property (prototype/properties.ts), after the account's homes
+  const propertiesVersion = usePropertiesChanged();
   const value = useMemo<HomeState>(() => {
     const newHome: AccountHome | null = newHomeKey ? JSON.parse(newHomeKey) : null;
-    const homes = newHome ? [newHome] : [...accountHomes, ...joined.filter((j) => !accountHomes.some((h) => h.id === j.id))];
+    const homes = newHome
+      ? [newHome, ...loadAddedHomes(true)]
+      : [...accountHomes, ...joined.filter((j) => !accountHomes.some((h) => h.id === j.id)), ...loadAddedHomes(false)];
+    currentHome = homes.find((h) => h.id === homeId) ?? homes[0];
     return {
-      home: homes.find((h) => h.id === homeId) ?? homes[0],
+      home: currentHome,
       homes,
       setHomeId: (id) => {
         setId(id);
@@ -67,7 +77,8 @@ export function HomeProvider({ children }: { children: ReactNode }) {
           return next;
         }),
     };
-  }, [homeId, joined, newHomeKey]);
+    // propertiesVersion: redraw when a property is added
+  }, [homeId, joined, newHomeKey, propertiesVersion]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

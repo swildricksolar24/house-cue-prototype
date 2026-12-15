@@ -133,14 +133,6 @@ export default function SignUp(_: ScreenProps) {
     touched.email && !emailOk ? (email.trim() ? 'Enter a valid email, like name@example.com' : 'Enter your email') : undefined;
   const phoneFieldError =
     touched.phone && !phoneOk ? (phone.trim() ? 'Enter a 10-digit phone number' : 'Enter your phone number') : undefined;
-  const requiredLabel = (text: string) => (
-    <>
-      {text}
-      <span className="hc-c02-required" aria-hidden>
-        {' '}*
-      </span>
-    </>
-  );
   const { addHome } = useCurrentHome();
   const navigate = useNavigate();
 
@@ -302,7 +294,7 @@ export default function SignUp(_: ScreenProps) {
   const emailFields = (
     <>
       <Input
-        label={requiredLabel('Email')}
+        label="Email"
         type="email"
         placeholder="name@example.com"
         value={email}
@@ -334,7 +326,7 @@ export default function SignUp(_: ScreenProps) {
       {/* Review change: "Phone number" (was "Mobile number") */}
       {askPhone && (
         <Input
-          label={requiredLabel('Phone number (for account recovery)')}
+          label="Phone number (for account recovery)"
           type="phone"
           value={phone}
           onValueChange={setPhone}
@@ -412,7 +404,7 @@ export default function SignUp(_: ScreenProps) {
           // Homeowner onboarding shows the stepper in the body instead of the app bar's step and progress
           // (review change: the landlord sign-up too, with its four steps)
           ...(signIn || shortFlow || landlordSignUp ? {} : { step: `1 of ${total}`, progress: 1 / total }),
-          ...(stage === 'code' ? { onBack: () => setStage('email') } : {}),
+          ...(stage === 'code' ? { onBack: () => setStage('email'), backInPage: true } : {}),
         }}
         bottom={
           stage === 'email' ? (

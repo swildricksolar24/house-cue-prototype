@@ -23,6 +23,11 @@ const paths = <K extends string>(codes: Record<K, string>, userFor?: (key: K) =>
 
 export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   home: 'C08',
+  // Review change: the Home page (C95), under Agent in the menu
+  house: 'C95',
+  // Review change: the web menu's Appliances and Documents open My Home on those tabs
+  appliances: 'C95?tab=appliances',
+  documents: 'C95?tab=documents',
   plan: 'C11',
   agent: 'C09',
   jobs: 'C40',

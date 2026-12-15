@@ -118,11 +118,11 @@ export default function NeighborhoodDealSetup(_: ScreenProps) {
 
   const form = (
     <>
-      <Input label="Service" placeholder="e.g. Water heater flush" value={service} onValueChange={setService} />
-      <Input label="Area" placeholder="e.g. Sam Hughes, Tucson" value={area} onValueChange={setArea} />
-      <Input label="Discount" type="number" placeholder="e.g. 15%" value={discount} onValueChange={setDiscount} />
-      <Input label="Minimum homes" type="number" placeholder="e.g. 4" value={minimum} onValueChange={setMinimum} />
-      <DatePicker label="Ends" value={ends} onValueChange={setEnds} today={TODAY} />
+      <Input label="Service" required placeholder="e.g. Water heater flush" value={service} onValueChange={setService} />
+      <Input label="Area" required placeholder="e.g. Sam Hughes, Tucson" value={area} onValueChange={setArea} />
+      <Input label="Discount" required type="number" placeholder="e.g. 15%" value={discount} onValueChange={setDiscount} />
+      <Input label="Minimum homes" required type="number" placeholder="e.g. 4" value={minimum} onValueChange={setMinimum} />
+      <DatePicker label="Ends" required value={ends} onValueChange={setEnds} today={TODAY} />
     </>
   );
 

@@ -102,12 +102,11 @@ const FLOW_CONTROLS = '.hc-setup-tracker, .hc-setup-actions, .hc-web-shell__back
 const contentArea = () => document.querySelector<HTMLElement>('.hc-web-shell__main, .hc-mobile-shell__body');
 
 const isVisible = (el: HTMLElement) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-const labelText = (el: HTMLElement) =>
-  ((el as HTMLInputElement).labels?.[0]?.textContent ?? el.getAttribute('aria-label') ?? '').toLowerCase();
 
 /**
  * Fields on the step that still need a value: text fields, text areas and dropdowns that are empty, and option groups
- * with nothing picked. Skips fields labelled "(optional)", search boxes, read-only / disabled / hidden fields and the
+ * with nothing picked. Skips fields that can be left empty (data-setup-optional: labels no longer say "(optional)"),
+ * search boxes, read-only / disabled / hidden fields and the
  * setup flow's own controls.
  */
 function findMissing(root: HTMLElement): HTMLElement[] {
@@ -117,11 +116,11 @@ function findMissing(root: HTMLElement): HTMLElement[] {
     // before a room is chosen) still counts as missing
     if (el.closest(FLOW_CONTROLS) || (el.disabled && !el.hasAttribute('data-setup-required')) || !isVisible(el)) return;
     if (el instanceof HTMLInputElement && (['checkbox', 'radio', 'hidden', 'search', 'button', 'submit', 'file'].includes(el.type) || el.readOnly)) return;
-    if (labelText(el).includes('optional') || /search/i.test(el.getAttribute('placeholder') ?? '')) return;
+    if (el.closest('[data-setup-optional]') || /search/i.test(el.getAttribute('placeholder') ?? '')) return;
     if (!el.value.trim()) missing.push(el);
   });
   root.querySelectorAll<HTMLElement>('[role="radiogroup"]').forEach((group) => {
-    if (group.closest(FLOW_CONTROLS) || !isVisible(group) || (group.getAttribute('aria-label') ?? '').toLowerCase().includes('optional')) return;
+    if (group.closest(FLOW_CONTROLS) || !isVisible(group) || group.closest('[data-setup-optional]')) return;
     const picked = group.querySelector('[aria-checked="true"], input:checked');
     if (!picked) missing.push(group);
   });

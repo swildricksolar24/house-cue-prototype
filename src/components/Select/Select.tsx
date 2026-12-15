@@ -1,4 +1,5 @@
 import { useId, useState, type ChangeEvent, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { RequiredMark } from '../Input/Input';
 import '../Input/Input.css';
 import './Select.css';
 
@@ -7,6 +8,8 @@ export type SelectOption = { value: string; label: string; disabled?: boolean };
 export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'value' | 'defaultValue' | 'children'> & {
   label: ReactNode;
   hideLabel?: boolean;
+  /** Review change: must be filled: a red asterisk after the label (Input's RequiredMark) and aria-required */
+  required?: boolean;
   options: SelectOption[];
   /** Shown (muted) while nothing is chosen. Pass '' to require a choice without a placeholder row. */
   placeholder?: string;
@@ -25,6 +28,7 @@ export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' |
 export function Select({
   label,
   hideLabel = false,
+  required = false,
   options,
   placeholder = 'Select an option',
   value,
@@ -69,6 +73,7 @@ export function Select({
     <div className={classes}>
       <label htmlFor={selectId} className={hideLabel ? 'hc-input__label hc-input__label--hidden' : 'hc-input__label'}>
         {label}
+        {required && <RequiredMark />}
       </label>
       <div className="hc-input__field">
         <select
@@ -78,6 +83,7 @@ export function Select({
           value={current}
           onChange={handleChange}
           disabled={disabled}
+          aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={[props['aria-describedby'], helperId, errorId].filter(Boolean).join(' ') || undefined}
         >

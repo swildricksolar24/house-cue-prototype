@@ -1,4 +1,6 @@
 import type { IconName } from '../../../components/Icon/Icon';
+import { propertyAddressNow } from '../../prototype/homeNickname';
+import { homeTab, itemPath, propertiesPath } from './_home-links';
 import { findHomeItem } from '../../data/sample';
 import { screenPath } from '../../prototype/journeys';
 import { findPlanTask } from './_saved-tasks';
@@ -253,16 +255,13 @@ export function taskOrigin(params: URLSearchParams) {
   if (itemId) {
     const item = findHomeItem(itemId);
     const viaList = params.get('items') === '1';
+    // Review change: the item lives on My Home (its Appliances tab, the item's pop-up), not under the Dashboard
     const trail: Crumb[] = [
-      ...(viaList
-        ? [
-            { label: 'Your home', to: screenPath('C08') },
-            { label: 'Systems and appliances', to: `${screenPath('C05')}?view=items` },
-          ]
-        : []),
-      { label: item.name, to: `${screenPath('C23')}?item=${item.id}${viaList ? '&from=items' : ''}` },
+      { label: propertyAddressNow(), to: homeTab('property') },
+      { label: 'Appliances', to: homeTab('appliances') },
+      { label: item.name, to: itemPath(item.id) },
     ];
-    return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home' as const, trail, carry: `&item=${item.id}${viaList ? '&items=1' : ''}` };
+    return { parent: 'Properties', parentTo: propertiesPath(), nav: 'house' as const, trail, carry: `&item=${item.id}${viaList ? '&items=1' : ''}` };
   }
   if (params.get('from') === 'home') return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home' as const, trail: [] as Crumb[], carry: '&from=home' };
   // Review change: a saved job opened from My jobs (prototype/ownerJobs.ts) keeps My jobs as its start

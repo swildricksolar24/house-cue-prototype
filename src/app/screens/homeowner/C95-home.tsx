@@ -1,0 +1,553 @@
+import { useState, type ReactNode } from 'react';
+import { Button } from '../../../components/Button/Button';
+import { Card } from '../../../components/Card/Card';
+import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { Icon } from '../../../components/Icon/Icon';
+import { Input } from '../../../components/Input/Input';
+import { OptionCard } from '../../../components/OptionCard/OptionCard';
+import { Select } from '../../../components/Select/Select';
+import { SettingRow } from '../../../components/SettingRow/SettingRow';
+import { useFlow } from '../../prototype/flow';
+import { useCurrentHome } from '../../prototype/HomeContext';
+import { logActivity } from '../../prototype/activityLog';
+import { usePropertyName } from '../../prototype/homeNickname';
+import { getHomeTypes, PROPERTY_TYPES, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
+import './_properties.css';
+import { useOwnerJobs } from '../../prototype/ownerJobs';
+import { plural, titleWords } from '../../format';
+import { homeDocCount } from './C24-document-vault';
+import { homeJobCount } from './_room-records';
+import { PropertiesList } from './_properties-list';
+import { propertiesPath } from './_home-links';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { useNewUser } from '../../prototype/newUser';
+import { usePrototype } from '../../prototype/PrototypeContext';
+import { Embedded } from '../../shells/Embedded';
+import { MobileShell } from '../../shells/MobileShell';
+import { WebShell } from '../../shells/WebShell';
+import type { ScreenProps } from '../registry';
+import AddSystems from './C05-add-systems';
+import DocumentVault from './C24-document-vault';
+import RoomsMaterials from './C63-rooms-materials';
+import { ItemDialog } from './_item-dialog';
+import { RecordsTab } from './_home-records';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  addProvider,
+  FIELD_LABELS,
+  loadAgentSettings,
+  loadProperty,
+  loadPropertyHistory,
+  OTHER,
+  PROPERTY_OPTIONS,
+  providerOptions,
+  saveAgentSettings,
+  saveProperty,
+  savePropertyHistory,
+  UTILITIES,
+  type AgentSettings,
+  type PropertyChange,
+  type PropertyInfo,
+  type SingleChoiceKey,
+  type UpkeepMode,
+  type UtilityKey,
+} from './_home-record';
+import { homeItemsFor, listOrder, setSystemItem, type SystemKey, useItemsChanged } from './_items';
+import { getSavedHome } from './_onboarding';
+import { PageTabs, type PageTab } from './_page-tabs';
+import { loadRooms } from './_rooms';
+import './C79-portfolio-dashboard.css';
+import './C95-home.css';
+
+/**
+ * C95 Home — not in Figma yet (review request, Dec 2026). The homeowner's Home menu item, under Agent: everything about
+ * the home in one place, as tabs (kept in the address, ?tab=):
+ * - Property: address, home type, year built, outside construction, roof, foundation, size, and outside and utilities,
+ *   saved per home (_home-record.ts)
+ * - Rooms: Rooms and materials (C63), Appliances: Systems and appliances (C05 list), Documents: Documents (C24); each is
+ *   the screen itself shown inside the tab (shells/Embedded.tsx), so adding, editing and opening work as on its own page
+ * - Review change: the home's records live here, not under the Dashboard: an appliance opens as a pop-up on the
+ *   Appliances tab (?item=<id>), and links elsewhere to rooms, appliances and documents open these tabs (_home-links.ts)
+ * - Settings: how the agent handles the home's upkeep, repairs and improvements (a first set; more to come in review)
+ */
+
+const UPKEEP: { id: UpkeepMode; title: string }[] = [
+  { id: 'remind', title: 'Remind me' },
+  { id: 'suggest', title: 'Suggest and wait for my OK' },
+  { id: 'book', title: 'Book routine upkeep for me' },
+];
+
+const QUOTES = [
+  { value: '1', label: '1 quote' },
+  { value: '2', label: '2 quotes' },
+  { value: '3', label: '3 quotes' },
+  { value: '5', label: '5 quotes' },
+];
+
+/** A titled group of fields on the Property tab (review change: titles only, no explanation lines) */
+function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card padding="large" gap={3} className="hc-c95-group">
+      <h3 className="hc-large-bold">{title}</h3>
+      <div className="hc-c95-grid">{children}</div>
+    </Card>
+  );
+}
+
+function PropertyTab({ fresh }: { fresh: boolean }) {
+  const { home } = useCurrentHome();
+  const flow = useFlow();
+  // Review change: Solar System, Battery Backup and Generator: Yes puts the system on the Appliances list, No takes it off
+  // (_items.ts setSystemItem), on every save and undo
+  const syncSystems = (p: PropertyInfo) => (['solar', 'battery', 'generator'] as SystemKey[]).forEach((k) => setSystemItem(fresh, k, p[k] === 'Yes'));
+  const [saved, setSaved] = useState<PropertyInfo>(() => loadProperty(fresh, home, getSavedHome()));
+  const [info, setInfo] = useState<PropertyInfo>(saved);
+  // Review change: no Save or Discard: every change saves as it's made, and Undo steps back through them (_home-record.ts)
+  const [history, setHistory] = useState<PropertyChange[]>(() => loadPropertyHistory(fresh, home.id));
+  const [note, setNote] = useState<string | null>(null);
+  /** Saves `next` if it differs from what's saved, and adds the change to the Undo list */
+  const commit = (next: PropertyInfo) => {
+    setInfo(next);
+    const changed = (Object.keys(next) as (keyof PropertyInfo)[]).filter((k) => JSON.stringify(next[k]) !== JSON.stringify(saved[k]));
+    if (!changed.length) return;
+    const label = changed.map((k) => FIELD_LABELS[k]).join(', ');
+    const list = [...history, { label, before: saved }].slice(-50);
+    saveProperty(fresh, home.id, next);
+    syncSystems(next);
+    savePropertyHistory(fresh, home.id, list);
+    setHistory(list);
+    setSaved(next);
+    setNote(`${label} saved`);
+    logActivity({ category: 'home', title: `Changed ${label}`, detail: `My Home · ${home.address}` });
+  };
+  // Review change: Property Type, the first card: what kind of property it is (pick all that apply, at least one). It's
+  // kept with the property (prototype/properties.ts); a change saves at once and joins the Undo list
+  const [types, setTypes] = useState<string[]>(() => getHomeTypes(fresh, home.id));
+  const [typeError, setTypeError] = useState(false);
+  const toggleType = (t: string) => {
+    const next = types.includes(t) ? types.filter((x) => x !== t) : PROPERTY_TYPES.filter((x) => x === t || types.includes(x));
+    if (!next.length) return setTypeError(true);
+    setTypeError(false);
+    const list = [...history, { label: 'Property Type', before: saved, types }].slice(-50);
+    setHomeTypes(fresh, home.id, next);
+    setTypes(next);
+    savePropertyHistory(fresh, home.id, list);
+    setHistory(list);
+    setNote('Property Type saved');
+    logActivity({ category: 'home', title: 'Changed Property Type', detail: `${next.join(', ')} · ${home.address}` });
+  };
+  const undo = () => {
+    const last = history[history.length - 1];
+    if (!last) return;
+    if (last.types) {
+      setHomeTypes(fresh, home.id, last.types);
+      setTypes(last.types);
+      setTypeError(false);
+    }
+    const list = history.slice(0, -1);
+    saveProperty(fresh, home.id, last.before);
+    syncSystems(last.before);
+    savePropertyHistory(fresh, home.id, list);
+    setHistory(list);
+    setSaved(last.before);
+    setInfo(last.before);
+    setNote(`${last.label} undone`);
+    logActivity({ category: 'home', title: `Undid a change to ${last.label}`, detail: `My Home · ${home.address}` });
+  };
+  /** A text field: typing changes the field; Enter or leaving the field saves it */
+  const text = (key: keyof PropertyInfo, transform: (v: string) => string = (v) => v) => ({
+    value: info[key] as string,
+    onValueChange: (v: string) => setInfo((s) => ({ ...s, [key]: transform(v) })),
+    onBlur: () => commit(info),
+  });
+  const set = (key: keyof PropertyInfo) => (v: string | string[]) => commit({ ...info, [key]: v });
+  const select = (key: SingleChoiceKey, label: string) => (
+    <Select label={label} placeholder="Choose…" options={PROPERTY_OPTIONS[key]} value={info[key]} onValueChange={set(key)} />
+  );
+  // Review change: Outside Construction and Roof Type pick one or more (toggle chips, the full width of the card)
+  // Review change: chips A–Z with Other last (PROPERTY_OPTIONS); picking Other opens a field under the chips to say what
+  // it is, and un-picking it clears what was typed
+  const multi = (key: 'exterior' | 'roof', label: string) => {
+    const chosen = info[key];
+    const otherKey = key === 'exterior' ? 'exteriorOther' : 'roofOther';
+    const toggle = (v: string) => {
+      const on = !chosen.includes(v);
+      const next = { ...info, [key]: on ? [...chosen, v] : chosen.filter((x) => x !== v) };
+      commit(v === OTHER && !on ? { ...next, [otherKey]: '' } : next);
+    };
+    return (
+      <fieldset className="hc-c95-wide hc-c95-multi">
+        <legend className="hc-medium-semibold">{label}</legend>
+        <ChipGroup>
+          {PROPERTY_OPTIONS[key].map((o) => (
+            <Chip key={o.value} selected={chosen.includes(o.value)} onClick={() => toggle(o.value)}>
+              {o.label}
+            </Chip>
+          ))}
+        </ChipGroup>
+        {chosen.includes(OTHER) && (
+          <Input
+            label={`Other ${label}`}
+            placeholder={key === 'exterior' ? 'e.g. Log siding' : 'e.g. Slate'}
+            {...text(otherKey)}
+            autoFocus
+          />
+        )}
+      </fieldset>
+    );
+  };
+  // Review change: each utility is a drop-down of who serves the home's area (_home-record.ts UTILITIES). Other opens a
+  // field for the provider's name; Enter or leaving the field adds it to the list for good and picks it
+  const [otherOpen, setOtherOpen] = useState<Partial<Record<UtilityKey, boolean>>>({});
+  const [otherText, setOtherText] = useState<Partial<Record<UtilityKey, string>>>({});
+  const utility = (u: (typeof UTILITIES)[number]) => {
+    const open = Boolean(otherOpen[u.key]);
+    const listed = providerOptions(u.key, info.city);
+    const value = open ? OTHER : info[u.key];
+    // A saved provider that isn't on this area's list still shows as chosen
+    const options = value && !listed.some((o) => o.value === value) ? [{ value, label: value }, ...listed] : listed;
+    const saveOther = () => {
+      const name = (otherText[u.key] ?? '').trim();
+      if (!name) return;
+      addProvider(u.key, name);
+      setOtherOpen((s) => ({ ...s, [u.key]: false }));
+      setOtherText((s) => ({ ...s, [u.key]: '' }));
+      commit({ ...info, [u.key]: name });
+    };
+    return (
+      <div key={u.key} className="hc-c95-field">
+        <Select
+          label={u.label}
+          placeholder="Choose…"
+          options={options}
+          value={value}
+          onValueChange={(v) => {
+            setOtherOpen((s) => ({ ...s, [u.key]: v === OTHER }));
+            if (v !== OTHER) commit({ ...info, [u.key]: v });
+          }}
+        />
+        {open && (
+          <Input
+            label={`Other ${u.label} Provider`}
+            placeholder="Provider’s name"
+            value={otherText[u.key] ?? ''}
+            onValueChange={(v) => setOtherText((s) => ({ ...s, [u.key]: v }))}
+            onBlur={saveOther}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              // Saved once, on blur (not also by the tab's own Enter handler)
+              e.preventDefault();
+              e.stopPropagation();
+              e.currentTarget.blur();
+            }}
+            autoFocus
+          />
+        )}
+      </div>
+    );
+  };
+  /** A home system asked Yes or No; once it's Yes, a link to its item on the Appliances tab */
+  const system = (key: SystemKey, label: string) => (
+    <div key={key} className="hc-c95-field">
+      {select(key, label)}
+      {info[key] === 'Yes' && (
+        <Button variant="link" className="hc-c95-system-link" onClick={() => flow.go('C95', '?tab=appliances')}>
+          Add details in Appliances
+        </Button>
+      )}
+    </div>
+  );
+  const top = history[history.length - 1];
+
+  // Review change: Enter in a text field saves it, as leaving the field does
+  return (
+    <div
+      className="hc-c95-stack"
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+        e.preventDefault();
+        commit(info);
+      }}
+    >
+      <FieldGroup title="Property Type">
+        <div className="hc-c95-wide hc-properties-types">
+          <ChipGroup aria-label="Property Type">
+            {PROPERTY_TYPES.map((t) => (
+              <Chip key={t} selected={types.includes(t)} onClick={() => toggleType(t)}>
+                {t}
+              </Chip>
+            ))}
+          </ChipGroup>
+          {typeError && (
+            <p className="hc-input__error" role="alert">
+              Keep at least one.
+            </p>
+          )}
+        </div>
+      </FieldGroup>
+      <FieldGroup title="Address">
+        <Input className="hc-c95-wide" label="Street Address" required placeholder="e.g. 2218 W Palm Ln" {...text('street')} />
+        {/* Review change: a second line for an apartment, suite or unit */}
+        <Input
+          className="hc-c95-wide"
+          label="Street Address 2"
+          placeholder="Apartment, suite or unit number"
+          {...text('street2')}
+        />
+        <Input label="City" required placeholder="e.g. Phoenix" {...text('city')} />
+        <div className="hc-c95-pair">
+          <Input label="State" required maxLength={2} {...text('state', (v) => v.toUpperCase())} />
+          <Input label="ZIP" required inputMode="numeric" maxLength={5} placeholder="85015" {...text('zip')} />
+        </div>
+        {/* Review change: the nickname, after City, State and ZIP; once saved it shows in place of the address under page
+            titles (blank: the address shows) */}
+        <Input className="hc-c95-wide" label="Property Nickname" placeholder="e.g. Palm Lane House" {...text('nickname')} />
+      </FieldGroup>
+      <FieldGroup title="Building">
+        {select('homeType', 'Home Type')}
+        <Input label="Year Built" inputMode="numeric" maxLength={4} placeholder="e.g. 1985" {...text('yearBuilt')} />
+        {select('stories', 'Stories')}
+        {select('foundation', 'Foundation')}
+        {multi('exterior', 'Outside Construction')}
+        {multi('roof', 'Roof Type')}
+      </FieldGroup>
+      <FieldGroup title="Size">
+        <Input label="Living Area (Sq Ft)" inputMode="numeric" placeholder="e.g. 1,850" {...text('livingArea')} />
+        <Input label="Lot Size" placeholder="e.g. 7,200 sq ft or 0.17 acres" {...text('lotSize')} />
+        {select('bedrooms', 'Bedrooms')}
+        {select('bathrooms', 'Bathrooms')}
+        {select('garage', 'Garage')}
+      </FieldGroup>
+      {/* Review change: HOA has its own card after Size (it was in Outside and Utilities). Yes opens the community's name and
+          who to contact there; changing it from Yes clears them */}
+      <FieldGroup title="Homeowners Association (HOA)">
+        <Select
+          label="Do You Have an HOA?"
+          placeholder="Choose…"
+          options={PROPERTY_OPTIONS.hoa}
+          value={info.hoa}
+          onValueChange={(v) => commit(v === 'Yes' ? { ...info, hoa: v } : { ...info, hoa: v, hoaName: '', hoaContact: '', hoaEmail: '', hoaPhone: '' })}
+        />
+        {info.hoa === 'Yes' && (
+          <>
+            <Input label="HOA Community Name" required placeholder="e.g. Palm Lane Estates" {...text('hoaName')} />
+            <Input label="Contact Person" placeholder="e.g. Property manager" {...text('hoaContact')} />
+            <Input type="email" label="Contact Email" placeholder="e.g. office@palmlane-hoa.com" {...text('hoaEmail')} />
+            <Input type="phone" label="Contact Phone" placeholder="e.g. (602) 555-0142" {...text('hoaPhone')} />
+          </>
+        )}
+      </FieldGroup>
+      <FieldGroup title="Outside and Utilities">
+        {select('pool', 'Pool')}
+        {UTILITIES.map(utility)}
+        {system('solar', 'Solar System')}
+        {system('battery', 'Battery Backup')}
+        {system('generator', 'Generator')}
+      </FieldGroup>
+      {/* Review change: the Undo row, at the end of the tab once there's been a change this session */}
+      {(top || note) && (
+        <div className="hc-c95-undo">
+          <p className="hc-small hc-c95-saved" role="status">
+            <Icon name="check" size={16} /> {note ?? 'All changes saved'}
+          </p>
+          <Button variant="secondary" size="small" onClick={undo} disabled={!top}>
+            {top ? `Undo ${top.label}` : 'Undo'}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SettingsTab({ fresh }: { fresh: boolean }) {
+  const { home } = useCurrentHome();
+  const flow = useFlow();
+  const [s, setS] = useState<AgentSettings>(() => loadAgentSettings(fresh, home.id));
+  // Settings save as they change, like the app's other switches
+  const update = (patch: Partial<AgentSettings>, label: string) => {
+    logActivity({ category: 'agent', title: `Changed agent setting: ${label}`, detail: `My Home · ${home.address}` });
+    apply(patch);
+  };
+  const apply = (patch: Partial<AgentSettings>) =>
+    setS((prev) => {
+      const next = { ...prev, ...patch };
+      saveAgentSettings(fresh, home.id, next);
+      return next;
+    });
+  const toggle = (key: keyof AgentSettings, title: string) => (
+    <SettingRow title={title} checked={s[key] as boolean} onCheckedChange={(v) => update({ [key]: v }, title)} />
+  );
+
+  return (
+    <div className="hc-c95-stack">
+      <Card padding="large" gap={3}>
+        <h3 className="hc-large-bold">Upkeep</h3>
+        <div role="radiogroup" aria-label="Upkeep" className="hc-c95-options">
+          {UPKEEP.map((o) => (
+            <OptionCard key={o.id} title={o.title} selected={s.upkeep === o.id} onClick={() => update({ upkeep: o.id }, `Upkeep, ${o.title}`)} />
+          ))}
+        </div>
+      </Card>
+      <Card padding="large" gap={3}>
+        <h3 className="hc-large-bold">Repairs and improvements</h3>
+        <Select label="Quotes to get before you choose" options={QUOTES} value={s.quotes} onValueChange={(v) => update({ quotes: v }, 'Quotes to get')} />
+        {toggle('suggestImprovements', 'Suggest improvements')}
+        {toggle('rebates', 'Look for rebates')}
+        {toggle('endOfLife', 'Flag items near the end of their life')}
+        {toggle('seasonal', 'Seasonal check-ups')}
+        {toggle('permits', 'Track permits')}
+      </Card>
+      <Card padding="large" gap={3}>
+        <h3 className="hc-large-bold">Pros</h3>
+        {toggle('licensedOnly', 'Licensed and insured pros only')}
+        {toggle('preferPast', 'Prefer pros you’ve used before')}
+        {toggle('askBeforeEntry', 'Ask before anyone comes in while you’re away')}
+      </Card>
+      {/* Review change: no descriptions on this tab; the two pages are plain links */}
+      <Card padding="large" gap={3}>
+        <h3 className="hc-large-bold">More agent settings</h3>
+        <div className="hc-c95-links">
+          <Button variant="secondary" onClick={() => flow.go('C07', '?from=home')}>
+            Agent budget
+          </Button>
+          <Button variant="secondary" onClick={() => flow.go('C42')}>
+            Agent preferences
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Review change: the menu's Property item opens this screen with no tab: the list of the homeowner's properties
+ * (_properties-list.tsx). A property's page is the tabs below (?tab=…), for the current home, with a switcher at the top.
+ */
+export default function Home(props: ScreenProps) {
+  const [params] = useSearchParams();
+  if (!params.get('tab') && !params.get('item')) return <PropertiesList />;
+  return <PropertyPage {...props} />;
+}
+
+function PropertyPage(_: ScreenProps) {
+  const { device } = usePrototype();
+  // Review change: an appliance opens as a pop-up over the Appliances tab (?item=<id>, _home-links.ts). Closing it steps
+  // back when it was opened here (so Back doesn't reopen it), else just drops ?item=
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openItemId = params.get('tab') === 'appliances' ? params.get('item') : null;
+  // The tab counts follow appliances added in its pop-ups
+  useItemsChanged();
+  // Review change: Previous and Next in the pop-up go through the Appliances list in its order (the address changes in place)
+  const goItem = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('item', id);
+        return next;
+      },
+      { replace: true, state: location.state },
+    );
+  const closeItem = () => {
+    if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('item');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const { home } = useCurrentHome();
+  const fresh = useNewUser() === 'homeowner';
+  // Review change: the title is the nickname, else the street address (was "My Home"; breadcrumbs show the street
+  // address); under it what kind of property it is (Primary
+  // Residence, Rental Property…, else your role, e.g. Caregiver), then how many rooms, appliances, documents and jobs it
+  // has. Another property is opened from Properties (the breadcrumb, or back on the phone)
+  const name = usePropertyName();
+  usePropertiesChanged();
+  useOwnerJobs();
+  const mobile = device === 'mobile';
+  const rooms = loadRooms(fresh).length;
+  const itemList = homeItemsFor(fresh);
+  const items = itemList.length;
+  const types = getHomeTypes(fresh, home.id);
+  // Review change: the short names here only (Primary, Additional, Rental); the card and the Properties table keep the full ones
+  const kind = types.length ? types.map((t) => t.split(' ')[0]).join(', ') : home.meta.split(' · ')[0];
+  // Review change: in Title Case (Primary · 5 Rooms · 14 Appliances · 30 Documents · 14 Jobs)
+  const summary = titleWords([kind, plural(rooms, 'room'), plural(items, 'appliance'), plural(homeDocCount(fresh), 'document'), plural(homeJobCount(itemList), 'job')].join(' · '));
+
+  const tabs: PageTab[] = [
+    // Review change: Details (was Property, the same as the menu item); the URL keeps ?tab=property
+    { id: 'property', label: 'Details', content: <PropertyTab key={home.id} fresh={fresh} /> },
+    {
+      id: 'rooms',
+      label: 'Rooms',
+      count: rooms,
+      content: (
+        <Embedded>
+          <RoomsMaterials variant="" />
+        </Embedded>
+      ),
+    },
+    {
+      id: 'appliances',
+      label: 'Appliances',
+      count: items,
+      content: (
+        <>
+          <Embedded>
+            <AddSystems variant="" />
+          </Embedded>
+          {openItemId && <ItemDialog current={openItemId} ids={listOrder(homeItemsFor(fresh))} onGo={goItem} onClose={closeItem} />}
+        </>
+      ),
+    },
+    {
+      id: 'documents',
+      // Review change: Documents (was Documentation), the same as its menu item
+      label: 'Documents',
+      content: (
+        <Embedded>
+          <DocumentVault variant="" />
+        </Embedded>
+      ),
+    },
+    // Review change: the home's other records (Shutoff map, Permits, …), moved here from the Dashboard; not for a new
+    // homeowner, who had no links to them there either
+    ...(fresh ? [] : [{ id: 'records', label: 'Records', content: <RecordsTab /> }]),
+    { id: 'settings', label: 'Settings', content: <SettingsTab key={home.id} fresh={fresh} /> },
+  ];
+  const tabsEl = <PageTabs tabs={tabs} label="Home sections" />;
+
+  if (mobile) {
+    return (
+      <MobileShell header={{ title: name, backTo: propertiesPath() }} tab="house" className="hc-c95">
+        <p className="hc-small hc-muted hc-c95-address">
+          <Icon name="home" size={16} />
+          {summary}
+        </p>
+        {tabsEl}
+      </MobileShell>
+    );
+  }
+
+  return (
+    // Review change: the menu highlights Appliances or Documents on those tabs (they have their own menu items), else Home
+    <WebShell nav={params.get('tab') === 'appliances' ? 'appliances' : params.get('tab') === 'documents' ? 'documents' : 'house'} className="hc-c95">
+      <div className="hc-web">
+        <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />
+        <header className="hc-c95-head">
+          <h1 className="hc-h2">{name}</h1>
+          <p className="hc-medium hc-muted hc-c95-address">
+            <Icon name="home" size={16} />
+            {summary}
+          </p>
+        </header>
+        {tabsEl}
+      </div>
+    </WebShell>
+  );
+}

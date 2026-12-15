@@ -1,38 +1,38 @@
 
 .hc-c23-edit { padding: var(--hc-space-2) 0; }
 
-/* Web: back link, title row with actions, 400px facts column + tabbed content */
-.hc-c23-back {
-  align-self: flex-start;
+/* Review change: the title, the Edit pencil (web) and Ask Agent; then the tabs, then the tab's card */
+.hc-c23-head { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-c23-head > h2 { min-width: 0; }
+.hc-mobile-shell .hc-c23-head > h2 { flex: 1; }
+.hc-c23-head__spacer { flex: 1; }
+.hc-c23-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
+  border-radius: var(--hc-radius-sm);
   background: none;
-  color: var(--hc-link);
-  font: var(--hc-type-medium-semibold);
+  color: var(--hc-text-muted);
   cursor: pointer;
 }
-.hc-c23-back:hover { text-decoration: underline; }
-.hc-c23-web__head {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-3);
-}
-.hc-c23-web__head > h1 { flex: 1; min-width: 0; }
-.hc-c23-web__facts { width: 400px; flex-shrink: 0; }
-.hc-c23-web__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-}
+.hc-c23-icon-btn:hover,
+.hc-c23-icon-btn[aria-pressed='true'] { background: var(--hc-tint); color: var(--hc-text); }
+.hc-c23-tabpanel { display: flex; flex-direction: column; }
+.hc-c23-tabpanel:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-md); }
 
-/* Review change: the section tabs and their content in one card */
-.hc-c23-sections { gap: var(--hc-space-4); }
-/* Mobile: the four tabs fit on one row (12px card padding, 8px side padding on the tabs) */
-.hc-mobile-shell .hc-c23-sections { padding: var(--hc-space-3); }
-.hc-mobile-shell .hc-c23-sections .hc-c23-chips { gap: var(--hc-space-1); flex-wrap: nowrap; }
-.hc-mobile-shell .hc-c23-sections .hc-c23-chip { padding-inline: var(--hc-space-2); }
+/* Overview: the details on the left, the photo on the right (web); one column on the phone */
+.hc-card.hc-c23-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  column-gap: var(--hc-space-6);
+}
+.hc-mobile-shell .hc-card.hc-c23-overview { display: flex; }
+
 .hc-c23-panel {
   display: flex;
   flex-direction: column;

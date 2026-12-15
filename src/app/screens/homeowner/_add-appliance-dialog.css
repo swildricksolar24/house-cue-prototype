@@ -1,0 +1,14 @@
+/* Review change: Add Appliance's Scan the Label box, above the fields */
+.hc-add-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: 1px dashed var(--hc-border);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-add-scan__text { flex: 1 1 220px; margin: 0; display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-add-scan__text .hc-icon { color: var(--hc-success); flex-shrink: 0; }

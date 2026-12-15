@@ -134,9 +134,9 @@ export default function CrewManagement(_: ScreenProps) {
 
   const inviteForm = (
     <>
-      <Input label="Phone or email" placeholder="e.g. tech@yourbusiness.com" value={contact} onValueChange={setContact} />
+      <Input label="Phone or email" required placeholder="e.g. tech@yourbusiness.com" value={contact} onValueChange={setContact} />
       <Select
-        label="Role"
+        label="Role" required
         placeholder="Choose a role"
         options={ROLE_OPTIONS}
         value={role}

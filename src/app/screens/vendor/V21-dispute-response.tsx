@@ -171,7 +171,7 @@ function DisputeResponse(_: ScreenProps) {
   const responseForm = (
     <>
       <Input
-        label="What happened"
+        label="What happened" required
         placeholder={`e.g. ${HAPPENED_EXAMPLE}`}
         value={happened}
         onValueChange={setHappened}

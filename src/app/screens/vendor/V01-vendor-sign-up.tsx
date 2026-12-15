@@ -78,7 +78,7 @@ export default function VendorSignUp(_: ScreenProps) {
   };
 
   // Review change: Full name first, at the top of the Sign in card (and of the phone's form)
-  const nameInput = <Input label="Full name" autoComplete="name" value={name} onValueChange={setName} />;
+  const nameInput = <Input label="Full name" required autoComplete="name" value={name} onValueChange={setName} />;
   // Review change: the languages moved up from Legal and tax to the Sign in card (and onto the phone, which didn't ask)
   const languageChips = (
     <>
@@ -92,18 +92,18 @@ export default function VendorSignUp(_: ScreenProps) {
   );
   const emailInput = (helper: string) => (
     <>
-      <Input label="Email" type="email" placeholder="you@yourbusiness.com" value={email} onValueChange={setEmail} />
+      <Input label="Email" required type="email" placeholder="you@yourbusiness.com" value={email} onValueChange={setEmail} />
       <p className="hc-small hc-muted">{helper}</p>
     </>
   );
   const mobileInput = (
-    <Input label="Mobile for account recovery" type="phone" value={mobile} onValueChange={setMobile} />
+    <Input label="Mobile for account recovery" required type="phone" value={mobile} onValueChange={setMobile} />
   );
   const businessInputs = (
     <>
-      <Input label="Business name" value={business} onValueChange={setBusiness} />
-      <Input label="Business phone" type="phone" value={businessPhone} onValueChange={setBusinessPhone} />
-      <Input label="Website (optional)" value={website} onValueChange={setWebsite} />
+      <Input label="Business name" required value={business} onValueChange={setBusiness} />
+      <Input label="Business phone" required type="phone" value={businessPhone} onValueChange={setBusinessPhone} />
+      <Input label="Website" value={website} onValueChange={setWebsite} />
     </>
   );
 

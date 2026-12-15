@@ -76,6 +76,30 @@ export function clearNewUser() {
   saveText('session', 'hc-new-owner-items', null);
   // Review change: and the photos and installed dates set on their items' pages
   saveText('session', 'hc-new-owner-item-extras', null);
+  // Review change: and the documents they added with Add Document, with their links (screens/homeowner/_linked-docs.ts)
+  saveText('session', 'hc-new-owner-linked-docs', null);
+  // Review change: and the property details and agent settings saved on the Home page (screens/homeowner/_home-record.ts)
+  saveText('session', 'hc-new-owner-property', null);
+  saveText('session', 'hc-new-owner-agent-settings', null);
+  // Review change: and their home's nickname (prototype/homeNickname.ts)
+  saveText('session', 'hc-new-owner-nickname', null);
+  // Review change: and the properties they added, with their kinds and nicknames (prototype/properties.ts)
+  saveText('session', 'hc-new-owner-added-homes', null);
+  saveText('session', 'hc-new-owner-home-types', null);
+  saveText('session', 'hc-new-owner-home-nicknames', null);
+  // Review change: and the Property tab's Undo history, the new homeowner's and every home's (screens/homeowner/_home-record.ts),
+  // and each room page's (hc-room-undo-…, screens/homeowner/_room-materials.tsx)
+  saveText('session', 'hc-new-owner-property-undo', null);
+  // Review change: and this visit's Activity Log entries and older-records request (prototype/activityLog.ts)
+  saveText('session', 'hc-activity-log', null);
+  saveText('session', 'hc-activity-request', null);
+  try {
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith('hc-owner-property-undo-') || k.startsWith('hc-room-undo-'))
+      .forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    /* storage unavailable: nothing to clear */
+  }
   // Review change: and the home confirmed on Your home (C04, screens/homeowner/_onboarding.tsx saveHome), so the next
   // user's Your home starts blank
   saveText('session', 'hc-signup-home', null);

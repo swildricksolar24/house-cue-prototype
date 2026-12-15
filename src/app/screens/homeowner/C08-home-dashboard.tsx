@@ -8,6 +8,7 @@ import { agent, homeowner, money, setupChecklist } from '../../data/sample';
 import { homeItemsFor } from './_items';
 import { loadRooms } from './_rooms';
 import { useCurrentHome } from '../../prototype/HomeContext';
+import { useHomeNickname } from '../../prototype/homeNickname';
 import { NEW_PEOPLE, useNewUser } from '../../prototype/newUser';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -34,6 +35,8 @@ const NEW_TIP = 'Add your home’s systems and appliances and I’ll keep track 
 export default function HomeDashboard(_: ScreenProps) {
   const { device } = usePrototype();
   const { home } = useCurrentHome();
+  // Review change: the home's nickname (My Home, Property tab) shows in place of the address under the greeting when set
+  const nickname = useHomeNickname();
   // "Owner · Member · 14 items" → label "Owner"
   const [role] = home.meta.split(' · ');
   const flow = useFlow();
@@ -82,29 +85,11 @@ export default function HomeDashboard(_: ScreenProps) {
   // large ("5 rooms", "14 items"), Edit at the top right, and a strip along the bottom: the rooms' icons, or the icons of
   // the items that need attention (the "6 need attention" pill sits next to the count). Side by side on web, stacked on the phone.
   const attentionItems = items.filter((i) => i.tone !== 'success');
-  // Review change: the home record's other pages, as links under the two tiles (they had no way in before): Shutoff map,
-  // Replacement budget, Improvement cost log, Home Health certificate, Permits and Money saved. Each opens under Home.
-  const recordLinks: [string, string][] = [
-    ['C65', 'Shutoff map'],
-    ['C71', 'Replacement budget'],
-    ['C66', 'Improvement cost log'],
-    ['C72', 'Home Health certificate'],
-    ['C77', 'Permits'],
-    ['C51', 'Money saved'],
-  ];
-  // Review change: not for the new homeowner (the links sat at the bottom of their Your home card); web and phone
-  const homeRecord = !fresh && (
-    <nav className="hc-c08-record" aria-label="More about your home">
-      {recordLinks.map(([code, label]) => (
-        <button key={code} type="button" className="hc-c08-record__link hc-medium-semibold" onClick={() => flow.go(code)}>
-          {label}
-        </button>
-      ))}
-    </nav>
-  );
+  // Review change: the home record's other pages (Shutoff map, Replacement budget, Improvement cost log, Home Health
+  // certificate, Permits, Money saved) moved to My Home's Records tab; their links under the tiles are gone
   const homeTiles = (
     <div className="hc-c08-home">
-      <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C63')} aria-label={`Edit rooms and materials: ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}`}>
+      <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C95', '?tab=rooms')} aria-label={`Edit rooms and materials: ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}`}>
         <span className="hc-c08-home__icon" aria-hidden>
           <Icon name="home" size={24} />
         </span>
@@ -127,7 +112,8 @@ export default function HomeDashboard(_: ScreenProps) {
       <button
         type="button"
         className="hc-c08-home__tile"
-        onClick={() => flow.go('C05', '?view=items')}
+        // Review change: the home's rooms and appliances live on My Home (its tabs), not under the Dashboard
+        onClick={() => flow.go('C95', '?tab=appliances')}
         aria-label={`Edit systems and appliances: ${items.length} ${items.length === 1 ? 'item' : 'items'}, ${attentionItems.length} need attention`}
       >
         <span className="hc-c08-home__icon" aria-hidden>
@@ -161,7 +147,6 @@ export default function HomeDashboard(_: ScreenProps) {
         <RequestsVisitsCard owner device="mobile" />
         <h2 className="hc-large-bold">Your Home</h2>
         {homeTiles}
-        {homeRecord}
         {checklist}
         {tip}
       </MobileShell>
@@ -182,7 +167,7 @@ export default function HomeDashboard(_: ScreenProps) {
             </div>
             <address className="hc-small hc-muted hc-c08-web__subline">
               <Icon name="home" size={16} />
-              <span>{home.address}, {home.city}, AZ {home.zip}</span>
+              <span>{nickname || `${home.address}, ${home.city}, AZ ${home.zip}`}</span>
             </address>
           </div>
           {/* Review change: no Ask the agent button in the header (the agent is in the side nav) */}
@@ -233,7 +218,6 @@ export default function HomeDashboard(_: ScreenProps) {
             <Card className="hc-c84-card--gap" padding="large" gap={1}>
               <h2 className="hc-large-bold">Your Home</h2>
               {homeTiles}
-              {homeRecord}
             </Card>
             <RequestsVisitsCard owner device="web" />
             {checklist}

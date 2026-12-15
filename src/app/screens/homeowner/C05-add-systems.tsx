@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { usePropertyAddress } from '../../prototype/homeNickname';
 import { onActivateKey } from '../../shells/DialogClose';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { AddApplianceDialog } from './_add-appliance-dialog';
+import { homeTab, propertiesPath, useOpenItem } from './_home-links';
 import { Banner } from '../../../components/Banner/Banner';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { screenPath } from '../../prototype/journeys';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { itemAge, type HomeItem } from '../../data/sample';
 import { addItem, homeItemsFor, loadAddedItems, placesOf } from './_items';
@@ -19,6 +21,7 @@ import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useBlankForm, useNewUser } from '../../prototype/newUser';
 import { loadRooms } from './_rooms';
+import { BRANDS, categoriesFor, quickPicksFor } from './_appliance-options';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { MobileShell } from '../../shells/MobileShell';
 import { requestSetupSave, SETUP_SAVED_EVENT, useSetupFlow } from '../../shells/SetupFlow';
@@ -27,85 +30,10 @@ import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { plural } from '../../format';
+import { useEmbedded } from '../../shells/Embedded';
 import './C40-my-jobs.css';
 import './C05-add-systems.css';
 
-const CATEGORIES = ['Water heater', 'AC / heat pump', 'Pool pump', 'Other'];
-// Review change: the web "Care Library" dropdown lists more household appliances (the mobile chips keep the four
-// quick picks above)
-const LIBRARY_CATEGORIES = [
-  'Water heater',
-  'AC / heat pump',
-  'Furnace',
-  'Evaporative cooler',
-  'Pool pump',
-  'Refrigerator',
-  'Freezer',
-  'Dishwasher',
-  'Range / oven',
-  'Cooktop',
-  'Microwave',
-  'Range hood',
-  'Garbage disposal',
-  'Washer',
-  'Dryer',
-  'Water softener',
-  'Water filtration',
-  'Garage door opener',
-  'Ceiling fan',
-  'Smoke / CO alarm',
-  'Other',
-];
-/**
- * Review change: the Category list follows the room picked: the items common there (A–Z, then Other). Matched on words in
- * the room's name, so "Hall bath" and "Half bath" are bathrooms; a room that matches none (e.g. Sunroom) gets the whole
- * Care Library list. Some kinds are new to the list (Toilet, Bath exhaust fan, Sump pump, …).
- */
-const ROOM_CATEGORIES: [RegExp, string[]][] = [
-  [/kitchen/, ['Refrigerator', 'Freezer', 'Dishwasher', 'Range / oven', 'Cooktop', 'Microwave', 'Range hood', 'Garbage disposal', 'Water filtration', 'Sink and faucet', 'Smoke / CO alarm']],
-  [/bath/, ['Toilet', 'Sink and faucet', 'Shower / tub', 'Bath exhaust fan', 'Water heater']],
-  [/laundry/, ['Washer', 'Dryer', 'Water heater', 'Water softener', 'Utility sink']],
-  [/garage/, ['Water heater', 'Washer', 'Dryer', 'Garage door opener', 'Water softener', 'Water filtration', 'Furnace', 'Freezer', 'Refrigerator']],
-  [/basement/, ['Furnace', 'Water heater', 'Water softener', 'Water filtration', 'Sump pump', 'Washer', 'Dryer', 'Freezer']],
-  [/attic/, ['Furnace', 'AC / heat pump', 'Attic fan', 'Smoke / CO alarm']],
-  [/patio|yard|outside|pool|deck/, ['Pool pump', 'AC / heat pump', 'Evaporative cooler', 'Irrigation controller', 'Outdoor lighting', 'Grill']],
-  [/bed|living|family|dining|office|den|hall|entry/, ['Ceiling fan', 'Smoke / CO alarm', 'Thermostat', 'Fireplace', 'AC / heat pump', 'Evaporative cooler']],
-];
-const categoriesFor = (room: string): string[] => {
-  const hit = ROOM_CATEGORIES.find(([re]) => re.test(room.toLowerCase()));
-  return hit ? [...[...hit[1]].sort((a, b) => a.localeCompare(b)), 'Other'] : LIBRARY_CATEGORIES;
-};
-/** The phone's quick picks: the room's first three common items, then Other (was always Water heater, AC, Pool pump) */
-const quickPicksFor = (room: string): string[] => {
-  const hit = ROOM_CATEGORIES.find(([re]) => re.test(room.toLowerCase()));
-  return hit ? [...hit[1].slice(0, 3), 'Other'] : CATEGORIES;
-};
-// Review change: brands across the appliance list (A–Z, Other last); Northline is the sample water heater's brand
-const BRANDS = [
-  'A. O. Smith',
-  'Bosch',
-  'Bradford White',
-  'Carrier',
-  'Chamberlain',
-  'Culligan',
-  'Frigidaire',
-  'GE Appliances',
-  'Goodman',
-  'Hayward',
-  'Hunter',
-  'KitchenAid',
-  'Lennox',
-  'LG',
-  'LiftMaster',
-  'Maytag',
-  'Northline',
-  'Pentair',
-  'Rheem',
-  'Samsung',
-  'Trane',
-  'Whirlpool',
-  'Other',
-];
 // Review change: a new user has no items in their home yet (0 of 10, the sample home 7 of 10), plus the items added
 const planNoteFor = (used: number) => `Free plan: ${used} of 10 items used in this home.`;
 
@@ -122,6 +50,7 @@ export default function AddSystems(_: ScreenProps) {
   const { fromSetup } = useSetupFlow();
   const { device } = usePrototype();
   const flow = useFlow();
+  const propName = usePropertyAddress();
   const [params] = useSearchParams();
   const [stage, setStage] = useState<'scan' | 'review'>('scan');
   // Review change: the form starts blank for everyone (no category, room or brand chosen, empty model and serial); the
@@ -164,8 +93,8 @@ export default function AddSystems(_: ScreenProps) {
   const roomHelper = noRooms ? (
     <>
       Add your rooms first on{' '}
-      <a className="hc-link" href={screenPath('C63')} onClick={(e) => { e.preventDefault(); flow.go('C63'); }}>
-        Rooms and materials
+      <a className="hc-link" href={homeTab('rooms')} onClick={(e) => { e.preventDefault(); flow.go('C95', '?tab=rooms'); }}>
+        this property's Rooms tab
       </a>
       .
     </>
@@ -174,8 +103,14 @@ export default function AddSystems(_: ScreenProps) {
   // Review change: opened from Home's Your home card (?view=items) this screen is "Systems and appliances": the home's
   // items first (each opens C23 System detail), and Add an item opens the form below; Save item or Cancel come back to
   // the list. In the setup flow and the onboarding journey it stays the add form.
-  const listView = !fromSetup && params.get('view') === 'items';
-  const [adding, setAdding] = useState(() => params.get('add') === '1');
+  // Review change: on the Home page's Appliances tab (C95, Embedded.tsx) it's always the list
+  const embedded = useEmbedded();
+  const listView = embedded || (!fromSetup && params.get('view') === 'items');
+  const [adding, setAdding] = useState(() => !listView && params.get('add') === '1');
+  // Review change: on the list (My Home's Appliances tab) Add an item opens the Add Appliance pop-up over it (?add=1
+  // opens it at once); the form below is for setup and onboarding
+  const [addOpen, setAddOpen] = useState(() => listView && params.get('add') === '1');
+  const addDialog = addOpen && <AddApplianceDialog onSaved={() => setAddOpen(false)} onCancel={() => setAddOpen(false)} />;
   // Review change: Add an item on a Room detail comes back to that room (?back=<room id>) after Save item or Cancel
   const backRoom = params.get('back');
   const backToList = () => {
@@ -196,7 +131,7 @@ export default function AddSystems(_: ScreenProps) {
   // passes its checks (every field filled), so a failed Save doesn't add it twice.
   const entry =
     device === 'mobile'
-      ? { name: category && category !== 'Other' ? category : 'Water heater', brand: 'Northline', model: 'NL-50G-T2', serial: 'Q1018 4512 3', room, installed: 2018 }
+      ? { name: category && category !== 'Other' ? category : 'Water Heater', brand: 'Northline', model: 'NL-50G-T2', serial: 'Q1018 4512 3', room, installed: 2018 }
       : { name: category, brand, model: model.trim(), serial, room };
   const complete = (device === 'mobile' || (!!category && !!brand && !!model.trim())) && (!!room || noRooms);
   // In the setup flow the item is kept when the step's Save passes its checks (Save item or the bar's Save)
@@ -236,7 +171,7 @@ export default function AddSystems(_: ScreenProps) {
   // Review change: and the items added on Add an item (_items.ts)
   const listItems = blank && !freshOwner ? [] : homeItemsFor(freshOwner);
   const fillDemo = () => {
-    setCategory('Water heater');
+    setCategory('Water Heater');
     // The sample's Garage if the home has one, else its first room
     setRoom(homeRooms.includes('Garage') ? 'Garage' : (homeRooms[0] ?? ''));
     setBrand('Northline');
@@ -250,7 +185,8 @@ export default function AddSystems(_: ScreenProps) {
     .filter((g) => g.items.length > 0)
     // Review change: rooms in alphabetical order
     .sort((x, y) => x.place.localeCompare(y.place));
-  const openItem = (id: string) => flow.go('C23', `?item=${id}&from=items`);
+  // Review change: an item opens as a pop-up on My Home's Appliances tab (was its own page under the Dashboard)
+  const openItem = useOpenItem();
   const icon = (i: HomeItem) => (
     <span className="hc-c40-job-icon" aria-hidden>
       <TaskIcon kind={i.icon} />
@@ -270,9 +206,12 @@ export default function AddSystems(_: ScreenProps) {
       title="No items yet"
       body="Add your systems and appliances to track their care."
       actionLabel="Add an item"
-      onAction={() => setAdding(true)}
+      onAction={() => setAddOpen(true)}
     />
   );
+
+  // Review change: the list lives on My Home (its Appliances tab); opened on its own (?view=items) it goes there
+  if (listView && !embedded) return <Navigate to={homeTab('appliances', params.get('add') === '1' ? '&add=1' : '')} replace />;
 
   if (listView && !adding) {
     if (device === 'mobile') {
@@ -280,7 +219,7 @@ export default function AddSystems(_: ScreenProps) {
         <MobileShell
           header={{ title: 'Systems and appliances' }}
           tab="home"
-          bottom={<BottomActions primaryLabel="Add an item" onPrimary={() => setAdding(true)} />}
+          bottom={<BottomActions primaryLabel="Add an item" onPrimary={() => setAddOpen(true)} />}
         >
           {groups.length === 0 && noItems}
           {groups.map((g) => (
@@ -303,6 +242,7 @@ export default function AddSystems(_: ScreenProps) {
               </div>
             </section>
           ))}
+          {addDialog}
         </MobileShell>
       );
     }
@@ -310,12 +250,10 @@ export default function AddSystems(_: ScreenProps) {
       <WebShell nav="home">
         <div className="hc-web">
           <div className="hc-c05-web__title">
-            {/* Review change: Dashboard / Systems and appliances, like Rooms and materials and the Your home card's other links
-                (it was Dashboard / Your home / …, and Your home went back to the Dashboard too) */}
-            <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C08')} current="Systems and appliances" />
             <header className="hc-c05-web__head">
-              <h1 className="hc-h2">Systems and appliances</h1>
-              <Button onClick={() => setAdding(true)}>Add an item</Button>
+              {/* Review change: on the Home page's Appliances tab, a section title (h2) */}
+              {embedded ? <h2 className="hc-h3">Systems and appliances</h2> : <h1 className="hc-h2">Systems and appliances</h1>}
+              <Button onClick={() => setAddOpen(true)}>Add an item</Button>
             </header>
           </div>
           {/* One card per room, each with the Jobs table format (C40-my-jobs.css): Item (icon, name, model under it) ·
@@ -359,6 +297,7 @@ export default function AddSystems(_: ScreenProps) {
             </Card>
           ))}
         </div>
+        {addDialog}
       </WebShell>
     );
   }
@@ -367,7 +306,7 @@ export default function AddSystems(_: ScreenProps) {
     if (stage === 'review') {
       return (
         <MobileShell
-          header={{ title: 'Check the details', onBack: () => setStage('scan') }}
+          header={{ title: 'Check the details', onBack: () => setStage('scan'), backInPage: true }}
           bottom={<BottomActions primaryLabel="Save item" onPrimary={saveItem} secondaryLabel="Retake photo" onSecondary={() => setStage('scan')} />}
         >
           <Banner tone="success" title="Label read">
@@ -381,7 +320,7 @@ export default function AddSystems(_: ScreenProps) {
           </div>
           {/* Review change: the room starts unchosen for everyone */}
           <Select
-            label="Room"
+            label="Room" required
             hideLabel
             placeholder={roomPlaceholder}
             options={roomOptions}
@@ -408,7 +347,7 @@ export default function AddSystems(_: ScreenProps) {
 
     return (
       <MobileShell
-        header={adding ? { title: 'Add an item', onBack: backToList } : { title: 'Add an item' }}
+        header={adding ? { title: 'Add an item', onBack: backToList, backInPage: true } : { title: 'Add an item' }}
         bottom={
           <BottomActions
             primaryLabel="Take photo"
@@ -428,7 +367,7 @@ export default function AddSystems(_: ScreenProps) {
         {photoField}
         {/* Review change: stepped, like web: the room first, then the item type */}
         <Select
-          label="Room"
+          label="Room" required
           placeholder={roomPlaceholder}
           options={roomOptions}
           disabled={noRooms}
@@ -469,13 +408,14 @@ export default function AddSystems(_: ScreenProps) {
   return (
     <WebShell nav="home">
       <div className="hc-web">
-        {/* Review change: opened from Systems and appliances the breadcrumb shows the way back through it
-            (Dashboard / Systems and appliances / Add an item); elsewhere it's the automatic Home / Add an item */}
+        {/* Review change: opened from the appliances list the breadcrumb shows the way back through My Home
+            (My Home / Appliances / Add an item); elsewhere it's the automatic one */}
         <div className="hc-c05-web__title">
-          {adding && (
-            <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C08')} trail={[{ label: 'Systems and appliances', onClick: backToList }]} current="Add an item" />
+          {adding && !embedded && (
+            <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} trail={[{ label: propName, to: homeTab('property') }, { label: 'Appliances', to: homeTab('appliances') }]} current="Add an item" />
           )}
-          <h1 className="hc-h2">Add an item</h1>
+          {/* Review change: on the Home page's Appliances tab the form is a section of that page (h2, no breadcrumb) */}
+          {embedded ? <h2 className="hc-h3">Add an item</h2> : <h1 className="hc-h2">Add an item</h1>}
         </div>
         {/* Review change: one column. The Care Library form first, the label photo upload under it (so the "Or" moved to
             the upload card's title), then the actions outside the cards at the right: Save item (and Cancel when opened
@@ -487,7 +427,7 @@ export default function AddSystems(_: ScreenProps) {
           {/* Review change: the form starts blank for everyone: nothing chosen in the dropdowns, model and serial
               empty with the sample answers as placeholders (Homeowner Demo in the helper menu fills them in) */}
           <Select
-            label="Room"
+            label="Room" required
             placeholder={roomPlaceholder}
             options={roomOptions}
             disabled={noRooms}
@@ -496,7 +436,7 @@ export default function AddSystems(_: ScreenProps) {
             onValueChange={pickRoom}
           />
           <Select
-            label="Category"
+            label="Category" required
             placeholder="Choose a category"
             disabled={!roomDone}
             helper={roomDone ? undefined : 'Choose a room first.'}
@@ -507,7 +447,7 @@ export default function AddSystems(_: ScreenProps) {
             onValueChange={setCategory}
           />
           <Select
-            label="Brand"
+            label="Brand" required
             placeholder="Choose a brand"
             disabled={!brandOpen}
             helper={brandOpen ? undefined : 'Choose a category first.'}
@@ -518,7 +458,7 @@ export default function AddSystems(_: ScreenProps) {
             onValueChange={setBrand}
           />
           <Input
-            label="Model number"
+            label="Model number" required
             placeholder="e.g. NL-50G-T2"
             value={model}
             onValueChange={setModel}
@@ -526,7 +466,7 @@ export default function AddSystems(_: ScreenProps) {
             helper={modelOpen ? undefined : 'Choose a brand first.'}
             data-setup-required
           />
-          <Input label="Serial number (optional)" placeholder="e.g. Q1018 4512 3" value={serial} onValueChange={setSerial} disabled={!modelOpen} />
+          <Input label="Serial number" data-setup-optional placeholder="e.g. Q1018 4512 3" value={serial} onValueChange={setSerial} disabled={!modelOpen} />
         </Card>
         <Card className="hc-c05-card" padding="large" gap={3}>
           <h2 className="hc-large-bold">Or upload a label photo</h2>

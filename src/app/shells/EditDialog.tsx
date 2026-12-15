@@ -4,6 +4,7 @@ import { Input } from '../../components/Input/Input';
 import { Select } from '../../components/Select/Select';
 import { DatePicker } from '../../components/DatePicker/DatePicker';
 import { usePrototype } from '../prototype/PrototypeContext';
+import { titleCase } from '../format';
 import { DialogClose } from './DialogClose';
 import './EditDialog.css';
 
@@ -20,12 +21,30 @@ export type FormDialogField = {
   key: string;
   label: string;
   field: EditField;
-  /** Optional fields may be left empty; required ones show "Enter a value." / "Choose an option." */
+  /** Optional fields may be left empty; required ones show "Enter a value." / "Choose an option." Review change: in a
+   * dialog with more than one field the required ones get an asterisk; optional ones are no longer labelled "(optional)" */
   optional?: boolean;
   /** Extra check on a filled-in value; return the error message, or nothing when it's fine */
   validate?: (value: string) => string | undefined;
   /** Review change: show the field only when this returns true for the values so far (hidden fields aren't checked or saved) */
   showIf?: (values: Record<string, string>) => boolean;
+  /** Review change: a drop-down with an Other option gets a field under it, shown when Other is picked, for what it is
+   * (saved as the field's value). false where the form asks for it itself (Add a room, Add Appliance). */
+  otherField?: false;
+};
+
+/** Review change: the drop-downs that get the Other field */
+const hasOther = (f: FormDialogField) => f.field.kind === 'select' && f.otherField !== false && f.field.options.includes('Other');
+const otherKey = (key: string) => `${key}__other`;
+/** A value that isn't one of the options (saved from the Other field before) opens as Other with that text */
+const withOther = (fields: FormDialogField[], values: Record<string, string>) => {
+  const out = { ...values };
+  for (const f of fields)
+    if (hasOther(f) && f.field.kind === 'select' && out[f.key] && !f.field.options.includes(out[f.key])) {
+      out[otherKey(f.key)] = out[f.key];
+      out[f.key] = 'Other';
+    }
+  return out;
 };
 
 type FormDialogProps = {
@@ -72,7 +91,7 @@ type FormDialogProps = {
  */
 export function FormDialog({ title, description, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', extraAction, onSave, onCancel }: FormDialogProps) {
   const { device } = usePrototype();
-  const [draft, setDraft] = useState<Record<string, string>>(values);
+  const [draft, setDraft] = useState<Record<string, string>>(() => withOther(fields, values));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const panel = useRef<HTMLFormElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -90,6 +109,13 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
     if (busy) return;
     const clean = Object.fromEntries(shown.map((f) => [f.key, (draft[f.key] ?? '').trim()]));
     const missing: Record<string, string> = {};
+    // Review change: Other saves what was typed under it
+    for (const f of shown)
+      if (hasOther(f) && clean[f.key] === 'Other') {
+        const typed = (draft[otherKey(f.key)] ?? '').trim();
+        if (typed) clean[f.key] = typed;
+        else missing[otherKey(f.key)] = 'Enter what it is.';
+      }
     for (const f of shown) {
       if (!f.optional && !clean[f.key]) missing[f.key] = f.field.kind === 'select' ? 'Choose an option.' : f.field.kind === 'date' ? 'Choose a date.' : 'Enter a value.';
       else if (clean[f.key] && f.validate) {
@@ -100,8 +126,8 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
     const extraOk = beforeSave ? beforeSave() : true;
     if (Object.keys(missing).length) {
       setErrors(missing);
-      const first = shown.findIndex((f) => missing[f.key]);
-      panel.current?.querySelectorAll<HTMLElement>(FIELD_SELECTOR)[first]?.focus();
+      // The first field with an error, once they're marked
+      requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
     if (!extraOk) return;
@@ -140,7 +166,7 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
         <DialogClose onClick={onCancel} />
         <div className="hc-edit-dialog__head">
           <h2 id="hc-edit-dialog-title" className="hc-h4">
-            {title}
+            {titleCase(title)}
           </h2>
           {description && <p className="hc-medium hc-muted">{description}</p>}
         </div>
@@ -149,26 +175,40 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
           f.field.kind === 'date' ? (
             <DatePicker
               key={f.key}
-              label={f.optional ? `${f.label} (optional)` : f.label}
+              label={titleCase(f.label)}
+              required={!f.optional && shown.length > 1}
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}
               onValueChange={change(f.key)}
               error={errors[f.key]}
             />
           ) : f.field.kind === 'select' ? (
-            <Select
-              key={f.key}
-              label={f.optional ? `${f.label} (optional)` : f.label}
-              placeholder={draft[f.key] ? '' : 'Choose…'}
-              options={f.field.options.map((o) => ({ value: o, label: o }))}
-              value={draft[f.key] ?? ''}
-              onValueChange={change(f.key)}
-              error={errors[f.key]}
-            />
+            <div key={f.key} className="hc-edit-dialog__select">
+              <Select
+                label={titleCase(f.label)}
+                required={!f.optional && shown.length > 1}
+                placeholder={draft[f.key] ? '' : 'Choose…'}
+                options={f.field.options.map((o) => ({ value: o, label: titleCase(o) }))}
+                value={draft[f.key] ?? ''}
+                onValueChange={change(f.key)}
+                error={errors[f.key]}
+              />
+              {hasOther(f) && draft[f.key] === 'Other' && (
+                <Input
+                  label={`Other ${titleCase(f.label)}`}
+                  required
+                  placeholder="Type it in"
+                  value={draft[otherKey(f.key)] ?? ''}
+                  onValueChange={change(otherKey(f.key))}
+                  error={errors[otherKey(f.key)]}
+                />
+              )}
+            </div>
           ) : (
             <Input
               key={f.key}
-              label={f.optional ? `${f.label} (optional)` : f.label}
+              label={titleCase(f.label)}
+              required={!f.optional && shown.length > 1}
               type={f.field.kind}
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}
@@ -186,12 +226,12 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
               className="hc-edit-dialog__extra"
               onClick={extraAction.onClick}
             >
-              {extraAction.label}
+              {titleCase(extraAction.label)}
             </Button>
           )}
           {cancelLabel !== null && (
             <Button variant="secondary" fullWidth={device === 'mobile'} onClick={onCancel}>
-              {cancelLabel}
+              {titleCase(cancelLabel)}
             </Button>
           )}
           <Button
@@ -201,7 +241,7 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
             loading={busy}
             data-setup-edit={countsAsEdit || undefined}
           >
-            {submitLabel}
+            {titleCase(submitLabel)}
           </Button>
         </div>
       </form>

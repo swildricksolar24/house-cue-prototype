@@ -1,0 +1,25 @@
+/* Review change: Add Warranty's coverage, documents, files and web links (_add-warranty-dialog.tsx) */
+.hc-warranty-form { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-warranty-form__group { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.hc-warranty-form__group legend { margin-bottom: var(--hc-space-2); padding: 0; }
+.hc-warranty-form__checks { display: flex; flex-direction: column; max-height: 180px; overflow-y: auto; border: var(--hc-hairline); border-radius: var(--hc-radius-md); padding: var(--hc-space-1); }
+.hc-warranty-form__check { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2); border-radius: var(--hc-radius-sm); cursor: pointer; }
+.hc-warranty-form__check:hover { background: var(--hc-tint); }
+.hc-warranty-form__check input { width: 18px; height: 18px; margin: 0; accent-color: var(--hc-primary); flex-shrink: 0; }
+.hc-warranty-form__list { display: flex; flex-direction: column; gap: var(--hc-space-1); margin: 0; padding: 0; list-style: none; }
+.hc-warranty-form__list li { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-2); border-radius: var(--hc-radius-sm); background: var(--hc-page); color: var(--hc-text-muted); }
+.hc-warranty-form__list li > :nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hc-text); }
+.hc-warranty-form__list a { color: var(--hc-link); }
+.hc-warranty-form__list button { display: inline-flex; padding: 4px; border: 0; border-radius: 999px; background: none; color: var(--hc-text-muted); cursor: pointer; }
+.hc-warranty-form__list button:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-warranty-form__link-row { display: flex; align-items: flex-end; gap: var(--hc-space-2); }
+.hc-warranty-form__link-row > .hc-input { flex: 1; min-width: 0; }
+.hc-warranty-form__link-row > .hc-button { margin-bottom: 6px; }
+
+/* Review change: a warranty's details (WarrantyDetailsDialog) */
+.hc-warranty-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
+.hc-edit-dialog--mobile .hc-warranty-details { grid-template-columns: minmax(0, 1fr); }
+.hc-warranty-details__row { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-bottom: var(--hc-space-3); border-bottom: var(--hc-hairline); }
+.hc-warranty-details__row--wide { grid-column: 1 / -1; }
+.hc-warranty-details dd { margin: 0; overflow-wrap: anywhere; }
+.hc-warranty-details__tag { display: inline-flex; padding: 2px var(--hc-space-3); border-radius: 999px; background: var(--hc-selected); color: var(--hc-text); }

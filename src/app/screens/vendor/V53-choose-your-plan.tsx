@@ -135,10 +135,10 @@ export default function ChooseYourPlan(_: ScreenProps) {
         </ProCard>
         {plan === 'pro' && (
           <ProCard title="Pro: card and terms">
-            <Input label="Card number" value={card} onValueChange={setCard} autoComplete="off" />
+            <Input label="Card number" required value={card} onValueChange={setCard} autoComplete="off" />
             <div className="hc-pro-pair">
-              <Input label="Expiry" placeholder="MM/YY" value={expiry} onValueChange={setExpiry} autoComplete="off" />
-              <Input label="CVC" type="password" placeholder="•••" value={cvc} onValueChange={setCvc} autoComplete="off" />
+              <Input label="Expiry" required placeholder="MM/YY" value={expiry} onValueChange={setExpiry} autoComplete="off" />
+              <Input label="CVC" required type="password" placeholder="•••" value={cvc} onValueChange={setCvc} autoComplete="off" />
             </div>
             <Checkbox
               label="I accept the 3-month minimum. It ends Mar 4, 2027."

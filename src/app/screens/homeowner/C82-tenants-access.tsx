@@ -136,8 +136,8 @@ export default function TenantsAccess(_: ScreenProps) {
   const inviteFields = (
     <>
       {/* Review change: placeholders for the blank form */}
-      <Input label="Tenant name" placeholder="e.g. Jordan Reyes" value={name} onValueChange={setName} />
-      <Input label="Email or phone" type="email" placeholder="name@example.com" value={contact} onValueChange={setContact} />
+      <Input label="Tenant name" required placeholder="e.g. Jordan Reyes" value={name} onValueChange={setName} />
+      <Input label="Email or phone" required type="email" placeholder="name@example.com" value={contact} onValueChange={setContact} />
       <Input label="Move-in date" placeholder="e.g. Dec 1, 2026" value={moveIn} onValueChange={setMoveIn} />
       <Checkbox label="Add a co-tenant (each adult is invited separately)" checked={coTenant} onChange={(e) => setCoTenant(e.target.checked)} />
       <p className="hc-small hc-muted">They will see: Plumbing, HVAC, Electrical, Appliances, Pests, Locks · status only · prior maintenance history.</p>

@@ -38,9 +38,12 @@ const checkOver = (i: HomeItem): PlanTaskDetail => ({
 function tasksFor(i: HomeItem): SavedTask[] {
   // The sample plan's tasks for this kind (under its plan name, e.g. "Smoke alarms" for a Smoke / CO alarm), else the
   // Care Library's (_care-library.ts), else the general check
-  const planName = CARE_ALIASES[i.name] ?? i.name;
-  const kinds = Object.entries(planTaskDetails).filter(([, d]) => d.item.split(' · ')[0] === planName);
-  const library = CARE_LIBRARY[i.name] ?? [];
+  // Review change: names are matched without regard to case (appliance names are in Title Case now; items saved before keep theirs)
+  const key = (n: string) => n.toLowerCase();
+  const alias = Object.entries(CARE_ALIASES).find(([k]) => key(k) === key(i.name))?.[1];
+  const planName = alias ?? i.name;
+  const kinds = Object.entries(planTaskDetails).filter(([, d]) => key(d.item.split(' · ')[0]) === key(planName));
+  const library = Object.entries(CARE_LIBRARY).find(([k]) => key(k) === key(i.name))?.[1] ?? [];
   const details: [string, PlanTaskDetail][] = library.length && !kinds.length
     ? library.map(({ id, ...d }): [string, PlanTaskDetail] => [id, { ...d, item: label(i) }])
     : kinds.length

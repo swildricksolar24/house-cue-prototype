@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { loadRooms } from './_rooms';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
@@ -16,10 +17,12 @@ import { homeItems } from '../../data/sample';
 import type { ScreenProps } from '../registry';
 import { itemDetails } from './_item-details';
 import { AddDocumentDialog } from './_c24-add-document';
+import { asDocRow, linkedLabel, loadLinkedDocs } from './_linked-docs';
 import { EmailImportDialog } from './_c24-email-import';
 import { NeedsReviewBanner } from './_needs-review';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { useEmbedded } from '../../shells/Embedded';
 import './C24-document-vault.css';
 
 /** `item` and `details` are the web table's For and Details columns (review change: was one webMeta line) */
@@ -27,11 +30,11 @@ type Doc = { id: string; title: string; meta: string; item: string; details: str
 
 /** Invented sample docs from the Figma frames */
 const DOCS: Doc[] = [
-  { id: 'manual', title: 'Trane XR14 owner’s manual', meta: 'AC / heat pump · from email', item: 'AC / heat pump', details: 'from email · Mar 2023', tag: 'Manual', tone: 'info', mobile: true },
-  { id: 'wh-receipt', title: 'Water heater receipt', meta: '$1,240 · Jun 4, 2020', item: 'Water heater', details: '$1,240 · Jun 4, 2020', tag: 'Receipt', tone: 'success', mobile: true },
-  { id: 'wh-warranty', title: 'Rheem water heater warranty', meta: '', item: 'Water heater', details: 'ends Jun 2026', tag: 'Warranty', tone: 'success', mobile: false },
+  { id: 'manual', title: 'Trane XR14 owner’s manual', meta: 'AC / Heat Pump · from email', item: 'AC / Heat Pump', details: 'from email · Mar 2023', tag: 'Manual', tone: 'info', mobile: true },
+  { id: 'wh-receipt', title: 'Water heater receipt', meta: '$1,240 · Jun 4, 2020', item: 'Water Heater', details: '$1,240 · Jun 4, 2020', tag: 'Receipt', tone: 'success', mobile: true },
+  { id: 'wh-warranty', title: 'Rheem water heater warranty', meta: '', item: 'Water Heater', details: 'ends Jun 2026', tag: 'Warranty', tone: 'success', mobile: false },
   { id: 'permit', title: 'Pool barrier permit', meta: 'City of Phoenix · 2019', item: 'Whole home', details: 'City of Phoenix · 2019', tag: 'Permit', tone: 'neutral', mobile: true },
-  { id: 'ac-invoice', title: 'AC tune-up invoice', meta: '', item: 'AC / heat pump', details: 'Zephyrline HVAC · $149 · Mar 12, 2025', tag: 'Invoice', tone: 'info', mobile: false },
+  { id: 'ac-invoice', title: 'AC tune-up invoice', meta: '', item: 'AC / Heat Pump', details: 'Zephyrline HVAC · $149 · Mar 12, 2025', tag: 'Invoice', tone: 'info', mobile: false },
   { id: 'inspection', title: 'Home inspection report', meta: 'Mar 2023 · 42 pages', item: 'Whole home', details: 'Mar 2023 · 42 pages', tag: 'Inspection', tone: 'warning', mobile: true },
 ];
 
@@ -57,8 +60,19 @@ DOCS.push(
  * Review change: the documents added on an item's Documents tab (C23, kept in _items.ts item extras), newest first, for
  * the item they belong to ("Water heater · 234 KB · added today")
  */
-const itemTabDocs = (fresh: boolean): Doc[] =>
-  homeItemsFor(fresh).flatMap((i) =>
+const itemTabDocs = (fresh: boolean): Doc[] => [
+  // Review change: first the documents added with Add Document, kept with their links (_linked-docs.ts)
+  ...loadLinkedDocs(fresh).map<Doc>((d) => ({
+    id: d.id,
+    title: d.title,
+    meta: `${linkedLabel(d.links)} · ${d.added}`,
+    item: linkedLabel(d.links),
+    details: `${d.size} · ${d.added}`,
+    tag: d.type,
+    tone: asDocRow(d).tone,
+    mobile: true,
+  })),
+  ...homeItemsFor(fresh).flatMap((i) =>
     (loadItemExtras(fresh, i.id).docs ?? []).map<Doc>((d, n) => ({
       id: `${i.id}-added-${n}`,
       title: d.title,
@@ -69,13 +83,18 @@ const itemTabDocs = (fresh: boolean): Doc[] =>
       tone: d.tone,
       mobile: true,
     })),
-  );
+  ),
+];
 
 const MOBILE_FILTERS = ['All', 'Receipts', 'Manuals', 'Warranties'];
 const WEB_FILTERS = [...MOBILE_FILTERS, 'Permits', 'Invoices'];
 
 /** "Receipts" → "Receipt" to match a document tag */
 const matches = (filter: string, d: Doc) => filter === 'All' || d.tag === filter.replace(/s$/, '');
+
+/** Review change: how many documents the property has (its page's summary line, C95): these, plus the ones added to rooms */
+export const homeDocCount = (fresh: boolean) =>
+  itemTabDocs(fresh).length + (fresh ? 0 : DOCS.length) + loadRooms(fresh).reduce((n, r) => n + (r.docs?.length ?? 0), 0);
 
 /**
  * C24 Document vault — Figma mobile 215:12885 (batch 211:6296), web 215:15893 (batch 211:6297).
@@ -88,6 +107,7 @@ const matches = (filter: string, d: Doc) => filter === 'All' || d.tag === filter
  */
 export default function DocumentVault(_: ScreenProps) {
   const { device, screenState: rawState } = usePrototype();
+  const embedded = useEmbedded();
   // Review change: a new user (prototype/newUser.ts) sees the empty state, not the sample data
   const fresh = useNewUser() === 'homeowner';
   // Review change: plus the documents added on items' pages, at the top; a new homeowner sees only those (so the list,
@@ -130,10 +150,10 @@ export default function DocumentVault(_: ScreenProps) {
       initialFile={adding}
       onCancel={() => setAdding(false)}
       onAdd={(d) => {
-        const where = d.linked || 'Whole home';
+        const where = d.linked;
         setDocs((list) => [
           {
-            id: `added-${list.length + 1}`,
+            id: d.saved.id,
             title: d.title,
             meta: `${where} · added today`,
             item: where,
@@ -262,7 +282,8 @@ export default function DocumentVault(_: ScreenProps) {
     <WebShell nav="home" className="hc-c24">
       <div className="hc-web">
         <div className="hc-c24-web__head">
-          <h1 className="hc-h2">Documents</h1>
+          {/* Review change: on the Home page's Documents tab (C95), a section title (h2) */}
+          {embedded ? <h2 className="hc-h3">Documents</h2> : <h1 className="hc-h2">Documents</h1>}
           <Button variant="secondary" onClick={() => setImporting(true)}>
             Import from email
           </Button>

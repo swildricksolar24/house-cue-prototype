@@ -521,7 +521,7 @@ function RepairCheck({ jobId, pro, when, work, company }: { jobId: string; pro: 
         <Input
           type="multiline"
           rows={2}
-          label="Private note to your landlord (optional)"
+          label="Private note to your landlord"
           placeholder="e.g. Tech was on time and cleaned up"
           helper="Only your landlord sees this"
           value={note}
@@ -533,7 +533,7 @@ function RepairCheck({ jobId, pro, when, work, company }: { jobId: string; pro: 
           <Input
             type="multiline"
             rows={2}
-            label="What’s still wrong?"
+            label="What’s still wrong?" required
             placeholder="e.g. It still drips when the tap is off"
             value={note}
             onValueChange={setNote}
@@ -542,7 +542,7 @@ function RepairCheck({ jobId, pro, when, work, company }: { jobId: string; pro: 
           {photos ? (
             <Upload state="done" fileName={photos[0].name} meta={`${plural(photos.length, 'file')}`} onReplace={() => setPhotos(null)} />
           ) : (
-            <Upload accept="image/*,video/*" multiple hint="Add a photo or video (optional)" onFiles={setPhotos} />
+            <Upload accept="image/*,video/*" multiple hint="Add a photo or video" onFiles={setPhotos} />
           )}
         </>
       )}

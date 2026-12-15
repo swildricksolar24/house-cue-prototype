@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RecordsCrumb, RECORDS_BACK } from './_home-records';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
@@ -25,7 +26,7 @@ const IMPROVEMENTS: Improvement[] = [
     mobileMeta: '$6,200 · Desert Air · permit P-24-1182',
   },
   { id: 'counters', name: 'Kitchen counters', date: 'Feb 2025', cost: '$4,800', proof: 'Receipt', mobileMeta: '$4,800 · receipt attached' },
-  { id: 'water-heater', name: 'Water heater', date: 'Aug 2024', cost: '$1,650', proof: 'No receipt', mobileMeta: '$1,650 · no receipt' },
+  { id: 'water-heater', name: 'Water Heater', date: 'Aug 2024', cost: '$1,650', proof: 'No receipt', mobileMeta: '$1,650 · no receipt' },
   { id: 'patio', name: 'Patio cover', date: 'May 2023', cost: '$5,800', proof: 'Receipt · permit' },
 ];
 
@@ -70,7 +71,7 @@ export default function ImprovementCostLog(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Improvement cost log' }} tab="home" background="page">
+      <MobileShell header={{ title: 'Improvement cost log', backTo: RECORDS_BACK }} tab="house" background="page">
         <div className="hc-c66-content">
           <div className="hc-c66-stats">
             <div className="hc-c66-stat">
@@ -104,8 +105,10 @@ export default function ImprovementCostLog(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav="house">
       <div className="hc-web">
+        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
+        <RecordsCrumb current="Improvement Cost Log" />
         <header className="hc-c66-web__head">
           <h1 className="hc-h2">Improvement cost log</h1>
           <p className="hc-medium hc-muted">Capital improvements for {currentHome.address} · receipts and permits attached</p>

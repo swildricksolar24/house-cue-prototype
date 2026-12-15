@@ -5,6 +5,10 @@ import './Icon.css';
 // Review change: + phone (a smartphone outline, not in Figma), for phone sign-ins in Sign-in & security.
 // Review change: + clock (a clock face, not in Figma; schedule is a calendar), for Time on a task (C12).
 // Review change: rating-hollow is an outline star (Figma's export filled the star under its stroke, so it drew solid).
+// Review change: + house (a house with a chimney and a window, not in Figma), for the homeowner's Home menu item; home
+// stays the Dashboard's icon.
+// Review change: + edit (a pencil, Material Symbols style, not in Figma), for editing a room on its page (C64).
+// Review change: + arrow-back (a left arrow, Material Symbols style, not in Figma), for Back on the room page (C64).
 const raw = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
 
 const icons: Record<string, string> = {};
@@ -17,9 +21,9 @@ for (const [path, svg] of Object.entries(raw)) {
 export const iconNames = Object.keys(icons).sort() as IconName[];
 
 export type IconName =
-  | 'account' | 'calendar' | 'caution' | 'clock' | 'chat' | 'check' | 'checkbox' | 'checkbox-checked' | 'close'
-  | 'close-small' | 'credit-card' | 'dashboard' | 'data' | 'delete' | 'devices' | 'document' | 'dollar-sign'
-  | 'email' | 'error' | 'help' | 'home' | 'in-process' | 'information' | 'location' | 'lock' | 'notification'
+  | 'account' | 'arrow-back' | 'calendar' | 'caution' | 'clock' | 'chat' | 'check' | 'checkbox' | 'checkbox-checked' | 'close'
+  | 'close-small' | 'credit-card' | 'dashboard' | 'data' | 'delete' | 'devices' | 'document' | 'dollar-sign' | 'edit'
+  | 'email' | 'error' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'location' | 'lock' | 'notification'
   | 'orders' | 'phone' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'shield' | 'star'
   | 'success' | 'tasks' | 'users' | 'visibility';
 

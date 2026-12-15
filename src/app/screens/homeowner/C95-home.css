@@ -1,0 +1,86 @@
+/* C95 Home: the page title and address, then the tabs (styled in C79's CSS, _page-tabs.tsx) */
+.hc-c95-head { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-c95-address {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  font-style: normal;
+}
+.hc-c95-address > .hc-icon { flex-shrink: 0; }
+
+/* The tab panel is plain here (it's a card on a property's page): each tab brings its own cards */
+.hc-c95 .hc-c79-tabpanel,
+.hc-mobile-shell.hc-c95 .hc-c79-tabpanel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  gap: var(--hc-space-4);
+}
+
+/* A tab's cards, stacked */
+.hc-c95-stack { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+
+/* Property tab: two fields a row on web, one on the phone */
+.hc-c95-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hc-space-4);
+}
+.hc-c95-wide { grid-column: 1 / -1; }
+.hc-c95-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--hc-space-3); }
+.hc-mobile-shell .hc-c95-grid { grid-template-columns: minmax(0, 1fr); }
+
+/* Outside Construction and Roof Type: a label, a hint, then toggle chips (pick one or more) */
+.hc-c95-multi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hc-c95-multi > legend { padding: 0; margin-bottom: var(--hc-space-1); }
+.hc-c95-multi > p { margin: 0; }
+
+/* The Saved / undone note, at the left of the Undo bar */
+.hc-c95-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  margin-right: auto;
+  color: var(--hc-success);
+}
+
+/* Review change: the Undo row, at the end of the Property tab (part of the page, not pinned): the note at the left, Undo
+   at the right */
+.hc-c95-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--hc-space-3);
+}
+
+/* Settings tab: Agent budget and Agent preferences, side by side */
+.hc-c95-links { display: flex; flex-wrap: wrap; gap: var(--hc-space-3); }
+
+/* Settings tab: the upkeep choices */
+.hc-c95-options { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+
+/* Review change: the tab row stays at the top while the page scrolls (the page's own tabs, not the appliance pop-up's) (the window on web, the phone's body on mobile),
+   on the page's own background so content passes under it */
+.hc-c95 .hc-c79-tabs:not(.hc-c23-tabs) {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-block: var(--hc-space-2);
+  background: var(--hc-page);
+}
+/* The phone body is padded at the top: stick into that padding, with the background filling it */
+.hc-mobile-shell.hc-c95 .hc-c79-tabs:not(.hc-c23-tabs) { top: calc(-1 * var(--hc-space-4)); padding-top: var(--hc-space-4); margin-top: calc(-1 * var(--hc-space-2)); }
+
+/* Review change: a utility's drop-down with its Other field under it, in one grid cell */
+.hc-c95-field { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-c95-system-link { align-self: flex-start; }

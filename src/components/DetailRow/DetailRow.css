@@ -49,3 +49,14 @@
 .hc-detail-row__action:hover:not(:disabled) { text-decoration: underline; }
 .hc-detail-row__action:disabled { color: var(--hc-text-muted); opacity: 0.6; cursor: not-allowed; }
 .hc-detail-row__action:focus-visible { box-shadow: var(--hc-focus-ring); }
+
+/* Review change: the action as a pencil icon (actionIcon) */
+.hc-detail-row__action--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--hc-text-muted);
+}
+.hc-detail-row__action--icon:hover:not(:disabled) { background: var(--hc-tint); color: var(--hc-text); text-decoration: none; }

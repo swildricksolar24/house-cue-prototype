@@ -308,7 +308,7 @@ function TenantConfirm() {
       </div>
       <Input
         type="multiline"
-        label="Private note to your landlord (optional)"
+        label="Private note to your landlord"
         placeholder="e.g. Tech was on time and cleaned up"
         value={note}
         onValueChange={setNote}

@@ -14,13 +14,13 @@ type Link = { id: string; device: string; room: string; mobileLabel: string; ite
 
 const DEVICES: Link[] = [
   { id: 'nest', device: 'Nest thermostat', room: 'Hallway', mobileLabel: 'Nest thermostat', item: 'HVAC system' },
-  { id: 'leak', device: 'Leak sensor', room: 'Garage', mobileLabel: 'Leak sensor · garage', item: 'Water heater' },
+  { id: 'leak', device: 'Leak sensor', room: 'Garage', mobileLabel: 'Leak sensor · garage', item: 'Water Heater' },
   { id: 'smoke', device: 'Smoke alarm', room: 'Hallway', mobileLabel: 'Smoke alarm · hallway', item: null },
   { id: 'doorbell', device: 'Doorbell camera', room: 'Front door', mobileLabel: 'Doorbell camera', item: null, ignored: true },
 ];
 
 /** Item a device can be linked to when the user taps Link (prototype stand-in for the picker) */
-const SUGGESTED: Record<string, string> = { smoke: 'Smoke alarms', nest: 'HVAC system', leak: 'Water heater', doorbell: 'Front door' };
+const SUGGESTED: Record<string, string> = { smoke: 'Smoke Alarms', nest: 'HVAC system', leak: 'Water Heater', doorbell: 'Front door' };
 
 /** "Water heater" → "water heater" mid-sentence; acronyms (HVAC) stay as they are */
 const inSentence = (item: string) => (/^[A-Z]{2,}/.test(item) ? item : item.charAt(0).toLowerCase() + item.slice(1));

@@ -89,8 +89,8 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
   const vacationBody = vacation && (
     <>
       <div className="hc-v24-dates">
-        <DatePicker label="From" value={start} onValueChange={setStart} today={TODAY} />
-        <DatePicker label="Until" value={end} onValueChange={setEnd} today={TODAY} />
+        <DatePicker label="From" required value={start} onValueChange={setStart} today={TODAY} />
+        <DatePicker label="Until" required value={end} onValueChange={setEnd} today={TODAY} />
       </div>
       <Switch label={mobile ? 'Keep emergencies' : 'Keep receiving emergencies'} checked={emergencies} onCheckedChange={setEmergencies} />
       <Switch label="Keep warranty callbacks" checked={callbacks} onCheckedChange={setCallbacks} />

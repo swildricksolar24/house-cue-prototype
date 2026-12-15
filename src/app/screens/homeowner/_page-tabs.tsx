@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 export type PageTab = { id: string; label: string; count?: number; content: ReactNode };
@@ -11,6 +11,15 @@ export type PageTab = { id: string; label: string; count?: number; content: Reac
 export function PageTabs({ tabs, label }: { tabs: PageTab[]; label: string }) {
   const [params, setParams] = useSearchParams();
   const tab = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0];
+  // Review change: when the row is wider than the screen (a phone), the chosen tab scrolls into view
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = row.current;
+    const chosen = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !chosen || list.scrollWidth <= list.clientWidth) return;
+    const from = chosen.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
+    list.scrollTo({ left: from - (list.clientWidth - chosen.offsetWidth) / 2, behavior: 'smooth' });
+  }, [tab.id]);
   const pick = (id: string) =>
     setParams(
       (prev) => {
@@ -22,7 +31,7 @@ export function PageTabs({ tabs, label }: { tabs: PageTab[]; label: string }) {
     );
   return (
     <>
-      <div className="hc-c79-tabs" role="tablist" aria-label={label}>
+      <div ref={row} className="hc-c79-tabs" role="tablist" aria-label={label}>
         {tabs.map((t, i) => {
           const selected = t.id === tab.id;
           return (

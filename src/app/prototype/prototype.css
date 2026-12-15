@@ -477,3 +477,7 @@
 .hc-page-skeleton .hc-page-skeleton__shape--block {
   background: linear-gradient(var(--hc-fill-20), var(--hc-fill-20)), var(--hc-card);
 }
+
+/* Review change: which kind of account you're signed in as, under the header */
+.hc-proto-demo__signed-in { margin: 0; color: var(--hc-text-muted); }
+.hc-proto-demo__signed-in > span { color: var(--hc-text); }

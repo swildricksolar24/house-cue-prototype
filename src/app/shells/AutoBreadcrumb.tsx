@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ConsoleBreadcrumb } from '../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { roleNavItems, type AppRole } from '../../components/TabBar/TabBar';
+import { Icon } from '../../components/Icon/Icon';
 
 /**
  * Review change: every signed-in web page below a main menu page starts with a breadcrumb (WebShell, layout "app"),
@@ -42,5 +43,56 @@ export function AutoBreadcrumb({ role, section, sectionPath }: { role: AppRole; 
     <div ref={slot} className="hc-auto-crumb-slot">
       {show && <ConsoleBreadcrumb className="hc-auto-crumb" parent={label} parentTo={sectionPath} current={page.title} />}
     </div>
+  );
+}
+
+/**
+ * Review change: the back arrow on pages with no breadcrumb (the main menu pages: Dashboard, My Home, Jobs…): it sits
+ * just before the page title (the page's h1), which moves over to make room. Pages with a breadcrumb have the arrow at
+ * its start instead (ConsoleBreadcrumb, BreadcrumbBackContext), so this shows only when there's none. Hidden on the home
+ * page with nothing before it, and on setup steps (they have their own Back and Save).
+ */
+export function TitleBack({ onBack, hidden }: { onBack: () => void; hidden: boolean }) {
+  const { pathname, search } = useLocation();
+  const button = useRef<HTMLButtonElement>(null);
+  const [spot, setSpot] = useState<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const main = button.current?.closest('main');
+    if (!main || hidden) return setSpot(null);
+    const read = () => {
+      const h1 = main.querySelector('h1');
+      if (!h1 || main.querySelector('.hc-console-breadcrumb')) return setSpot((s) => (s ? null : s));
+      const box = main.getBoundingClientRect();
+      const title = h1.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(h1).lineHeight) || title.height;
+      const next = { top: Math.round(title.top - box.top + (Math.min(line, title.height) - 32) / 2), left: Math.round(title.left - box.left) };
+      setSpot((s) => (s && s.top === next.top && s.left === next.left ? s : next));
+    };
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(main, { childList: true, subtree: true, characterData: true });
+    const resize = new ResizeObserver(read);
+    resize.observe(main);
+    return () => {
+      observer.disconnect();
+      resize.disconnect();
+    };
+  }, [pathname, search, hidden]);
+
+  return (
+    <button
+      ref={button}
+      type="button"
+      className={spot ? 'hc-title-back hc-title-back--on' : 'hc-title-back'}
+      style={spot ? { top: spot.top, left: spot.left } : undefined}
+      aria-label="Back"
+      title="Back"
+      onClick={onBack}
+      tabIndex={spot ? 0 : -1}
+      aria-hidden={spot ? undefined : true}
+    >
+      <Icon name="arrow-back" size={20} />
+    </button>
   );
 }

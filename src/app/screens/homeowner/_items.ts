@@ -1,7 +1,8 @@
 import { homeItems, itemRooms, type HomeItem } from '../../data/sample';
-import { loadJson, saveJson } from '../../prototype/store';
+import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import { jobIconKind } from './_task-icon';
 import type { ItemRow } from './_item-details';
+import type { Warranty } from './_warranties';
 
 /**
  * Review change: items added with Add an item (C05) are kept for the tab, like the rooms (_rooms.ts), so they show on
@@ -14,6 +15,10 @@ export const NEW_ITEMS_KEY = 'hc-new-owner-items';
 const DEMO_ITEMS_KEY = 'hc-owner-items';
 
 /** The items this homeowner added (new homeowner or the sample homeowner) */
+/** Review change: pages showing the home's items (My Home's tab counts) redraw when one is added, changed or removed */
+const itemsSignal = createSignal();
+export const useItemsChanged = () => itemsSignal.useChanges();
+
 export const loadAddedItems = (fresh: boolean): HomeItem[] => loadJson<HomeItem[]>('session', fresh ? NEW_ITEMS_KEY : DEMO_ITEMS_KEY, []);
 
 /**
@@ -33,6 +38,8 @@ export type ItemExtras = {
   life?: string;
   /** Documents added on the item's Documents tab, newest first */
   docs?: ItemRow[];
+  /** Review change: warranties added on the item's Warranty tab, newest first (_warranties.ts) */
+  warranties?: Warranty[];
 };
 export const NEW_EXTRAS_KEY = 'hc-new-owner-item-extras';
 const DEMO_EXTRAS_KEY = 'hc-owner-item-extras';
@@ -88,7 +95,7 @@ export function addItem(
   fresh: boolean,
   { name, brand, model, serial, room, installed = 0 }: { name: string; brand: string; model: string; serial?: string; room: string; installed?: number },
 ): HomeItem {
-  const kind = homeItems.find((i) => i.name === name);
+  const kind = homeItems.find((i) => i.name.toLowerCase() === name.toLowerCase());
   const list = loadAddedItems(fresh);
   const item: HomeItem = {
     id: `added-${Date.now()}-${list.length + 1}`,
@@ -104,5 +111,44 @@ export function addItem(
     tasks: [],
   };
   saveJson('session', fresh ? NEW_ITEMS_KEY : DEMO_ITEMS_KEY, [...list, item]);
+  itemsSignal.emit();
   return item;
 }
+
+/**
+ * Review change: the home systems answered Yes or No on My Home's Property tab (C95): Yes puts the system on the
+ * Appliances list (Systems and appliances), where its details are added like any item's; No takes it off. Each has a
+ * fixed id, so details set on its page (C23) come back if it's switched off and on again (or the change is undone).
+ */
+export type SystemKey = 'solar' | 'battery' | 'generator';
+const SYSTEM_ITEMS: Record<SystemKey, Pick<HomeItem, 'name' | 'where' | 'life' | 'icon'>> = {
+  solar: { name: 'Solar system', where: 'Roof', life: '25–30 years', icon: 'light' },
+  battery: { name: 'Battery backup', where: 'Garage', life: '10–15 years', icon: 'outlet' },
+  generator: { name: 'Generator', where: 'Outside', life: '20–30 years', icon: 'outlet' },
+};
+export const systemItemId = (key: SystemKey) => `added-system-${key}`;
+
+/** Adds the system's item (Yes) or removes it (No); does nothing when it's already that way */
+export function setSystemItem(fresh: boolean, key: SystemKey, on: boolean) {
+  const id = systemItemId(key);
+  const list = loadAddedItems(fresh);
+  const has = list.some((i) => i.id === id);
+  if (on === has) return;
+  const next = on
+    ? [...list, { id, ...SYSTEM_ITEMS[key], model: 'Not added', installed: 0, status: 'Add details', tone: 'info' as const, tasks: [] }]
+    : list.filter((i) => i.id !== id);
+  saveJson('session', fresh ? NEW_ITEMS_KEY : DEMO_ITEMS_KEY, next);
+  itemsSignal.emit();
+}
+
+/**
+ * Review change: the order the property's Appliances tab lists the items in (by room, A–Z; an item in more than one room
+ * comes once, at its first room), for the item pop-up's Previous and Next
+ */
+export const listOrder = (items: HomeItem[]): string[] => [
+  ...new Set(
+    [...new Set(items.flatMap(placesOf))]
+      .sort((a, b) => a.localeCompare(b))
+      .flatMap((place) => items.filter((i) => placesOf(i).includes(place)).map((i) => i.id)),
+  ),
+];

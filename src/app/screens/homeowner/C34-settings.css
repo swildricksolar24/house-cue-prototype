@@ -17,3 +17,66 @@
 /* Review change (Figma 5. Tenant, T10): the tenant's Account stacks its cards in one column */
 .hc-c34-web__cols--single { flex-direction: column; max-width: 728px; }
 .hc-c34-web__cols--single > .hc-c34-web__col { width: 100%; }
+
+/* Review change: the homeowner's Account page has two tabs, Settings and Activity Log (PageTabs, styled in C79's CSS);
+   the panel is plain, each tab brings its own cards */
+.hc-c34 .hc-c79-tabpanel,
+.hc-mobile-shell.hc-c34 .hc-c79-tabpanel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  gap: var(--hc-space-4);
+}
+.hc-c34-mobile-stack { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+
+/* Activity Log: filters, then the days, then the older-records card */
+.hc-c34-log { display: flex; flex-direction: column; gap: var(--hc-space-4); max-width: 880px; }
+.hc-c34-log > p { margin: 0; }
+.hc-c34-log__filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--hc-space-3); }
+.hc-mobile-shell .hc-c34-log__filters { grid-template-columns: 1fr 1fr; }
+.hc-mobile-shell .hc-c34-log__filters > :first-child { grid-column: 1 / -1; }
+.hc-c34-log__day { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-c34-log__day > h3 { margin: 0; }
+.hc-c34-log__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-c34-log__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) var(--hc-space-4);
+}
+.hc-c34-log__row + .hc-c34-log__row { border-top: var(--hc-hairline); }
+.hc-c34-log__text { flex: 1 1 auto; min-width: 0; }
+.hc-c34-log__text > p,
+.hc-c34-log__meta { margin: 0; }
+.hc-c34-log__meta { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; }
+.hc-c34-log__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+}
+.hc-c34-log__icon--jobs { background: var(--hc-info-bg); color: var(--hc-info); }
+.hc-c34-log__icon--payments { background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-c34-log__icon--agent { background: var(--hc-warning-bg); color: var(--hc-warning); }
+.hc-c34-log__icon--account { background: var(--hc-danger-bg); color: var(--hc-danger); }
+.hc-c34-log__empty { align-items: flex-start; }
+.hc-c34-log__older > p { margin: 0; }
+.hc-c34-log__start { align-self: flex-start; }
+.hc-c34-log__form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hc-space-3); }
+.hc-c34-log__wide { grid-column: 1 / -1; }
+.hc-c34-log__error { margin: 0; color: var(--hc-danger); }
+.hc-c34-log__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-3); }
+.hc-mobile-shell .hc-c34-log__actions > .hc-button { flex: 1 1 0; }

@@ -171,7 +171,7 @@ function RateTheHomeowner(_: ScreenProps) {
         </div>
       ))}
       <Input
-        label="Private note to HouseCue (optional)"
+        label="Private note to HouseCue"
         placeholder="Staff only. Never shown to the homeowner."
         value={note}
         onValueChange={setNote}

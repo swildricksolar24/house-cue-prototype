@@ -161,7 +161,7 @@ export default function AgentPreferences(_: ScreenProps) {
         <div className="hc-web__cols">
           <Card className="hc-c42-card hc-c42-card--main" padding="large" gap={3}>
             {general}
-            <DetailRow label="Monthly budget (optional)" value={budget ? `$${budget}` : 'Not set'} actionLabel="Edit" onAction={editBudget} />
+            <DetailRow label="Monthly budget" value={budget ? `$${budget}` : 'Not set'} actionLabel="Edit" onAction={editBudget} />
           </Card>
           {/* Review change: the "By category" card (HVAC, Plumbing, Pool, Electrical, + Add a category) is removed */}
           <Card className="hc-c42-card hc-c42-card--list hc-c42-card--side" padding="large" gap={3}>

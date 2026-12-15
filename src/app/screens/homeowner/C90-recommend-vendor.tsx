@@ -132,7 +132,7 @@ export default function RecommendVendor(_: ScreenProps) {
     <>
       {proOptions}
       <Input
-        label="Why? (optional, one line)"
+        label="Why? (one line)"
         value={why}
         onValueChange={setWhy}
         helper={isWeb ? 'Shown on their profile without your name' : undefined}
@@ -142,10 +142,10 @@ export default function RecommendVendor(_: ScreenProps) {
 
   const outside = (
     <>
-      <Input label="Business name" value={business} onValueChange={setBusiness} />
-      <Select label="Trade" options={trades} value={trade} onValueChange={setTrade} />
-      <Input label="Phone or email" type="phone" value={contact} onValueChange={setContact} />
-      <Input label="Why? (optional, one line)" value={outsideWhy} onValueChange={setOutsideWhy} />
+      <Input label="Business name" required value={business} onValueChange={setBusiness} />
+      <Select label="Trade" required options={trades} value={trade} onValueChange={setTrade} />
+      <Input label="Phone or email" required type="phone" value={contact} onValueChange={setContact} />
+      <Input label="Why? (one line)" value={outsideWhy} onValueChange={setOutsideWhy} />
     </>
   );
 

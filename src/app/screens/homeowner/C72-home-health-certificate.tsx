@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RecordsCrumb, RECORDS_BACK } from './_home-records';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
@@ -63,7 +64,7 @@ export default function HomeHealthCertificate(_: ScreenProps) {
   const shareCard = (
     <Card>
       <h2 className="hc-large-bold">Share</h2>
-      <Input label="Recipient" type="email" placeholder="insurer@example.com" value={recipient} onValueChange={setRecipient} />
+      <Input label="Recipient" required type="email" placeholder="insurer@example.com" value={recipient} onValueChange={setRecipient} />
       <Input label="Link expires" value={expires} onValueChange={setExpires} />
       <div className="hc-c72-actions">
         <Button onClick={createLink}>Create link</Button>
@@ -91,7 +92,7 @@ export default function HomeHealthCertificate(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Home Health' }} tab="home" background="page">
+      <MobileShell header={{ title: 'Home Health', backTo: RECORDS_BACK }} tab="house" background="page">
         <div className="hc-c72-content">
           <div className="hc-c72-stats">
             <StatTile label="Home Health" value="86" meta="of 100" />
@@ -114,8 +115,10 @@ export default function HomeHealthCertificate(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav="house">
       <div className="hc-web">
+        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
+        <RecordsCrumb current="Home Health Certificate" />
         <header className="hc-c72-web__head">
           <h1 className="hc-h2">Home Health certificate</h1>
           <p className="hc-medium hc-muted">A shareable score from upkeep, item ages and open issues</p>

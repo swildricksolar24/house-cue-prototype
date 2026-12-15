@@ -66,7 +66,7 @@ const mobileDetails: Detail[] = [
   { id: 'size', label: 'Size · county records', value: '1,850 sq ft', example: '1,850 sq ft' },
   { id: 'year', label: 'Year built · county records', value: '1978', example: '1978' },
   { id: 'cooling', label: 'Cooling and heating · likely', value: 'Heat pump', example: 'Heat pump' },
-  { id: 'water', label: 'Water heater · likely', value: 'Gas, tank', example: 'Gas, tank' },
+  { id: 'water', label: 'Water Heater · likely', value: 'Gas, tank', example: 'Gas, tank' },
   { id: 'pool', label: 'Pool', value: 'Yes', example: 'Yes or no' },
 ];
 
@@ -402,7 +402,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
       return (
         <MobileShell
           className="hc-onb-mobile"
-          header={{ title: 'Your home', onBack: () => setStage('address') }}
+          header={{ title: 'Your home', onBack: () => setStage('address'), backInPage: true }}
           bottom={<BottomActions primaryLabel={filledIn ? 'Looks right' : 'Continue'} onPrimary={finish} />}
         >
           <OnboardingStepper step={2} />

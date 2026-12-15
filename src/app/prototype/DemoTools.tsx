@@ -19,7 +19,7 @@ import { setSignedInAs, type SignedInAs } from './accounts';
 import { setAgentPaused, useAgentPaused } from './agentPaused';
 import { setConnectFail, useConnectFailSwitch } from './connectFail';
 import { setDemoUserKind, useDemoRole, useDemoUserKind, type DemoUserKind } from './demoUser';
-import { NEW_USER_LABEL } from './newUser';
+import { NEW_USER_LABEL, useNewUser } from './newUser';
 import { useOptionalFlow } from './flow';
 import { getActiveUser, screenPath } from './journeys';
 import { NewPagesList } from './newScreens';
@@ -161,6 +161,9 @@ const DemoCtx = createContext<Ctx | null>(null);
  * Wraps a journey step: shows the demo card on every step and lets the screen add its own shortcuts.
  * The card is prototype-only (not in Figma), modelled on hub360's "Use demo account".
  */
+/** Review change: the account kinds, for "Signed in as" */
+const ROLE_LABEL: Record<string, string> = { homeowner: 'Homeowner', landlord: 'Landlord', tenant: 'Tenant', pro: 'Pro' };
+
 export function DemoProvider({ children }: { children: ReactNode }) {
   const ref = useRef<DemoAction[]>([]);
   const [key, setKey] = useState('');
@@ -259,6 +262,10 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
     // A pro's deleted-account confirmation (V56 ?deleted=1)
     (code === 'V56' && query.get('deleted') === '1');
   const failSwitch = useConnectFailSwitch();
+  // Review change: the kind of account you're signed in as (it was a note under Account in the side menu)
+  const newUser = useNewUser();
+  const role = getActiveUser();
+  const signedInAs = newUser === role ? NEW_USER_LABEL[newUser] : ROLE_LABEL[role];
   const agentPaused = useAgentPaused();
   const pageLoading = usePageLoadingSetting();
   const demoUser = useDemoUserKind();
@@ -387,6 +394,11 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
         </div>
         {/* Review change: a divider under the header, like the ones between the sections */}
         <hr className="hc-proto-demo__divider" />
+        {!signedOut && (
+          <p className="hc-small hc-proto-demo__signed-in">
+            Signed in as <span className="hc-small-semibold">{signedInAs}</span>
+          </p>
+        )}
         {/* Review change: "Theme switch" text next to the sun / moon icon, like the other switches */}
         <Switch
           label={

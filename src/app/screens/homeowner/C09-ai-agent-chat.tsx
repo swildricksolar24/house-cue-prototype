@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { usePropertyAddress } from '../../prototype/homeNickname';
+import { homeTab, itemPath, propertiesPath } from './_home-links';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { ActionCard } from '../../../components/ActionCard/ActionCard';
 import { AgentCard } from '../../../components/AgentCard/AgentCard';
@@ -15,7 +17,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { homeownerPaths, landlordPaths, NOT_BUILT, navDisabled, tenantPaths } from '../../shells/navPaths';
-import { getActiveUser, screenPath } from '../../prototype/journeys';
+import { getActiveUser } from '../../prototype/journeys';
 import { getCompanyName } from '../../prototype/portfolio';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { tenantAnswer, tenantIntro } from './_tenant-agent';
@@ -64,6 +66,8 @@ const SHEETS: Record<'over-cap' | 'vendor-cancelled', { title: string; body: str
 export default function AiAgentChat(_: ScreenProps) {
   const { device, screenState } = usePrototype();
   const flow = useFlow();
+  const navigateTo = useNavigate();
+  const propName = usePropertyAddress();
   const state: C09State = C09_STATES.includes(screenState as C09State) ? (screenState as C09State) : 'default';
   const landlordState = state === 'tenant-report' || state === 'rental-emergency';
   // Review change: a landlord who opens the agent from their app (Ask your agent on Portfolio or Jobs) gets the landlord
@@ -84,7 +88,6 @@ export default function AiAgentChat(_: ScreenProps) {
   const item = !landlord && !tenantUser && itemId && homeItemsFor(ownerFresh).some((i) => i.id === itemId) ? findItem(itemId, ownerFresh) : null;
   // What the agent knows about the item, leaving out what wasn't entered: "Bosch SHX78B75UC, kitchen, installed 2021"
   const itemFacts = item ? [item.model !== 'Not added' && item.model, lc(item.where), item.installed && `installed ${item.installed}`].filter(Boolean).join(', ') : '';
-  const itemFromList = params.get('from') === 'items';
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${itemFacts}): ` : ''));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -129,7 +132,7 @@ export default function AiAgentChat(_: ScreenProps) {
     // Review change: the items saved on Add an item (_items.ts): a question naming one is answered about it, and a new
     // homeowner's plan, greeting and fallback answers name them. The demo homeowner's saved items that share a name
     // with a sample item (its Dishwasher) keep the usual answer.
-    const saved = landlord ? [] : loadAddedItems(ownerFresh).filter((i) => ownerFresh || !homeItems.some((h) => h.name === i.name));
+    const saved = landlord ? [] : loadAddedItems(ownerFresh).filter((i) => ownerFresh || !homeItems.some((h) => h.name.toLowerCase() === i.name.toLowerCase()));
     const answer = landlord
       ? isNewUser('landlord')
         ? freshAnswerFor(text, rentals, landlordName, true)
@@ -368,7 +371,7 @@ export default function AiAgentChat(_: ScreenProps) {
           // Opened from an item's page (Ask the agent), the back button returns to it
           header={
             item
-              ? { title: 'Agent', onBack: () => flow.go('C23', `?item=${item.id}${itemFromList ? '&from=items' : ''}`) }
+              ? { title: 'Agent', onBack: () => navigateTo(itemPath(item.id)) }
               : { title: 'Agent', showBack: false }
           }
           bottom={
@@ -406,17 +409,14 @@ export default function AiAgentChat(_: ScreenProps) {
           <WebLayout
             crumbs={
               item && (
-                // The way here: the item's page, from the Systems and appliances list or from Home
+                // The way here: the item, on its property's Appliances tab (review change: it was under the Dashboard)
                 <ConsoleBreadcrumb
-                  parent="Dashboard"
-                  parentTo={screenPath('C08')}
+                  parent="Properties"
+                  parentTo={propertiesPath()}
                   trail={[
-                    ...(itemFromList
-                      ? [
-                          { label: 'Systems and appliances', to: `${screenPath('C05')}?view=items` },
-                        ]
-                      : []),
-                    { label: item.name, to: `${screenPath('C23')}?item=${item.id}${itemFromList ? '&from=items' : ''}` },
+                    { label: propName, to: homeTab('property') },
+                    { label: 'Appliances', to: homeTab('appliances') },
+                    { label: item.name, to: itemPath(item.id) },
                   ]}
                   current="Agent"
                 />

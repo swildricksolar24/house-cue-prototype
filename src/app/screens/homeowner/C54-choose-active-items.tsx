@@ -19,18 +19,18 @@ const LIMIT = 10;
 /** The 14 items in the home (Figma web frame); the first 10 start selected */
 const ITEMS = [
   'HVAC system',
-  'Water heater',
+  'Water Heater',
   'Dishwasher',
   'Refrigerator',
   'Washer',
   'Dryer',
   'Roof',
-  'Smoke alarms',
-  'Garbage disposal',
-  'Pool pump',
-  'Garage door opener',
-  'Water softener',
-  'Ceiling fans',
+  'Smoke Alarms',
+  'Garbage Disposal',
+  'Pool Pump',
+  'Garage Door Opener',
+  'Water Softener',
+  'Ceiling Fans',
   'Irrigation',
 ];
 
@@ -71,7 +71,7 @@ export default function ChooseActiveItems(_: ScreenProps) {
         title="No items yet"
         body="Add systems and appliances first, then choose which 10 stay active."
         actionLabel="Add an item"
-        onAction={() => flow.go('C05')}
+        onAction={() => flow.go('C95', '?tab=appliances&add=1')}
       />
     ) : screenState === 'error' ? (
       <StateBlock

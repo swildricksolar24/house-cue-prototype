@@ -40,9 +40,9 @@ export default function ServicePlanOffer(_: ScreenProps) {
 
   const fields = (
     <>
-      <Input label="Start date" placeholder="e.g. Mar 1, 2027" value={start} onValueChange={setStart} />
+      <Input label="Start date" required placeholder="e.g. Mar 1, 2027" value={start} onValueChange={setStart} />
       <Input
-        label="Preferred visit window"
+        label="Preferred visit window" required
         placeholder="e.g. Weekday mornings"
         value={visitWindow}
         onValueChange={setVisitWindow}

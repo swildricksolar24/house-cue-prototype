@@ -1,0 +1,93 @@
+import { titleCase } from '../../format';
+import type { HomeItem } from '../../data/sample';
+import { getOwnerJobs } from '../../prototype/ownerJobs';
+import { createSignal, loadJson, saveJson } from '../../prototype/store';
+import { itemDetails } from './_item-details';
+import { homeItemsFor } from './_items';
+import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
+import { loadRooms, type Room } from './_rooms';
+
+/**
+ * Review change: a document added with Add Document can be linked to any number of the property's rooms, appliances and
+ * jobs. It is kept once, with its links, and shows wherever it's linked: each linked room's Documents tab (also when
+ * linked to one of the room's appliances or jobs), each linked appliance's Documents tab (also through one of its jobs)
+ * and the property's Documents list. With no links it's for the whole home. sessionStorage, prototype only; the new
+ * homeowner's are cleared with the rest of their data (prototype/newUser.ts). Not a screen.
+ */
+
+export type LinkKind = 'room' | 'item' | 'job';
+/** One link: a room (its id), an appliance (its id) or a job (an open one's id, or past:<item id>:<title>) */
+export type LinkTarget = {
+  kind: LinkKind;
+  id: string;
+  label: string;
+  /** A job's appliance and room, to show the document on their pages too */
+  itemId?: string;
+  room?: string;
+};
+export type LinkOption = LinkTarget & { sub?: string };
+export type LinkGroup = { group: string; options: LinkOption[] };
+
+export type LinkedDoc = { id: string; title: string; type: string; size: string; added: string; links: LinkTarget[] };
+
+export const NEW_LINKED_DOCS_KEY = 'hc-new-owner-linked-docs';
+const DEMO_LINKED_DOCS_KEY = 'hc-owner-linked-docs';
+const signal = createSignal();
+export const useLinkedDocsChanged = () => signal.useChanges();
+
+export const linkKey = (l: Pick<LinkTarget, 'kind' | 'id'>) => `${l.kind}:${l.id}`;
+
+export const loadLinkedDocs = (fresh: boolean): LinkedDoc[] => loadJson<LinkedDoc[]>('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, []);
+
+export function addLinkedDoc(fresh: boolean, doc: Omit<LinkedDoc, 'id' | 'added'>): LinkedDoc {
+  const saved: LinkedDoc = { ...doc, id: `doc-${Date.now().toString(36)}`, added: 'added today' };
+  saveJson('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, [saved, ...loadLinkedDocs(fresh)]);
+  signal.emit();
+  return saved;
+}
+
+/** What a document is for, in a list's For column: "Kitchen, Dishwasher", or Whole Home */
+export const linkedLabel = (links: LinkTarget[]) => (links.length ? links.map((l) => l.label).join(', ') : 'Whole Home');
+
+/** Everything a document can be linked to: the property's rooms, appliances and jobs (open ones, then past ones) */
+export function linkGroups(fresh: boolean): LinkGroup[] {
+  const items = homeItemsFor(fresh);
+  const itemByName = (name: string) => items.find((i) => i.name.toLowerCase() === name.toLowerCase());
+  const open = getOwnerJobs().map<LinkOption>((j) => ({
+    kind: 'job',
+    id: j.id,
+    label: j.title,
+    sub: [j.item || j.room, 'open'].filter(Boolean).join(' · '),
+    itemId: j.item ? itemByName(j.item)?.id : undefined,
+    room: j.room || undefined,
+  }));
+  const past = items.flatMap((i) =>
+    (itemDetails[i.id]?.history ?? [])
+      .filter((h) => h.kind === 'Job')
+      .map<LinkOption>((h) => ({ kind: 'job', id: `past:${i.id}:${h.title}`, label: h.title, sub: `${i.name} · ${h.date}`, itemId: i.id })),
+  );
+  return [
+    { group: 'Rooms', options: loadRooms(fresh).map((r) => ({ kind: 'room', id: r.id, label: r.name, sub: titleCase(r.level) })) },
+    { group: 'Appliances', options: items.map((i) => ({ kind: 'item', id: i.id, label: i.name, sub: i.where })) },
+    { group: 'Jobs', options: [...open, ...past] },
+  ];
+}
+
+/** The type pill's colour (as _room-records docTone; kept here so the two files don't import each other) */
+const docTone = (type: string): TaskRowTagTone =>
+  ['Receipt', 'Warranty'].includes(type) ? 'success' : type === 'Inspection' ? 'warning' : 'info';
+
+/** As a document row of an item or room table */
+export const asDocRow = (d: LinkedDoc) => ({ title: d.title, meta: `${d.size} · ${d.added}`, tag: d.type, tone: docTone(d.type) });
+
+/** The documents linked to a room, to one of its appliances, or to a job in it or on one of its appliances */
+export function docsLinkedToRoom(fresh: boolean, room: Room, items: HomeItem[]): LinkedDoc[] {
+  const ids = items.map((i) => i.id);
+  return loadLinkedDocs(fresh).filter((d) =>
+    d.links.some((l) => (l.kind === 'room' ? l.id === room.id : l.kind === 'item' ? ids.includes(l.id) : l.room === room.name || (!!l.itemId && ids.includes(l.itemId)))),
+  );
+}
+
+/** The documents linked to an appliance or to one of its jobs */
+export const docsLinkedToItem = (fresh: boolean, itemId: string): LinkedDoc[] =>
+  loadLinkedDocs(fresh).filter((d) => d.links.some((l) => (l.kind === 'item' ? l.id === itemId : l.kind === 'job' && l.itemId === itemId)));

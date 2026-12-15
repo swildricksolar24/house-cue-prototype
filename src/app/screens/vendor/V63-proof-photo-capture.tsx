@@ -293,7 +293,7 @@ function ProofPhotoCapture(_: ScreenProps) {
     );
     const captured = shots.filter((s) => s.state === 'captured');
     return (
-      <ProAppMobilePage active="jobs" appTitle="Proof photos" onBack={() => (guide ? setCamera(null) : backToJob())} bottom={bottom}>
+      <ProAppMobilePage active="jobs" appTitle="Proof photos" onBack={() => (guide ? setCamera(null) : backToJob())} backInPage={!!guide} bottom={bottom}>
         <h1 className="hc-visually-hidden">Proof photos</h1>
         {guide ?? (
           <>

@@ -217,9 +217,9 @@ function AgentOutreachInbox(_: ScreenProps) {
   const declineFlow = (r: Request, compact?: boolean) =>
     declining === r.id ? (
       <div className="hc-v09-decline">
-        <p className="hc-medium-semibold">Why are you declining? (optional)</p>
+        <p className="hc-medium-semibold">Why are you declining?</p>
         <p className="hc-small hc-muted">Only HouseCue sees this. It’s never shared with the homeowner.</p>
-        <div className="hc-pro-chips" role="group" aria-label="Reason (optional)">
+        <div className="hc-pro-chips" role="group" aria-label="Reason">
           {DECLINE_REASONS.map((d) => (
             <ProChip key={d} label={d} selected={reason === d} onClick={() => setReason(reason === d ? null : d)} />
           ))}

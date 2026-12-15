@@ -53,21 +53,21 @@ type PlanTask = {
 
 const tasks: PlanTask[] = ([
   { id: 'dryer-vent', icon: 'dryer', title: 'Clean dryer vent', meta: 'Dryer · Overdue since Nov 1', tag: 'Overdue', tone: 'danger', month: 'November', day: 1, webOnly: true, opens: 'C12' },
-  { id: 'hvac-filter', icon: 'hvac-filter', title: 'Replace HVAC filter', meta: 'AC / heat pump · Due Nov 28', tag: 'DIY', month: 'November', day: 28, opens: 'C12' },
-  { id: 'pool-basket', icon: 'pool', title: 'Clean pool pump basket', meta: 'Pool pump · Due Nov 30', tag: 'DIY', month: 'November', day: 30, opens: 'C12' },
+  { id: 'hvac-filter', icon: 'hvac-filter', title: 'Replace HVAC filter', meta: 'AC / Heat Pump · Due Nov 28', tag: 'DIY', month: 'November', day: 28, opens: 'C12' },
+  { id: 'pool-basket', icon: 'pool', title: 'Clean pool pump basket', meta: 'Pool Pump · Due Nov 30', tag: 'DIY', month: 'November', day: 30, opens: 'C12' },
   { id: 'gfci', icon: 'outlet', title: 'Test GFCI outlets', meta: 'Electrical · Due Nov 30', tag: 'Pro', month: 'November', day: 30, opens: 'C12' },
-  { id: 'flush-wh', icon: 'water-heater', title: 'Flush water heater', meta: 'Water heater · Due Dec 3', tag: 'Pro', month: 'December', day: 3, opens: 'C12' },
-  { id: 'coils', icon: 'ac-unit', title: 'Clean AC condenser coils', meta: 'AC / heat pump · Due Dec 10', tag: 'Pro', month: 'December', day: 10, webOnly: true, opens: 'C12' },
+  { id: 'flush-wh', icon: 'water-heater', title: 'Flush water heater', meta: 'Water Heater · Due Dec 3', tag: 'Pro', month: 'December', day: 3, opens: 'C12' },
+  { id: 'coils', icon: 'ac-unit', title: 'Clean AC condenser coils', meta: 'AC / Heat Pump · Due Dec 10', tag: 'Pro', month: 'December', day: 10, webOnly: true, opens: 'C12' },
   { id: 'roof-check', icon: 'roof', title: 'Roof line photo check-up', meta: 'Roof · Due Dec 12', tag: 'Check-up', tone: 'success', month: 'December', day: 12, mobileOnly: true, opens: 'C61' },
   // Review change: every item's task from Systems and appliances (data/sample.ts homeItems), so the plan lists them all
-  { id: 'smoke-test', icon: 'smoke-alarm', title: 'Test smoke alarms', meta: 'Smoke alarms · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
-  { id: 'fan-direction', icon: 'fan', title: 'Switch fans to winter direction', meta: 'Ceiling fans · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
+  { id: 'smoke-test', icon: 'smoke-alarm', title: 'Test smoke alarms', meta: 'Smoke Alarms · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
+  { id: 'fan-direction', icon: 'fan', title: 'Switch fans to winter direction', meta: 'Ceiling Fans · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
   { id: 'irrigation-winter', icon: 'sprinkler', title: 'Set winter watering schedule', meta: 'Irrigation · Due Dec 1', tag: 'DIY', month: 'December', day: 1, opens: 'C12' },
-  { id: 'softener-salt', icon: 'faucet', title: 'Add softener salt', meta: 'Water softener · Due Dec 10', tag: 'DIY', month: 'December', day: 10, opens: 'C12' },
+  { id: 'softener-salt', icon: 'faucet', title: 'Add softener salt', meta: 'Water Softener · Due Dec 10', tag: 'DIY', month: 'December', day: 10, opens: 'C12' },
   { id: 'washer-filter', icon: 'dryer', title: 'Clean washer drain filter', meta: 'Washer · Due Jan 12', tag: 'DIY', month: 'January', day: 12, opens: 'C12' },
   { id: 'dishwasher-filter', icon: 'dishwasher', title: 'Clean dishwasher filter', meta: 'Dishwasher · Due Jan 20', tag: 'DIY', month: 'January', day: 20, opens: 'C12' },
   { id: 'fridge-filter', icon: 'fridge', title: 'Replace fridge water filter', meta: 'Refrigerator · Due Feb 3', tag: 'DIY', month: 'February', day: 3, opens: 'C12' },
-  { id: 'garage-rollers', icon: 'garage', title: 'Lubricate garage door rollers', meta: 'Garage door opener · Due Apr 22', tag: 'DIY', month: 'April', day: 22, opens: 'C12' },
+  { id: 'garage-rollers', icon: 'garage', title: 'Lubricate garage door rollers', meta: 'Garage Door Opener · Due Apr 22', tag: 'DIY', month: 'April', day: 22, opens: 'C12' },
 ] as PlanTask[]).sort((a, b) => MONTHS.indexOf(a.month) - MONTHS.indexOf(b.month) || a.day - b.day);
 
 // Review change: a List / Calendar toggle above the months (the List / Month chips were removed earlier); List is the
@@ -370,7 +370,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
               title="No tasks scheduled"
               body="Add systems and appliances to get a care plan."
               actionLabel="Add a system"
-              onAction={() => flow.go('C05')}
+              onAction={() => flow.go('C95', '?tab=appliances&add=1')}
             />
           ) : (
             <StateBlock

@@ -276,7 +276,7 @@ export default function EmptyStates(_: ScreenProps) {
             body="Upload receipts, manuals and warranties, or connect your email to bring them in."
             heading="large-bold"
           >
-            <Button onClick={() => flow.go('C24')}>Upload a document</Button>
+            <Button onClick={() => flow.go('C95', '?tab=documents')}>Upload a document</Button>
             <Button variant="secondary" onClick={() => flow.go('C44')}>
               Connect email
             </Button>

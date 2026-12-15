@@ -359,3 +359,24 @@ h1 {
 /* Review change: the automatic breadcrumb at the top of every signed-in page (AutoBreadcrumb.tsx); the slot takes no
    space when the page draws its own breadcrumb */
 .hc-auto-crumb-slot:empty { display: none; }
+
+/* Review change: the back arrow before the title on pages with no breadcrumb (TitleBack); the title moves over for it */
+.hc-web-shell--app > .hc-web-shell__main { position: relative; }
+.hc-title-back {
+  position: absolute;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: var(--hc-text-muted);
+  cursor: pointer;
+}
+.hc-title-back--on { display: inline-flex; }
+.hc-title-back:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-title-back:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-web-shell__main:has(> .hc-title-back--on) h1 { padding-left: 40px; }

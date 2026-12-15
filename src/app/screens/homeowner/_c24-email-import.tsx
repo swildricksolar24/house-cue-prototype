@@ -27,7 +27,7 @@ type FoundDocument = { id: string; title: string; type: string; linked: string; 
 const FOUND: FoundDocument[] = [
   { id: 'dishwasher', title: 'Dishwasher receipt', type: 'Receipt', linked: 'Whole home', detail: 'Desert Appliance Co. · $649 · Oct 2, 2026' },
   { id: 'thermostat', title: 'Thermostat order confirmation', type: 'Receipt', linked: 'Thermostat · Living room', detail: 'Online order · $129 · Aug 18, 2026' },
-  { id: 'pool-warranty', title: 'Pool pump extended warranty', type: 'Warranty', linked: 'Pool pump · Pentair', detail: 'Ends Apr 2029' },
+  { id: 'pool-warranty', title: 'Pool pump extended warranty', type: 'Warranty', linked: 'Pool Pump · Pentair', detail: 'Ends Apr 2029' },
 ];
 
 type Stage = 'provider' | 'account' | 'searching' | 'found' | 'failed';

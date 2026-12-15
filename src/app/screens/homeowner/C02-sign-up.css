@@ -26,4 +26,3 @@
 .hc-c02-email-error { display: flex; flex-direction: column; gap: var(--hc-space-2); }
 
 /* Review change: required-field marker after the Email and Phone number labels */
-.hc-c02-required { color: var(--hc-danger); }

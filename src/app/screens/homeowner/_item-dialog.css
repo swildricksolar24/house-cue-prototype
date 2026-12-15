@@ -1,0 +1,41 @@
+/* Review change: the appliance pop-up on My Home (_item-dialog.tsx): wide enough for the item page's two columns on web,
+   nearly full height on the phone */
+.hc-item-dialog__panel { width: 1000px; }
+.hc-item-dialog__panel:focus { outline: none; }
+.hc-edit-dialog--mobile .hc-item-dialog__panel { height: 92%; }
+/* Review change: room for the × at the end of the item's title row (Ask Agent sat under it) */
+.hc-item-dialog__panel .hc-c23-head { padding-right: var(--hc-space-6); }
+
+/* Review change: Previous and Next at the foot of the pop-up, kept in view while it scrolls */
+.hc-item-dialog__nav {
+  position: sticky;
+  bottom: calc(-1 * var(--hc-space-6));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+  margin: 0 calc(-1 * var(--hc-space-6)) calc(-1 * var(--hc-space-6));
+  padding: var(--hc-space-3) var(--hc-space-6);
+  border-top: var(--hc-hairline);
+  background: var(--hc-card);
+}
+.hc-edit-dialog--mobile .hc-item-dialog__nav { bottom: calc(-1 * (var(--hc-space-5) + var(--hc-space-6))); margin: 0 calc(-1 * var(--hc-space-5)) calc(-1 * (var(--hc-space-5) + var(--hc-space-6))); padding: var(--hc-space-3) var(--hc-space-5) calc(var(--hc-space-5) + var(--hc-space-4)); }
+.hc-item-dialog__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  min-width: 0;
+  max-width: 40%;
+  padding: var(--hc-space-2);
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: var(--hc-text);
+  font: var(--hc-type-medium-semibold);
+  cursor: pointer;
+}
+.hc-item-dialog__step:hover:not(:disabled) { background: var(--hc-tint); }
+.hc-item-dialog__step:disabled { color: var(--hc-text-muted); opacity: 0.5; cursor: default; }
+.hc-item-dialog__step--next .hc-icon { transform: scaleX(-1); }
+.hc-item-dialog__step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

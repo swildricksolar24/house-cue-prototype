@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
@@ -19,6 +19,9 @@ import type { ScreenProps } from '../registry';
 import { EditableRow, isEmail, isPhone, maskEmail, maskPhone } from './_editable-row';
 import { defaultSignIn, signInSummary, SignInDialog } from './_sign-in-dialog';
 import { Card } from '../../../components/Card/Card';
+import { ActivityLog } from './_activity-log';
+import { PageTabs } from './_page-tabs';
+import './C79-portfolio-dashboard.css';
 import './C34-settings.css';
 
 type ThemePref = 'device' | 'light' | 'dark';
@@ -187,9 +190,21 @@ function SettingsPage(_: ScreenProps) {
     </Button>
   );
 
+  // Review change: the Account page has two tabs, Settings (everything that was here) and Activity Log (the last 30
+  // days of activity, older on request: _activity-log.tsx), for the homeowner, the landlord and the tenant
+  const withTabs = (settings: ReactNode) => (
+    <PageTabs
+      label="Account"
+      tabs={[
+        { id: 'settings', label: 'Settings', content: settings },
+        { id: 'activity', label: 'Activity Log', content: <ActivityLog role={role} fresh={newUser === role} landlord={company} /> },
+      ]}
+    />
+  );
+
   if (device === 'mobile') {
-    return (
-      <MobileShell header={{ title: 'Settings', showBack: false }} tab="account" role={role}>
+    const mobileSettings = (
+      <>
         <h2 className="hc-large-bold">{isTenant ? 'Your rental' : 'Billing'}</h2>
         {isTenant ? rentalRows : billingRow}
         {managersRow}
@@ -201,6 +216,16 @@ function SettingsPage(_: ScreenProps) {
         {!isLandlord && !isTenant && deactivateHomeRow}
         {deleteLink}
         {logOut}
+      </>
+    );
+    return (
+      <MobileShell
+        header={{ title: 'Account', showBack: false }}
+        tab="account"
+        role={role}
+        className="hc-c34"
+      >
+        {withTabs(<div className="hc-c34-mobile-stack">{mobileSettings}</div>)}
       </MobileShell>
     );
   }
@@ -295,10 +320,8 @@ function SettingsPage(_: ScreenProps) {
     </Card>
   );
 
-  return (
-    <WebShell role={role} nav="account">
-      <div className="hc-web">
-        <h1 className="hc-h2">Settings</h1>
+  const webSettings = (
+    <>
         {/* Review change (Figma 5. Tenant, T10): the tenant's Account is one column of cards */}
         {isTenant ? (
           // Review change: the tenant's Account in one column: Profile, Your rental, Privacy, Sign-in, Your account
@@ -334,6 +357,14 @@ function SettingsPage(_: ScreenProps) {
           </div>
         )}
         {logOut}
+    </>
+  );
+
+  return (
+    <WebShell role={role} nav="account" className="hc-c34">
+      <div className="hc-web">
+        <h1 className="hc-h2">Account</h1>
+        {withTabs(webSettings)}
       </div>
       {managingSignIn && (
         <SignInDialog

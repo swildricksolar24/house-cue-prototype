@@ -18,6 +18,9 @@ export type InputProps = Omit<
   /** Visible label above the field. Keep it visible; use `hideLabel` only when a visible heading labels the field. */
   label: ReactNode;
   hideLabel?: boolean;
+  /** Review change: a field that must be filled shows a red asterisk after its label (and aria-required). Fields that
+   * can be left empty show nothing: there is no "(optional)" marker. */
+  required?: boolean;
   /**
    * Text / Email / Phone (+1 prefix) / Number (right-aligned) / Password-less code / Search / Multiline / Password
    * (Password: code only, not in the Figma set yet; hidden characters with a Show / Hide button)
@@ -81,6 +84,7 @@ export function formatPhone(raw: string): string {
 export function Input({
   label,
   hideLabel = false,
+  required = false,
   type = 'text',
   size = 'medium',
   helper,
@@ -144,6 +148,7 @@ export function Input({
     onChange: handleChange,
     disabled,
     readOnly,
+    'aria-required': required || undefined,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy,
   } as const;
@@ -152,6 +157,7 @@ export function Input({
     <div className={classes}>
       <label htmlFor={inputId} className={hideLabel ? 'hc-input__label hc-input__label--hidden' : 'hc-input__label'}>
         {label}
+        {required && <RequiredMark />}
       </label>
       <div className="hc-input__field">
         {icon && <Icon name={icon} size={20} className="hc-input__icon" />}
@@ -204,5 +210,15 @@ export function Input({
         </p>
       )}
     </div>
+  );
+}
+
+/** Review change: the red asterisk after a required field's label (Input, Select, DatePicker); screen readers get
+ * aria-required on the field instead */
+export function RequiredMark() {
+  return (
+    <span className="hc-input__required" aria-hidden="true">
+      {' *'}
+    </span>
   );
 }

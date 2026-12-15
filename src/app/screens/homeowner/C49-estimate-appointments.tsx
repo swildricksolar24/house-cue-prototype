@@ -126,7 +126,7 @@ export default function EstimateAppointments(_: ScreenProps) {
   // Review change: Who will be home is a dropdown (HC/Select) with the choices (was a row whose Edit stepped through them)
   const whoRow = (
     <div className="hc-c49-who">
-      <Select label="Who will be home" placeholder="" options={WHO.map((w) => ({ value: w, label: w }))} value={who} onValueChange={setWho} />
+      <Select label="Who will be home" required placeholder="" options={WHO.map((w) => ({ value: w, label: w }))} value={who} onValueChange={setWho} />
     </div>
   );
 
@@ -134,7 +134,7 @@ export default function EstimateAppointments(_: ScreenProps) {
   const accessRow = (
     <div className="hc-c49-who">
       <Select
-        label="Access"
+        label="Access" required
         placeholder="Choose how the pro gets in"
         options={ACCESS.map((a) => ({ value: a, label: a }))}
         value={access}
@@ -203,7 +203,7 @@ export default function EstimateAppointments(_: ScreenProps) {
           // Review change: with no saved job (Request quotes) the new homeowner's booking is saved as a job, so My jobs
           // lists it; its id goes in the address so the page shows it as booked when you come back
           else if (fresh) {
-            const j = saveBookedJob({ title: job, item: taskId ? '' : 'AC / heat pump', proId: pro.id, proName: pro.name, visit: when });
+            const j = saveBookedJob({ title: job, item: taskId ? '' : 'AC / Heat Pump', proId: pro.id, proName: pro.name, visit: when });
             setParams((sp) => (sp.set('job', j.id), sp), { replace: true });
           }
         }}

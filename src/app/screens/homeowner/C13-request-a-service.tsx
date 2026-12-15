@@ -211,7 +211,7 @@ function HomeownerRequest() {
   const roomItems = (r: string) => roomItemsFor(homeList, r);
   // A saved item's task ("<item id>~<task>") is about that item
   const taskItemId = taskId?.includes('~') ? taskId.split('~')[0] : null;
-  const taskHome = !task ? undefined : taskItemId ? homeList.find((i) => i.id === taskItemId) : !fresh ? homeItems.find((i) => i.name === taskItemName) : undefined;
+  const taskHome = !task ? undefined : taskItemId ? homeList.find((i) => i.id === taskItemId) : !fresh ? homeItems.find((i) => i.name.toLowerCase() === taskItemName.toLowerCase()) : undefined;
   // Review change: from a task the item card has no step title, so the other steps are 1 and 2 of 2
   const stepOf = task ? 2 : 3;
   const stepN = (n: number) => (task ? n - 1 : n);
@@ -252,8 +252,10 @@ function HomeownerRequest() {
       : [{ label: 'Homeowner Demo', onClick: () => setDetails('Warm air from the upstairs vents since yesterday. The unit outside is running.') }],
   );
   // Review change: the new homeowner's New job starts on Not sure (they have no rooms with items to pick from)
+  // Review change: New Job on a room's page (C64, ?room=<name>) starts with that room, when it has items to pick
+  const roomParam = pickRooms.includes(params.get('room') ?? '') ? params.get('room')! : '';
   const [room, setRoom] = useState(
-    savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : noItems ? ROOM_NOT_SURE : '',
+    savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : noItems ? ROOM_NOT_SURE : roomParam,
   );
   const [roomItem, setRoomItem] = useState(savedJob ? savedJob.roomItem : taskHome?.id ?? '');
   const [roomError, setRoomError] = useState<string | undefined>();
@@ -385,7 +387,7 @@ function HomeownerRequest() {
   const roomPicker = taskItem || freshPicker || (
     <div className="hc-c13-pick">
       <Select
-        label="Room"
+        label="Room" required
         placeholder="Choose a room"
         options={[...pickRooms.map((r) => ({ value: r, label: r })), { value: ROOM_NOT_SURE, label: 'Not sure' }]}
         value={room}
@@ -399,7 +401,7 @@ function HomeownerRequest() {
       />
       {room !== ROOM_NOT_SURE && (
         <Select
-          label="Item"
+          label="Item" required
           placeholder={room ? 'Choose an item' : 'Choose a room first'}
           options={[...inRoom.map((i) => ({ value: i.id, label: i.name })), ...(room ? [{ value: ITEM_OTHER, label: 'Something else' }] : [])]}
           value={roomItem}
@@ -509,7 +511,7 @@ function HomeownerRequest() {
       </div>
       <div className="hc-c13-timing__group">
         <p id="hc-c13-home" className="hc-input__label">
-          When are you usually home? <span className="hc-c13-optional">Optional</span>
+          When are you usually home?
         </p>
         <ChipGroup role="group" aria-labelledby="hc-c13-home">
           {HOME_TIMES.map((h) => (
@@ -542,7 +544,7 @@ function HomeownerRequest() {
     <>
       {/* Review change: Urgency is a dropdown (Today, This week, Within 2 weeks) instead of a row whose Edit cycled through them */}
       <Select
-        label="Urgency"
+        label="Urgency" required
         placeholder=""
         options={[1, 0, 2].map((i) => ({ value: String(i), label: URGENCY[i] }))}
         value={String(urgency)}
@@ -550,7 +552,7 @@ function HomeownerRequest() {
       />
       {/* Review change: Quote window is a dropdown too (12 hours, 24 hours (default), 48 hours) */}
       <Select
-        label="Quote window"
+        label="Quote window" required
         placeholder=""
         options={[
           { value: '1', label: '12 hours' },
@@ -774,7 +776,7 @@ function TenantReport() {
   const issueField = (
     <Input
       type="multiline"
-      label="What’s wrong?"
+      label="What’s wrong?" required
       rows={3}
       // Review change: the sample answer is the placeholder, shown while the field is empty
       placeholder="e.g. Water under the kitchen sink; cabinet floor is wet"

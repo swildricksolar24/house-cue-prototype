@@ -98,11 +98,11 @@ export default function PayoutAndTaxSetup(_: ScreenProps) {
         }
       >
         <ProCard title="Legal and tax">
-          <Input label="Legal name" value={legalName} onValueChange={setLegalName} />
-          <Input label="EIN" value={ein} onValueChange={setEin} />
-          <Input label="Business address" value={address} onValueChange={setAddress} />
-          <Input label="Years in business" type="number" value={years} onValueChange={setYears} />
-          <Input label="Owner name" value={owner} onValueChange={setOwner} />
+          <Input label="Legal name" required value={legalName} onValueChange={setLegalName} />
+          <Input label="EIN" required value={ein} onValueChange={setEin} />
+          <Input label="Business address" required value={address} onValueChange={setAddress} />
+          <Input label="Years in business" required type="number" value={years} onValueChange={setYears} />
+          <Input label="Owner name" required value={owner} onValueChange={setOwner} />
         </ProCard>
         <ProCard title="Payout account">
           <div className="hc-v06-verified">

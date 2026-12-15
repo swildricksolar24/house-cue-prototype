@@ -1,7 +1,13 @@
-import { Fragment } from 'react';
+import { createContext, Fragment, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../Icon/Icon';
 import './ConsoleBreadcrumb.css';
+
+/**
+ * Review change: the Back for every breadcrumb in the app (a back arrow at the start), provided by the app's page frame
+ * (WebShell: back to the previous page). Outside it (Storybook) there's no arrow unless onBack is passed.
+ */
+export const BreadcrumbBackContext = createContext<(() => void) | null>(null);
 
 export type ConsoleBreadcrumbProps = {
   /** Previous place (primary, semibold). Default "Support" */
@@ -25,6 +31,8 @@ export type ConsoleBreadcrumbProps = {
    * Portfolio / 1418 E Roosevelt St / Unit A
    */
   trail?: { label: string; to?: string; onClick?: () => void }[];
+  /** Review change: a back arrow before everything else. Default: the page frame's Back (BreadcrumbBackContext); null hides it */
+  onBack?: (() => void) | null;
   className?: string;
 };
 
@@ -37,11 +45,21 @@ export function ConsoleBreadcrumb({
   homeTo,
   homeLabel = 'Home',
   trail = [],
+  onBack,
   className,
 }: ConsoleBreadcrumbProps) {
+  const frameBack = useContext(BreadcrumbBackContext);
+  const back = onBack === null ? null : (onBack ?? frameBack);
   return (
     <nav className={['hc-console-breadcrumb', className].filter(Boolean).join(' ')} aria-label="Breadcrumb">
       <ol className="hc-console-breadcrumb__list">
+        {back && (
+          <li className="hc-console-breadcrumb__back-item">
+            <button type="button" className="hc-console-breadcrumb__back" aria-label="Back" title="Back" onClick={back}>
+              <Icon name="arrow-back" size={16} />
+            </button>
+          </li>
+        )}
         {homeTo && (
           <>
             <li>

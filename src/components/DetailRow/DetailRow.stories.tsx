@@ -18,6 +18,8 @@ type Story = StoryObj<typeof meta>;
 
 export const WithAction: Story = {};
 export const ReadOnly: Story = { args: { onAction: undefined } };
+/** Review change: the action as a pencil icon (the appliance pop-up's phone rows) */
+export const PencilAction: Story = { args: { actionIcon: true } };
 
 export const AllVariants: Story = {
   render: () => (

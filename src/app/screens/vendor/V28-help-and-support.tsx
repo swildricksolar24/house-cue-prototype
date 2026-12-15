@@ -282,7 +282,7 @@ export default function HelpAndSupport(_: ScreenProps) {
           {/* Review change: Urgent is back at the top right of the card (the header), not beside the drop-down */}
           <ProCard className="hc-v28-contact" title="Contact support" aside={urgentSwitch}>
             {/* Review change: the Topic/Issue drop-down comes first, above the contact options */}
-            <Select label="Topic/Issue" options={TOPICS} value={topic} onValueChange={setTopic} />
+            <Select label="Topic/Issue" required options={TOPICS} value={topic} onValueChange={setTopic} />
             {urgentBanner}
             {channelCards}
             {/* Review change: a line under the contact options, then Start chat on its own row, full width */}

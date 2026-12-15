@@ -42,7 +42,7 @@ export default function ShareableJobBrief(_: ScreenProps) {
       >
         <Card>
           <h2 className="hc-large-bold">{TITLE}</h2>
-          <MetricRow label="Item" value={fresh ? 'Water heater' : 'Rheem 50 gal · 9 yrs'} />
+          <MetricRow label="Item" value={fresh ? 'Water Heater' : 'Rheem 50 gal · 9 yrs'} />
           <MetricRow label="Error code" value="F28" />
           {!fresh && <MetricRow label="Last service" value="Flush, Mar 2025" />}
           <ImagePlaceholder label="Photos (3)" height={100} />
@@ -72,7 +72,7 @@ export default function ShareableJobBrief(_: ScreenProps) {
         <div className="hc-web__cols">
           <Card className="hc-c57-web__main">
             <h2 className="hc-large-bold">{TITLE}</h2>
-            <MetricRow label="Item" value={fresh ? 'Water heater' : 'Rheem 50 gal electric · 9 yrs'} />
+            <MetricRow label="Item" value={fresh ? 'Water Heater' : 'Rheem 50 gal electric · 9 yrs'} />
             <MetricRow label="Error code" value="F28" />
             {!fresh && <MetricRow label="Last service" value="Flush, Mar 2025" />}
             <MetricRow label="Home" value={fresh && newHome ? `${newHome.city}, AZ` : 'Flagstaff, AZ'} />
