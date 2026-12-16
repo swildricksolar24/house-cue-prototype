@@ -8,10 +8,13 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { useFlow } from '../../prototype/flow';
-import { useCurrentHome } from '../../prototype/HomeContext';
+import { useCurrentHome, useSingleProperty } from '../../prototype/HomeContext';
 import { logActivity } from '../../prototype/activityLog';
 import { usePropertyName } from '../../prototype/homeNickname';
 import { getHomeTypes, PROPERTY_TYPES, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
+import { inactiveLabel, InactiveDialog, reactivateHomes, RemoveDialog } from './_property-status-dialogs';
+import { Banner } from '../../../components/Banner/Banner';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import './_properties.css';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { homeDocCount } from './C24-document-vault';
@@ -96,8 +99,20 @@ function FieldGroup({ title, children }: { title: string; children: ReactNode })
 }
 
 function PropertyTab({ fresh }: { fresh: boolean }) {
-  const { home } = useCurrentHome();
+  const { home, activeHomes, inactive } = useCurrentHome();
   const flow = useFlow();
+  const navigate = useNavigate();
+  const propName = usePropertyName();
+  // Review change: Remove Property at the bottom of Details, after a confirmation that it can't be undone: the property
+  // and its records come off the account, and you're taken to Properties with a note. Review change: Mark as Inactive
+  // beside it (Reactivate Property once it's inactive), for a home you no longer own but whose records you keep
+  // (prototype/properties.ts); Remove's confirmation offers it too. Your only active property can be neither removed nor
+  // made inactive (HouseCue needs a home), so both buttons are off then, with why under them.
+  const [removing, setRemoving] = useState(false);
+  const [inactivating, setInactivating] = useState(false);
+  const off = inactive[home.id];
+  const onlyOne = !off && activeHomes.length <= 1;
+  const target = { id: home.id, name: propName, address: home.address };
   // Review change: Solar System, Battery Backup and Generator: Yes puts the system on the Appliances list, No takes it off
   // (_items.ts setSystemItem), on every save and undo
   const syncSystems = (p: PropertyInfo) => (['solar', 'battery', 'generator'] as SystemKey[]).forEach((k) => setSystemItem(fresh, k, p[k] === 'Yes'));
@@ -270,6 +285,8 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
         commit(info);
       }}
     >
+      {/* Review change: an inactive property's details are kept read-only (Reactivate to change them) */}
+      <fieldset className="hc-c95-fields" disabled={!!off}>
       <FieldGroup title="Property Type">
         <div className="hc-c95-wide hc-properties-types">
           <ChipGroup aria-label="Property Type">
@@ -356,12 +373,58 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
           </Button>
         </div>
       )}
+      </fieldset>
+      <div className="hc-c95-remove">
+        {off ? (
+          <Button variant="secondary" onClick={() => reactivate(fresh, home, propName)}>
+            Reactivate Property
+          </Button>
+        ) : (
+          <Button variant="secondary" onClick={() => setInactivating(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+            Mark as Inactive
+          </Button>
+        )}
+        <Button variant="destructive" onClick={() => setRemoving(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+          Remove Property
+        </Button>
+        {onlyOne && (
+          <p id="hc-c95-remove-why" className="hc-small hc-muted hc-c95-remove__why">
+            This is your only active property, so it can’t be made inactive or removed. Add another property first.
+          </p>
+        )}
+      </div>
+      {inactivating && <InactiveDialog fresh={fresh} targets={[target]} onDone={() => setInactivating(false)} onCancel={() => setInactivating(false)} />}
+      {removing && (
+        <RemoveDialog
+          fresh={fresh}
+          targets={[target]}
+          onDone={() => {
+            setRemoving(false);
+            navigate(`${propertiesPath()}?removed=${encodeURIComponent(propName)}`);
+          }}
+          onCancel={() => setRemoving(false)}
+          // Review change: the gentler choice, for a home you'd rather keep the records of
+          onInactiveInstead={
+            off
+              ? undefined
+              : () => {
+                  setRemoving(false);
+                  setInactivating(true);
+                }
+          }
+        />
+      )}
     </div>
   );
 }
 
+function reactivate(fresh: boolean, home: { id: string; address: string }, name: string) {
+  reactivateHomes(fresh, [{ id: home.id, name, address: home.address }]);
+}
+
 function SettingsTab({ fresh }: { fresh: boolean }) {
-  const { home } = useCurrentHome();
+  const { home, inactive } = useCurrentHome();
+  const off = !!inactive[home.id];
   const flow = useFlow();
   const [s, setS] = useState<AgentSettings>(() => loadAgentSettings(fresh, home.id));
   // Settings save as they change, like the app's other switches
@@ -381,6 +444,9 @@ function SettingsTab({ fresh }: { fresh: boolean }) {
 
   return (
     <div className="hc-c95-stack">
+      {/* Review change: the agent is off for an inactive property, so its settings can't be changed */}
+      {off && <p className="hc-medium hc-muted">The agent is off for this property while it’s inactive.</p>}
+      <fieldset className="hc-c95-fields" disabled={off}>
       <Card padding="large" gap={3}>
         <h3 className="hc-large-bold">Upkeep</h3>
         <div role="radiogroup" aria-label="Upkeep" className="hc-c95-options">
@@ -416,6 +482,7 @@ function SettingsTab({ fresh }: { fresh: boolean }) {
           </Button>
         </div>
       </Card>
+      </fieldset>
     </div>
   );
 }
@@ -435,6 +502,7 @@ export default function Home(props: ScreenProps) {
 
 function PropertyPage(_: ScreenProps) {
   const { device } = usePrototype();
+  const single = useSingleProperty();
   // Review change: an appliance opens as a pop-up over the Appliances tab (?item=<id>, _home-links.ts). Closing it steps
   // back when it was opened here (so Back doesn't reopen it), else just drops ?item=
   const [params, setParams] = useSearchParams();
@@ -464,8 +532,18 @@ function PropertyPage(_: ScreenProps) {
       { replace: true },
     );
   };
-  const { home } = useCurrentHome();
+  const { home, recordsHomeId, inactive } = useCurrentHome();
   const fresh = useNewUser() === 'homeowner';
+  // Review change: the prototype's sample rooms, appliances, plan, projects and documents belong to one property (the
+  // account's first); another property's tabs are empty (they showed the first one's records), as on the all-properties
+  // pages. An inactive property's Plan is off (no upkeep while it's inactive).
+  const hasRecords = home.id === recordsHomeId;
+  const off = inactive[home.id];
+  const none = (text: string) => (
+    <Card padding="large">
+      <p className="hc-medium hc-muted">{text}</p>
+    </Card>
+  );
   // Review change: the title is the nickname, else the street address (was "My Home"; breadcrumbs show the street
   // address); under it what kind of property it is (Primary
   // Residence, Rental Property…, else your role, e.g. Caregiver), then how many rooms, appliances, documents and jobs it
@@ -493,18 +571,22 @@ function PropertyPage(_: ScreenProps) {
     {
       id: 'rooms',
       label: 'Rooms',
-      count: rooms,
-      content: (
+      count: hasRecords ? rooms : undefined,
+      content: hasRecords ? (
         <Embedded>
           <RoomsMaterials variant="" />
         </Embedded>
+      ) : (
+        none('No rooms for this property yet.')
       ),
     },
     {
       id: 'appliances',
       label: 'Appliances',
-      count: items,
-      content: (
+      count: hasRecords ? items : undefined,
+      content: !hasRecords ? (
+        none('No appliances for this property yet.')
+      ) : (
         <>
           <Embedded>
             <AddSystems variant="" />
@@ -518,37 +600,60 @@ function PropertyPage(_: ScreenProps) {
     {
       id: 'plan',
       label: 'Plan',
-      count: planCount,
-      content: (
+      count: hasRecords && !off ? planCount : undefined,
+      content: off ? (
+        none('Upkeep is off while this property is inactive. Reactivate it to plan upkeep again.')
+      ) : hasRecords ? (
         <Embedded>
           <MaintenanceCalendar variant="" />
         </Embedded>
+      ) : (
+        none('Nothing planned for this property yet.')
       ),
     },
     {
       id: 'jobs',
       label: 'Projects',
-      count: projectCount,
-      content: (
+      count: hasRecords ? projectCount : undefined,
+      content: hasRecords ? (
         <Embedded>
           <MyJobs variant="" />
         </Embedded>
+      ) : (
+        none('No projects for this property yet.')
       ),
     },
     {
       id: 'documents',
       // Review change: Documents (was Documentation), the same as its menu item
       label: 'Documents',
-      count: docCount,
-      content: (
+      count: hasRecords ? docCount : undefined,
+      content: hasRecords ? (
         <Embedded>
           <DocumentVault variant="" />
         </Embedded>
+      ) : (
+        none('No documents for this property yet.')
       ),
     },
     { id: 'settings', label: 'Settings', content: <SettingsTab key={home.id} fresh={fresh} /> },
   ];
-  const tabsEl = <PageTabs tabs={tabs} label="Home sections" />;
+  // Review change: an inactive property says so above its tabs, with why, since when and Reactivate
+  const inactiveBanner = off && (
+    <Banner tone="warning" title={`Inactive · ${inactiveLabel(off)} · since ${off.since}`} className="hc-c95-inactive">
+      <span>Its records are kept. The agent, reminders and upkeep are off for it, and it doesn’t count toward your plan.</span>
+      <Button variant="secondary" size="small" onClick={() => reactivate(fresh, home, name)}>
+        Reactivate
+      </Button>
+    </Banner>
+  );
+  const inactivePill = off && <StatusPill label="Inactive" tone="neutral" />;
+  const tabsEl = (
+    <>
+      {inactiveBanner}
+      <PageTabs tabs={tabs} label="Home sections" />
+    </>
+  );
   // Review change: Records is split up (_home-records.tsx): the Shutoff Map and Home Health Certificate open from buttons
   // by the property's title (was its Records tab); not for a new homeowner, who has neither yet
   const flow = useFlow();
@@ -564,11 +669,14 @@ function PropertyPage(_: ScreenProps) {
   );
 
   if (mobile) {
+    // Review change: with one property the Property tab opens this page, so Back always goes up to the Properties list
+    // (where Add Property is), not to the page before
     return (
-      <MobileShell header={{ title: name, backTo: propertiesPath() }} tab="house" className="hc-c95">
+      <MobileShell header={{ title: name, backTo: propertiesPath(), backInPage: single }} tab="house" className="hc-c95">
         <p className="hc-small hc-muted hc-c95-address">
           <Icon name="home" size={16} />
           {summary}
+          {inactivePill}
         </p>
         {recordButtons}
         {tabsEl}
@@ -590,6 +698,7 @@ function PropertyPage(_: ScreenProps) {
           <p className="hc-medium hc-muted hc-c95-address">
             <Icon name="home" size={16} />
             {summary}
+            {inactivePill}
           </p>
         </header>
         {tabsEl}

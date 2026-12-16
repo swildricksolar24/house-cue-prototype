@@ -40,12 +40,14 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { homes, setHomeId } = useCurrentHome();
+  // Review change: active properties only (an inactive one's records are on its own page, from Properties); the sample
+  // records belong to recordsHomeId (HomeContext), not just the first one listed
+  const { activeHomes: homes, recordsHomeId, setHomeId } = useCurrentHome();
   const fresh = useNewUser() === 'homeowner';
   useItemsChanged();
   usePropertiesChanged();
   const title = TITLES[kind];
-  const dataHome = homes[0];
+  const dataHome = homes.find((h) => h.id === recordsHomeId);
 
   const openItemId = kind === 'appliances' ? params.get('item') : null;
   const goItem = (id: string) =>

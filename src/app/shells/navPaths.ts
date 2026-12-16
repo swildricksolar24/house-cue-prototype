@@ -1,5 +1,6 @@
 import type { AppRole, HomeownerNavKey, LandlordNavKey, RoleNavKey, TenantNavKey } from '../../components/TabBar/TabBar';
 import { getActiveUser, screenPath, type UserKey } from '../prototype/journeys';
+import { useSingleProperty } from '../prototype/HomeContext';
 
 /**
  * Where each nav item goes in the prototype: the first journey step that shows its screen
@@ -104,6 +105,16 @@ export const tenantPaths: Record<TenantNavKey, string> = paths({
 
 /** Each role's nav paths, for the side nav, tab bar and ☰ menu */
 export const rolePaths: { [R in AppRole]: Record<RoleNavKey[R], string> } = { homeowner: homeownerPaths, landlord: landlordPaths, tenant: tenantPaths };
+
+/**
+ * Review change: the menu's paths for a role (side nav, ☰ menu, phone tab bar). A homeowner with one property has no
+ * Properties list: Property opens that property's page.
+ */
+export function useMenuPaths<R extends AppRole>(r: R): Record<RoleNavKey[R], string> {
+  const single = useSingleProperty();
+  if (r !== 'homeowner' || !single) return rolePaths[r];
+  return { ...homeownerPaths, house: `${homeownerPaths.house}?tab=property` } as Record<RoleNavKey[R], string>;
+}
 
 /** HC/Web Top Bar links (marketing + onboarding) */
 export const topBarPaths = paths({

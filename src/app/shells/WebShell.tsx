@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Logo } from '../../components/Logo/Logo';
 import { Radio } from '../../components/Radio/Radio';
-import { roleNavItems, type AppRole, type RoleNavKey } from '../../components/TabBar/TabBar';
+import { homeownerSinglePropertyMenu, roleNavItems, type AppRole, type NavItem, type RoleNavKey } from '../../components/TabBar/TabBar';
+import { useSingleProperty } from '../prototype/HomeContext';
 import { WebSideNav } from '../../components/WebSideNav/WebSideNav';
 import { WebTopBar, type WebTopBarType } from '../../components/WebTopBar/WebTopBar';
 import { AGENT_PAUSED, useAgentPaused } from '../prototype/agentPaused';
@@ -26,6 +27,7 @@ import {
   NOT_BUILT,
   rolePaths,
   topBarPaths,
+  useMenuPaths,
   utilityPaths,
 } from './navPaths';
 import { SiteFooter } from './SiteFooter';
@@ -56,7 +58,8 @@ type WebShellProps<R extends AppRole = 'homeowner'> = {
  * folds the list back up (the menu stays open); "Manage homes" goes to C38.
  */
 function MenuHomeSwitcher({ onManage }: { onManage: () => void }) {
-  const { home, homes, setHomeId } = useCurrentHome();
+  // Review change: inactive properties aren't offered here (Properties lists them)
+  const { home, activeHomes: homes, setHomeId } = useCurrentHome();
   const [open, setOpen] = useState(false);
   return (
     <div className="hc-web-shell__menu-home">
@@ -159,6 +162,14 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const from = new URLSearchParams(useLocation().search).get('from');
   const fromNav = from === 'settings' ? (r === 'homeowner' ? 'settings' : 'account') : from === 'account' ? 'account' : null;
   const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromNav ? (fromNav as RoleNavKey[R]) : nav;
+  // Review change: a homeowner with one property gets the shorter menu (homeownerSinglePropertyMenu): Property above Find a
+  // Pro, no Overview section; Property opens that property's page. The all-properties Appliances, Plan, Projects and
+  // Documents pages, when reached another way, highlight Property.
+  const singleProperty = useSingleProperty();
+  const single = r === 'homeowner' && singleProperty;
+  const menuPaths = useMenuPaths(r);
+  const navItems = (single ? homeownerSinglePropertyMenu : roleNavItems[r]) as NavItem<RoleNavKey[R]>[];
+  const highlight = (single && ['appliances', 'plan', 'jobs', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
   // Setup steps: Save turns on once something on the page is edited
   const setupEdits = useSetupEdits();
   // …and the page title gets the step number in a circle
@@ -266,12 +277,12 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: while the agent is paused, Agent is disabled too (tooltip says the agent is paused)
   const disabledNav = disabledNavFor(r, agentPaused);
   const disabledTitle = agentPaused ? AGENT_PAUSED : NOT_BUILT;
-  const appLinks: SiteMenuLink[] = (roleNavItems[r] as { key: RoleNavKey[AppRole]; label: string }[]).map((item) => ({
+  const appLinks: SiteMenuLink[] = navItems.map((item) => ({
     label: item.label,
-    current: item.key === activeNav,
+    current: item.key === highlight,
     disabled: disabledNav.includes(item.key),
     disabledTitle: agentPaused && item.key === 'agent' ? AGENT_PAUSED : undefined,
-    onClick: () => navigate((rolePaths[r] as Record<string, string>)[item.key]),
+    onClick: () => navigate((menuPaths as Record<string, string>)[item.key]),
   }));
   if (hasOthers) appLinks.push({ label: 'Switch account', onClick: () => navigate('/accounts') });
 
@@ -282,8 +293,9 @@ export function WebShell<R extends AppRole = 'homeowner'>({
       <div className="hc-web-shell__navcol">
       <WebSideNav
         role={r}
-        active={activeNav}
-        paths={rolePaths[r]}
+        items={navItems}
+        active={highlight}
+        paths={menuPaths}
         disabled={disabledNav}
         disabledTitle={disabledTitle}
         emergencyDisabled={emergencyDisabled[r]}

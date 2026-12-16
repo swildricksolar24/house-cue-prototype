@@ -33,7 +33,8 @@ export function HomePicker({
 }
 
 function HomeSheet({ onClose }: { onClose: () => void }) {
-  const { home, homes, setHomeId } = useCurrentHome();
+  // Review change: inactive properties aren't offered here (Properties lists them)
+  const { home, activeHomes: homes, setHomeId } = useCurrentHome();
   const { hasOthers } = useAccounts();
   const panel = useRef<HTMLDivElement>(null);
 
@@ -91,7 +92,8 @@ function HomeSheet({ onClose }: { onClose: () => void }) {
 }
 
 function HomeDropdown({ anchor, onClose }: { anchor: HTMLElement | null; onClose: () => void }) {
-  const { home, homes, setHomeId } = useCurrentHome();
+  // Review change: inactive properties aren't offered here (Properties lists them)
+  const { home, activeHomes: homes, setHomeId } = useCurrentHome();
   const { hasOthers } = useAccounts();
   const navigate = useNavigate();
   const menu = useRef<HTMLDivElement>(null);

@@ -12,7 +12,7 @@ import { useHomeNickname } from '../prototype/homeNickname';
 import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
-import { disabledNavFor, NOT_BUILT, rolePaths, utilityPaths } from './navPaths';
+import { disabledNavFor, NOT_BUILT, useMenuPaths, utilityPaths } from './navPaths';
 import { useEmbedded } from './Embedded';
 import './shells.css';
 
@@ -75,6 +75,7 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
   // Review change: the home's nickname (My Home, Property tab) shows in the home header in place of the address when set
   const nickname = useHomeNickname();
   const r = (role ?? 'homeowner') as AppRole;
+  const menuPaths = useMenuPaths(r);
   // Review change: shown inside another page (Embedded.tsx): just the content and its bottom actions, no frame
   const embedded = useEmbedded();
   if (embedded) {
@@ -119,7 +120,7 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
       {/* …and end with Cancel / Save in place of the screen's own bottom actions or tab bar */}
       {fromSetup ? <SetupActions variant="mobile" edited={setupEdits.edited} /> : bottom}
       {!fromSetup && !bottom && tab && (
-        <TabBar role={r} active={tab} paths={rolePaths[r]} disabled={disabledNavFor(r, agentPaused)} disabledTitle={agentPaused ? AGENT_PAUSED : NOT_BUILT} />
+        <TabBar role={r} active={tab} paths={menuPaths} disabled={disabledNavFor(r, agentPaused)} disabledTitle={agentPaused ? AGENT_PAUSED : NOT_BUILT} />
       )}
       {picking && <HomePicker variant="sheet" onClose={() => setPicking(false)} />}
       {/* Review change: an invite from another home's owner (prototype shortcuts → Receive an invite) */}

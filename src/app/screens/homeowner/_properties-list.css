@@ -23,3 +23,11 @@
 .hc-properties-table .hc-properties-grid tr > :last-child { padding-right: var(--hc-space-4); }
 .hc-properties-table .hc-properties-grid tbody tr:hover > * { background: var(--hc-page); }
 .hc-properties-col-wide { width: 33%; }
+
+/* Review change: Inactive Properties, under the active ones */
+.hc-properties-inactive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  margin-top: var(--hc-space-4);
+}

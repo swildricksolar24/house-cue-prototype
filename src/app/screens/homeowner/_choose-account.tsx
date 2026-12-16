@@ -60,7 +60,8 @@ const ROLE_ICON: Record<InviteRole, IconName> = { homeowner: 'home', landlord: '
 export function ChooseAccount() {
   const { device } = usePrototype();
   const navigate = useNavigate();
-  const { homes, setHomeId } = useCurrentHome();
+  // Review change: inactive properties aren't offered here (Properties lists them)
+  const { activeHomes: homes, setHomeId } = useCurrentHome();
   const { joined, invites: homeownerInvites, newId, signedInAs } = useAccounts();
   // Review change: re-render when the business name changes (it appears in the landlord account and invites)
   useCompanyName();

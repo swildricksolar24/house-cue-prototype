@@ -73,6 +73,16 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   ],
 };
 
+/**
+ * Review change: the homeowner's web menu when they have one property: Property moves up into Menu, just above Find a
+ * Pro, and there's no Overview section (its Appliances, Plan, Projects and Documents are that property's own tabs). With
+ * two or more properties the menu is roleNavItems.homeowner. The phone's tab bar is the same either way.
+ */
+export const homeownerSinglePropertyMenu: NavItem<HomeownerNavKey>[] = (() => {
+  const get = (k: HomeownerNavKey) => roleNavItems.homeowner.find((i) => i.key === k)!;
+  return [get('home'), get('agent'), get('messages'), { ...get('house'), section: undefined }, get('findPro'), get('settings'), get('help'), get('account')];
+})();
+
 /** Applies a `paths` override ({ key: '/route' }) to a nav config. */
 export function withPaths<K extends string>(items: NavItem<K>[], paths?: Partial<Record<K, string>>): NavItem<K>[] {
   if (!paths) return items;

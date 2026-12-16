@@ -324,6 +324,8 @@ export type WebSideNavProps<R extends AppRole = AppRole> = {
   role?: R;
   /** Key of the highlighted item */
   active?: RoleNavKey[R];
+  /** Review change: the items, in place of the role's (e.g. the homeowner's menu with one property) */
+  items?: NavItem<RoleNavKey[R]>[];
   /** Override the `to` route per item key */
   paths?: Partial<Record<RoleNavKey[R], string>>;
   /** Items shown greyed out and not clickable */
@@ -366,10 +368,11 @@ export function WebSideNav<R extends AppRole = 'homeowner'>({
   onEmergency,
   emergencyDisabled = false,
   disabledTitle,
+  items: itemsProp,
   ...props
 }: WebSideNavProps<R>) {
   const r = (role ?? 'homeowner') as AppRole;
-  const items = roleNavItems[r] as NavItem<RoleNavKey[R]>[];
+  const items = itemsProp ?? (roleNavItems[r] as NavItem<RoleNavKey[R]>[]);
   return (
     <SideNavShell
       items={items}

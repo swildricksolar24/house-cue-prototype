@@ -32,6 +32,40 @@ export function setHomeTypes(fresh: boolean, homeId: string, types: string[]) {
   signal.emit();
 }
 
+/**
+ * Review change: Remove Property (a property's Details tab). An added property comes off the added list; one of the
+ * sample homes (or the new homeowner's first one) is remembered as removed, so HomeContext leaves it out. Kept for the
+ * tab, the new homeowner's apart. There's no undo: to have it back, it's added again as a new property.
+ */
+const removedKey = (fresh: boolean) => (fresh ? 'hc-new-owner-removed-homes' : 'hc-owner-removed-homes');
+export const loadRemovedHomes = (fresh: boolean): string[] => loadJson<string[]>('session', removedKey(fresh), []);
+export function removeHome(fresh: boolean, id: string) {
+  const added = loadAddedHomes(fresh);
+  if (added.some((h) => h.id === id)) saveJson('session', addedKey(fresh), added.filter((h) => h.id !== id));
+  else saveJson('session', removedKey(fresh), [...new Set([...loadRemovedHomes(fresh), id])]);
+  // An inactive property that's removed is no longer listed as inactive either
+  setHomeInactive(fresh, id, null);
+}
+
+/**
+ * Review change: Mark as Inactive (a property's Details tab): for a home you no longer own or manage but whose records
+ * you want to keep. Its records stay (documents can still be added); the agent, reminders and upkeep stop for it, it no
+ * longer counts toward your plan, and it's left out of the home pickers and the all-properties pages. Properties lists
+ * it under Inactive Properties, where it can be opened and reactivated. Kept for the tab, the new homeowner's apart.
+ */
+export const INACTIVE_REASONS = ['Sold', 'No longer managing', 'Other'] as const;
+export type InactiveReason = (typeof INACTIVE_REASONS)[number];
+export type InactiveInfo = { reason: InactiveReason; note?: string; since: string };
+const inactiveKey = (fresh: boolean) => (fresh ? 'hc-new-owner-inactive-homes' : 'hc-owner-inactive-homes');
+export const loadInactiveHomes = (fresh: boolean): Record<string, InactiveInfo> => loadJson<Record<string, InactiveInfo>>('session', inactiveKey(fresh), {});
+export function setHomeInactive(fresh: boolean, id: string, info: InactiveInfo | null) {
+  const all = { ...loadInactiveHomes(fresh) };
+  if (info) all[id] = info;
+  else delete all[id];
+  saveJson('session', inactiveKey(fresh), all);
+  signal.emit();
+}
+
 /** Adds a property to the account; its nickname is saved by the caller (homeNickname.ts) */
 export function addProperty(fresh: boolean, p: { address: string; address2?: string; city: string; zip: string; types: string[] }): AccountHome {
   const home: AccountHome = {
