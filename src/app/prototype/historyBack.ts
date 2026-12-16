@@ -7,7 +7,7 @@ import { getActiveUser, screenPath, type UserKey } from './journeys';
  */
 
 /** Each user's home page: where Back goes when there's no page to go back to */
-export const HOME_SCREEN: Record<UserKey, string> = { homeowner: 'C08', landlord: 'C79', tenant: 'C84', pro: 'V08' };
+export const HOME_SCREEN: Record<UserKey, string> = { homeowner: 'C08', landlord: 'C79', tenant: 'C84', pro: 'V08', support: 'SS02', admin: 'AD01' };
 
 /** Whether this tab has an earlier page in the app to go back to (React Router numbers its history entries) */
 export const canGoBack = () => ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
