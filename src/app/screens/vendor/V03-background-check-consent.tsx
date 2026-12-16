@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -53,7 +54,8 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
 
   const ready = name.trim() && dob.trim() && agreed && (mobile || (ssn.trim() && address.trim()));
   const nameInput = <Input label="Owner legal name" required value={name} onValueChange={setName} />;
-  const dobInput = <Input label="Date of birth" required placeholder="MM/DD/YYYY" value={dob} onValueChange={setDob} />;
+  // Review change: chosen on a calendar (was typed as MM/DD/YYYY), opening on 1985
+  const dobInput = <TextDatePicker label="Date of birth" required format="numeric" value={dob} onValueChange={setDob} years={[1930, 2008]} openTo={new Date(1985, 0, 1)} />;
 
   if (mobile) {
     return (

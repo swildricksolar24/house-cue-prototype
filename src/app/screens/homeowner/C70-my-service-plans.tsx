@@ -80,7 +80,7 @@ export default function MyServicePlans(_: ScreenProps) {
               )}
             </>
           )}
-          <p className="hc-small hc-muted">Plan visits also appear in My jobs.</p>
+          <p className="hc-small hc-muted">Plan visits also appear in My projects.</p>
         </div>
       </MobileShell>
     );
@@ -91,7 +91,7 @@ export default function MyServicePlans(_: ScreenProps) {
       <div className="hc-web">
         <header className="hc-c70-web__head">
           <h1 className="hc-h2">My service plans</h1>
-          <p className="hc-medium hc-muted">Active plans, next visits, pause or cancel · visits also show in My jobs</p>
+          <p className="hc-medium hc-muted">Active plans, next visits, pause or cancel · visits also show in My projects</p>
         </header>
         {showEmpty ? (
           empty

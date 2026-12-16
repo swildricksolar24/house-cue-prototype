@@ -2,8 +2,12 @@ import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import type { HomeItem } from '../../data/sample';
 import { getOwnerJobs, type OwnerJob } from '../../prototype/ownerJobs';
 import { itemDetails } from './_item-details';
-import { loadItemExtras } from './_items';
-import type { Room } from './_rooms';
+import { isAddedItem, loadItemExtras } from './_items';
+import { savedItemTasks } from './_saved-tasks';
+import { roomMaterialTasks } from './_material-tasks';
+import type { TaskIconKind } from './_task-icon';
+import type { HistoryKind } from './_item-details';
+import { roomNames, type Room } from './_rooms';
 import { asDocRow, docsLinkedToRoom, linkedLabel } from './_linked-docs';
 
 /**
@@ -54,11 +58,11 @@ export type RoomJobRow =
 export function roomJobs(room: Room, items: HomeItem[]): RoomJobRow[] {
   const names = items.map((i) => i.name.toLowerCase());
   const open = getOwnerJobs()
-    .filter((j) => j.room === room.name || (j.item && names.includes(j.item.toLowerCase())))
+    .filter((j) => roomNames(room).includes(j.room) || (j.item && names.includes(j.item.toLowerCase())))
     .map<RoomJobRow>((j) => ({ key: j.id, open: true, job: j, for: j.item || room.name }));
   const past = items.flatMap((i) =>
     (itemDetails[i.id]?.history ?? [])
-      .filter((h) => h.kind === 'Job')
+      .filter((h) => h.kind === 'Project')
       .map<RoomJobRow>((h) => ({ key: `${i.id}-${h.title}-${h.date}`, open: false, title: h.title, date: h.date, by: h.by, cost: h.cost, for: i.name, itemId: i.id })),
   );
   // Newest first
@@ -68,4 +72,55 @@ export function roomJobs(room: Room, items: HomeItem[]): RoomJobRow[] {
 
 /** Review change: how many jobs the property has (its page's summary line, C95): open ones, then past ones on its items */
 export const homeJobCount = (items: HomeItem[]) =>
-  getOwnerJobs().length + items.reduce((n, i) => n + (itemDetails[i.id]?.history ?? []).filter((h) => h.kind === 'Job').length, 0);
+  getOwnerJobs().length + items.reduce((n, i) => n + (itemDetails[i.id]?.history ?? []).filter((h) => h.kind === 'Project').length, 0);
+
+/**
+ * Review change: a room's Upcoming and History tabs (were one Projects tab), the same as an appliance's pop-up:
+ * Upcoming is the room's open projects, then the upkeep due for its appliances (from the plan); History is everything
+ * done on its appliances (projects, tasks and check-ups), newest first.
+ */
+export type RoomUpcomingRow =
+  | { key: string; kind: 'project'; job: OwnerJob; for: string }
+  | { key: string; kind: 'task'; title: string; when: string; tag: string; for: string; item: HomeItem; taskId?: string }
+  | { key: string; kind: 'material'; title: string; when: string; tag: string; for: string; taskId: string; overdue: boolean; icon: TaskIconKind };
+
+export function roomUpcoming(room: Room, items: HomeItem[], fresh: boolean): RoomUpcomingRow[] {
+  const projects = roomJobs(room, items).flatMap<RoomUpcomingRow>((j) => (j.open ? [{ key: j.key, kind: 'project', job: j.job, for: j.for }] : []));
+  const saved = savedItemTasks(fresh);
+  const tasks = items.flatMap<RoomUpcomingRow>((i) =>
+    isAddedItem(i)
+      ? saved
+          .filter((s) => s.item.id === i.id)
+          .map((s) => ({ key: s.id, kind: 'task', title: s.detail.title, when: s.detail.due.split(' · ')[0], tag: s.detail.kind, for: i.name, item: i, taskId: s.id }))
+      : fresh
+        ? []
+        : (i.tasks ?? []).map((t) => ({ key: `${i.id}-${t.title}`, kind: 'task', title: t.title, when: t.meta.replace(/^Due /, ''), tag: t.tag, for: i.name, item: i })),
+  );
+  // Review change: the room's material upkeep (_material-tasks.ts), from its Materials tab
+  const materials = roomMaterialTasks(room, fresh).map<RoomUpcomingRow>((t) => ({
+    key: t.id,
+    kind: 'material',
+    title: t.detail.title,
+    when: t.detail.due.split(' · ')[0],
+    tag: t.overdue ? 'Overdue' : t.detail.kind,
+    for: t.part,
+    taskId: t.id,
+    overdue: t.overdue,
+    icon: t.icon,
+  }));
+  // Upkeep in the order it's due (overdue first, then month by month), after the open projects
+  const order = (u: RoomUpcomingRow) => (u.kind === 'project' ? -1 : /^Overdue/.test(u.when) ? 0 : 1 + MONTH_ORDER.indexOf(u.when.slice(0, 3)));
+  return [...projects, ...[...tasks, ...materials].sort((a, b) => order(a) - order(b))];
+}
+
+/** The plan's months in order (November to April), for sorting upkeep by when it's due */
+const MONTH_ORDER = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+
+export type RoomHistoryRow = { key: string; title: string; date: string; note?: string; by: string; cost?: string; kind: HistoryKind; for: string; itemId: string };
+
+export function roomHistory(items: HomeItem[]): RoomHistoryRow[] {
+  return items
+    .flatMap((i) => (itemDetails[i.id]?.history ?? []).map((h) => ({ key: `${i.id}-${h.title}-${h.date}`, ...h, for: i.name, itemId: i.id })))
+    // "Today · on site" and other words that aren't a date count as newest
+    .sort((a, b) => (Date.parse(b.date) || Infinity) - (Date.parse(a.date) || Infinity) || 0);
+}

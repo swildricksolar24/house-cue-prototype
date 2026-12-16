@@ -171,7 +171,7 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
               <StatusPill label="Waiting on the pro" tone="warning" />
             </div>
             <DetailRow label="Type" value="Workmanship callback" />
-            <DetailRow label="Original job" value="Pool pump repair · Feb 10, 2026" />
+            <DetailRow label="Original project" value="Pool pump repair · Feb 10, 2026" />
             <DetailRow label="Sent to the pro" value="Nov 4, 2026" />
             <DetailRow label="Reply due" value="Nov 7 · then support steps in" />
             <p className="hc-small hc-muted">

@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useState } from 'react';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -49,7 +50,8 @@ export default function LogAnOutsideJob(_: ScreenProps) {
   const save = () => (flow.nextPath ? flow.goNext() : flow.go('C40'));
 
   const contractorField = <Input label="Contractor" required placeholder="Business name" value={contractor} onValueChange={setContractor} />;
-  const dateField = <Input label="Date" required placeholder="e.g. Nov 4, 2026" value={date} onValueChange={setDate} />;
+  // Review change: chosen on a calendar (was typed)
+  const dateField = <TextDatePicker label="Date" required value={date} onValueChange={setDate} years={[2000, 2026]} />;
   const itemField = (
     <Select
       label="Item"
@@ -68,7 +70,7 @@ export default function LogAnOutsideJob(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Log a job' }} bottom={<BottomActions primaryLabel="Save job" onPrimary={save} />}>
+      <MobileShell header={{ title: 'Log a project' }} bottom={<BottomActions primaryLabel="Save project" onPrimary={save} />}>
         <div className="hc-c58-form">
           {contractorField}
           {dateField}
@@ -91,10 +93,10 @@ export default function LogAnOutsideJob(_: ScreenProps) {
       <div className="hc-web">
         <header className="hc-c58-web__head">
           <div>
-            <h1 className="hc-h2">Log an outside job</h1>
+            <h1 className="hc-h2">Log an outside project</h1>
             <p className="hc-medium hc-muted">Keep your home record complete, even for work booked elsewhere</p>
           </div>
-          <Button onClick={save}>Save job</Button>
+          <Button onClick={save}>Save project</Button>
         </header>
         <div className="hc-c58-web__cols">
           <div className="hc-c58-form">

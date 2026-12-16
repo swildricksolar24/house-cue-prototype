@@ -9,6 +9,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { Upload } from '../../../components/Upload/Upload';
 import { useNewUser, useNewUserState } from '../../prototype/newUser';
+import { DOCUMENT_RECORDS, RecordLinks } from './_home-records';
 import { homeItemsFor, loadItemExtras } from './_items';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -262,6 +263,17 @@ export default function DocumentVault(_: ScreenProps) {
     );
   };
 
+  // Review change: Permits and Improvements (were under Records, now split up: _home-records.tsx) open from a card here;
+  // not for a new homeowner, who has neither yet
+  const recordsCard = !fresh && (
+    <Card padding="large" gap={2} aria-labelledby="hc-c24-records-title">
+      <h2 id="hc-c24-records-title" className="hc-large-bold">
+        Permits and Improvements
+      </h2>
+      <RecordLinks links={DOCUMENT_RECORDS} />
+    </Card>
+  );
+
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Documents' }} tab="home" className="hc-c24">
@@ -269,6 +281,7 @@ export default function DocumentVault(_: ScreenProps) {
         {chips(MOBILE_FILTERS)}
         {!state && <NeedsReviewBanner />}
         {state ?? <div>{rows(docs.filter((d) => d.mobile))}</div>}
+        {recordsCard}
         <Button fullWidth onClick={addDocument}>
           Add a document
         </Button>
@@ -304,6 +317,7 @@ export default function DocumentVault(_: ScreenProps) {
                 Or take a photo in the app, or forward receipts to your HouseCue import address (set up in Settings).
               </p>
             </Card>
+            {recordsCard}
           </aside>
         </div>
       </div>

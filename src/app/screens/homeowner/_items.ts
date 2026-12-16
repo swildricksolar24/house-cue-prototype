@@ -29,6 +29,12 @@ export const loadAddedItems = (fresh: boolean): HomeItem[] => loadJson<HomeItem[
  */
 /** age is the Age row's own text (C23 only; a new installed date replaces it); life is the expected life ("9–12 years") */
 export type ItemExtras = {
+  /** Review change: the appliance type picked in Edit (C23), e.g. Dryer; replaces the item's name everywhere */
+  name?: string;
+  /** Review change: the brand on its own (model then holds "<brand> <model>" for the lists) */
+  brand?: string;
+  /** Review change: when it was made (YYYY-MM-DD; '' once cleared) */
+  manufacturedOn?: string;
   photo?: string;
   installedOn?: string;
   model?: string;
@@ -40,6 +46,8 @@ export type ItemExtras = {
   docs?: ItemRow[];
   /** Review change: warranties added on the item's Warranty tab, newest first (_warranties.ts) */
   warranties?: Warranty[];
+  /** Review change: the warranty that came with the appliance was removed on its Warranty tab */
+  sampleWarrantyRemoved?: boolean;
 };
 export const NEW_EXTRAS_KEY = 'hc-new-owner-item-extras';
 const DEMO_EXTRAS_KEY = 'hc-owner-item-extras';
@@ -52,6 +60,8 @@ export function saveItemExtras(fresh: boolean, id: string, patch: ItemExtras): b
   const key = fresh ? NEW_EXTRAS_KEY : DEMO_EXTRAS_KEY;
   const text = JSON.stringify(next);
   saveJson('session', key, next);
+  // a new type renames the item in every list (and the pop-up's Previous and Next)
+  if (patch.name !== undefined) itemsSignal.emit();
   return sessionStorage.getItem(key) === text;
 }
 const withExtras = (fresh: boolean, items: HomeItem[]): HomeItem[] => {
@@ -61,6 +71,7 @@ const withExtras = (fresh: boolean, items: HomeItem[]): HomeItem[] => {
     if (!x) return i;
     return {
       ...i,
+      ...(x.name && { name: x.name }),
       ...(x.installedOn !== undefined && { installed: x.installedOn ? Number(x.installedOn.slice(0, 4)) : 0 }),
       ...(x.model !== undefined && { model: x.model }),
       ...(x.serial !== undefined && { serial: x.serial }),

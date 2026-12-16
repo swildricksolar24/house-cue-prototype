@@ -3,6 +3,8 @@ import { Icon } from '../../../components/Icon/Icon';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { screenPath } from '../../prototype/journeys';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { usePropertyAddress } from '../../prototype/homeNickname';
+import { homeTab, propertyCrumb } from './_home-links';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -188,6 +190,11 @@ function HomeownerRequest() {
   // unchanged (New request, the sample description, Continue = next step).
   // Review change: the Plan page's New job opens it too (?from=plan): breadcrumb Plan / New job, Cancel back to Plan
   const fromPlan = params.get('from') === 'plan';
+  // Review change: New project on a property's Plan or Projects tab (?prop=plan|jobs) sits under that property:
+  // breadcrumb Properties / <property> / New project, the Property menu item, and Cancel back to the tab
+  const fromProp = params.get('prop') === 'plan' ? 'plan' : params.get('prop') === 'jobs' ? 'jobs' : null;
+  const propName = usePropertyAddress();
+  const navigate = useNavigate();
   const fromJobsParam = params.get('from') === 'jobs' || fromPlan;
   // Review change: Hire a pro on a Plan task (C12, ?task=<id>) opens this page as a New job filled in from the task:
   // the item's room and the item picked, and What's happening? written out (the task, when it's due, the steps, the part,
@@ -308,7 +315,7 @@ function HomeownerRequest() {
       <SoundDialog sound={sound} onSave={(s) => (setSound(s), closeMedia())} onCancel={closeMedia} />
     ) : null;
   const toTask = () => flow.go('C12', `?task=${taskId}${origin.carry}`);
-  const toJobs = () => (task ? toTask() : flow.go(fromPlan ? 'C11' : 'C40'));
+  const toJobs = () => (task ? toTask() : fromProp ? navigate(homeTab(fromProp)) : flow.go(fromPlan ? 'C11' : 'C40'));
   const continueWithAgent = () => {
     if (!fromJobs) return notOpen ? flow.go('C55') : flow.goNext();
     const noRoom = !room;
@@ -586,7 +593,7 @@ function HomeownerRequest() {
   if (device === 'mobile') {
     return (
       <MobileShell
-        header={fromJobs ? { title: 'New job', onBack: toJobs } : { title: 'New request' }}
+        header={fromJobs ? { title: 'New project', onBack: toJobs } : { title: 'New request' }}
         bottom={
           <BottomActions
             primaryLabel="Continue with the agent"
@@ -636,7 +643,7 @@ function HomeownerRequest() {
   }
 
   return (
-    <WebShell nav={task ? origin.nav : fromPlan ? 'plan' : fromJobs ? 'jobs' : 'plan'}>
+    <WebShell nav={task ? origin.nav : fromProp ? 'house' : fromPlan ? 'plan' : fromJobs ? 'jobs' : 'plan'}>
       <div className="hc-web">
         {fromJobs ? (
           <div className="hc-c13-web__title">
@@ -645,12 +652,14 @@ function HomeownerRequest() {
                 parent={origin.parent}
                 parentTo={origin.parentTo}
                 trail={[...origin.trail, { label: task.title, onClick: toTask }]}
-                current="New job"
+                current="New project"
               />
+            ) : fromProp ? (
+              <ConsoleBreadcrumb {...propertyCrumb(propName)} current="New project" />
             ) : (
-              <ConsoleBreadcrumb parent={fromPlan ? 'Plan' : 'My jobs'} parentTo={screenPath(fromPlan ? 'C11' : 'C40')} current="New job" />
+              <ConsoleBreadcrumb parent={fromPlan ? 'Plan' : 'My projects'} parentTo={screenPath(fromPlan ? 'C11' : 'C40')} current="New project" />
             )}
-            <h1 className="hc-h2">New job</h1>
+            <h1 className="hc-h2">New project</h1>
             <p className="hc-medium hc-muted">Tell your agent what needs help. It drafts a brief for you to check before anything goes to pros.</p>
           </div>
         ) : (
@@ -740,7 +749,7 @@ function TenantReport() {
   const fromJobs = params.get('from') === 'jobs';
   // Review change: opened from the agent chat's Send card (?from=agent) it sits under Agent instead
   const fromAgent = params.get('from') === 'agent';
-  const crumbParent = fromJobs ? { label: 'Jobs', code: 'C40', nav: 'jobs' as const } : fromAgent ? { label: 'Agent', code: 'C09', nav: 'agent' as const } : { label: 'Dashboard', code: 'C84', nav: 'home' as const };
+  const crumbParent = fromJobs ? { label: 'Projects', code: 'C40', nav: 'jobs' as const } : fromAgent ? { label: 'Agent', code: 'C09', nav: 'agent' as const } : { label: 'Dashboard', code: 'C84', nav: 'home' as const };
   // Review change: the form starts blank for everyone (What's wrong?, Room or item and the photos empty); the sample
   // report (its answers and its 3 photos and a video) is the helper menu's Tenant Demo fill-in
   const [issue, setIssue] = useState(described ?? '');

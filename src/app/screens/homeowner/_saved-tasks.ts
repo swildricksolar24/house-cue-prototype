@@ -1,6 +1,7 @@
 import { planTaskDetails, type HomeItem, type PlanTaskDetail } from '../../data/sample';
 import { CARE_ALIASES, CARE_LIBRARY } from './_care-library';
 import { loadAddedItems } from './_items';
+import { materialTasks } from './_material-tasks';
 
 /**
  * Review change: care tasks for the items saved on Add an item (_items.ts), so they're on Plan (C11), their item's Tasks
@@ -62,9 +63,24 @@ function tasksFor(i: HomeItem): SavedTask[] {
 /** The saved items' tasks for this homeowner (the new homeowner or the sample homeowner) */
 export const savedItemTasks = (fresh: boolean): SavedTask[] => loadAddedItems(fresh).flatMap(tasksFor);
 
-/** A task by id: the sample plan's, else a saved item's (either homeowner's) */
+/** A task by id: the sample plan's, else a saved item's, else a room's material upkeep (_material-tasks.ts; either homeowner's) */
 export const findPlanTask = (id: string | null | undefined): PlanTaskDetail | undefined => {
   if (!id) return undefined;
   if (planTaskDetails[id]) return planTaskDetails[id];
-  return [...savedItemTasks(true), ...savedItemTasks(false)].find((t) => t.id === id)?.detail;
+  return (
+    [...savedItemTasks(true), ...savedItemTasks(false)].find((t) => t.id === id)?.detail ??
+    [...materialTasks(true), ...materialTasks(false)].find((t) => t.id === id)?.detail
+  );
 };
+
+/**
+ * The Plan task (its planTaskDetails id) for one of an item's tasks: the same title, or the same item and last word
+ * ("Clean condenser coils" → Clean AC condenser coils). None for a booked pro visit.
+ */
+export function planTaskId(itemName: string, title: string) {
+  const entries = Object.entries(planTaskDetails);
+  const exact = entries.find(([, d]) => d.title === title);
+  if (exact) return exact[0];
+  const last = title.split(' ').pop()!.toLowerCase();
+  return entries.find(([, d]) => d.item.split(' · ')[0] === itemName && d.title.toLowerCase().endsWith(last))?.[0];
+}

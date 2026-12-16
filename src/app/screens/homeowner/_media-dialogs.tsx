@@ -329,7 +329,7 @@ export function MediaAttachments({
   if (sound) rows.push({ kind: 'sound', label: `Sound · ${clock(sound.seconds)}`, meta: 'Recorded just now' });
   if (!rows.length) return null;
   return (
-    <ul className="hc-media-list" aria-label="Added to this job">
+    <ul className="hc-media-list" aria-label="Added to this project">
       {rows.map((r) => (
         <li key={r.kind} className="hc-media-list__row">
           <span className="hc-media-list__icon" aria-hidden>

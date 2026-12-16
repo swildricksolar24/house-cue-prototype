@@ -48,7 +48,7 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
     {
       icon: 'users',
       name: 'Tenants',
-      body: 'Report an issue, choose when a pro can come in, and confirm when the job’s done.',
+      body: 'Report an issue, choose when a pro can come in, and confirm when the project’s done.',
       role: 'tenant',
       demo: 'Current tenant',
     },

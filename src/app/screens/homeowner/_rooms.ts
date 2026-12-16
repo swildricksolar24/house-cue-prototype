@@ -16,7 +16,14 @@ import { loadJson, saveJson } from '../../prototype/store';
 export type RoomMaterials = Partial<Record<MaterialKey, string>>;
 export type Room = {
   id: string;
+  /** Review change: what's shown as the room's title: its own name when one is given, else its type */
   name: string;
+  /** Review change: what kind of room it is (Kitchen, Bathroom…); none for an Other room, which goes by its name */
+  type?: string;
+  /** Review change: names the room went by before it was renamed, so its appliances, documents and projects (filed
+   * under the room's name) stay with it */
+  was?: string[];
+  /** No longer asked or shown (Level was removed); kept for rooms saved with one */
   level: string;
   items: number;
   materials: RoomMaterials;
@@ -28,18 +35,39 @@ export type Room = {
 /** A document kept on a room: what it's for (the room, or what Linked to named) with the ItemRow fields */
 export type RoomDoc = { title: string; meta: string; tag: string; tone: TaskRowTagTone; for: string };
 
+/** Review change: the room types in Add a Room and Edit (Room Type); Other asks for the room's name */
+export const ROOM_TYPES = [
+  'Bedroom', 'Primary bedroom', 'Bathroom', 'Half bath', 'Kitchen', 'Living room', 'Dining room', 'Family room', 'Office',
+  'Laundry room', 'Hallway', 'Entryway', 'Garage', 'Basement', 'Attic', 'Patio', 'Other',
+];
+
+/** A room's type, or its name for an Other room (or one saved before types): what its materials and icon go by */
+export const roomType = (r: Room) => r.type ?? r.name;
+
+/** The room's own name, when it has one apart from its type (the Room Name field) */
+export const roomOwnName = (r: Room) => (r.type ? (r.name !== r.type ? r.name : '') : r.name);
+
+/** Every name the room has gone by, newest first */
+export const roomNames = (r: Room) => [r.name, ...(r.was ?? []).filter((n) => n !== r.name)];
+
+/** The room with a new title, remembering the old one */
+export const renamedRoom = (r: Room, name: string): Room =>
+  name === r.name ? r : { ...r, name, was: [r.name, ...(r.was ?? [])].filter((n, i, all) => n !== name && all.indexOf(n) === i) };
+
 /** Which level of the house a room is on: pros plan for stairs, and a leak upstairs points at the room below */
 export const LEVELS = ['Basement', 'Ground floor', 'Upper floor'];
 
 export type MaterialKey =
-  | 'size' | 'flooring' | 'floorSize' | 'floorInstalled' | 'walls' | 'ceiling' | 'windows'
-  | 'countertops' | 'backsplash' | 'cabinets' | 'tubShower';
+  | 'size' | 'flooring' | 'floorSize' | 'floorInstalled' | 'floorCare' | 'walls' | 'wallsPainted' | 'ceiling' | 'windows'
+  | 'windowsInstalled' | 'countertops' | 'countertopCare' | 'backsplash' | 'cabinets' | 'tubShower' | 'tubShowerCaulked';
 
 export type MaterialField = {
   key: MaterialKey;
   label: string;
   /** A dropdown (A–Z, Other last, which asks for the name); without options it's a text box */
   options?: string[];
+  /** Review change: a date, chosen on a calendar (kept as "Mar 1, 2019"; older "Mar 2019" or "2019" still reads) */
+  date?: boolean;
   placeholder?: string;
 };
 
@@ -54,7 +82,15 @@ export const MATERIAL_FIELDS: Record<MaterialKey, MaterialField> = {
   },
   // Review change: Flooring Details split into the floor's size and when it was put in
   floorSize: { key: 'floorSize', label: 'Floor Size', placeholder: 'e.g. 168 sq ft' },
-  floorInstalled: { key: 'floorInstalled', label: 'Install Date', placeholder: 'e.g. Mar 2019' },
+  floorInstalled: { key: 'floorInstalled', label: 'Install Date', date: true },
+  // Review change: the dates the room's upkeep is planned from (_material-tasks.ts): when the floor was last sealed,
+  // refinished or deep cleaned, the walls painted, the windows put in, the counters sealed and the tub recaulked. Each
+  // shows only for a material that needs it; the label follows the material (see materialsFor)
+  floorCare: { key: 'floorCare', label: 'Last Sealed', date: true },
+  wallsPainted: { key: 'wallsPainted', label: 'Last Painted', date: true },
+  windowsInstalled: { key: 'windowsInstalled', label: 'Windows Installed', date: true },
+  countertopCare: { key: 'countertopCare', label: 'Counters Last Sealed', date: true },
+  tubShowerCaulked: { key: 'tubShowerCaulked', label: 'Last Recaulked', date: true },
   walls: { key: 'walls', label: 'Wall Paint', placeholder: 'Colour, code and sheen, e.g. Swiss Coffee · eggshell' },
   ceiling: { key: 'ceiling', label: 'Ceiling', options: az(['Beamed', 'Flat', 'Popcorn', 'Textured', 'Vaulted']) },
   windows: { key: 'windows', label: 'Windows', options: ['Dual-pane vinyl', 'Fiberglass', 'Single-pane aluminum', 'Wood', 'None', 'Other'] },
@@ -71,21 +107,45 @@ const has = (name: string, ...words: string[]) => words.some((w) => name.toLower
  * kitchens add countertops, backsplash and cabinets; bathrooms add countertops, cabinets and the tub and shower (not a
  * half bath); laundry rooms add countertops and cabinets. A garage, patio or attic skips what it doesn't have.
  */
-export function materialsFor(name: string): MaterialField[] {
+export function materialsFor(name: string, materials: RoomMaterials = {}): MaterialField[] {
   const keys: MaterialKey[] = ['size', 'flooring', 'floorSize', 'floorInstalled'];
+  // Review change: the upkeep dates, each only once the material that needs it is filled in (see the MATERIAL_FIELDS note)
+  const floorCare = floorCareLabel(materials.flooring);
+  if (floorCare) keys.push('floorCare');
   const outside = has(name, 'patio', 'porch', 'deck');
   if (!outside) keys.push('walls');
+  if (!outside && materials.walls) keys.push('wallsPainted');
   if (!outside && !has(name, 'garage', 'attic')) keys.push('ceiling', 'windows');
-  if (has(name, 'kitchen')) keys.push('countertops', 'backsplash', 'cabinets');
-  else if (has(name, 'bath')) keys.push('countertops', 'cabinets', ...(has(name, 'half') ? [] : (['tubShower'] as MaterialKey[])));
-  else if (has(name, 'laundry')) keys.push('countertops', 'cabinets');
-  return keys.map((k) => MATERIAL_FIELDS[k]);
+  if (!outside && !has(name, 'garage', 'attic') && materials.windows && materials.windows !== 'None') keys.push('windowsInstalled');
+  const counterCare = counterCareLabel(materials.countertops);
+  if (has(name, 'kitchen')) keys.push('countertops', ...(counterCare ? (['countertopCare'] as MaterialKey[]) : []), 'backsplash', 'cabinets');
+  else if (has(name, 'bath'))
+    keys.push('countertops', ...(counterCare ? (['countertopCare'] as MaterialKey[]) : []), 'cabinets', ...(has(name, 'half') ? [] : (['tubShower'] as MaterialKey[])), ...(!has(name, 'half') && materials.tubShower ? (['tubShowerCaulked'] as MaterialKey[]) : []));
+  else if (has(name, 'laundry')) keys.push('countertops', ...(counterCare ? (['countertopCare'] as MaterialKey[]) : []), 'cabinets');
+  return keys.map((k) => (k === 'floorCare' ? { ...MATERIAL_FIELDS[k], label: floorCare! } : k === 'countertopCare' ? { ...MATERIAL_FIELDS[k], label: counterCare! } : MATERIAL_FIELDS[k]));
+}
+
+/** What a floor's upkeep is called (its field's label), or none for a floor that needs none (vinyl, laminate) */
+export function floorCareLabel(flooring?: string) {
+  if (!flooring) return null;
+  if (flooring === 'Carpet') return 'Last Deep Cleaned';
+  if (['Hardwood', 'Engineered wood', 'Epoxy'].includes(flooring)) return 'Last Refinished';
+  if (['Ceramic tile', 'Porcelain tile', 'Natural stone', 'Concrete', 'Pavers'].includes(flooring)) return 'Last Sealed';
+  return null;
+}
+
+/** Stone and wood counters need sealing or oiling; the rest need none */
+export function counterCareLabel(countertops?: string) {
+  if (countertops === 'Granite' || countertops === 'Marble') return 'Counters Last Sealed';
+  if (countertops === 'Butcher block') return 'Counters Last Oiled';
+  return null;
 }
 
 export const SAMPLE_ROOMS: Room[] = [
   {
     id: 'kitchen',
     name: 'Kitchen',
+    type: 'Kitchen',
     level: 'Ground floor',
     items: 6,
     materials: {
@@ -93,17 +153,20 @@ export const SAMPLE_ROOMS: Room[] = [
       flooring: 'Porcelain tile',
       floorSize: '168 sq ft',
       floorInstalled: '2019',
+      floorCare: 'Dec 2025',
       walls: 'Swiss Coffee · eggshell',
+      wallsPainted: 'Jun 2022',
       ceiling: 'Flat',
       windows: 'Dual-pane vinyl',
+      windowsInstalled: 'Mar 2019',
       countertops: 'Quartz',
       cabinets: 'Shaker, painted',
     },
   },
-  { id: 'living', name: 'Living room', level: 'Ground floor', items: 2, materials: { flooring: 'Hardwood', floorInstalled: '2016' } },
-  { id: 'primary', name: 'Primary bedroom', level: 'Ground floor', items: 1, materials: { flooring: 'Carpet' } },
-  { id: 'hall-bath', name: 'Hall bath', level: 'Ground floor', items: 3, materials: { flooring: 'Ceramic tile' } },
-  { id: 'garage', name: 'Garage', level: 'Ground floor', items: 4, materials: { flooring: 'Concrete' } },
+  { id: 'living', name: 'Living room', type: 'Living room', level: 'Ground floor', items: 2, materials: { flooring: 'Hardwood', floorInstalled: '2016', floorCare: 'Jan 2023' } },
+  { id: 'primary', name: 'Primary bedroom', type: 'Primary bedroom', level: 'Ground floor', items: 1, materials: { flooring: 'Carpet', floorCare: 'Feb 2026' } },
+  { id: 'hall-bath', name: 'Hall bath', type: 'Bathroom', level: 'Ground floor', items: 3, materials: { flooring: 'Ceramic tile', tubShower: 'Tile', tubShowerCaulked: 'Oct 2025' } },
+  { id: 'garage', name: 'Garage', type: 'Garage', level: 'Ground floor', items: 4, materials: { flooring: 'Concrete' } },
 ];
 
 export const NEW_ROOMS_KEY = 'hc-new-owner-rooms';
@@ -127,6 +190,8 @@ const upgrade = (r: OldRoom): Room => ({
   materials: upgradeMaterials(r.materials ?? (r.floor ? { flooring: r.floor } : {})),
   fromPhoto: r.fromPhoto,
   docs: r.docs,
+  type: r.type,
+  was: r.was,
 });
 
 /** The rooms for the new homeowner (fresh) or the sample homeowner */
@@ -167,4 +232,10 @@ export const itemsInRoom = (name: string, fresh: boolean): HomeItem[] => {
   if (!name) return [];
   const n = name.toLowerCase();
   return homeItemsFor(fresh).filter((i) => placesOf(i).includes(name) || i.where.toLowerCase().includes(n));
+};
+
+/** Review change: the items in a room under any name it has gone by (renaming it keeps its appliances) */
+export const itemsInRoomOf = (room: Room, fresh: boolean): HomeItem[] => {
+  const seen = new Set<string>();
+  return roomNames(room).flatMap((n) => itemsInRoom(n, fresh)).filter((i) => !seen.has(i.id) && !!seen.add(i.id));
 };

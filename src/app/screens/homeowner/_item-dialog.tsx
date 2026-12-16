@@ -4,7 +4,7 @@ import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { Embedded } from '../../shells/Embedded';
 import { Icon } from '../../../components/Icon/Icon';
 import { useNewUser } from '../../prototype/newUser';
-import { findItem } from './_items';
+import { findItem, useItemsChanged } from './_items';
 import SystemDetail from './C23-system-detail';
 import './_item-dialog.css';
 
@@ -24,6 +24,8 @@ type ItemDialogProps = {
 export function ItemDialog({ onClose, current, ids = [], onGo }: ItemDialogProps) {
   const { device } = usePrototype();
   const fresh = useNewUser() === 'homeowner';
+  // a new appliance type renames Previous and Next
+  useItemsChanged();
   const at = current ? ids.indexOf(current) : -1;
   const prev = at > 0 ? ids[at - 1] : null;
   const next = at >= 0 && at < ids.length - 1 ? ids[at + 1] : null;

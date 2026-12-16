@@ -144,10 +144,10 @@ export const STAGES: Record<Stage, { label: string; tone: StatusTone; section: S
 };
 export const SECTIONS: { id: Section; title: string; note: string; empty: string }[] = [
   { id: 'needs', title: 'Awaiting Approval', note: 'Approvals, quotes to pick, work to sign off and access problems', empty: 'You’re all caught up.' },
-  { id: 'motion', title: 'Active', note: 'Waiting on a tenant, getting quotes, booked or being worked on', empty: 'No active jobs right now.' },
+  { id: 'motion', title: 'Active', note: 'Waiting on a tenant, getting quotes, booked or being worked on', empty: 'No active projects right now.' },
   // Review change: "Upcoming Maintenance" (moved here from the Portfolio page's card; was Planned maintenance)
   { id: 'planned', title: 'Upcoming Maintenance', note: 'DIY tasks across the portfolio, next 30 days', empty: 'Nothing due in the next 30 days.' },
-  { id: 'closed', title: 'Recently Closed', note: 'Paid, disputed and declined jobs', empty: 'Nothing closed yet.' },
+  { id: 'closed', title: 'Recently Closed', note: 'Paid, disputed and declined projects', empty: 'Nothing closed yet.' },
 ];
 
 /** Review change: other jobs on the portfolio, one per status (invented names, vendors and amounts) */

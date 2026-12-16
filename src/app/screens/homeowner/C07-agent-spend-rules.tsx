@@ -104,7 +104,7 @@ export default function AgentSpendRules(_: ScreenProps) {
         <h1 className="hc-h3">{title}</h1>
         {spend}
         <p className="hc-medium hc-muted">
-          At $0, every booking waits for your approval. The limit covers your total out-of-pocket: job price plus surcharges, trip
+          At $0, every booking waits for your approval. The limit covers your total out-of-pocket: project price plus surcharges, trip
           and estimate fees.
         </p>
         {rules}

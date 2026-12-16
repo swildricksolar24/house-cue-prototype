@@ -47,7 +47,7 @@ function DeleteDialog({ mode, onDelete, onKeep }: { mode: 'mobile' | 'web'; onDe
         </h2>
         <p id={bodyId} className="hc-medium hc-muted">
           This can’t be undone. We erase your profile, home record and messages, and keep payment and tax records as the law requires.
-          {getNewUser() ? 'Deletion runs right away.' : 'Deletion runs once your open job and held funds settle (about Nov 21).'}
+          {getNewUser() ? 'Deletion runs right away.' : 'Deletion runs once your open project and held funds settle (about Nov 21).'}
         </p>
         <Button variant="destructive" size="large" fullWidth onClick={onDelete}>
           Delete account
@@ -99,7 +99,7 @@ export default function DeleteAccount(_: ScreenProps) {
             Profile, homes, items, documents and photos, agent memory, connected accounts, household access.
           </p>
           <h2 className="hc-medium-semibold">We keep, and why</h2>
-          <p className="hc-small hc-muted">Jobs, payments, disputes and compliance records, for legal, fraud and tax reasons.</p>
+          <p className="hc-small hc-muted">Projects, payments, disputes and compliance records, for legal, fraud and tax reasons.</p>
           {codeEntry}
         </div>
       </MobileShell>
@@ -129,14 +129,14 @@ export default function DeleteAccount(_: ScreenProps) {
             <Card>
               <h2 className="hc-large-bold">We keep, and why</h2>
               <p className="hc-medium">
-                Job, payment, dispute and compliance records, for legal, fraud and tax reasons (counsel to confirm the list).
+                Project, payment, dispute and compliance records, for legal, fraud and tax reasons (counsel to confirm the list).
               </p>
             </Card>
           </div>
           <div className="hc-c76-web__side">
             {/* Review change: a new user (prototype/newUser.ts) has no open jobs holding up deletion */}
             {!getNewUser() && (
-              <Banner tone="warning" title="1 job is still open">
+              <Banner tone="warning" title="1 project is still open">
                 Your request is accepted and runs after it settles (expected Nov 23).
               </Banner>
             )}

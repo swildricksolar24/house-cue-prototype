@@ -100,7 +100,7 @@ export default function BookAndSchedule(_: ScreenProps) {
         <p className="hc-small hc-muted">
           {oon ? 'New on HouseCue: no job reviews yet' : 'HouseCue reviews ★ 4.8 (126) · 3 jobs within 2 mi'}
         </p>
-        <DetailRow label="Job" value={JOB} actionLabel="Edit" onAction={() => flow.go('C13')} />
+        <DetailRow label="Project" value={JOB} actionLabel="Edit" onAction={() => flow.go('C13')} />
         <h2 className="hc-medium-semibold">Pick a time</h2>
         {slots(mobileSlots)}
         <div>
@@ -122,7 +122,7 @@ export default function BookAndSchedule(_: ScreenProps) {
         <div className="hc-c16-web__cols">
           <div className="hc-web__col">
             <Card padding="large">
-              <h2 className="hc-large-bold">The job</h2>
+              <h2 className="hc-large-bold">The project</h2>
               <div>
                 <DetailRow label="Scope" value={JOB} actionLabel="Edit" onAction={() => flow.go('C13')} />
                 {/* Review change: the new homeowner hasn't added the AC's brand or model, so the Item row reads "AC / heat
@@ -148,7 +148,7 @@ export default function BookAndSchedule(_: ScreenProps) {
             {oon && oonBanner}
             {oon && ackRow}
             <Banner tone="info" title="Fees this pro sets">
-              No-show trip fee $49 if nobody is home within 15 minutes. No emergency surcharge on this job. Free cancellation until 24 hours before.
+              No-show trip fee $49 if nobody is home within 15 minutes. No emergency surcharge on this project. Free cancellation until 24 hours before.
             </Banner>
             <Card className="hc-c16-card--summary" padding="large">
               {oon ? (
@@ -167,7 +167,7 @@ export default function BookAndSchedule(_: ScreenProps) {
               <Button fullWidth onClick={continueToPayment} disabled={blocked}>
                 Continue to payment
               </Button>
-              <p className="hc-small hc-muted">Nothing is charged until you sign off the job.</p>
+              <p className="hc-small hc-muted">Nothing is charged until you sign off the project.</p>
             </Card>
           </aside>
         </div>

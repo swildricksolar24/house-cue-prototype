@@ -319,7 +319,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
       {removing && (
         <FormDialog
           title={`Remove ${p.short}?`}
-          description={`It comes off your portfolio. Its tenants lose access to HouseCue for this home (they’re told by email), open jobs are cancelled, and your Portfolio bill drops by ${plural(doorCount, 'door')} from Dec 1. Its history is kept for 90 days.`}
+          description={`It comes off your portfolio. Its tenants lose access to HouseCue for this home (they’re told by email), open projects are cancelled, and your Portfolio bill drops by ${plural(doorCount, 'door')} from Dec 1. Its history is kept for 90 days.`}
           fields={[]}
           values={{}}
           submitLabel="Remove property"
@@ -359,7 +359,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
    */
   const jobs = portfolioJobs().filter((j) => p.address.startsWith(jobPlace(j.property).street));
   const maintenance = (
-    <Card className="hc-c79-card hc-c79-jobs" aria-label="Jobs">
+    <Card className="hc-c79-card hc-c79-jobs" aria-label="Projects">
       {/* Review change: no "Jobs" heading (the tab names it) and no Open Jobs button (the jobs work in place) */}
       {jobs.length && device !== 'mobile' ? (
         // Review change: on the web, the Jobs page's own sections and rows for this property, working the same (open a
@@ -382,7 +382,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
               <div className="hc-c86-table" role="table" aria-label={sec.title}>
                 <div className="hc-c86-table__row hc-c86-table__row--head" role="row">
                   <span role="columnheader">Property</span>
-                  <span role="columnheader">Job</span>
+                  <span role="columnheader">Project</span>
                   <span role="columnheader">Status</span>
                   <span role="columnheader">When</span>
                   <span role="columnheader" aria-label="Conversation" />
@@ -435,7 +435,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
           );
         })
       ) : (
-        <p className="hc-medium hc-muted">No jobs at {p.short} right now.</p>
+        <p className="hc-medium hc-muted">No projects at {p.short} right now.</p>
       )}
     </Card>
   );
@@ -483,7 +483,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
   const TABS: PageTab[] = [
     // Review change: a one-door home has one Tenant tab with the tenant form showing (like a unit page's)
     oneDoor ? { id: 'tenant', label: 'Tenant', content: oneTenantCard } : { id: 'tenants', label: 'Tenants', count: people, content: tenantsTable },
-    { id: 'jobs', label: 'Jobs', count: jobs.length, content: maintenance },
+    { id: 'jobs', label: 'Projects', count: jobs.length, content: maintenance },
     { id: 'notices', label: 'Lifecycle Notices', count: notices.length, content: <Card className="hc-c79-card hc-c79-tabcard"><NoticesList property={p} /></Card> },
     { id: 'vendors', label: 'Vendors & Contractors', count: vendors.length, content: <Card className="hc-c79-card hc-c79-tabcard"><VendorsList property={p} /></Card> },
     // Review change: Details second to last, Rules last

@@ -13,7 +13,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { RoomIcon } from './_c63-room-icon';
-import { itemsInRoom, LEVELS, loadRooms, saveRooms, type Room } from './_rooms';
+import { itemsInRoomOf, loadRooms, roomType, saveRooms, type Room } from './_rooms';
+import { fromRoomForm, ROOM_FORM_FIELDS, roomFormValues } from './_room-form';
 import { roomDocs, roomJobs } from './_room-records';
 import { plural } from '../../format';
 import { useEmbedded } from '../../shells/Embedded';
@@ -21,11 +22,7 @@ import './C63-rooms-materials.css';
 
 // Review change: no Walls (column and dialog field removed). The rooms live in _rooms.ts, kept for the tab.
 
-/** Review change: the room choices in the Add a room dialog; Other asks for a name */
-const ROOM_TYPES = [
-  'Bedroom', 'Primary bedroom', 'Bathroom', 'Half bath', 'Kitchen', 'Living room', 'Dining room', 'Family room', 'Office',
-  'Laundry room', 'Hallway', 'Entryway', 'Garage', 'Basement', 'Attic', 'Patio', 'Other',
-];
+// Review change: the room types (ROOM_TYPES) and the Add a Room fields live in _rooms.ts and _room-form.ts
 
 // Review change: Add a room asks only what the room is, its name and its level (which floor of the house); flooring and
 // the other materials are filled in on the room's own page (C64), by hand or from a photo
@@ -65,7 +62,7 @@ export default function RoomsMaterials(_: ScreenProps) {
   // Review change: each room's Connected items is the number of the home's items in it, the ones its Room detail lists
   // (the sample counts didn't match: Kitchen said 6 with 3 items there)
   const shown = rooms.map((r) => {
-    const inRoom = itemsInRoom(r.name, fresh);
+    const inRoom = itemsInRoomOf(r, fresh);
     const n = inRoom.length;
     // Review change: and its documents and open jobs, counted as the room's page counts them (_room-records.ts)
     const docCount = roomDocs(r, inRoom, fresh).length;
@@ -76,7 +73,8 @@ export default function RoomsMaterials(_: ScreenProps) {
       items: n,
       docCount,
       openJobs,
-      summary: [r.level, plural(n, 'appliance'), plural(docCount, 'document'), plural(openJobs, 'open job')].filter(Boolean).join(' · '),
+      // Review change: no level (Level was removed)
+      summary: [plural(n, 'appliance'), plural(docCount, 'document'), plural(openJobs, 'open project')].filter(Boolean).join(' · '),
     };
   });
   // Review change: once the new homeowner has added a room, "Next: add items" at the bottom takes them on to their
@@ -99,26 +97,17 @@ export default function RoomsMaterials(_: ScreenProps) {
   );
   const [adding, setAdding] = useState(false);
   const addRoom = () => setAdding(true);
-  const roomFields = [
-    { key: 'name', label: 'Room name', field: { kind: 'text' as const, placeholder: 'e.g. Guest bedroom' } },
-    { key: 'level', label: 'Level', field: { kind: 'select' as const, options: LEVELS } },
-  ];
-  // Review change: adding a room picks it from a dropdown (was a text box); Other shows a Room name box
-  const addFields = [
-    { key: 'type', label: 'Room', field: { kind: 'select' as const, options: ROOM_TYPES }, otherField: false as const },
-    { key: 'name', label: 'Room name', field: { kind: 'text' as const, placeholder: 'e.g. Sunroom' }, showIf: (v: Record<string, string>) => v.type === 'Other' },
-    roomFields[1],
-  ];
   const addDialog = adding && (
     <FormDialog
       title="Add a room"
       description="Add its materials and items on the room's page."
-      fields={addFields}
-      values={{ type: '', name: '', level: '' }}
+      fields={ROOM_FORM_FIELDS}
+      values={roomFormValues()}
       submitLabel="Add room"
       onSave={(v) => {
-        const name = v.type === 'Other' ? v.name : v.type;
-        setRooms((list) => [...list, { id: `room-${Date.now().toString(36)}`, name, level: v.level, items: 0, materials: {} }]);
+        // Review change: Room Type, then an optional Room Name (the title when given); no Level
+        const { type, name } = fromRoomForm(v);
+        setRooms((list) => [...list, { id: `room-${Date.now().toString(36)}`, name, type, level: '', items: 0, materials: {} }]);
         setAdding(false);
       }}
       onCancel={() => setAdding(false)}
@@ -148,7 +137,7 @@ export default function RoomsMaterials(_: ScreenProps) {
             shown.map((r) => (
               <div key={r.id} className="hc-c63-row-wrap">
                 <button type="button" className="hc-c63-row" onClick={() => openRoom(r)}>
-                  <RoomIcon name={r.name} />
+                  <RoomIcon name={roomType(r)} />
                   <span className="hc-c63-row__text">
                     <span className="hc-medium-semibold">{r.name}</span>
                     <span className="hc-small hc-muted">{r.summary}</span>
@@ -189,11 +178,10 @@ export default function RoomsMaterials(_: ScreenProps) {
           <div className="hc-c63-table" role="table" aria-label="Rooms">
             <div className="hc-c63-table__head" role="row">
               <span role="columnheader">Room</span>
-              <span role="columnheader">Level</span>
               {/* Review change: "Items" → "Connected items" → "Appliances" */}
               <span role="columnheader">Appliances</span>
               <span role="columnheader">Documents</span>
-              <span role="columnheader">Open Jobs</span>
+              <span role="columnheader">Open Projects</span>
             </div>
             {shown.map((r) => (
               // Review change: the whole row opens the room (its name was the only link, with an Edit button at the end)
@@ -207,10 +195,9 @@ export default function RoomsMaterials(_: ScreenProps) {
                 onKeyDown={onActivateKey(() => openRoom(r))}
               >
                 <span role="cell" className="hc-c63-table__room">
-                  <RoomIcon name={r.name} />
+                  <RoomIcon name={roomType(r)} />
                   <span className="hc-c63-table__name">{r.name}</span>
                 </span>
-                <span role="cell">{r.level || '—'}</span>
                 <span role="cell">{r.items}</span>
                 <span role="cell">{r.docCount}</span>
                 <span role="cell">{r.openJobs}</span>

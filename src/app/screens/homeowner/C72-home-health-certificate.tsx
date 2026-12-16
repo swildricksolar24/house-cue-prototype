@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RecordsCrumb, RECORDS_BACK } from './_home-records';
+import { RecordsCrumb, recordBack, recordNav, recordTab } from './_home-records';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
@@ -92,7 +92,7 @@ export default function HomeHealthCertificate(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Home Health', backTo: RECORDS_BACK }} tab="house" background="page">
+      <MobileShell header={{ title: 'Home Health', backTo: recordBack('property') }} tab={recordTab('property')} background="page">
         <div className="hc-c72-content">
           <div className="hc-c72-stats">
             <StatTile label="Home Health" value="86" meta="of 100" />
@@ -115,10 +115,10 @@ export default function HomeHealthCertificate(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="house">
+    <WebShell nav={recordNav('property')}>
       <div className="hc-web">
-        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
-        <RecordsCrumb current="Home Health Certificate" />
+        {/* Review change: Records is split up; this page now sits under the property's page (_home-records.tsx) */}
+        <RecordsCrumb place="property" current="Home Health Certificate" />
         <header className="hc-c72-web__head">
           <h1 className="hc-h2">Home Health certificate</h1>
           <p className="hc-medium hc-muted">A shareable score from upkeep, item ages and open issues</p>

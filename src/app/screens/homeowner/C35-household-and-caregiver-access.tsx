@@ -64,7 +64,7 @@ const describe = (m: Member, web: boolean) => {
 };
 
 /** Spend limit choices (review change) */
-const SPEND_LIMITS = ['$0 · everything needs your OK', 'Up to $100 per job', 'Up to $250 per job', 'Up to $500 per job'];
+const SPEND_LIMITS = ['$0 · everything needs your OK', 'Up to $100 per project', 'Up to $250 per project', 'Up to $500 per project'];
 
 type Perms = { book: boolean; pay: boolean; approve: boolean; documents: boolean; contact: boolean; spend: string };
 
@@ -73,7 +73,7 @@ const NEW_PERMS: Perms = { book: false, pay: false, approve: false, documents: f
 
 /** Starting permissions per person: co-owners can do everything; others are the contact for visits only */
 const START_PERMS: Record<string, Perms> = {
-  jennifer: { book: true, pay: true, approve: true, documents: true, contact: true, spend: 'Up to $500 per job' },
+  jennifer: { book: true, pay: true, approve: true, documents: true, contact: true, spend: 'Up to $500 per project' },
   george: { book: false, pay: false, approve: false, documents: false, contact: true, spend: SPEND_LIMITS[0] },
   lorraine: { book: false, pay: false, approve: false, documents: false, contact: true, spend: SPEND_LIMITS[0] },
 };
@@ -83,7 +83,7 @@ const PERM_ROWS: { key: Exclude<keyof Perms, 'spend'>; title: string; descriptio
   { key: 'pay', title: 'Pay', description: 'Use this home’s payment methods' },
   { key: 'approve', title: 'Approve agent actions', description: 'Approve what the agent proposes' },
   { key: 'documents', title: 'See documents and valuables', description: 'Receipts, warranties, contents' },
-  { key: 'contact', title: 'Be the contact for visits', description: 'Pros see first name and phone during the job' },
+  { key: 'contact', title: 'Be the contact for visits', description: 'Pros see first name and phone during the project' },
 ];
 
 /**

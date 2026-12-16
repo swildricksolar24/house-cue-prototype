@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AgentFab } from '../../shells/AgentFab';
@@ -26,7 +27,7 @@ import './C82-tenants-access.css';
 
 type Tenant = PropertyTenant;
 
-const SEES_BODY = 'Report categories you allow, status only (costs hidden), and prior maintenance jobs. Never earlier tenants’ requests (#189).';
+const SEES_BODY = 'Report categories you allow, status only (costs hidden), and prior maintenance projects. Never earlier tenants’ requests (#189).';
 
 /** C82 Tenants & access (invite) — Figma mobile 272:32085, web 272:32952; states 263:2389/2445/2505 (mobile), 263:2570/2712/2866 (web) */
 export default function TenantsAccess(_: ScreenProps) {
@@ -138,7 +139,8 @@ export default function TenantsAccess(_: ScreenProps) {
       {/* Review change: placeholders for the blank form */}
       <Input label="Tenant name" required placeholder="e.g. Jordan Reyes" value={name} onValueChange={setName} />
       <Input label="Email or phone" required type="email" placeholder="name@example.com" value={contact} onValueChange={setContact} />
-      <Input label="Move-in date" placeholder="e.g. Dec 1, 2026" value={moveIn} onValueChange={setMoveIn} />
+      {/* Review change: chosen on a calendar (was typed) */}
+      <TextDatePicker label="Move-in date" value={moveIn} onValueChange={setMoveIn} years={[2020, 2030]} />
       <Checkbox label="Add a co-tenant (each adult is invited separately)" checked={coTenant} onChange={(e) => setCoTenant(e.target.checked)} />
       <p className="hc-small hc-muted">They will see: Plumbing, HVAC, Electrical, Appliances, Pests, Locks · status only · prior maintenance history.</p>
     </>

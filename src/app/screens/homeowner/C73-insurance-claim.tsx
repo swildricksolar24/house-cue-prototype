@@ -79,7 +79,7 @@ export default function InsuranceClaim(_: ScreenProps) {
       <div className="hc-web">
         {fromIssues && (
           <ConsoleBreadcrumb
-            parent="Jobs"
+            parent="Projects"
             parentTo={screenPath('C40')}
             trail={[{ label: 'Issues and disputes', to: screenPath('C31') }]}
             current="Insurance claim"

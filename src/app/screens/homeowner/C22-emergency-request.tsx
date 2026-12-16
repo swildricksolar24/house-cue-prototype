@@ -36,7 +36,7 @@ const PROS = [
     price: '+$95',
     trust: 88,
     rating: '★ 4.7 (210) · 24/7 · Licensed · Insured',
-    details: 'Can arrive in about 35 min · $95 emergency surcharge plus the job price',
+    details: 'Can arrive in about 35 min · $95 emergency surcharge plus the project price',
   },
   {
     vendor: 'Quillfeather Drain Co.',

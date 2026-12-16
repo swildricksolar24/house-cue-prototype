@@ -20,7 +20,7 @@ const GREETING = 'Hi, I’m your HouseCue agent. I keep track of your home and h
 
 const abilities: { title: string; description: string; icon: IconName }[] = [
   { title: 'Finds pros and asks for quotes', description: 'I email pros first, and text or call once they reply.', icon: 'search' },
-  { title: 'Schedules estimates and jobs', description: 'Around the times you tell me you’re free.', icon: 'calendar' },
+  { title: 'Schedules estimates and projects', description: 'Around the times you tell me you’re free.', icon: 'calendar' },
   { title: 'Books and pays only with your OK', description: 'Up to the limit you set below.', icon: 'shield' },
 ];
 

@@ -14,7 +14,10 @@
   align-items: center;
   gap: var(--hc-space-2);
 }
-.hc-c40-web__head > h1 { flex: 1 1 0; min-width: 0; }
+.hc-c40-web__head > h1,
+.hc-c40-web__head > h2 { flex: 1 1 0; min-width: 0; }
+/* Review change: on Projects for all properties a property's section has no title, only New project, at the right */
+.hc-c40-web__head--end { justify-content: flex-end; }
 
 
 /* Tenant web: status-only table */

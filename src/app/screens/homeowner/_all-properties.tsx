@@ -15,15 +15,18 @@ import { WebShell } from '../../shells/WebShell';
 import AddSystems from './C05-add-systems';
 import DocumentVault, { homeDocCount } from './C24-document-vault';
 import { homeTab, type HomeTab } from './_home-links';
-import { HOME_RECORDS, RecordsTab } from './_home-records';
 import { ItemDialog } from './_item-dialog';
 import { homeItemsFor, listOrder, useItemsChanged } from './_items';
 import { plural } from '../../format';
 import './_all-properties.css';
 
-export type AllKind = 'appliances' | 'documents' | 'records';
+// Review change: Plan and Projects ('jobs') for all properties too: the menu's Plan (C11) and Projects (C40) show this
+// page, one section per property, like Appliances and Documents; each property's page has its own Plan and Projects tabs
+export type AllKind = 'appliances' | 'documents' | 'plan' | 'jobs';
 
-const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', records: 'Records' };
+const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', plan: 'Plan', jobs: 'Projects' };
+const EMPTY: Record<AllKind, string> = { appliances: 'No appliances', documents: 'No documents', plan: 'Nothing planned', jobs: 'No projects' };
+const MOBILE_TAB = { appliances: 'house', documents: 'house', plan: 'plan', jobs: 'jobs' } as const;
 
 /**
  * Review change: the menu's Appliances, Documents and Records open this page (My Home with ?all=<kind>): that kind of
@@ -32,7 +35,7 @@ const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: '
  * Property goes to that property's page on the same tab. The prototype's sample records belong to the first property;
  * the others have none yet. An appliance opens its pop-up here (?all=appliances&item=<id>).
  */
-export function AllPropertiesPage({ kind }: { kind: AllKind }) {
+export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; body?: ReactNode }) {
   const { device } = usePrototype();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -66,15 +69,16 @@ export function AllPropertiesPage({ kind }: { kind: AllKind }) {
     );
   };
 
-  const records = !fresh;
-  const count =
-    kind === 'appliances' ? plural(homeItemsFor(fresh).length, 'appliance') : kind === 'documents' ? plural(homeDocCount(fresh), 'document') : plural(records ? HOME_RECORDS.length : 0, 'record');
+  const count = kind === 'appliances' ? plural(homeItemsFor(fresh).length, 'appliance') : kind === 'documents' ? plural(homeDocCount(fresh), 'document') : null;
   const openProperty = (h: AccountHome) => {
     setHomeId(h.id);
     navigate(homeTab(kind as HomeTab));
   };
 
   const content: Record<AllKind, ReactNode> = {
+    // Plan and Projects bring their own screen (it's the page they're on, shown embedded)
+    plan: kindBody,
+    jobs: kindBody,
     appliances: (
       <Embedded>
         <AddSystems variant="" />
@@ -85,7 +89,6 @@ export function AllPropertiesPage({ kind }: { kind: AllKind }) {
         <DocumentVault variant="" />
       </Embedded>
     ),
-    records: records ? <RecordsTab /> : null,
   };
 
   const sections = homes.map((h) => {
@@ -114,7 +117,7 @@ export function AllPropertiesPage({ kind }: { kind: AllKind }) {
             Open Property
           </Button>
         </header>
-        {body ?? <p className="hc-medium hc-muted hc-all-props__empty">No {title.toLowerCase()} for this property yet.</p>}
+        {body ?? <p className="hc-medium hc-muted hc-all-props__empty">{EMPTY[kind]} for this property yet.</p>}
       </section>
     );
   });
@@ -123,8 +126,8 @@ export function AllPropertiesPage({ kind }: { kind: AllKind }) {
 
   if (device === 'mobile')
     return (
-      <MobileShell header={{ title, showBack: false }} tab="house" className="hc-all-props">
-        <p className="hc-small hc-muted">All your properties · {count}</p>
+      <MobileShell header={{ title, showBack: false }} tab={MOBILE_TAB[kind]} className="hc-all-props">
+        <p className="hc-small hc-muted">All your properties{count ? ` · ${count}` : ''}</p>
         {sections}
         {dialog}
       </MobileShell>
@@ -136,7 +139,8 @@ export function AllPropertiesPage({ kind }: { kind: AllKind }) {
         <header className="hc-all-props__page-head">
           <h1 className="hc-h2">{title}</h1>
           <p className="hc-medium hc-muted">
-            All your properties · {plural(homes.length, 'property', 'properties')} · {count}
+            All your properties · {plural(homes.length, 'property', 'properties')}
+            {count ? ` · ${count}` : ''}
           </p>
         </header>
         {sections}

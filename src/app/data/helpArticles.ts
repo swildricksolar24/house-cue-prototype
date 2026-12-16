@@ -22,22 +22,22 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
       text: 'When you book a pro, we place a hold on your card for the quoted price. Nothing is charged yet, and the pro can see that the money is there.',
     },
     {
-      heading: 'When the job is done',
-      text: 'Once the pro marks the job complete, you check the work and sign off. Signing off releases 90% of the payment to the pro.',
+      heading: 'When the project is done',
+      text: 'Once the pro marks the project complete, you check the work and sign off. Signing off releases 90% of the payment to the pro.',
     },
     {
       heading: 'The 30-day holdback',
       text: 'The last 10% is held for 30 days in case something goes wrong. If you report a problem in that time, the holdback stays put until it is sorted out. Otherwise it goes to the pro automatically.',
     },
   ],
-  'Cancel or reschedule a job': [
+  'Cancel or reschedule a project': [
     {
       heading: 'Rescheduling',
-      text: 'Open the job and choose Reschedule. Your agent offers the pro’s open times, and the new time is confirmed once the pro accepts.',
+      text: 'Open the project and choose Reschedule. Your agent offers the pro’s open times, and the new time is confirmed once the pro accepts.',
     },
     {
       heading: 'Cancelling',
-      text: 'You can cancel from the job page. You see any fee due under the pro’s terms before you confirm, plus a trip fee if the pro was already on the way.',
+      text: 'You can cancel from the project page. You see any fee due under the pro’s terms before you confirm, plus a trip fee if the pro was already on the way.',
     },
     {
       heading: 'Refunds',
@@ -47,11 +47,11 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
   'Disputes and appeals': [
     {
       heading: 'Opening a dispute',
-      text: 'If the work isn’t right and you can’t sort it out with the pro, open a dispute from the job. Add photos and a short description of what went wrong.',
+      text: 'If the work isn’t right and you can’t sort it out with the pro, open a dispute from the project. Add photos and a short description of what went wrong.',
     },
     {
       heading: 'The AI ruling',
-      text: 'Our AI reviews the job record, messages and photos from both sides and gives a ruling, usually within a day. Money on hold stays held until then.',
+      text: 'Our AI reviews the project record, messages and photos from both sides and gives a ruling, usually within a day. Money on hold stays held until then.',
     },
     {
       heading: 'Appealing to a person',
@@ -61,7 +61,7 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
   'Warranty claims': [
     {
       heading: 'Callbacks to the pro',
-      text: 'Most jobs come with a 1-year workmanship warranty. If the same problem comes back, start a warranty claim from the job and the pro is asked to come back and fix it at no cost.',
+      text: 'Most projects come with a 1-year workmanship warranty. If the same problem comes back, start a warranty claim from the project and the pro is asked to come back and fix it at no cost.',
     },
     {
       heading: 'Maker claims',
@@ -69,17 +69,17 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
     },
     {
       heading: 'What you need',
-      text: 'Photos of the problem and when you first noticed it. Your agent fills in the rest from the job record.',
+      text: 'Photos of the problem and when you first noticed it. Your agent fills in the rest from the project record.',
     },
   ],
   'Your agent and your data': [
     {
       heading: 'What your agent knows',
-      text: 'Your agent uses your home record, your jobs and your messages to find pros, compare quotes and keep track of maintenance.',
+      text: 'Your agent uses your home record, your projects and your messages to find pros, compare quotes and keep track of maintenance.',
     },
     {
       heading: 'What pros see',
-      text: 'Pros only see what a job needs: the address, the problem and the photos you share. They never see your payment details.',
+      text: 'Pros only see what a project needs: the address, the problem and the photos you share. They never see your payment details.',
     },
     {
       heading: 'Changing it',
@@ -88,7 +88,7 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
   ],
   'Book a pro through your agent': [
     {
-      heading: 'Describe the job',
+      heading: 'Describe the project',
       text: 'Tell your agent what is wrong, in your own words, and add a photo if you can. It asks a few follow-up questions if it needs them.',
     },
     {
@@ -131,7 +131,7 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
   'Your home record': [
     {
       heading: 'What it holds',
-      text: 'Your home record keeps your rooms, appliances, documents and every job done on the house, in one place.',
+      text: 'Your home record keeps your rooms, appliances, documents and every project done on the house, in one place.',
     },
     {
       heading: 'Your maintenance plan',
@@ -139,7 +139,7 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
     },
     {
       heading: 'Adding to it',
-      text: 'Add items yourself, scan a label or let your agent fill it in after each job.',
+      text: 'Add items yourself, scan a label or let your agent fill it in after each project.',
     },
   ],
   'Household and caregiver access': [
@@ -149,17 +149,17 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
     },
     {
       heading: 'What they can do',
-      text: 'Choose what each person can see and whether they can approve jobs, and set a spending limit for them.',
+      text: 'Choose what each person can see and whether they can approve projects, and set a spending limit for them.',
     },
     {
       heading: 'Removing access',
-      text: 'You can change or remove someone’s access at any time. Jobs they booked stay in your home record.',
+      text: 'You can change or remove someone’s access at any time. Projects they booked stay in your home record.',
     },
   ],
   'Change orders': [
     {
       heading: 'What a change order is',
-      text: 'If a pro finds more work once a job has started, they send a change order with the extra cost and why it is needed.',
+      text: 'If a pro finds more work once a project has started, they send a change order with the extra cost and why it is needed.',
     },
     {
       heading: 'Approving it',
@@ -167,13 +167,13 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
     },
     {
       heading: 'Over your limit',
-      text: 'If the change takes the job over your budget or your agent’s limit, you are asked before anything goes ahead.',
+      text: 'If the change takes the project over your budget or your agent’s limit, you are asked before anything goes ahead.',
     },
   ],
   'Receipts and invoices': [
     {
       heading: 'Where to find them',
-      text: 'Every receipt and invoice is saved with its job, and in Account, then Payments.',
+      text: 'Every receipt and invoice is saved with its project, and in Account, then Payments.',
     },
     {
       heading: 'Downloading',
@@ -181,7 +181,7 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
     },
     {
       heading: 'Something looks wrong',
-      text: 'If an amount looks wrong, start from the receipt and talk to us. Your agent shares the job details for you.',
+      text: 'If an amount looks wrong, start from the receipt and talk to us. Your agent shares the project details for you.',
     },
   ],
   'Rental properties': [
@@ -201,7 +201,7 @@ export const helpArticleBodies: Record<string, HelpSection[]> = {
   'Rating your pro': [
     {
       heading: 'When you can rate',
-      text: 'You can rate a pro once you have signed off on the job.',
+      text: 'You can rate a pro once you have signed off on the project.',
     },
     {
       heading: 'How ratings are used',

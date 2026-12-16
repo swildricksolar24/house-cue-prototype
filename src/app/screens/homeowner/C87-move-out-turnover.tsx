@@ -168,7 +168,7 @@ export default function MoveOutTurnover(_: ScreenProps) {
           </div>
           <aside className="hc-c87-web__side">
             <Banner tone="info" title="History stays with the property">
-              The next tenant sees prior maintenance jobs only. You keep the full history, including “Previous tenant” items (#189).
+              The next tenant sees prior maintenance projects only. You keep the full history, including “Previous tenant” items (#189).
             </Banner>
             <Card>
               <h2 className="hc-large-bold">Turnover checklist</h2>

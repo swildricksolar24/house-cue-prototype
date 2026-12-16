@@ -102,13 +102,13 @@ export default function AccountBlocked(_: ScreenProps) {
     <BlockedLayout
       illustration="Illustration: lock"
       title="Your account is suspended"
-      body="We paused your account on Nov 2 after a Trust & Safety review. Open jobs are on hold and your agent isn’t contacting pros."
-      webBody="We paused your account after a Trust & Safety review. Open jobs are on hold and your agent isn’t contacting pros."
+      body="We paused your account on Nov 2 after a Trust & Safety review. Open projects are on hold and your agent isn’t contacting pros."
+      webBody="We paused your account after a Trust & Safety review. Open projects are on hold and your agent isn’t contacting pros."
       details={
         <>
           <DetailRow label="Since" value="Nov 2, 2026" />
           <DetailRow label="Policy" value="Booking conduct, section 5.2" />
-          <DetailRow label="Open jobs" value="2 on hold" />
+          <DetailRow label="Open projects" value="2 on hold" />
         </>
       }
       banner={banner}

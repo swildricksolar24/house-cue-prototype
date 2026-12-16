@@ -75,7 +75,7 @@ export default function IssuesAndDisputes(_: ScreenProps) {
 
   // The list area below the case card: timeline by default, or the Empty / Loading / Error frame
   const empty = (
-    <StateBlock title="No issues reported" body="If something goes wrong with a job, report it here." />
+    <StateBlock title="No issues reported" body="If something goes wrong with a project, report it here." />
   );
   let list = timeline;
   if (screenState === 'loading') {

@@ -23,7 +23,7 @@ import { Card } from '../../../components/Card/Card';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import './C20-job-completion-and-sign-off.css';
 
-const AUTO_APPROVE = 'No answer in 72 hours? The job is approved automatically.';
+const AUTO_APPROVE = 'No answer in 72 hours? The project is approved automatically.';
 
 /**
  * C20 Job completion and sign-off — Figma mobile 217:32080, web 217:32589 (J1 Payment & review step 1).
@@ -73,7 +73,7 @@ function HomeownerSignOff() {
         {/* Review change: opened from the job tracker's Check the work (C18 ?state=work-done), so the breadcrumb is
             Jobs / AC repair / Check the work and sign off */}
         <ConsoleBreadcrumb
-          parent="Jobs"
+          parent="Projects"
           parentTo={screenPath('C40')}
           trail={[{ label: 'AC repair', to: `${screenPath('C18')}?state=work-done` }]}
           current="Check the work and sign off"
@@ -151,8 +151,8 @@ function LandlordSignOff() {
     const empty = (
       <StateBlock
         title="Nothing to sign off yet"
-        body="When a pro finishes a job at one of your properties and the tenant confirms it, you check the work and release the payment here."
-        actionLabel="Go to Jobs"
+        body="When a pro finishes a project at one of your properties and the tenant confirms it, you check the work and release the payment here."
+        actionLabel="Go to Projects"
         onAction={() => flow.go('C86')}
       />
     );
@@ -166,7 +166,7 @@ function LandlordSignOff() {
     return (
       <WebShell role="landlord" nav="jobs">
         <div className="hc-web">
-          <ConsoleBreadcrumb parent="Jobs" parentTo={screenPath('C86')} current="Check the work and sign off" />
+          <ConsoleBreadcrumb parent="Projects" parentTo={screenPath('C86')} current="Check the work and sign off" />
           <h1 className="hc-h2">Check the work and sign off</h1>
           {empty}
         </div>
@@ -261,7 +261,7 @@ function TenantConfirm() {
       <StateBlock
         title="Nothing to confirm yet"
         body="When a pro finishes a repair you reported, you tell your landlord here whether it’s fixed."
-        actionLabel="Go to Jobs"
+        actionLabel="Go to Projects"
         onAction={() => flow.go('C40')}
       />
     );
@@ -275,7 +275,7 @@ function TenantConfirm() {
     return (
       <WebShell role="tenant" nav="jobs">
         <div className="hc-web">
-          <ConsoleBreadcrumb parent="Jobs" parentTo={screenPath('C40')} current="Confirm the repair" />
+          <ConsoleBreadcrumb parent="Projects" parentTo={screenPath('C40')} current="Confirm the repair" />
           <h1 className="hc-h2">Confirm the repair</h1>
           {empty}
         </div>

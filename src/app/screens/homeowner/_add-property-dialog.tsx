@@ -10,7 +10,8 @@ import { RequiredMark } from '../../../components/Input/Input';
 import './_properties.css';
 
 /**
- * Review change: Add Property asks only for the address, a nickname, and what kind of property it is (Primary
+ * Review change: Add Property asks only for the address (with an optional Street Address 2 for an apartment, suite or
+ * unit), a nickname, and what kind of property it is (Primary
  * Residence, Additional Residence, Rental Property; pick all that apply). The rest (home type, year built, rooms…) is
  * filled in on the property's page.
  */
@@ -28,11 +29,17 @@ export function AddPropertyDialog({ onSaved, onCancel }: { onSaved: (home: Accou
       submitLabel="Add Property"
       fields={[
         { key: 'address', label: 'Street Address', field: { kind: 'text', placeholder: 'e.g. 1418 E Roosevelt St' } },
+        {
+          key: 'address2',
+          label: 'Street Address 2',
+          field: { kind: 'text', placeholder: 'Apartment, suite or unit number' },
+          optional: true,
+        },
         { key: 'city', label: 'City', field: { kind: 'text', placeholder: 'e.g. Phoenix' } },
         { key: 'zip', label: 'ZIP', field: { kind: 'text', placeholder: '85006' }, validate: (v) => (/^\d{5}$/.test(v.trim()) ? undefined : 'Enter a 5-digit ZIP.') },
         { key: 'nickname', label: 'Nickname', field: { kind: 'text', placeholder: 'e.g. Lake house' }, optional: true },
       ]}
-      values={{ address: '', city: '', zip: '', nickname: '' }}
+      values={{ address: '', address2: '', city: '', zip: '', nickname: '' }}
       after={
         <fieldset className="hc-properties-types">
           <legend className="hc-input__label">
@@ -59,7 +66,7 @@ export function AddPropertyDialog({ onSaved, onCancel }: { onSaved: (home: Accou
         return false;
       }}
       onSave={(v) => {
-        const home = addProperty(fresh, { address: v.address, city: v.city, zip: v.zip, types });
+        const home = addProperty(fresh, { address: v.address, address2: v.address2, city: v.city, zip: v.zip, types });
         if (v.nickname.trim()) setNickname(fresh, home.id, v.nickname);
         logActivity({ category: 'home', title: `Added ${v.nickname.trim() || home.address}`, detail: types.join(', ') });
         onSaved(home);

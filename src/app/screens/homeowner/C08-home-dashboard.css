@@ -102,3 +102,6 @@
 .hc-c08-home__item { align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--hc-radius-md); background: var(--hc-warning-bg); }
 .hc-c08-home__item > svg { width: 20px; height: 20px; }
 
+
+/* Review change: Money Saved (was under Records): the title with See details at the right, then the stat */
+.hc-c08-saved__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--hc-space-4); }

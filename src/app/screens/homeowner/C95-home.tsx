@@ -29,8 +29,9 @@ import type { ScreenProps } from '../registry';
 import AddSystems from './C05-add-systems';
 import DocumentVault from './C24-document-vault';
 import RoomsMaterials from './C63-rooms-materials';
+import MaintenanceCalendar from './C11-maintenance-calendar';
+import MyJobs from './C40-my-jobs';
 import { ItemDialog } from './_item-dialog';
-import { RecordsTab } from './_home-records';
 import { AllPropertiesPage, type AllKind } from './_all-properties';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -428,7 +429,7 @@ export default function Home(props: ScreenProps) {
   const [params] = useSearchParams();
   // Review change: the menu's Appliances, Documents and Records: that kind of record for all properties (?all=<kind>)
   const all = params.get('all');
-  if (all === 'appliances' || all === 'documents' || all === 'records') return <AllPropertiesPage kind={all as AllKind} />;
+  if (all === 'appliances' || all === 'documents') return <AllPropertiesPage kind={all as AllKind} />;
   if (!params.get('tab') && !params.get('item')) return <PropertiesList />;
   return <PropertyPage {...props} />;
 }
@@ -481,7 +482,7 @@ function PropertyPage(_: ScreenProps) {
   // Review change: the short names here only (Primary, Additional, Rental); the card and the Properties table keep the full ones
   const kind = types.length ? types.map((t) => t.split(' ')[0]).join(', ') : home.meta.split(' · ')[0];
   // Review change: in Title Case (Primary · 5 Rooms · 14 Appliances · 30 Documents · 14 Jobs)
-  const summary = titleWords([kind, plural(rooms, 'room'), plural(items, 'appliance'), plural(homeDocCount(fresh), 'document'), plural(homeJobCount(itemList), 'job')].join(' · '));
+  const summary = titleWords([kind, plural(rooms, 'room'), plural(items, 'appliance'), plural(homeDocCount(fresh), 'document'), plural(homeJobCount(itemList), 'project')].join(' · '));
 
   const tabs: PageTab[] = [
     // Review change: Details (was Property, the same as the menu item); the URL keeps ?tab=property
@@ -509,6 +510,26 @@ function PropertyPage(_: ScreenProps) {
         </>
       ),
     },
+    // Review change: Plan and Projects after Appliances: this property's own upkeep and projects (the menu's Plan and
+    // Projects show every property's)
+    {
+      id: 'plan',
+      label: 'Plan',
+      content: (
+        <Embedded>
+          <MaintenanceCalendar variant="" />
+        </Embedded>
+      ),
+    },
+    {
+      id: 'jobs',
+      label: 'Projects',
+      content: (
+        <Embedded>
+          <MyJobs variant="" />
+        </Embedded>
+      ),
+    },
     {
       id: 'documents',
       // Review change: Documents (was Documentation), the same as its menu item
@@ -519,12 +540,22 @@ function PropertyPage(_: ScreenProps) {
         </Embedded>
       ),
     },
-    // Review change: the home's other records (Shutoff map, Permits, …), moved here from the Dashboard; not for a new
-    // homeowner, who had no links to them there either
-    ...(fresh ? [] : [{ id: 'records', label: 'Records', content: <RecordsTab /> }]),
     { id: 'settings', label: 'Settings', content: <SettingsTab key={home.id} fresh={fresh} /> },
   ];
   const tabsEl = <PageTabs tabs={tabs} label="Home sections" />;
+  // Review change: Records is split up (_home-records.tsx): the Shutoff Map and Home Health Certificate open from buttons
+  // by the property's title (was its Records tab); not for a new homeowner, who has neither yet
+  const flow = useFlow();
+  const recordButtons = !fresh && (
+    <div className="hc-c95-records">
+      <Button variant="secondary" size="small" leadingIcon="location" onClick={() => flow.go('C65')} title="Where to turn off the water, gas and power">
+        Shutoff Map
+      </Button>
+      <Button variant="secondary" size="small" leadingIcon="shield" onClick={() => flow.go('C72')} title="A shareable summary of the home’s care, for buyers or insurers">
+        Home Health Certificate
+      </Button>
+    </div>
+  );
 
   if (mobile) {
     return (
@@ -533,6 +564,7 @@ function PropertyPage(_: ScreenProps) {
           <Icon name="home" size={16} />
           {summary}
         </p>
+        {recordButtons}
         {tabsEl}
       </MobileShell>
     );
@@ -545,7 +577,10 @@ function PropertyPage(_: ScreenProps) {
       <div className="hc-web">
         <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />
         <header className="hc-c95-head">
-          <h1 className="hc-h2">{name}</h1>
+          <div className="hc-c95-head__title">
+            <h1 className="hc-h2">{name}</h1>
+            {recordButtons}
+          </div>
           <p className="hc-medium hc-muted hc-c95-address">
             <Icon name="home" size={16} />
             {summary}

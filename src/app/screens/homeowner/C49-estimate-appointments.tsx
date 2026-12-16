@@ -189,7 +189,7 @@ export default function EstimateAppointments(_: ScreenProps) {
     booking === 'confirm' ? (
       <FormDialog
         title="Book this estimate visit?"
-        description={`${pro.name} comes to look at the job and confirm their quote. You pay the $45 fee at the visit.`}
+        description={`${pro.name} comes to look at the project and confirm their quote. You pay the $45 fee at the visit.`}
         fields={[]}
         values={{}}
         submitLabel="Book visit"
@@ -217,7 +217,7 @@ export default function EstimateAppointments(_: ScreenProps) {
         description={`${pro.name} will see you ${when.replace(' · ', ' at ')}. It’s in your Google Calendar, and they get the ${access === ACCESS[3] ? 'visit details' : 'access code'} now.`}
         fields={[]}
         values={{}}
-        submitLabel="Go to My jobs"
+        submitLabel="Go to My projects"
         cancelLabel="Done"
         countsAsEdit={false}
         onSave={() => flow.go('C40')}
@@ -269,7 +269,7 @@ export default function EstimateAppointments(_: ScreenProps) {
             Jobs / Estimate visits) */}
         <div className="hc-c49-web__title">
           <ConsoleBreadcrumb
-            parent={fromJobs ? jt.parent : 'Jobs'}
+            parent={fromJobs ? jt.parent : 'Projects'}
             parentTo={fromJobs ? jt.parentTo : screenPath('C40')}
             trail={[
               ...(fromJobs ? jt.trail : []),

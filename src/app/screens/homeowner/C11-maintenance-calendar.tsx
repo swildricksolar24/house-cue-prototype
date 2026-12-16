@@ -10,13 +10,16 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { Embedded, useEmbedded } from '../../shells/Embedded';
 import { MobileShell } from '../../shells/MobileShell';
+import { AllPropertiesPage } from './_all-properties';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { TaskIcon, type TaskIconKind } from './_task-icon';
 import { markTaskDone, useOwnerJobs } from '../../prototype/ownerJobs';
 import { useNewUser } from '../../prototype/newUser';
 import { savedItemTasks } from './_saved-tasks';
+import { materialTasks, materialWhat } from './_material-tasks';
 import { OWNER_STAGE_LABEL, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
 import { Card } from '../../../components/Card/Card';
 import { plural } from '../../format';
@@ -74,7 +77,32 @@ const tasks: PlanTask[] = ([
 // month cards with their jobs, Calendar shows each month as a calendar with the jobs on their days. ?view=calendar
 
 /** C11 Maintenance calendar (Plan tab) — Figma mobile 216:14971, web 216:16496 (J1 Home record step 1). States 110:4451… on B2. */
-export default function MaintenanceCalendar(_: ScreenProps) {
+/**
+ * Review change: Plan is shown for all properties (the menu's Plan: one section per property, _all-properties.tsx) and
+ * as each property's Plan tab (C95 ?tab=plan); both show this screen embedded.
+ */
+export default function MaintenanceCalendar(props: ScreenProps) {
+  const embedded = useEmbedded();
+  if (embedded) return <PlanScreen {...props} />;
+  return (
+    <AllPropertiesPage
+      kind="plan"
+      body={
+        <Embedded>
+          <PlanScreen {...props} />
+        </Embedded>
+      }
+    />
+  );
+}
+
+function PlanScreen(_: ScreenProps) {
+  // Review change: on a property's Plan tab, New project starts under that property (breadcrumb, Cancel back to the tab)
+  const onProperty = useSearchParams()[0].get('tab') === 'plan';
+  const newProject = onProperty ? '?from=plan&prop=plan' : '?from=plan';
+  const embeddedHere = useEmbedded();
+  // On Plan for all properties the page already says Plan, so a property's section shows only the buttons
+  const allView = embeddedHere && !onProperty;
   const { device, screenState: rawState, setScreenState } = usePrototype();
   const flow = useFlow();
   // Review change: completing a task (C12 Mark done) comes back here with ?done=<task id>: a confirmation on top, and
@@ -116,13 +144,28 @@ export default function MaintenanceCalendar(_: ScreenProps) {
       opens: 'C12',
     }))
     .filter((t) => MONTHS.includes(t.month));
-  const allTasks = [...(newOwner ? [] : tasks), ...savedTasks];
+  // Review change: the rooms' material upkeep (_material-tasks.ts: sealing grout, recaulking the tub, refinishing
+  // floors…), worked out from each room's Materials tab, in the month it's due; past due shows in November as Overdue
+  const roomTasks = materialTasks(newOwner).map(
+    (m): PlanTask => ({
+      id: m.id,
+      icon: m.icon,
+      title: m.detail.title,
+      meta: `${materialWhat(m)} · ${m.detail.due.split(' · ')[0].replace(/^(?!Overdue)/, 'Due ')}`,
+      tag: m.overdue ? 'Overdue' : m.detail.kind,
+      tone: m.overdue ? 'danger' : undefined,
+      month: m.month as Month,
+      day: m.day,
+      opens: 'C12',
+    }),
+  );
+  const allTasks = [...(newOwner ? [] : tasks), ...savedTasks, ...roomTasks];
   // Review change: This year counts the task list itself, for every homeowner: Done is the list's tasks marked done,
   // Due this month is November's tasks still on the list (was a fixed 12 done / 1 skipped / 4 due for the current
   // homeowner). Nothing on the list can be skipped yet, so Skipped is 0.
   const doneCount = allTasks.filter((t) => t.id === doneId || done.includes(t.id)).length;
   const doneTask = allTasks.find((t) => t.id === doneId);
-  const fresh = newOwner && jobs.length === 0 && savedTasks.length === 0;
+  const fresh = newOwner && jobs.length === 0 && savedTasks.length === 0 && roomTasks.length === 0;
   const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
   useEffect(() => {
     if (doneId) markTaskDone(doneId);
@@ -139,7 +182,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
       const [y, m, d] = j.needBy.split('-').map(Number);
       const month = MONTHS.find((x) => MONTH_INDEX[x] === m - 1 && yearOf(x) === y);
       if (!month) return [];
-      const meta = `${j.item || 'New job'} · Needed by ${shortIso(j.needBy)}`;
+      const meta = `${j.item || 'New project'} · Needed by ${shortIso(j.needBy)}`;
       return [{ id: j.id, icon: ownerJobIcon(j), title: j.title, meta, tag: OWNER_STAGE_LABEL[j.stage], month, day: d, opens: 'C13', href: ownerJobHref(j, 'plan') }];
     });
   // Review change: every task shows on both phone and web (some were web only or phone only)
@@ -196,7 +239,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
         <table className="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job">
           <thead>
             <tr>
-              <th scope="col">Job</th>
+              <th scope="col">Project</th>
               <th scope="col">System</th>
               <th scope="col">Status</th>
             </tr>
@@ -288,7 +331,7 @@ export default function MaintenanceCalendar(_: ScreenProps) {
                       .join(' '),
                   )}
                   aria-pressed={pickedDay === day}
-                  aria-label={`${month} ${day}: ${plural(jobs.length, 'job')}`}
+                  aria-label={`${month} ${day}: ${plural(jobs.length, 'project')}`}
                   onClick={() => setPicked(pickedDay === day ? null : `${month}-${day}`)}
                 >
                   {day}
@@ -430,12 +473,15 @@ export default function MaintenanceCalendar(_: ScreenProps) {
       <MobileShell header={{ title: 'Plan', showBack: false }} tab="plan">
         {doneBanner}
         {/* Review change: New job at the top, full width (as on web, it opens the New job page under Plan) */}
-        <Button fullWidth onClick={() => flow.go('C13', '?from=plan')}>
-          New job
+        <Button fullWidth onClick={() => flow.go('C13', newProject)}>
+          New project
         </Button>
         {/* Review change: Savings center (C27: rebates, service plans) opens from Plan; it had no way in before */}
         <Button fullWidth variant="secondary" onClick={() => flow.go('C27')}>
           Savings center
+        </Button>
+        <Button fullWidth variant="secondary" onClick={() => flow.go('C71')}>
+          Coming Replacements
         </Button>
         {yearCard}
         {/* Review change: the List / Calendar toggle is its own card on the phone too */}
@@ -448,15 +494,20 @@ export default function MaintenanceCalendar(_: ScreenProps) {
   return (
     <WebShell nav="plan">
       <div className="hc-web">
-        <header className="hc-c11-web__head">
-          <h1 className="hc-h2">Plan</h1>
+        <header className={['hc-c11-web__head', allView && 'hc-c11-web__head--end'].filter(Boolean).join(' ')}>
+          {allView ? null : embeddedHere ? <h2 className="hc-h3">Plan</h2> : <h1 className="hc-h2">Plan</h1>}
           {/* Review change: New job at the right of the title, like My jobs; opens the New job page under Plan */}
           {/* Review change: Savings center (C27: rebates, service plans) beside New job; it had no way in before */}
           <div className="hc-c11-web__actions">
+            {/* Review change: Coming Replacements (C71, was Replacement Budget under Records): what's due for replacement and
+                roughly what it'll cost */}
+            <Button variant="secondary" onClick={() => flow.go('C71')}>
+              Coming Replacements
+            </Button>
             <Button variant="secondary" onClick={() => flow.go('C27')}>
               Savings center
             </Button>
-            <Button onClick={() => flow.go('C13', '?from=plan')}>New job</Button>
+            <Button onClick={() => flow.go('C13', newProject)}>New project</Button>
           </div>
         </header>
         {doneBanner}

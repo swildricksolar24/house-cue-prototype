@@ -67,3 +67,7 @@
 /* Review change: the Documents tab's list, then Add a document under it */
 .hc-c23-docs { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-3); }
 .hc-c23-docs > :first-child { align-self: stretch; }
+
+/* Review change: the appliance type dropdown that takes the title's place in Edit */
+.hc-c23-type { flex: 1; min-width: 0; max-width: 320px; }
+.hc-mobile-shell .hc-c23-type { max-width: none; }

@@ -331,7 +331,7 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
             </h3>
           </div>
           <div className="hc-c88-perms">
-            {permGroup(m, 'jobs', 'Jobs')}
+            {permGroup(m, 'jobs', 'Projects')}
             {permGroup(m, 'admin', 'Tenants and account')}
           </div>
         </section>

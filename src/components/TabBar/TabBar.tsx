@@ -19,7 +19,7 @@ export type NavItem<K extends string = string> = {
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 /** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
-export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'records' | 'settings' | 'help' | 'agent' | 'jobs' | 'account';
+export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'settings' | 'help' | 'agent' | 'jobs' | 'account';
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
 export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account';
@@ -51,10 +51,9 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     // Review change: Appliances and Documents (web menu only): they open My Home's Appliances and Documents tabs
     { key: 'appliances', label: 'Appliances', icon: 'devices', to: '/appliances', webOnly: true },
     { key: 'plan', label: 'Plan', icon: 'calendar', to: '/plan' },
-    { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/jobs' },
-    { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true },
-    // Review change: Records (all properties' records) after Documents, web menu only, then a separator
-    { key: 'records', label: 'Records', icon: 'orders', to: '/records', webOnly: true, dividerAfter: true },
+    { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/jobs' },
+    // Review change: Records is gone from the menu (split up, screens/homeowner/_home-records.tsx); the separator is after Documents
+    { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true, dividerAfter: true },
     // Review change: Settings (split out of Account) and Help above Account, web menu only, after a separator
     { key: 'settings', label: 'Settings', icon: 'settings', to: '/settings', webOnly: true, section: 'General' },
     { key: 'help', label: 'Help', icon: 'help', to: '/help', webOnly: true },
@@ -62,14 +61,14 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   ],
   landlord: [
     { key: 'portfolio', label: 'Portfolio', icon: 'dashboard', to: '/landlord/portfolio' },
-    { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/landlord/jobs' },
+    { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/landlord/jobs' },
     { key: 'managers', label: 'Managers', icon: 'users', to: '/landlord/managers' },
     { key: 'account', label: 'Account', icon: 'account', to: '/landlord/account' },
   ],
   tenant: [
     { key: 'home', label: 'Dashboard', icon: 'home', to: '/tenant/home' },
     { key: 'agent', label: 'Agent', icon: 'agent', to: '/tenant/agent' },
-    { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/tenant/jobs' },
+    { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/tenant/jobs' },
     { key: 'account', label: 'Account', icon: 'account', to: '/tenant/account' },
   ],
 };

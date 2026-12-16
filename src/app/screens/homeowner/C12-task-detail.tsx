@@ -130,7 +130,8 @@ function Task() {
   const modelRow = fresh && !savedTask ? (
     <DetailRow icon={<TaskIcon kind={itemIcon} />} label="Model" value="Not added" />
   ) : (
-    itemModel && <DetailRow icon={<TaskIcon kind={itemIcon} />} label={/^[A-Z]/.test(itemModel) ? 'Model' : 'About'} value={itemModel} />
+    // Review change: a room's material upkeep (id "room-<room>~<task>", _material-tasks.ts) shows the material, e.g. Tub and Shower · Tile
+    itemModel && <DetailRow icon={<TaskIcon kind={itemIcon} />} label={id.startsWith('room-') ? 'Material' : /^[A-Z]/.test(itemModel) ? 'Model' : 'About'} value={itemModel} />
   );
   // Need a part? card, on web and mobile
   const partCard = (extraClass?: string) =>

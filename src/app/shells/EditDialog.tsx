@@ -53,6 +53,8 @@ type FormDialogProps = {
   /** Optional line under the title */
   description?: string;
   fields: FormDialogField[];
+  /** Review change: shown next to the title, e.g. a warranty's Active / Expired pill */
+  titleAside?: ReactNode;
   /** Starting values by field key */
   values: Record<string, string>;
   /** Primary button label (default "Save") */
@@ -89,7 +91,7 @@ type FormDialogProps = {
  * Connect / Sign in again / Disconnect (no fields or one; Disconnect uses a destructive Save). With no fields, focus starts
  * on Cancel.
  */
-export function FormDialog({ title, description, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', extraAction, onSave, onCancel }: FormDialogProps) {
+export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', extraAction, onSave, onCancel }: FormDialogProps) {
   const { device } = usePrototype();
   const [draft, setDraft] = useState<Record<string, string>>(() => withOther(fields, values));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -165,9 +167,18 @@ export function FormDialog({ title, description, fields, values, submitLabel = '
         {device === 'mobile' && <span className="hc-edit-dialog__grabber" aria-hidden />}
         <DialogClose onClick={onCancel} />
         <div className="hc-edit-dialog__head">
-          <h2 id="hc-edit-dialog-title" className="hc-h4">
-            {titleCase(title)}
-          </h2>
+          {titleAside ? (
+            <div className="hc-edit-dialog__title-row">
+              <h2 id="hc-edit-dialog-title" className="hc-h4">
+                {titleCase(title)}
+              </h2>
+              {titleAside}
+            </div>
+          ) : (
+            <h2 id="hc-edit-dialog-title" className="hc-h4">
+              {titleCase(title)}
+            </h2>
+          )}
           {description && <p className="hc-medium hc-muted">{description}</p>}
         </div>
         {children}

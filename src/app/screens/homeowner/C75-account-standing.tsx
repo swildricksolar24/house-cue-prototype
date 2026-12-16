@@ -27,7 +27,7 @@ export default function AccountStanding(_: ScreenProps) {
           </Banner>
           <div className="hc-c75-details">
             <MetricRow label="Limited" value="Opening new disputes" />
-            <MetricRow label="Not affected" value="Home record, plan, open jobs" />
+            <MetricRow label="Not affected" value="Home record, plan, open projects" />
           </div>
           <div className="hc-c75-actions">
             <Button onClick={flow.goNext}>Appeal</Button>
@@ -53,7 +53,7 @@ export default function AccountStanding(_: ScreenProps) {
             <section className="hc-c75-card">
               <div className="hc-c75-details">
                 <MetricRow label="Limited" value="Opening new disputes" />
-                <MetricRow label="Not affected" value="Home record, maintenance plan, open jobs, messages" />
+                <MetricRow label="Not affected" value="Home record, maintenance plan, open projects, messages" />
               </div>
             </section>
           </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RecordsCrumb, RECORDS_BACK } from './_home-records';
+import { RecordsCrumb, recordBack, recordNav, recordTab } from './_home-records';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
@@ -66,7 +66,7 @@ export default function ReplacementBudget(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Replacement budget', backTo: RECORDS_BACK }} tab="house" background="page">
+      <MobileShell header={{ title: 'Coming Replacements', backTo: recordBack('plan') }} tab={recordTab('plan')} background="page">
         <div className="hc-c71-content">
           {stats}
           {ITEMS.filter((i) => i.mobileMeta).map((i) => (
@@ -87,12 +87,12 @@ export default function ReplacementBudget(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="house">
+    <WebShell nav={recordNav('plan')}>
       <div className="hc-web">
-        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
-        <RecordsCrumb current="Replacement Budget" />
+        {/* Review change: Records is split up; this page now sits under Plan (_home-records.tsx) */}
+        <RecordsCrumb place="plan" current="Coming Replacements" />
         <header className="hc-c71-web__head">
-          <h1 className="hc-h2">Replacement budget</h1>
+          <h1 className="hc-h2">Coming Replacements</h1>
           <p className="hc-medium hc-muted">When big items are due and what to set aside each month</p>
         </header>
         <div className="hc-web__cols">

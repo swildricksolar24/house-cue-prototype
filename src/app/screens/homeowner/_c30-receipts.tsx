@@ -26,7 +26,7 @@ const RECEIPTS: Receipt[] = [
 
 const THIS_YEAR = `This year (${new Date().getFullYear()})`;
 const PERIODS = [THIS_YEAR, 'Last 12 months', 'Last 30 days', 'All time'];
-const INCLUDES = ['All receipts', 'Home jobs', 'Membership and credits'];
+const INCLUDES = ['All receipts', 'Home projects', 'Membership and credits'];
 const FORMATS = ['PDF', 'CSV spreadsheet'];
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -44,7 +44,7 @@ function pick(period: string, include: string) {
   return RECEIPTS.filter(
     (r) =>
       new Date(`${r.date}T12:00:00`) >= since &&
-      (include === 'All receipts' || (include === 'Home jobs' ? r.kind === 'job' : r.kind === 'membership')),
+      (include === 'All receipts' || (include === 'Home projects' ? r.kind === 'job' : r.kind === 'membership')),
   );
 }
 
@@ -75,7 +75,7 @@ function csvBlob(rows: Receipt[]) {
   const cell = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const lines = [
     'Date,Description,Type,Amount,Status',
-    ...rows.map((r) => [r.date, cell(r.title), r.kind === 'job' ? 'Home job' : 'Membership and credits', r.amount.toFixed(2), r.status].join(',')),
+    ...rows.map((r) => [r.date, cell(r.title), r.kind === 'job' ? 'Home project' : 'Membership and credits', r.amount.toFixed(2), r.status].join(',')),
     `,Total,,${rows.reduce((s, r) => s + r.amount, 0).toFixed(2)},`,
   ];
   return new Blob([lines.join('\r\n')], { type: 'text/csv' });
@@ -182,7 +182,7 @@ export function ReceiptsDownload({ onClose }: { onClose: () => void }) {
     <FormDialog
       key="options"
       title="Download receipts"
-      description={`Receipts for paid jobs, membership and credit packs at ${home.address}.`}
+      description={`Receipts for paid projects, membership and credit packs at ${home.address}.`}
       fields={[
         { key: 'period', label: 'Period', field: { kind: 'select', options: PERIODS } },
         { key: 'include', label: 'Include', field: { kind: 'select', options: INCLUDES } },

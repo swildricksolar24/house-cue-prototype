@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -40,7 +41,8 @@ export default function ServicePlanOffer(_: ScreenProps) {
 
   const fields = (
     <>
-      <Input label="Start date" required placeholder="e.g. Mar 1, 2027" value={start} onValueChange={setStart} />
+      {/* Review change: chosen on a calendar (was typed) */}
+      <TextDatePicker label="Start date" required value={start} onValueChange={setStart} years={[2026, 2030]} />
       <Input
         label="Preferred visit window" required
         placeholder="e.g. Weekday mornings"

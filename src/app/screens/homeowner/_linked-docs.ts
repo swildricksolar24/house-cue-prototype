@@ -1,11 +1,10 @@
-import { titleCase } from '../../format';
 import type { HomeItem } from '../../data/sample';
 import { getOwnerJobs } from '../../prototype/ownerJobs';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import { itemDetails } from './_item-details';
 import { homeItemsFor } from './_items';
 import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
-import { loadRooms, type Room } from './_rooms';
+import { loadRooms, roomNames, type Room } from './_rooms';
 
 /**
  * Review change: a document added with Add Document can be linked to any number of the property's rooms, appliances and
@@ -63,13 +62,13 @@ export function linkGroups(fresh: boolean): LinkGroup[] {
   }));
   const past = items.flatMap((i) =>
     (itemDetails[i.id]?.history ?? [])
-      .filter((h) => h.kind === 'Job')
+      .filter((h) => h.kind === 'Project')
       .map<LinkOption>((h) => ({ kind: 'job', id: `past:${i.id}:${h.title}`, label: h.title, sub: `${i.name} · ${h.date}`, itemId: i.id })),
   );
   return [
-    { group: 'Rooms', options: loadRooms(fresh).map((r) => ({ kind: 'room', id: r.id, label: r.name, sub: titleCase(r.level) })) },
+    { group: 'Rooms', options: loadRooms(fresh).map((r) => ({ kind: 'room', id: r.id, label: r.name, sub: r.type && r.type !== r.name ? r.type : undefined })) },
     { group: 'Appliances', options: items.map((i) => ({ kind: 'item', id: i.id, label: i.name, sub: i.where })) },
-    { group: 'Jobs', options: [...open, ...past] },
+    { group: 'Projects', options: [...open, ...past] },
   ];
 }
 
@@ -84,7 +83,7 @@ export const asDocRow = (d: LinkedDoc) => ({ title: d.title, meta: `${d.size} ·
 export function docsLinkedToRoom(fresh: boolean, room: Room, items: HomeItem[]): LinkedDoc[] {
   const ids = items.map((i) => i.id);
   return loadLinkedDocs(fresh).filter((d) =>
-    d.links.some((l) => (l.kind === 'room' ? l.id === room.id : l.kind === 'item' ? ids.includes(l.id) : l.room === room.name || (!!l.itemId && ids.includes(l.itemId)))),
+    d.links.some((l) => (l.kind === 'room' ? l.id === room.id : l.kind === 'item' ? ids.includes(l.id) : (!!l.room && roomNames(room).includes(l.room)) || (!!l.itemId && ids.includes(l.itemId)))),
   );
 }
 

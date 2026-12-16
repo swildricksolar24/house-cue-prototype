@@ -50,9 +50,9 @@ const ac = systems.find((s) => s.id === 'ac') ?? systems[0];
 const SHEETS: Record<'over-cap' | 'vendor-cancelled', { title: string; body: string; primary: string; reply: string }> = {
   'over-cap': {
     title: `Approve $412? It’s over your ${money(agent.spendCap)} cap`,
-    body: 'Total out-of-pocket for AC repair: $374 job + $38 trip fee. Auto-book is on, but anything over your cap needs your OK.',
+    body: 'Total out-of-pocket for AC repair: $374 project + $38 trip fee. Auto-book is on, but anything over your cap needs your OK.',
     primary: 'Approve $412 and book',
-    reply: 'Done. I booked it for $412 and added it to your jobs.',
+    reply: 'Done. I booked it for $412 and added it to your projects.',
   },
   'vendor-cancelled': {
     title: 'Zephyrline HVAC cancelled Thu 8–10 AM',
@@ -193,7 +193,7 @@ export default function AiAgentChat(_: ScreenProps) {
           <p className="hc-medium-semibold">Emergency booked</p>
           <p className="hc-small">Bluequail Air Service · $480 total incl. after-hours surcharge · Goldie will let them in.</p>
           <div className="hc-c09-booked__actions">
-            <Button onClick={() => flow.go('C18')}>View job</Button>
+            <Button onClick={() => flow.go('C18')}>View project</Button>
             <Button variant="secondary" onClick={() => addAgentReply('Calling Goldie now from your HouseCue number.')}>
               Call Goldie
             </Button>

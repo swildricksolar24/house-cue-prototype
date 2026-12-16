@@ -33,7 +33,7 @@ export function tenantAnswer(text: string, p: TenantInvite): TenantAnswer {
   }
   if (/\b(cost|costs|pay|paid|price|bill|invoice|charge)\b/.test(q)) {
     return {
-      text: `${company} pays for repairs, so you won’t be charged in HouseCue. They share job status with you, not prices. Ask them directly if you need a figure.`,
+      text: `${company} pays for repairs, so you won’t be charged in HouseCue. They share project status with you, not prices. Ask them directly if you need a figure.`,
     };
   }
   return {

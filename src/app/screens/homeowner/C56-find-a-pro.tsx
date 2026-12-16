@@ -19,12 +19,12 @@ export default function FindAPro(_: ScreenProps) {
     <div className="hc-c56-options">
       <button type="button" className="hc-c56-option" onClick={flow.goNext}>
         <ListRow
-          title="Share a job brief"
+          title="Share a project brief"
           description={mobile ? 'Send a ready-made brief to any contractor' : 'Ready-made brief for any contractor'}
         />
       </button>
       <button type="button" className="hc-c56-option" onClick={() => flow.go('C58')}>
-        <ListRow title="Log an outside job" description="Keep your home record complete" />
+        <ListRow title="Log an outside project" description="Keep your home record complete" />
       </button>
     </div>
   );

@@ -240,3 +240,51 @@ export function DatePicker({ label, hideLabel = false, required = false, value =
     </div>
   );
 }
+
+/**
+ * Review change: any date kept as text, read into "2026-12-01": "Nov 4, 2026", "11/04/2026", "2026-11-04", and the
+ * month or year typed into older free-text fields ("Mar 2019" is Mar 1, "2019" is Jan 1); '' when it isn't a date
+ */
+export function textToIsoDate(text: string) {
+  const t = text.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const iso = (y: number, m: number, d: number) => (m >= 0 && m < 12 && d >= 1 && d <= 31 ? `${y}-${pad(m + 1)}-${pad(d)}` : '');
+  const month = (name: string) => MONTHS_SHORT.findIndex((m) => m.toLowerCase() === name.slice(0, 3).toLowerCase());
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  if (m) return iso(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
+  m = /^([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})$/.exec(t);
+  if (m) return iso(Number(m[3]), month(m[1]), Number(m[2]));
+  m = /^([A-Za-z]{3,})\.?,?\s+(\d{4})$/.exec(t);
+  if (m) return iso(Number(m[2]), month(m[1]), 1);
+  m = /^(\d{4})$/.exec(t);
+  return m ? iso(Number(m[1]), 0, 1) : '';
+}
+
+/** "2026-11-04" → "11/04/2026" */
+export const formatNumericDate = (isoDate: string) => {
+  const d = fromIsoDate(isoDate);
+  return d ? `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}` : '';
+};
+
+export type TextDatePickerProps = Omit<DatePickerProps, 'value' | 'onValueChange'> & {
+  /** The date as the screen keeps it (see textToIsoDate) */
+  value: string;
+  /** The chosen date as text: "Nov 4, 2026" (format 'short') or "11/04/2026" ('numeric') */
+  onValueChange: (text: string) => void;
+  format?: 'short' | 'numeric';
+};
+
+/**
+ * Review change: every date in the prototype is chosen on a calendar, never typed. TextDatePicker is HC/Date Picker
+ * for a screen that keeps its date as text ("Nov 4, 2026" or "11/04/2026"), so a text box becomes a date picker without
+ * changing what the screen saves.
+ */
+export function TextDatePicker({ value, onValueChange, format = 'short', ...rest }: TextDatePickerProps) {
+  return (
+    <DatePicker
+      {...rest}
+      value={textToIsoDate(value)}
+      onValueChange={(v) => onValueChange(v ? (format === 'numeric' ? formatNumericDate(v) : formatIsoDate(v)) : '')}
+    />
+  );
+}

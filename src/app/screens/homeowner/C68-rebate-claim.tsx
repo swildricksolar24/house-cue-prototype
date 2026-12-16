@@ -13,7 +13,7 @@ import { Card } from '../../../components/Card/Card';
 import './C68-rebate-claim.css';
 
 const PROOF = [
-  { title: 'Invoice', description: 'Found in your vault · job J-20411' },
+  { title: 'Invoice', description: 'Found in your vault · project J-20411' },
   { title: 'AHRI certificate', description: 'Agent asked Desert Air for it' },
   { title: 'Model and serial', description: 'From your AC record' },
   { title: 'Installer license', description: 'ROC 312845 · verified' },

@@ -24,7 +24,7 @@ export default function AccountRecovery(_: ScreenProps) {
       <Input label="Full name" required placeholder="As on your account" autoComplete="name" value={f.name} onValueChange={set('name')} />
       <Input label="Home address" required placeholder="Street, city, ZIP" autoComplete="street-address" value={f.address} onValueChange={set('address')} />
       <Input label="Last payment" placeholder="Amount or last 4 card digits" value={f.payment} onValueChange={set('payment')} />
-      <Input label="A recent job" placeholder="For example, AC repair in June" value={f.job} onValueChange={set('job')} />
+      <Input label="A recent project" placeholder="For example, AC repair in June" value={f.job} onValueChange={set('job')} />
       <Input label="New email to use" required type="email" placeholder="you@example.com" value={f.email} onValueChange={set('email')} />
     </>
   );

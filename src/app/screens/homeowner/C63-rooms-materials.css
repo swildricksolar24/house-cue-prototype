@@ -60,7 +60,8 @@
   display: grid;
   /* Review change: Room (icon + name) | Level | Appliances; Walls, Flooring and the Edit column are removed */
   /* review change: Room fixed at 180px so Level sits further left; then Appliances, Documents and Open Jobs */
-  grid-template-columns: 180px minmax(0, 1fr) repeat(3, 96px);
+  /* Review change: no Level column */
+  grid-template-columns: minmax(180px, 1fr) repeat(3, 120px);
   gap: var(--hc-space-4);
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);

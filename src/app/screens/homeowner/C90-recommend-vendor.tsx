@@ -19,9 +19,9 @@ type Source = 'jobs' | 'outside';
 
 /** Pros from the homeowner's jobs (Figma C90). `mobileOnly` / `webOnly` follow which frame lists them. */
 const pros = [
-  { id: 'zephyrline', name: 'Zephyrline HVAC', meta: 'HVAC · 2 jobs · last Oct 2026' },
-  { id: 'bluequail', name: 'Bluequail Air Service', meta: 'HVAC · 1 job · Aug 2' },
-  { id: 'fernhollow', name: 'Fernhollow Pool Care', meta: 'Pool care · 1 job · May 30', webOnly: true },
+  { id: 'zephyrline', name: 'Zephyrline HVAC', meta: 'HVAC · 2 projects · last Oct 2026' },
+  { id: 'bluequail', name: 'Bluequail Air Service', meta: 'HVAC · 1 project · Aug 2' },
+  { id: 'fernhollow', name: 'Fernhollow Pool Care', meta: 'Pool care · 1 project · May 30', webOnly: true },
   {
     id: 'copperwick',
     name: 'Copperwick Pipe Co.',
@@ -86,7 +86,7 @@ export default function RecommendVendor(_: ScreenProps) {
     <div className="hc-c90-segmented" role="tablist" aria-label="Who do you recommend?">
       {(
         [
-          ['jobs', isWeb ? 'A pro from my jobs' : 'From my jobs'],
+          ['jobs', isWeb ? 'A pro from my projects' : 'From my projects'],
           ['outside', isWeb ? 'A business not on HouseCue' : 'Not on HouseCue'],
         ] as const
       ).map(([key, label]) => (
@@ -105,7 +105,7 @@ export default function RecommendVendor(_: ScreenProps) {
   );
 
   const proOptions = (
-    <div className={isWeb ? 'hc-c90-options hc-c90-options--web' : 'hc-c90-options'} role="radiogroup" aria-label="Pros from your jobs">
+    <div className={isWeb ? 'hc-c90-options hc-c90-options--web' : 'hc-c90-options'} role="radiogroup" aria-label="Pros from your projects">
       {pros
         .filter((p) => isWeb || !p.webOnly)
         .map((p) => (

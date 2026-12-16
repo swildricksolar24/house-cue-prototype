@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
@@ -136,7 +137,7 @@ export function PropertyDetailsEditor({
   const listEditor = <T extends { id: string }>(
     key: 'appliances' | 'jobs' | 'vendors',
     items: T[],
-    columns: { field: keyof T & string; label: string; placeholder: string }[],
+    columns: { field: keyof T & string; label: string; placeholder: string; date?: boolean }[],
     blank: () => T,
     addLabel: string,
     extra?: ReactNode,
@@ -146,7 +147,18 @@ export function PropertyDetailsEditor({
         <div className="hc-pd__rows" role="table" aria-label={key}>
           {items.map((item, i) => (
             <div key={item.id} className="hc-pd__row" role="row" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr)) auto` }}>
-              {columns.map((c) => (
+              {columns.map((c) =>
+                // Review change: a date column is chosen on a calendar (was typed)
+                c.date ? (
+                  <TextDatePicker
+                    key={c.field}
+                    label={c.label}
+                    hideLabel={i > 0}
+                    value={String(item[c.field] ?? '')}
+                    onValueChange={(v) => set(key, items.map((x) => (x.id === item.id ? { ...x, [c.field]: v } : x)) as never)}
+                    years={[1980, 2026]}
+                  />
+                ) : (
                 <Input
                   key={c.field}
                   label={c.label}
@@ -155,7 +167,8 @@ export function PropertyDetailsEditor({
                   value={String(item[c.field] ?? '')}
                   onValueChange={(v) => set(key, items.map((x) => (x.id === item.id ? { ...x, [c.field]: v } : x)) as never)}
                 />
-              ))}
+                ),
+              )}
               <button type="button" className="hc-pd__remove" aria-label={`Remove ${String(item[columns[0].field]) || 'row'}`} onClick={() => set(key, items.filter((x) => x.id !== item.id) as never)}>
                 <Icon name="delete" size={20} />
               </button>
@@ -259,26 +272,26 @@ export function PropertyDetailsEditor({
     },
     {
       id: 'jobs',
-      title: 'Job history',
-      summary: d.jobs.length ? `${plural(d.jobs.length, 'job')}` : 'None yet',
+      title: 'Project history',
+      summary: d.jobs.length ? `${plural(d.jobs.length, 'project')}` : 'None yet',
       body: listEditor<JobItem>(
         'jobs',
         d.jobs,
         [
-          { field: 'date', label: 'When', placeholder: 'e.g. Mar 2025' },
-          { field: 'job', label: 'Job', placeholder: 'e.g. HVAC tune-up' },
+          { field: 'date', label: 'When', placeholder: 'Choose a date', date: true },
+          { field: 'job', label: 'Project', placeholder: 'e.g. HVAC tune-up' },
           { field: 'vendor', label: 'Vendor', placeholder: 'e.g. Desert Air Co.' },
           { field: 'cost', label: 'Cost', placeholder: 'e.g. $129' },
         ],
         () => ({ id: newId(), date: '', job: '', vendor: '', cost: '' }),
-        'Add job',
+        'Add project',
         <Button
           size="small"
           variant="secondary"
           onClick={() => {
             const fresh = JOB_FILE.filter((j) => !d.jobs.some((x) => x.id === j.id));
             onChange({ ...d, jobs: [...d.jobs, ...fresh] });
-            setNote(`Imported ${fresh.length} jobs from job-history.csv.`);
+            setNote(`Imported ${fresh.length} projects from project-history.csv.`);
           }}
         >
           Import a CSV
@@ -293,7 +306,7 @@ export function PropertyDetailsEditor({
         <>
           {suggested.length > 0 && (
             <div className="hc-pd__suggest">
-              <span className="hc-small hc-muted">From job history:</span>
+              <span className="hc-small hc-muted">From project history:</span>
               {suggested.map((v) => (
                 <button key={v} type="button" className="hc-pd__chip" onClick={() => onChange({ ...d, vendors: [...d.vendors, { id: newId(), name: v, trade: TRADES[v] ?? '', phone: '' }] })}>
                   <StatusPill label={`+ ${v}`} tone="neutral" />

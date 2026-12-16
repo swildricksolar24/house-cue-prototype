@@ -7,7 +7,8 @@ import { screenPath } from '../../prototype/journeys';
  * these in place of links to Rooms and materials (C63), Systems and appliances (C05), the item page (C23) or Documents
  * (C24) on their own.
  */
-export type HomeTab = 'property' | 'rooms' | 'appliances' | 'documents' | 'records' | 'settings';
+// Review change: Plan and Projects ('jobs') tabs after Appliances: each property's own upkeep and projects
+export type HomeTab = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'documents' | 'settings';
 
 /** My Home on one of its tabs, with any extra search ("&add=1") */
 export const homeTab = (tab: HomeTab, extra = '') => `${screenPath('C95', 'homeowner')}?tab=${tab}${extra}`;

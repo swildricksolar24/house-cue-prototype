@@ -52,7 +52,7 @@ const articles: HelpArticle[] = [
     ratings: 126,
   },
   {
-    title: 'Cancel or reschedule a job',
+    title: 'Cancel or reschedule a project',
     description: 'Fees, timing and refunds',
     published: 'Oct 21, 2026',
     author: 'Marco Ibarra',
@@ -117,7 +117,7 @@ const articles: HelpArticle[] = [
   },
   {
     title: 'Household and caregiver access',
-    description: 'Who can see what, and who can approve jobs',
+    description: 'Who can see what, and who can approve projects',
     published: 'Aug 6, 2026',
     author: 'Dana Whitfield',
     stars: 4,
@@ -125,7 +125,7 @@ const articles: HelpArticle[] = [
   },
   {
     title: 'Change orders',
-    description: 'Approving extra work in the middle of a job',
+    description: 'Approving extra work in the middle of a project',
     published: 'Jul 30, 2026',
     author: 'Marco Ibarra',
     stars: 3,
@@ -373,7 +373,7 @@ export default function HelpAndContactSupport(_: ScreenProps) {
             <Card className="hc-c32-card hc-c32-card--gap" padding="large" gap={1}>
               <h2 className="hc-large-bold">What your agent will share</h2>
               <p className="hc-small hc-muted">
-                A short summary, the AC repair job with Zephyrline HVAC, the change order and your last 5 messages. You
+                A short summary, the AC repair project with Zephyrline HVAC, the change order and your last 5 messages. You
                 won’t have to repeat yourself.
               </p>
             </Card>

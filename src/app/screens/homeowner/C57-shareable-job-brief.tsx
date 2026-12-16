@@ -30,7 +30,7 @@ export default function ShareableJobBrief(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell
-        header={{ title: 'Job brief' }}
+        header={{ title: 'Project brief' }}
         bottom={
           <BottomActions
             primaryLabel="Share link"
@@ -58,7 +58,7 @@ export default function ShareableJobBrief(_: ScreenProps) {
       <div className="hc-web">
         <header className="hc-c57-web__head">
           <div>
-            <h1 className="hc-h2">Shareable job brief</h1>
+            <h1 className="hc-h2">Shareable project brief</h1>
             <p className="hc-medium hc-muted">Ready to send to any contractor</p>
           </div>
           <Button variant="secondary" onClick={() => setCopied(true)}>

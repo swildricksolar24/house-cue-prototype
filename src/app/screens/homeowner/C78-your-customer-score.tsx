@@ -50,8 +50,8 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
         <>
           <p className="hc-h4">Building your score</p>
           <ScoreBar value={1 / 3} />
-          <p className="hc-medium-semibold">1 of 3 jobs rated</p>
-          <p className="hc-small hc-muted">Until 3 jobs are rated, pros see “New customer” instead of a number.</p>
+          <p className="hc-medium-semibold">1 of 3 projects rated</p>
+          <p className="hc-small hc-muted">Until 3 projects are rated, pros see “New customer” instead of a number.</p>
         </>
       ) : (
         <>
@@ -64,10 +64,10 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
             {view === 'flag-off'
               ? 'Vendors don’t see your score yet. We’re collecting ratings now and will tell you before pros can see it.'
               : landlord
-                ? 'Vendors see it on rental jobs.'
+                ? 'Vendors see it on rental projects.'
                 : 'Pros see this one number, nothing else.'}
           </p>
-          {web && <p className="hc-small hc-muted">Based on 7 rated jobs · updated Nov 6</p>}
+          {web && <p className="hc-small hc-muted">Based on 7 rated projects · updated Nov 6</p>}
         </>
       )}
     </Card>
@@ -76,8 +76,8 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
   const feeds = (
     <Card>
       <h2 className="hc-large-bold">What feeds your score</h2>
-      {web && <p className="hc-small hc-muted">Only you see this list. No individual rating, job or pro is shown.</p>}
-      <ListRow title="Pros’ private ratings after each job" description="Access, communication and payment, 1–5 each" />
+      {web && <p className="hc-small hc-muted">Only you see this list. No individual rating, project or pro is shown.</p>}
+      <ListRow title="Pros’ private ratings after each project" description="Access, communication and payment, 1–5 each" />
       <ListRow
         title="Platform events"
         description={landlord ? 'Late cancellations, no-shows, late payments and tenant access' : 'Late cancellations, no-shows and late payments'}

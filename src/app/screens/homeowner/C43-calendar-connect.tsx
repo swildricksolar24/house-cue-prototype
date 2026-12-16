@@ -141,7 +141,7 @@ export default function CalendarConnect(_: ScreenProps) {
       >
         <div className="hc-c43-content">
           <h1 className="hc-h3">Let your agent see when you’re free</h1>
-          <p className="hc-medium">Your agent proposes estimate and job times that fit your calendar.</p>
+          <p className="hc-medium">Your agent proposes estimate and project times that fit your calendar.</p>
           {options}
           {fromSetup && connectBlock}
           <p className="hc-small hc-muted">We read busy and free times only, never event details (assumption).</p>
@@ -158,7 +158,7 @@ export default function CalendarConnect(_: ScreenProps) {
       <div className="hc-web">
         <header className="hc-c43-web__head">
           <h1 className="hc-h2">Connect your calendar</h1>
-          <p className="hc-medium hc-muted">Needed to schedule estimates and jobs automatically</p>
+          <p className="hc-medium hc-muted">Needed to schedule estimates and projects automatically</p>
         </header>
         <div className="hc-web__cols">
           <div className="hc-web__col">

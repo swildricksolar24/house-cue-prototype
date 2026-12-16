@@ -12,7 +12,7 @@ import { isEmail } from './_editable-row';
 import './_tenants-access-dialog.css';
 
 /** What tenants can see (same copy as C82 Tenants & access) */
-const TENANTS_SEE = 'Report categories you allow, status only (costs hidden), and prior maintenance jobs. Never earlier tenants’ requests (#189).';
+const TENANTS_SEE = 'Report categories you allow, status only (costs hidden), and prior maintenance projects. Never earlier tenants’ requests (#189).';
 
 /** The Access times drop-down (the windows tenants use in the sample data) */
 const ACCESS_WINDOWS = ['Not set yet', 'Any weekday', 'Weekdays 7–9 AM', 'Weekdays 9 AM–noon', 'Weekdays after 5 PM', 'Evenings', 'Weekends'];

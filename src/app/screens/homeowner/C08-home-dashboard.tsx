@@ -85,8 +85,24 @@ export default function HomeDashboard(_: ScreenProps) {
   // large ("5 rooms", "14 items"), Edit at the top right, and a strip along the bottom: the rooms' icons, or the icons of
   // the items that need attention (the "6 need attention" pill sits next to the count). Side by side on web, stacked on the phone.
   const attentionItems = items.filter((i) => i.tone !== 'success');
-  // Review change: the home record's other pages (Shutoff map, Replacement budget, Improvement cost log, Home Health
-  // certificate, Permits, Money saved) moved to My Home's Records tab; their links under the tiles are gone
+  // Review change: Records is split up (_home-records.tsx): Money Saved is a card here; the other pages are on the
+  // property's page, Plan and Documents
+  const moneySaved = !fresh && (
+    <Card className="hc-c08-saved" padding="large" gap={1} aria-labelledby="hc-c08-saved-title">
+      <div className="hc-c08-saved__head">
+        <div>
+          <h2 className="hc-large-bold" id="hc-c08-saved-title">
+            Money Saved
+          </h2>
+          <p className="hc-small hc-muted">What HouseCue has saved you this membership year.</p>
+        </div>
+        <Button variant="tertiary" size="small" onClick={() => flow.go('C51')}>
+          See details
+        </Button>
+      </div>
+      <StatTile label="Saved this year" value="$86" meta="Warranty claim · dishwasher pump" />
+    </Card>
+  );
   const homeTiles = (
     <div className="hc-c08-home">
       <button type="button" className="hc-c08-home__tile" onClick={() => flow.go('C95', '?tab=rooms')} aria-label={`Edit rooms and materials: ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}`}>
@@ -152,6 +168,7 @@ export default function HomeDashboard(_: ScreenProps) {
         <RequestsVisitsCard owner device="mobile" />
         <h2 className="hc-large-bold">Your Home</h2>
         {homeTiles}
+        {moneySaved}
         {checklist}
         {tip}
       </MobileShell>
@@ -223,6 +240,7 @@ export default function HomeDashboard(_: ScreenProps) {
               {homeTiles}
             </Card>
             <RequestsVisitsCard owner device="web" />
+            {moneySaved}
             {checklist}
           </div>
         </div>

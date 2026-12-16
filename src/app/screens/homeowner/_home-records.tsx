@@ -1,49 +1,67 @@
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import type { HomeownerNavKey } from '../../../components/TabBar/TabBar';
 import { usePropertyAddress } from '../../prototype/homeNickname';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { useFlow } from '../../prototype/flow';
 import { onActivateKey } from '../../shells/DialogClose';
-import { homeTab, propertiesPath } from './_home-links';
+import { homeownerPaths } from '../../shells/navPaths';
+import { homeTab, propertyCrumb } from './_home-links';
 import './C40-my-jobs.css';
 
 /**
- * Review change: the home's other records (Shutoff map, Replacement budget, Improvement cost log, Home Health
- * certificate, Permits, Money saved) live on My Home's Records tab, not as links on the Dashboard. Each page sits under
- * My Home: the menu shows Home and the breadcrumb is My Home / Records / <page>.
+ * Review change: Records is split up. It was a list of six pages (its own menu item and a property tab) that was hard to
+ * explain; each page now sits where people look for it:
+ * - Shutoff Map and Home Health Certificate: the property's page (buttons by its title)
+ * - Coming Replacements (C71, was Replacement Budget): Plan
+ * - Permits (C77) and Improvements (C66, was Improvement Cost Log): Documents
+ * - Money Saved (C51): a card on the Dashboard
+ * Each page's breadcrumb, menu item, phone tab and back follow its new place.
  */
-export const HOME_RECORDS: { code: string; title: string; icon: IconName }[] = [
-  { code: 'C65', title: 'Shutoff Map', icon: 'location' },
-  { code: 'C71', title: 'Replacement Budget', icon: 'dollar-sign' },
-  { code: 'C66', title: 'Improvement Cost Log', icon: 'orders' },
-  { code: 'C72', title: 'Home Health Certificate', icon: 'shield' },
-  { code: 'C77', title: 'Permits', icon: 'document' },
-  { code: 'C51', title: 'Money Saved', icon: 'data' },
+export type RecordPlace = 'property' | 'plan' | 'documents' | 'dashboard';
+
+const PLACE_NAV: Record<RecordPlace, HomeownerNavKey> = { property: 'house', plan: 'plan', documents: 'documents', dashboard: 'home' };
+/** The phone's tab: Documents isn't on the phone's tab bar, so its pages sit under Property there */
+const PLACE_TAB: Record<RecordPlace, 'house' | 'plan' | 'home'> = { property: 'house', plan: 'plan', documents: 'house', dashboard: 'home' };
+const PLACE_LABEL: Record<Exclude<RecordPlace, 'property'>, string> = { plan: 'Plan', documents: 'Documents', dashboard: 'Dashboard' };
+
+/** The menu item a record page highlights */
+export const recordNav = (place: RecordPlace) => PLACE_NAV[place];
+/** The phone tab a record page shows as current */
+export const recordTab = (place: RecordPlace) => PLACE_TAB[place];
+/** Where a record page's back goes when there's no page before it */
+export const recordBack = (place: RecordPlace) => (place === 'property' ? homeTab('property') : homeownerPaths[PLACE_NAV[place]]);
+
+/** A record page's breadcrumb: Properties / <property> / <page>, else Plan, Documents or Dashboard / <page> */
+export function RecordsCrumb({ place, current }: { place: RecordPlace; current: string }) {
+  const propName = usePropertyAddress();
+  if (place === 'property') return <ConsoleBreadcrumb {...propertyCrumb(propName)} current={current} />;
+  return <ConsoleBreadcrumb parent={PLACE_LABEL[place]} parentTo={recordBack(place)} current={current} />;
+}
+
+export type RecordLink = { code: string; title: string; note: string; icon: IconName };
+
+/** Permits and Improvements, under Documents */
+export const DOCUMENT_RECORDS: RecordLink[] = [
+  { code: 'C77', title: 'Permits', note: 'Permits on file for work done on the house', icon: 'document' },
+  { code: 'C66', title: 'Improvements', note: 'Upgrades you’ve paid for, kept for tax time when you sell', icon: 'orders' },
 ];
 
-/** My Home's Records tab: one row per record page */
-export function RecordsTab() {
+/** Rows that open record pages: an icon, the title and a plain line on what it is */
+export function RecordLinks({ links }: { links: RecordLink[] }) {
   const flow = useFlow();
   return (
     <div className="hc-c40-tenant-list">
-      {HOME_RECORDS.map((r) => (
+      {links.map((r) => (
         <div key={r.code} className="hc-c40-tenant-row hc-c40-tenant-row--link" role="link" tabIndex={0} onClick={() => flow.go(r.code)} onKeyDown={onActivateKey(() => flow.go(r.code))}>
           <span className="hc-c40-job-icon" aria-hidden>
             <Icon name={r.icon} size={24} />
           </span>
           <div className="hc-c40-tenant-row__text">
             <p className="hc-medium-semibold">{r.title}</p>
+            <p className="hc-small hc-muted">{r.note}</p>
           </div>
         </div>
       ))}
     </div>
   );
 }
-
-/** A record page's breadcrumb: Properties / <property> / Records / <page> */
-export function RecordsCrumb({ current }: { current: string }) {
-  const propName = usePropertyAddress();
-  return <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} trail={[{ label: propName, to: homeTab('property') }, { label: 'Records', to: homeTab('records') }]} current={current} />;
-}
-
-/** Where a record page's phone back goes when there's no page before it */
-export const RECORDS_BACK = homeTab('records');

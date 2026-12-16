@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useRef, useState } from 'react';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -90,7 +91,8 @@ export default function LicenseAndInsurance(_: ScreenProps) {
         onValueChange={setBoard}
       />
       <Input label="Class" required value={licenseClass} onValueChange={setLicenseClass} />
-      <Input label="Expiry date" required placeholder="MM/DD/YYYY" value={licenseExpiry} onValueChange={setLicenseExpiry} />
+      {/* Review change: chosen on a calendar (was typed as MM/DD/YYYY); kept in that form for the expiry check */}
+      <TextDatePicker label="Expiry date" required format="numeric" value={licenseExpiry} onValueChange={setLicenseExpiry} years={[2024, 2036]} />
       <ImagePlaceholder label="License photo" height={120} className="hc-v02-photo" />
     </ProCard>
   );
@@ -99,7 +101,7 @@ export default function LicenseAndInsurance(_: ScreenProps) {
       <Input label="General liability carrier" required value={carrier} onValueChange={setCarrier} />
       <Input label="Policy number" required value={policy} onValueChange={setPolicy} />
       <Input label="Limits" required value={limits} onValueChange={setLimits} />
-      <Input label="Expiry date" required placeholder="MM/DD/YYYY" value={insuranceExpiry} onValueChange={setInsuranceExpiry} error={expiryError} />
+      <TextDatePicker label="Expiry date" required format="numeric" value={insuranceExpiry} onValueChange={setInsuranceExpiry} error={expiryError} years={[2024, 2036]} />
       <Button variant="secondary" onClick={() => fileInput.current?.click()}>
         Upload certificate (PDF)
       </Button>

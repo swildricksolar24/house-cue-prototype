@@ -348,7 +348,7 @@ function SettingsPage(_: ScreenProps) {
       />
       {deleteLink}
       <p className="hc-small hc-muted">
-        Deleting erases your personal data. Job, payment and dispute records are kept for legal, fraud and tax reasons.
+        Deleting erases your personal data. Project, payment and dispute records are kept for legal, fraud and tax reasons.
       </p>
     </Card>
   );

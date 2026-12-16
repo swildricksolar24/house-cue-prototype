@@ -102,7 +102,7 @@ export default function AccessWindows(_: ScreenProps) {
     <Card>
       <h2 className="hc-large-bold">Note for pros</h2>
       <p className="hc-small hc-muted">
-        Shared with every pro {company} books for a job at your home, with the visit details. Don’t include door codes
+        Shared with every pro {company} books for a project at your home, with the visit details. Don’t include door codes
         here: put those in Entry details.
       </p>
       <Input

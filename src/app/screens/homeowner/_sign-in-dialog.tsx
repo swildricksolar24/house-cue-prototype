@@ -215,7 +215,7 @@ export function SignInDialog({
           <section className="hc-sign-in__section hc-sign-in__section--check" aria-label="Extra check for big decisions">
             <SettingRow
               title="Ask for a code before big decisions"
-              description="Approving jobs over $500 or changing payment methods needs a code, even when you’re signed in"
+              description="Approving projects over $500 or changing payment methods needs a code, even when you’re signed in"
               checked={draft.bigCheck}
               onCheckedChange={(on) => update({ bigCheck: on }, on ? 'Extra check turned on.' : 'Extra check turned off.')}
             />

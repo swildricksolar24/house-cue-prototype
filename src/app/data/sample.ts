@@ -88,7 +88,8 @@ export const homes: Home[] = [
 export const currentHome = homes[0];
 
 /** The homes on Marty's account, as in C38 Multi-home switcher (Figma 26:3187 … 26:3220). Picked from the header / side nav home picker. */
-export type AccountHome = { id: string; address: string; city: string; zip: string; meta: string; label: string };
+/** Review change: address2 is the optional second address line (apartment, suite or unit), set by Add Property */
+export type AccountHome = { id: string; address: string; address2?: string; city: string; zip: string; meta: string; label: string };
 export const accountHomes: AccountHome[] = [
   { id: 'palm', address: '2218 W Palm Ln', city: 'Phoenix', zip: '85015', meta: 'Owner · Member · 14 items', label: 'Member home' },
   { id: 'saguaro', address: '5530 E Saguaro Dr', city: 'Tucson', zip: '85712', meta: 'Owner · Free plan · 6 of 10 items', label: 'Free plan' },
@@ -322,10 +323,10 @@ export const sampleInvites: Record<InviteRole, SampleInvite> = {
     },
     placeMeta: 'Your role: Co-manager · 5 properties · 9 doors · valid for 14 days',
     roleLabel: 'Co-manager',
-    can: ['See every property, tenant request and job', 'Approve repairs up to $500', 'Message tenants and pros'],
+    can: ['See every property, tenant request and project', 'Approve repairs up to $500', 'Message tenants and pros'],
     needsLabel: 'Needs Biff’s OK',
     needsOk: ['Repairs over $500', 'Add or remove properties', 'Change payment methods'],
-    spend: '$500 per job',
+    spend: '$500 per project',
     get signInTitle() {
       return `Sign in to help manage ${getCompanyName()}`;
     },

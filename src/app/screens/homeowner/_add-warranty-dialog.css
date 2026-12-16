@@ -1,5 +1,5 @@
 /* Review change: Add Warranty's coverage, documents, files and web links (_add-warranty-dialog.tsx) */
-.hc-warranty-form { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-warranty-form { display: flex; flex-direction: column; gap: var(--hc-space-5); }
 .hc-warranty-form__group { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 .hc-warranty-form__group legend { margin-bottom: var(--hc-space-2); padding: 0; }
 .hc-warranty-form__checks { display: flex; flex-direction: column; max-height: 180px; overflow-y: auto; border: var(--hc-hairline); border-radius: var(--hc-radius-md); padding: var(--hc-space-1); }
@@ -19,7 +19,31 @@
 /* Review change: a warranty's details (WarrantyDetailsDialog) */
 .hc-warranty-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
 .hc-edit-dialog--mobile .hc-warranty-details { grid-template-columns: minmax(0, 1fr); }
-.hc-warranty-details__row { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-bottom: var(--hc-space-3); border-bottom: var(--hc-hairline); }
+.hc-warranty-details__row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hc-warranty-details__row--wide { grid-column: 1 / -1; }
 .hc-warranty-details dd { margin: 0; overflow-wrap: anywhere; }
 .hc-warranty-details__tag { display: inline-flex; padding: 2px var(--hc-space-3); border-radius: 999px; background: var(--hc-selected); color: var(--hc-text); }
+
+/* Review change: the pop-ups in four titled sections (Warranty Details, Coverage Period, What’s Covered, Paperwork),
+   set apart by their headings and space (no lines between them); the fields two to a row on the web, one on the phone */
+.hc-warranty-section { display: flex; flex-direction: column; gap: var(--hc-space-3); min-width: 0; }
+.hc-warranty-section__title { margin: 0; color: var(--hc-text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.hc-warranty-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-4); align-items: start; }
+.hc-edit-dialog--mobile .hc-warranty-grid { grid-template-columns: minmax(0, 1fr); }
+.hc-warranty-grid__wide { grid-column: 1 / -1; }
+.hc-warranty-grid__stack { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+/* When it ends, worked out from the start date and length (or lifetime) */
+.hc-warranty-period { display: flex; align-items: center; gap: var(--hc-space-2); margin: 0; padding: var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-page); color: var(--hc-text); }
+.hc-warranty-period > svg { flex-shrink: 0; color: var(--hc-success, var(--hc-text-muted)); }
+.hc-warranty-period--expired > svg { color: var(--hc-text-muted); }
+
+/* Review change: the steps in an Upcoming row's pop-up (_record-dialog.tsx) */
+.hc-record-steps { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding-left: 1.25em; }
+/* Review change: the project pop-up (_record-dialog.tsx): its timeline, next-step buttons and paperwork list */
+.hc-record-timeline { display: flex; flex-direction: column; gap: var(--hc-space-3); margin: 0; padding: 0; list-style: none; }
+.hc-record-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-3); }
+.hc-record-docs { display: flex; flex-direction: column; gap: var(--hc-space-3); margin: 0; padding: 0; list-style: none; }
+.hc-record-docs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--hc-space-3); align-items: center; }
+.hc-record-docs li > .hc-icon { grid-row: 1 / 3; }
+.hc-record-docs li > .hc-small { grid-column: 2; }
+.hc-record-docs li > :last-child { grid-column: 3; grid-row: 1 / 3; }

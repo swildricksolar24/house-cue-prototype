@@ -160,7 +160,7 @@ export default function AgentMemory(_: ScreenProps) {
             <ListRow title={a.title} description={a.meta} icon={g.icon} className={`hc-c10-log-row__item hc-c10-log-row__item--${g.tone}`} />
             {a.job && (
               <Button variant="secondary" size="small" className="hc-c10-log-row__job" onClick={() => flow.go(a.job!)}>
-                View job
+                View project
               </Button>
             )}
           </div>

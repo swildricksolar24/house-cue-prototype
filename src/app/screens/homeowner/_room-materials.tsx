@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Card } from '../../../components/Card/Card';
 import { Button } from '../../../components/Button/Button';
@@ -10,7 +11,7 @@ import { logActivity } from '../../prototype/activityLog';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { loadJson, saveJson } from '../../prototype/store';
 import { FormDialog } from '../../shells/EditDialog';
-import { LEVELS, materialsFor, materialsFromPhoto, type MaterialKey, type Room, type RoomMaterials } from './_rooms';
+import { LEVELS, materialsFor, materialsFromPhoto, renamedRoom, roomOwnName, roomType, type MaterialKey, type Room, type RoomMaterials } from './_rooms';
 import './_media-dialogs.css';
 import './C64-room-detail.css';
 
@@ -35,15 +36,16 @@ export const saveRoomHistory = (fresh: boolean, id: string, list: RoomChange[]) 
 
 /* ---------------- Cards ---------------- */
 
-type RowKey = MaterialKey | 'level';
-type Row = { key: RowKey; label: string; options?: string[]; placeholder?: string };
+type RowKey = MaterialKey | 'roomName' | 'level';
+type Row = { key: RowKey; label: string; options?: string[]; placeholder?: string; date?: boolean };
 
 /** Review change: the room's fields in cards, grouped by what they're about; a card with nothing for this room is left out */
 const GROUPS: { title: string; keys: RowKey[]; wide?: RowKey[] }[] = [
-  { title: 'Room', keys: ['level', 'size'] },
-  { title: 'Floors', keys: ['flooring', 'floorSize', 'floorInstalled'], wide: ['flooring'] },
-  { title: 'Walls, Ceiling and Windows', keys: ['walls', 'ceiling', 'windows'], wide: ['walls'] },
-  { title: 'Counters, Cabinets and Fixtures', keys: ['countertops', 'backsplash', 'cabinets', 'tubShower'] },
+  // Review change: Room Name on its own line, then Level and Size side by side (Level is asked here, not in Add a Room)
+  { title: 'Room', keys: ['roomName', 'level', 'size'], wide: ['roomName'] },
+  { title: 'Floors', keys: ['flooring', 'floorSize', 'floorInstalled', 'floorCare'], wide: ['flooring'] },
+  { title: 'Walls, Ceiling and Windows', keys: ['walls', 'wallsPainted', 'ceiling', 'windows', 'windowsInstalled'] },
+  { title: 'Counters, Cabinets and Fixtures', keys: ['countertops', 'countertopCare', 'backsplash', 'cabinets', 'tubShower', 'tubShowerCaulked'] },
 ];
 
 /**
@@ -52,8 +54,13 @@ const GROUPS: { title: string; keys: RowKey[]; wide?: RowKey[] }[] = [
  * saves on Enter or when you leave it; Esc puts it back. Each save goes to onCommit with its label, for the page's Undo row.
  */
 export function MaterialCards({ room, onCommit }: { room: Room; onCommit: (next: Room, label: string) => void }) {
-  const rows: Row[] = [{ key: 'level', label: 'Level', options: LEVELS }, ...materialsFor(room.name)];
-  const valueOf = (k: RowKey) => (k === 'level' ? room.level : (room.materials[k] ?? ''));
+  // Review change: Room Name (optional for a typed room: empty, its title is its type) replaces Level
+  const rows: Row[] = [
+    { key: 'roomName', label: 'Room Name', placeholder: room.type ? `Optional, shows as ${room.type} without one` : 'e.g. Sunroom' },
+    { key: 'level', label: 'Level', options: LEVELS },
+    ...materialsFor(roomType(room), room.materials),
+  ];
+  const valueOf = (k: RowKey) => (k === 'roomName' ? roomOwnName(room) : k === 'level' ? room.level : (room.materials[k] ?? ''));
   const fromRoom = () => Object.fromEntries(rows.map((r) => [r.key, valueOf(r.key)])) as Record<RowKey, string>;
   const [drafts, setDrafts] = useState(fromRoom);
   // Other picked, before its name is typed
@@ -71,10 +78,15 @@ export function MaterialCards({ room, onCommit }: { room: Room; onCommit: (next:
     setOtherOpen((o) => ({ ...o, [row.key]: false }));
     const v = value.trim();
     if (v === valueOf(row.key)) return;
-    if (row.key === 'level') {
-      if (v) onCommit({ ...room, level: v }, row.label);
-      return;
+    // Review change: a Room Name becomes the room's title; cleared, the title goes back to its type (an Other room
+    // has no type, so its name stays)
+    if (row.key === 'roomName') {
+      const next = v || room.type;
+      if (!next) return setDraft(row.key)(valueOf(row.key));
+      return onCommit(renamedRoom(room, next), row.label);
     }
+    // Level is optional
+    if (row.key === 'level') return onCommit({ ...room, level: v }, row.label);
     const key = row.key;
     const materials: RoomMaterials = { ...room.materials };
     if (v) materials[key] = v;
@@ -94,7 +106,7 @@ export function MaterialCards({ room, onCommit }: { room: Room; onCommit: (next:
   };
 
   const label = (row: Row) =>
-    row.key !== 'level' && room.fromPhoto?.includes(row.key) ? (
+    row.key !== 'roomName' && row.key !== 'level' && room.fromPhoto?.includes(row.key) ? (
       <span className="hc-c64-label">
         {row.label} <StatusPill label="From photo" tone="info" />
       </span>
@@ -104,6 +116,9 @@ export function MaterialCards({ room, onCommit }: { room: Room; onCommit: (next:
 
   const field = (row: Row, wide: boolean) => {
     const cls = wide ? 'hc-c64-wide' : undefined;
+    // Review change: a date is chosen on a calendar and saves when picked
+    if (row.date)
+      return <TextDatePicker key={row.key} className={cls} label={label(row)} value={valueOf(row.key)} onValueChange={(v) => commit(row, v)} years={[1950, 2026]} />;
     if (!row.options)
       return (
         <Input
@@ -123,7 +138,6 @@ export function MaterialCards({ room, onCommit }: { room: Room; onCommit: (next:
       <div key={row.key} className={['hc-c64-field', cls].filter(Boolean).join(' ')}>
         <Select
           label={label(row)}
-          required={row.key === 'level'}
           placeholder="Choose…"
           options={row.options.map((o) => ({ value: o, label: o }))}
           value={other ? OTHER : saved}
@@ -195,8 +209,8 @@ export function RoomPhotoDialog({ room, onSave, onCancel }: { room: Room; onSave
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => () => (photo?.url ? URL.revokeObjectURL(photo.url) : undefined), [photo]);
 
-  const fields = materialsFor(room.name);
-  const found = materialsFromPhoto(room.name);
+  const fields = materialsFor(roomType(room));
+  const found = materialsFromPhoto(roomType(room));
   const foundRows = fields.filter((f) => found[f.key]);
   const fresh = foundRows.filter((f) => !room.materials[f.key]);
 

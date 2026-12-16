@@ -174,10 +174,10 @@ const propertyKey = (fresh: boolean, homeId: string) => (fresh ? 'hc-new-owner-p
  */
 export function loadProperty(
   fresh: boolean,
-  home: { id: string; address: string; city: string; zip: string },
+  home: { id: string; address: string; address2?: string; city: string; zip: string },
   signup: SavedHome | null,
 ): PropertyInfo {
-  const address = { street: home.address, city: home.city, state: 'AZ', zip: home.zip };
+  const address = { street: home.address, street2: home.address2 ?? '', city: home.city, state: 'AZ', zip: home.zip };
   let known: PropertyInfo = { ...BLANK, ...address };
   if (fresh && signup) {
     const d = signup.details;

@@ -43,7 +43,7 @@ export function AskTenantDialog({
   return (
     <FormDialog
       title="Ask the tenant"
-      description={`To ${tenant} about “${report}”. Sent by text and in their HouseCue app; their reply shows on this job.`}
+      description={`To ${tenant} about “${report}”. Sent by text and in their HouseCue app; their reply shows on this project.`}
       width="wide"
       fields={[]}
       values={{}}

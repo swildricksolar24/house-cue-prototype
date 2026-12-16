@@ -26,7 +26,7 @@ const LEDE = 'HouseCue keeps your home’s record, plans its upkeep and gets tru
 const welcomePoints: { icon: IconName; title: string; body: string }[] = [
   { icon: 'home', title: 'Know your home', body: 'Systems, documents, invoices and history in one place.' },
   { icon: 'calendar', title: 'Never miss upkeep', body: 'A maintenance plan for your climate and your systems.' },
-  { icon: 'service', title: 'Pros, booked for you', body: 'Quotes compared and jobs booked, with your approval.' },
+  { icon: 'service', title: 'Pros, booked for you', body: 'Quotes compared and projects booked, with your approval.' },
 ];
 
 function WelcomePoints() {

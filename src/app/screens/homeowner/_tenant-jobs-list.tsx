@@ -37,7 +37,7 @@ export function useNoJobsYet(owner: boolean): boolean {
 
 /** Status only: shown under the list on Jobs and Home */
 const TENANT_JOBS_NOTE =
-  'Your landlord shows job status only. Prices and invoices aren’t shown, and earlier tenants’ requests are never shown.';
+  'Your landlord shows project status only. Prices and invoices aren’t shown, and earlier tenants’ requests are never shown.';
 
 /**
  * Review change: the tenant's jobs list, shared by the Jobs page (C40) and Home's Requests and visits card (C84) so the
@@ -138,7 +138,7 @@ export function TenantJobsList({
     );
   const shown = pageSize ? filtered.slice((page - 1) * pageSize, page * pageSize) : filtered;
   const pastParam = pageSize && page > 1 ? `&past=${page}` : '';
-  const pager = pageCount > 1 && <Pagination className="hc-c40-pages" page={page} pageCount={pageCount} onPageChange={setPage} label="Past jobs pages" />;
+  const pager = pageCount > 1 && <Pagination className="hc-c40-pages" page={page} pageCount={pageCount} onPageChange={setPage} label="Past projects pages" />;
   const count = (f: 'all' | TenantGroup) => (f === 'all' ? sorted.length : sorted.filter((j) => tenantGroup(j) === f).length);
   const when = (j: TenantJob) => j.when ?? j.next;
   const vendorLine = (name?: string) => {
@@ -164,7 +164,7 @@ export function TenantJobsList({
   const rowClass = (j: TenantJob, base: string) => [base, j.kind === 'closed' && 'hc-c40-row--done'].filter(Boolean).join(' ');
 
   const chips = (counts: boolean) => (
-    <ChipGroup role="radiogroup" aria-label="Show jobs">
+    <ChipGroup role="radiogroup" aria-label="Show projects">
       {[{ key: 'all' as const, label: 'All' }, ...TENANT_GROUPS.filter((g) => groups.includes(g.key))].map((f) => (
         <Chip
           key={f.key}
@@ -218,7 +218,7 @@ export function TenantJobsList({
       {(filters || newRequest) && (
       <div className="hc-c40-tenant-bar">
         {filters && chips(true)}
-        {newRequest && <Button onClick={() => navigate(`${screenPath('C13')}?from=${from}`)}>New job</Button>}
+        {newRequest && <Button onClick={() => navigate(`${screenPath('C13')}?from=${from}`)}>New project</Button>}
       </div>
       )}
       {shown.length ? (
@@ -227,7 +227,7 @@ export function TenantJobsList({
           <table className={['hc-c40-table', 'hc-c40-table--tenant', whenInJob && 'hc-c40-table--when-in-job'].filter(Boolean).join(' ')}>
             <thead>
               <tr>
-                <th scope="col">Job</th>
+                <th scope="col">Project</th>
                 <th scope="col">Vendor</th>
                 {!whenInJob && <th scope="col">When</th>}
                 <th scope="col">Status</th>

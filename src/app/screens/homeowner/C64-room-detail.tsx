@@ -14,15 +14,20 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
-import { plural, titleWords } from '../../format';
+import { plural } from '../../format';
 import { TaskIcon } from './_task-icon';
 import { Icon } from '../../../components/Icon/Icon';
 import { FormDialog } from '../../shells/EditDialog';
-import { itemsInRoom, LEVELS, loadRooms, SAMPLE_ROOMS, saveRooms, updateRoom, type Room } from './_rooms';
+import { itemsInRoomOf, loadRooms, renamedRoom, SAMPLE_ROOMS, saveRooms, updateRoom, type Room } from './_rooms';
+import { fromRoomForm, ROOM_FORM_FIELDS, roomFormValues } from './_room-form';
 import { loadRoomHistory, MaterialCards, RoomPhotoDialog, saveRoomHistory, UndoRow } from './_room-materials';
-import { roomDocs, roomJobs } from './_room-records';
+import { roomDocs, roomHistory, roomUpcoming } from './_room-records';
+import { planTaskId } from './_saved-tasks';
+import { RecordDialog, type RecordView } from './_record-dialog';
+import type { HistoryKind } from './_item-details';
+import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { AddDocumentDialog } from './_c24-add-document';
-import { OWNER_STAGE_LABEL, ownerJobHref, shortIso } from './_owner-jobs';
+import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { PageTabs } from './_page-tabs';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, ITEM_DIALOG_STATE, propertiesPath } from './_home-links';
@@ -45,6 +50,9 @@ import './C64-room-detail.css';
  * room's own, or one of its appliances') and Jobs (open ones, then past ones from its appliances' history; New Job
  * starts with this room). Add contents is gone.
  */
+/** History's Type pill: the same tones as an appliance's History */
+const HISTORY_TONE: Record<HistoryKind, StatusTone> = { Project: 'info', Task: 'success', 'Check-up': 'neutral' };
+
 export default function RoomDetail(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
@@ -54,6 +62,9 @@ export default function RoomDetail(_: ScreenProps) {
   const propName = usePropertyAddress();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [dialog, setDialog] = useState<'photo' | 'room' | 'delete' | 'doc' | 'item' | null>(null);
+  // Review change: an Upcoming or History row opens its details in a pop-up (_record-dialog.tsx); from History, the
+  // appliance it was done on can be opened from there
+  const [record, setRecord] = useState<{ view: RecordView; itemId?: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // Review change: the room page sits under My Home (its Rooms tab), not the Dashboard: back and the breadcrumb go there
   const backToRooms = () => flow.go('C95', '?tab=rooms');
@@ -61,9 +72,11 @@ export default function RoomDetail(_: ScreenProps) {
   const navigate = useNavigate();
   const rooms = loadRooms(fresh);
   const room = rooms.find((r) => r.id === params.get('room')) ?? rooms[0] ?? (fresh ? null : SAMPLE_ROOMS[0]);
-  const items = room ? itemsInRoom(room.name, fresh) : [];
+  // Review change: under any name the room has gone by, so renaming it keeps its appliances
+  const items = room ? itemsInRoomOf(room, fresh) : [];
   const docs = room ? roomDocs(room, items, fresh) : [];
-  const jobs = room ? roomJobs(room, items) : [];
+  const upcoming = room ? roomUpcoming(room, items, fresh) : [];
+  const done = room ? roomHistory(items) : [];
   const name = room?.name ?? 'Room';
   const history = room ? loadRoomHistory(fresh, room.id) : [];
   // The "… saved" note is for the room it was saved on
@@ -94,18 +107,16 @@ export default function RoomDetail(_: ScreenProps) {
     room && dialog === 'photo' ? (
       <RoomPhotoDialog room={room} onSave={(next) => commit(next, 'Photo Materials', false)} onCancel={() => setDialog(null)} />
     ) : room && dialog === 'room' ? (
-      // Review change: the room's name and level, and Delete room, moved here from the Edit button on its row (C63)
+      // Review change: Room Type and Room Name, as in Add a Room (Level was removed), and Delete Room
       <FormDialog
         title={`Edit ${name}`}
         description="Its appliances and materials stay with it."
-        fields={[
-          { key: 'name', label: 'Room Name', field: { kind: 'text', placeholder: 'e.g. Guest bedroom' } },
-          { key: 'level', label: 'Level', field: { kind: 'select', options: LEVELS } },
-        ]}
-        values={{ name, level: room.level }}
+        fields={ROOM_FORM_FIELDS}
+        values={roomFormValues(room)}
         onSave={(v) => {
-          if (v.name === room.name && v.level === room.level) return setDialog(null);
-          commit({ ...room, name: v.name, level: v.level }, v.name !== room.name ? 'Room Name' : 'Level');
+          const { type, name: next } = fromRoomForm(v);
+          if (type === room.type && next === room.name) return setDialog(null);
+          commit({ ...renamedRoom(room, next), type }, type !== room.type ? 'Room Type' : 'Room Name');
         }}
         onCancel={() => setDialog(null)}
         extraAction={{ label: 'Delete Room', onClick: () => setDialog('delete') }}
@@ -353,47 +364,93 @@ export default function RoomDetail(_: ScreenProps) {
     ),
   );
   const newJob = () => flow.go('C13', `?from=jobs&room=${encodeURIComponent(name)}`);
-  const jobsSection = section(
-    'jobs',
-    'Jobs',
-    jobs.length || null,
-    jobs.length > 0 && add('New Job', newJob),
-    jobs.length === 0 ? (
-      <StateBlock title="No jobs in this room yet" body={`Jobs for your ${name.toLowerCase()} and its appliances show up here.`} actionLabel="New Job" onAction={newJob} />
+  // Review change: Upcoming and History (were one Projects tab), the same as an appliance's pop-up: Upcoming is the
+  // room's open projects, then the upkeep due for its appliances; History is what was done on them, newest first
+  const upcomingSection = section(
+    'upcoming',
+    'Upcoming',
+    upcoming.length || null,
+    upcoming.length > 0 && add('New Project', newJob),
+    upcoming.length === 0 ? (
+      <StateBlock title="Nothing coming up in this room" body={`Open projects and scheduled upkeep for your ${name.toLowerCase()} and its appliances show up here.`} actionLabel="New Project" onAction={newJob} />
     ) : (
       rows(
-        ['Job', 'For', 'Pro', 'Cost', 'Status'],
-        jobs.map((j) =>
-          j.open
-            ? {
-                key: j.key,
-                icon: <TaskIcon kind="wrench" />,
-                title: j.job.title,
-                sub: j.job.stage === 'booked' && j.job.visit ? j.job.visit : j.job.needBy ? `Needed by ${shortIso(j.job.needBy)}` : 'Open',
-                cells: [j.for, j.job.proName ?? '—', '—'],
-                mobileSub: [j.for, j.job.stage === 'booked' ? j.job.proName : null].filter(Boolean).join(' · '),
-                pill: <StatusPill label={OWNER_STAGE_LABEL[j.job.stage]} tone="info" />,
-                onClick: () => navigate(ownerJobHref(j.job, 'jobs')),
-              }
-            : {
-                key: j.key,
-                icon: <TaskIcon kind="wrench" />,
-                title: j.title,
-                sub: j.date,
-                cells: [j.for, j.by, j.cost ?? '—'],
-                mobileSub: [j.date, j.for, j.cost].filter(Boolean).join(' · '),
-                pill: <StatusPill label="Done" tone="success" />,
-                // Review change: a past job opens its appliance's pop-up on History, where the job is logged
-                onClick: () => openItem(j.itemId, 'history'),
-              },
-        ),
+        ['Upcoming', 'For', 'When', 'Status'],
+        upcoming.map((u) => {
+          if (u.kind === 'project') {
+            const when = u.job.stage === 'booked' && u.job.visit ? u.job.visit : u.job.needBy ? `Needed by ${shortIso(u.job.needBy)}` : 'Open';
+            return {
+              key: u.key,
+              icon: <TaskIcon kind="wrench" />,
+              title: u.job.title,
+              sub: 'Project',
+              cells: [u.for, when],
+              mobileSub: [u.for, when].join(' · '),
+              pill: <StatusPill label={OWNER_STAGE_LABEL[u.job.stage]} tone="info" />,
+              onClick: () => setRecord({ view: { kind: 'project', job: u.job, for: u.for } }),
+            };
+          }
+          if (u.kind === 'material')
+            return {
+              key: u.key,
+              icon: <TaskIcon kind={u.icon} />,
+              title: u.title,
+              sub: 'Upkeep',
+              cells: [u.for, u.when],
+              mobileSub: [u.for, u.when].join(' · '),
+              pill: <StatusPill label={u.tag} tone={u.overdue ? 'danger' : 'info'} />,
+              onClick: () => setRecord({ view: { kind: 'task', title: u.title, when: u.when, tag: u.tag, for: u.for, taskId: u.taskId } }),
+            };
+          const taskId = u.taskId ?? planTaskId(u.item.name, u.title);
+          return {
+            key: u.key,
+            icon: <Icon name="tasks" size={24} />,
+            title: u.title,
+            // A booked pro visit isn't upkeep from the plan
+            sub: taskId ? 'Upkeep' : 'Booked visit',
+            cells: [u.for, u.when],
+            mobileSub: [u.for, u.when].join(' · '),
+            pill: <StatusPill label={u.tag} tone={u.tag === 'Overdue' ? 'danger' : 'info'} />,
+            // Review change: opens its details in a pop-up (was the task page, or the appliance for a booked visit)
+            onClick: () => setRecord({ view: { kind: 'task', title: u.title, when: u.when, tag: u.tag, for: u.for, taskId, search: `&item=${u.item.id}` } }),
+          };
+        }),
       )
     ),
   );
+  const historySection = section(
+    'history',
+    'History',
+    done.length || null,
+    null,
+    done.length === 0 ? (
+      <StateBlock title="Nothing logged in this room yet" body={`Projects, upkeep and check-ups done on your ${name.toLowerCase()}'s appliances show up here.`} />
+    ) : (
+      rows(
+        ['What', 'For', 'Done by', 'Cost', 'Type'],
+        done.map((h) => ({
+          key: h.key,
+          icon: h.kind === 'Project' ? <TaskIcon kind="wrench" /> : <Icon name={h.kind === 'Task' ? 'tasks' : 'visibility'} size={24} />,
+          title: h.title,
+          sub: h.note ? `${h.date} · ${h.note}` : h.date,
+          cells: [h.for, h.by, h.cost ?? '—'],
+          mobileSub: [h.date, h.for, h.cost].filter(Boolean).join(' · '),
+          pill: <StatusPill label={h.kind} tone={HISTORY_TONE[h.kind]} />,
+          // It opens its appliance's pop-up on History, where it's logged
+          onClick: () => setRecord({ view: { kind: 'history', entry: h, for: h.for, itemId: h.itemId }, itemId: h.itemId }),
+        })),
+      )
+    ),
+  );
+  const recordDialog = record && (
+    <RecordDialog
+      record={record.view}
+      onClose={() => setRecord(null)}
+      onOpenAppliance={record.itemId ? () => (setRecord(null), openItem(record.itemId!, 'history')) : undefined}
+    />
+  );
   const undoRow = <UndoRow note={note} top={top} onUndo={undo} />;
-  // Level, then how many appliances, documents and jobs the room has
-  // Review change: in Title Case (Ground Floor · 3 Appliances · 6 Documents · 3 Jobs)
-  const summary = room && titleWords([room.level, plural(items.length, 'appliance'), plural(docs.length, 'document'), plural(jobs.length, 'job')].filter(Boolean).join(' · '));
+  // Review change: no line under the room's name (its level, appliances, documents and projects): the tabs show all of it
   // Review change: each tab's list sits in a card on the phone too, now that the tab panel behind is plain (like Details)
   const panel = (body: ReactNode) => <Card>{body}</Card>;
   const tabs = room && (
@@ -401,10 +458,14 @@ export default function RoomDetail(_: ScreenProps) {
       label="Room sections"
       tabs={[
         // Review change: Materials is its own cards (like My Home's Details), not one card
-        { id: 'materials', label: 'Materials', content: materials },
+        // Review change: Details (was Materials): the room's name and size, then its materials
+        { id: 'details', label: 'Details', content: materials },
         { id: 'appliances', label: 'Appliances', count: items.length, content: panel(appliances) },
+        // Review change: Upcoming and History (were Projects, after Documents), then Documents: Materials, Appliances,
+        // Upcoming, History, Documents, the same order of ideas as the property's tabs and an appliance's pop-up
+        { id: 'upcoming', label: 'Upcoming', count: upcoming.length, content: panel(upcomingSection) },
+        { id: 'history', label: 'History', count: done.length, content: panel(historySection) },
         { id: 'documents', label: 'Documents', count: docs.length, content: panel(documents) },
-        { id: 'jobs', label: 'Jobs', count: jobs.length, content: panel(jobsSection) },
       ]}
     />
   );
@@ -418,7 +479,6 @@ export default function RoomDetail(_: ScreenProps) {
       >
         {room ? (
           <div className="hc-c64-content">
-            <p className="hc-small hc-muted">{summary}</p>
             {tabs}
             {undoRow}
           </div>
@@ -427,6 +487,7 @@ export default function RoomDetail(_: ScreenProps) {
         )}
         {dialogs}
         {itemDialog}
+        {recordDialog}
       </MobileShell>
     );
   }
@@ -445,7 +506,6 @@ export default function RoomDetail(_: ScreenProps) {
                   <h1 className="hc-h2">{name}</h1>
                   {editRoom}
                 </div>
-                <p className="hc-medium hc-muted">{summary}</p>
               </div>
             </header>
             {tabs}
@@ -457,6 +517,7 @@ export default function RoomDetail(_: ScreenProps) {
       </div>
       {dialogs}
       {itemDialog}
+      {recordDialog}
     </WebShell>
   );
 }

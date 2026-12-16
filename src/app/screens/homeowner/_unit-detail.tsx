@@ -103,9 +103,9 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
   );
 
   const jobsCard = (
-    <Card className="hc-c79-card hc-c79-jobs" aria-label="Jobs">
+    <Card className="hc-c79-card hc-c79-jobs" aria-label="Projects">
       {jobs.length === 0 ? (
-        <p className="hc-medium hc-muted">No jobs for {name} right now.</p>
+        <p className="hc-medium hc-muted">No projects for {name} right now.</p>
       ) : device === 'mobile' ? (
         jobs.map((j) => (
           <button key={j.id} type="button" className="hc-c79-unit__job" onClick={() => flow.go('C86', `?job=${j.id}`)}>
@@ -135,7 +135,7 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
   const vendors = useVendors(p, unit);
   const TABS: PageTab[] = [
     { id: 'tenant', label: 'Tenant', content: tenantCard },
-    { id: 'jobs', label: 'Jobs', count: jobs.length, content: jobsCard },
+    { id: 'jobs', label: 'Projects', count: jobs.length, content: jobsCard },
     { id: 'notices', label: 'Lifecycle Notices', count: notices.length, content: <Card className="hc-c79-card hc-c79-tabcard"><NoticesList property={p} unit={unit} /></Card> },
     { id: 'vendors', label: 'Vendors & Contractors', count: vendors.length, content: <Card className="hc-c79-card hc-c79-tabcard"><VendorsList property={p} unit={unit} /></Card> },
     {

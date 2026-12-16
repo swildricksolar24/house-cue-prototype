@@ -154,8 +154,8 @@ export default function EmptyStates(_: ScreenProps) {
       <EmptyBlock
         illustration="Illustration: empty toolbox"
         icon={mobile ? undefined : 'tasks'}
-        title="No jobs yet"
-        body="When you book a pro, your jobs show up here."
+        title="No projects yet"
+        body="When you book a pro, your projects show up here."
         heading={heading}
       >
         <Button fullWidth={mobile} onClick={requestService}>
@@ -163,16 +163,16 @@ export default function EmptyStates(_: ScreenProps) {
         </Button>
       </EmptyBlock>
     ) : filter === 'past' ? (
-      <EmptyBlock icon={mobile ? undefined : 'search'} title="No past jobs" body="Jobs you finish show up here." heading={heading}>
+      <EmptyBlock icon={mobile ? undefined : 'search'} title="No past projects" body="Projects you finish show up here." heading={heading}>
         <Button variant="link" onClick={() => (device === 'mobile' ? setFilter('upcoming') : flow.go('C40'))}>
-          {device === 'mobile' ? 'See upcoming jobs' : 'See all jobs'}
+          {device === 'mobile' ? 'See upcoming projects' : 'See all projects'}
         </Button>
       </EmptyBlock>
     ) : (
       <EmptyBlock
         icon={mobile ? undefined : 'success'}
         title="You’re caught up"
-        body="No jobs need you right now. We’ll let you know when something comes up."
+        body="No projects need you right now. We’ll let you know when something comes up."
         heading={heading}
       >
         <Button fullWidth={mobile} onClick={requestService}>
@@ -233,8 +233,8 @@ export default function EmptyStates(_: ScreenProps) {
     return (
       <MobileShell header="home" tab="jobs">
         {kindSwitch}
-        <h1 className="hc-h3">My jobs</h1>
-        <ChipGroup role="radiogroup" aria-label="Show jobs">
+        <h1 className="hc-h3">My projects</h1>
+        <ChipGroup role="radiogroup" aria-label="Show projects">
           {FILTERS.map((f) => (
             <Chip
               key={f.id}
@@ -265,7 +265,7 @@ export default function EmptyStates(_: ScreenProps) {
       <div className="hc-web">
         <h1 className="hc-h2">Empty states</h1>
         {kindSwitch}
-        {emptyTable('hc-x01-jobs', 'My jobs (C40)', ['Job', 'Vendor', 'Status'], jobsEmpty)}
+        {emptyTable('hc-x01-jobs', 'My projects (C40)', ['Project', 'Vendor', 'Status'], jobsEmpty)}
         {emptyTable(
           'hc-x01-docs',
           'Document vault (C24)',

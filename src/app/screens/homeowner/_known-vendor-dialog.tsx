@@ -88,7 +88,7 @@ export function KnownVendorDialog({
   return (
     <FormDialog
       title="Approve a known vendor"
-      description={`${job} · ${property} · estimate ${estimate}. Pick a ${trade.toLowerCase()} pro you’ve hired before; they get the job without a round of quotes.`}
+      description={`${job} · ${property} · estimate ${estimate}. Pick a ${trade.toLowerCase()} pro you’ve hired before; they get the project without a round of quotes.`}
       width="wide"
       fields={[{ key: 'limit', label: 'Approve up to', field: { kind: 'select', options: limits } }]}
       values={{ limit: limits[0] }}
@@ -110,7 +110,7 @@ export function KnownVendorDialog({
             key={v.id}
             icon="service"
             title={i === 0 ? `${v.name} · most used` : v.name}
-            description={`★ ${v.rating} · ${plural(v.jobs, 'job')} for you · usually ${v.usual} · next opening ${v.next}`}
+            description={`★ ${v.rating} · ${plural(v.jobs, 'project')} for you · usually ${v.usual} · next opening ${v.next}`}
             selected={v.id === vendorId}
             onClick={() => setVendorId(v.id)}
           />

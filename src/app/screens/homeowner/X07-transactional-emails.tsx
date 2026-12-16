@@ -71,12 +71,12 @@ export default function TransactionalEmails(_: ScreenProps) {
           </li>
         </ul>
         <p>
-          We hold your payment and release it to the pro after you sign off. If something’s wrong, report it from the job
+          We hold your payment and release it to the pro after you sign off. If something’s wrong, report it from the project
           page.
         </p>
         <div>
           <Button size="small" onClick={() => flow.go('C18')}>
-            View job
+            View project
           </Button>
         </div>
         <p>

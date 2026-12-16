@@ -28,11 +28,10 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   findPro: 'C56',
   // Review change: the Home page (C95), under Agent in the menu
   house: 'C95',
-  // Review change: the web menu's Appliances, Documents and Records are for all properties (C95 ?all=…, _all-properties.tsx);
+  // Review change: the web menu's Appliances and Documents are for all properties (Records is split up, _home-records.tsx) (C95 ?all=…, _all-properties.tsx);
   // a property's own tabs are on its page under Property
   appliances: 'C95?all=appliances',
   documents: 'C95?all=documents',
-  records: 'C95?all=records',
   plan: 'C11',
   agent: 'C09',
   jobs: 'C40',

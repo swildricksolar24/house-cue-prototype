@@ -33,10 +33,11 @@ export function setHomeTypes(fresh: boolean, homeId: string, types: string[]) {
 }
 
 /** Adds a property to the account; its nickname is saved by the caller (homeNickname.ts) */
-export function addProperty(fresh: boolean, p: { address: string; city: string; zip: string; types: string[] }): AccountHome {
+export function addProperty(fresh: boolean, p: { address: string; address2?: string; city: string; zip: string; types: string[] }): AccountHome {
   const home: AccountHome = {
     id: `home-${Date.now().toString(36)}`,
     address: p.address.trim(),
+    ...(p.address2?.trim() ? { address2: p.address2.trim() } : {}),
     city: p.city.trim(),
     zip: p.zip.trim(),
     meta: 'Owner · Free plan · 0 items',

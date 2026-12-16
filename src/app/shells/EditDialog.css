@@ -43,6 +43,9 @@
 .hc-edit-dialog--mobile .hc-edit-dialog__extra { margin-right: 0; }
 .hc-edit-dialog__head { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-edit-dialog__head > * { margin: 0; }
+/* Review change: the title with something beside it (titleAside), e.g. a status pill */
+.hc-edit-dialog__title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-edit-dialog__title-row > h2 { margin: 0; }
 .hc-edit-dialog__actions {
   display: flex;
   justify-content: flex-end;

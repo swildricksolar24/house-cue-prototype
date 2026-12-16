@@ -30,7 +30,7 @@ export function useNotices(p: PortfolioProperty, unit?: string): Alert[] {
 
   const alerts: Alert[] = [];
   for (const j of portfolioJobs().filter((x) => p.address.startsWith(jobPlace(x.property).street))) {
-    const job = (level: string, tone: StatusTone, detail: string, label = 'Open job') =>
+    const job = (level: string, tone: StatusTone, detail: string, label = 'Open project') =>
       alerts.push({ id: j.id, tone, level, title: j.title, detail: `${where(j.property)}${detail}`, unit: unitOf(j.property) || '—', action: { label, onClick: openJob(j.id) } });
     if (j.stage === 'approval') job(j.tag.tone === 'danger' ? 'Urgent' : 'Needs you', j.tag.tone === 'danger' ? 'danger' : 'warning', `Needs your approval · waiting ${j.when}`, 'Review');
     else if (j.stage === 'quotes-ready') job('Needs you', 'warning', 'Quotes are in · pick one to book');
@@ -159,7 +159,7 @@ export function useVendors(p: PortfolioProperty, unit?: string): VendorRow[] {
   for (const trade of trades) {
     for (const v of KNOWN_VENDORS[trade]) {
       if (rows.has(v.name)) continue;
-      rows.set(v.name, { name: v.name, trade, rating: v.rating, phone: PRO_INFO[v.name]?.phone ?? '—', note: `${plural(v.jobs, 'job')} for you · usually ${v.usual}`, group: 'usual' });
+      rows.set(v.name, { name: v.name, trade, rating: v.rating, phone: PRO_INFO[v.name]?.phone ?? '—', note: `${plural(v.jobs, 'project')} for you · usually ${v.usual}`, group: 'usual' });
     }
   }
   return [...rows.values()];
@@ -170,7 +170,7 @@ export function VendorsList({ property: p, unit }: { property: PortfolioProperty
   const list = useVendors(p, unit);
   const groups: { id: VendorRow['group']; title: string }[] = [
     { id: 'worked', title: 'Worked here' },
-    { id: 'usual', title: 'Your usual pros for jobs open here' },
+    { id: 'usual', title: 'Your usual pros for projects open here' },
   ];
   return (
     <div className="hc-pav">

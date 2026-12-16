@@ -179,7 +179,7 @@ export default function NotificationCenter(_: ScreenProps) {
     list = (
       <>
         <h2 className="hc-large-bold">Today</h2>
-        <StateBlock title="You’re all caught up" body="Updates about your home and jobs show up here." />
+        <StateBlock title="You’re all caught up" body="Updates about your home and projects show up here." />
       </>
     );
   } else {
@@ -226,7 +226,7 @@ export default function NotificationCenter(_: ScreenProps) {
           <Card className="hc-c33-card hc-c33-web__main" padding="large" gap={1}>{list}</Card>
           <Card className="hc-c33-card hc-c33-web__side" as="aside" padding="large" gap={1}>
             <h2 className="hc-large-bold">How we reach you</h2>
-            <SettingRow title="Push notifications" description={tenantUser ? 'Entry notices and repair updates' : 'Quotes, approvals and job updates'} checked={push} onCheckedChange={setPush} />
+            <SettingRow title="Push notifications" description={tenantUser ? 'Entry notices and repair updates' : 'Quotes, approvals and project updates'} checked={push} onCheckedChange={setPush} />
             <SettingRow
               title="Email"
               description="Receipts, summaries and anything you miss in the app"

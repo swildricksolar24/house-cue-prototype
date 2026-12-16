@@ -29,7 +29,7 @@ import './C17-checkout-and-payment-hold.css';
 const JOB = 'AC repair · Thu, Nov 13, 8–10 AM';
 const holdSteps = (amount: string) => [
   `We hold ${amount} on your card now. Nothing is charged yet.`,
-  'When you sign off the job, 90% goes to the pro.',
+  'When you sign off the project, 90% goes to the pro.',
   'The last 10% is held for 30 days in case something goes wrong.',
 ];
 
@@ -90,7 +90,7 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
           Approve $412? It’s over your $300 cap
         </h2>
         <p className="hc-medium hc-muted">
-          Total out-of-pocket for AC repair: $374 job + $38 trip fee. Auto-book is on, but anything over your cap needs your OK.
+          Total out-of-pocket for AC repair: $374 project + $38 trip fee. Auto-book is on, but anything over your cap needs your OK.
         </p>
         <Button fullWidth onClick={book}>
           Approve $412 and book
@@ -120,7 +120,7 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
       >
         {oonBlock}
         <div>
-          {!oon && <DetailRow label="Job" value={JOB} />}
+          {!oon && <DetailRow label="Project" value={JOB} />}
           <DetailRow label="Quoted price" value={`${amount}.00`} />
           <DetailRow label="Pay with" value="Visa •• 4242" actionLabel="Edit" actionDisabled />
         </div>
@@ -146,7 +146,7 @@ export default function CheckoutAndPaymentHold(_: ScreenProps) {
               <h2 className="hc-large-bold">Your booking</h2>
               <div>
                 <DetailRow label="Pro" value={oon ? 'Ocotillo Air Repair' : 'Zephyrline HVAC'} />
-                <DetailRow label="Job" value={JOB} />
+                <DetailRow label="Project" value={JOB} />
                 <DetailRow label="Quoted price" value={`${amount}.00`} />
                 <DetailRow label="Cancellation" value="Free until 24 hours before" />
               </div>

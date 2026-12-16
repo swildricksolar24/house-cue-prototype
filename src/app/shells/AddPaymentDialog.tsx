@@ -114,7 +114,7 @@ export function AddPaymentDialog({
   return (
     <FormDialog
       title="Add a card or bank account"
-      description="Used for holds and payments on this home’s jobs. You’re only charged when you approve a job."
+      description="Used for holds and payments on this home’s projects. You’re only charged when you approve a project."
       fields={kind === 'card' ? CARD_FIELDS : BANK_FIELDS}
       values={{ type: 'Checking' }}
       submitLabel={kind === 'card' ? 'Add card' : 'Add bank account'}

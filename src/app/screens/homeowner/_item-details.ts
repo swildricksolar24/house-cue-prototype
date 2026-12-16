@@ -12,7 +12,7 @@ export type ItemRow = { title: string; meta: string; tag: string; tone: TaskRowT
  * Review change: a history entry in parts, for the History table (C23, like My jobs): what was done, when (with a short
  * note), who did it (the pro, or You), what it cost and the type
  */
-export type HistoryKind = 'Job' | 'Task' | 'Check-up';
+export type HistoryKind = 'Project' | 'Task' | 'Check-up';
 export type ItemHistory = { title: string; date: string; note?: string; by: string; cost?: string; kind: HistoryKind };
 type ItemDevice = { name: string; room: string; platform: string; reading: string };
 /**
@@ -21,7 +21,11 @@ type ItemDevice = { name: string; room: string; platform: string; reading: strin
  */
 type AccountState = 'Live' | 'Paused' | 'Not connected';
 export const accountState: Record<string, AccountState> = { 'Google Home / Nest': 'Live', 'Apple Home': 'Paused', 'Alexa / Ring': 'Not connected' };
-type ItemDetails = { serial: string; history: ItemHistory[]; warranty: ItemRow; documents: ItemRow[]; devices: ItemDevice[] };
+/**
+ * Review change: brand (and the model without it, when the item's model text isn't "<brand> <model>"), when it was
+ * made and when it was installed (Month YYYY), for the item's Overview (C23)
+ */
+type ItemDetails = { brand: string; model?: string; manufactured: string; installed: string; serial: string; history: ItemHistory[]; warranty: ItemRow; documents: ItemRow[]; devices: ItemDevice[] };
 
 const device = (id: string): ItemDevice => {
   const d = homeDevices.find((x) => x.id === id)!;
@@ -42,18 +46,21 @@ const h = (title: string, line: string): ItemHistory => {
   const date = parts.shift()!;
   const cost = parts.find((p) => p.startsWith('$'));
   const rest = parts.filter((p) => p !== cost);
-  const by = kind === 'Job' ? rest.shift() ?? 'A pro' : 'You';
+  const by = kind === 'Project' ? rest.shift() ?? 'A pro' : 'You';
   return { title: title.replace(/ \(DIY\)$/, ''), date, note: rest.join(' · ') || undefined, by, cost, kind };
 };
 
 export const itemDetails: Record<string, ItemDetails> = {
   ac: {
+    brand: 'Trane',
+    manufactured: 'Jan 2011',
+    installed: 'Apr 2011',
     serial: 'XR14-•••-2291',
     history: [
-      h('AC tune-up', 'Mar 12, 2025 · Zephyrline HVAC · $149 · Job'),
+      h('AC tune-up', 'Mar 12, 2025 · Zephyrline HVAC · $149 · Project'),
       h('Filter replaced (DIY)', 'Jan 8, 2025 · photo added · Task'),
       h('Photo check-up: all good', 'Nov 2, 2024 · Check-up'),
-      h('Refrigerant top-up', 'Jul 20, 2023 · Zephyrline HVAC · $260 · Job'),
+      h('Refrigerant top-up', 'Jul 20, 2023 · Zephyrline HVAC · $260 · Project'),
     ],
     warranty: expired('Trane', 'Manufacturer · ended Mar 2021'),
     documents: [
@@ -63,9 +70,13 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('thermostat')],
   },
   'water-heater': {
+    brand: 'Rheem',
+    model: 'Performance 50',
+    manufactured: 'Mar 2019',
+    installed: 'Jun 2019',
     serial: 'RH50-•••-8813',
     history: [
-      h('Tank flushed', 'Dec 2, 2024 · Ironwood Plumbing · $135 · Job'),
+      h('Tank flushed', 'Dec 2, 2024 · Ironwood Plumbing · $135 · Project'),
       h('Pressure relief valve tested (DIY)', 'Dec 2, 2024 · works · Task'),
       h('Photo check-up: no leaks', 'Jun 10, 2024 · Check-up'),
     ],
@@ -78,10 +89,13 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('wh-leak')],
   },
   dryer: {
+    brand: 'Maytag',
+    manufactured: 'Jan 2018',
+    installed: 'Mar 2018',
     serial: 'MD62-•••-4407',
     history: [
       h('Lint screen replaced (DIY)', 'Mar 3, 2025 · $18 · Task'),
-      h('Vent cleaned', 'Oct 14, 2024 · Cactus Duct Pros · $95 · Job'),
+      h('Vent cleaned', 'Oct 14, 2024 · Cactus Duct Pros · $95 · Project'),
       h('Photo check-up: vent hose crushed', 'Sep 30, 2024 · Check-up'),
     ],
     warranty: expired('Maytag', 'Manufacturer · ended Mar 2019'),
@@ -89,9 +103,13 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('dryer-vibration')],
   },
   'garbage-disposal': {
+    brand: 'InSinkErator',
+    model: 'Evolution',
+    manufactured: 'Apr 2017',
+    installed: 'Jun 2017',
     serial: 'ISE-•••-1172',
     history: [
-      h('Pro visit: grinding noise', 'Today · Desert Bloom Plumbing · on site · Job'),
+      h('Pro visit: grinding noise', 'Today · Desert Bloom Plumbing · on site · Project'),
       h('Jam cleared (DIY)', 'Aug 19, 2025 · hex key · Task'),
       h('Splash guard replaced (DIY)', 'Feb 2, 2024 · $12 · Task'),
     ],
@@ -100,10 +118,14 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('kitchen-sink-leak')],
   },
   'pool-pump': {
+    brand: 'Pentair',
+    model: 'SuperFlo',
+    manufactured: 'Feb 2022',
+    installed: 'May 2022',
     serial: 'PSF-•••-3390',
     history: [
       h('Basket cleaned (DIY)', 'Oct 30, 2025 · Task'),
-      h('Pump motor repaired', 'Feb 18, 2025 · Fernhollow Pool Care · $310 · Job'),
+      h('Pump motor repaired', 'Feb 18, 2025 · Fernhollow Pool Care · $310 · Project'),
       h('Photo check-up: seal leaking', 'Feb 3, 2025 · Check-up'),
     ],
     warranty: active('Fernhollow Pool Care', 'Workmanship · ends Feb 2027'),
@@ -114,9 +136,13 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('pool-plug')],
   },
   roof: {
+    brand: 'Desert Crest Tile',
+    model: 'Concrete tile',
+    manufactured: 'Aug 2009',
+    installed: 'Oct 2009',
     serial: 'Not applicable',
     history: [
-      h('Cracked tiles replaced', 'Jul 2, 2025 · Summit Tile & Roof · $240 · Job'),
+      h('Cracked tiles replaced', 'Jul 2, 2025 · Summit Tile & Roof · $240 · Project'),
       h('Roof line photo check-up: 2 cracked tiles', 'Jun 12, 2025 · Check-up'),
       h('Underlayment inspected', 'Mar 2023 · home inspection · Check-up'),
     ],
@@ -128,21 +154,29 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('attic-temp')],
   },
   'smoke-alarms': {
+    brand: 'First Alert',
+    model: 'SCO5CN × 4',
+    manufactured: 'Nov 2021',
+    installed: 'Feb 2022',
     serial: 'FA-•••-6620 (4 alarms)',
     history: [
       h('Monthly test: all 4 working (DIY)', 'Nov 1, 2025 · Task'),
       h('Batteries replaced (DIY)', 'Mar 9, 2025 · $24 · Task'),
-      h('4 alarms installed', 'Feb 9, 2022 · Bright Spark Electric · $280 · Job'),
+      h('4 alarms installed', 'Feb 9, 2022 · Bright Spark Electric · $280 · Project'),
     ],
     warranty: active('First Alert', 'Manufacturer · ends Feb 2032'),
     documents: [manual('First Alert smoke and CO alarm manual', 'From email · Feb 2022'), invoice('Alarm install invoice', 'Bright Spark Electric · $280 · Feb 9, 2022')],
     devices: [device('smoke'), device('bedroom-smoke')],
   },
   dishwasher: {
+    brand: 'Bosch',
+    model: '300 Series',
+    manufactured: 'Jan 2021',
+    installed: 'Apr 2021',
     serial: 'SHX-•••-5528',
     history: [
       h('Filter cleaned (DIY)', 'Sep 22, 2025 · Task'),
-      h('Door gasket replaced', 'May 5, 2024 · Pinnacle Appliance Repair · $85 · Job'),
+      h('Door gasket replaced', 'May 5, 2024 · Pinnacle Appliance Repair · $85 · Project'),
       h('Photo check-up: all good', 'Jan 15, 2024 · Check-up'),
     ],
     warranty: expired('Bosch', 'Manufacturer · ended Apr 2022'),
@@ -150,10 +184,13 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('dishwasher-leak')],
   },
   refrigerator: {
+    brand: 'LG',
+    manufactured: 'May 2020',
+    installed: 'Jul 2020',
     serial: 'LRM-•••-6041',
     history: [
       h('Water filter replaced (DIY)', 'Aug 3, 2025 · $45 · Task'),
-      h('Ice maker repaired', 'Jan 14, 2024 · Pinnacle Appliance Repair · $165 · Job'),
+      h('Ice maker repaired', 'Jan 14, 2024 · Pinnacle Appliance Repair · $165 · Project'),
       h('Coils vacuumed (DIY)', 'Oct 6, 2023 · Task'),
     ],
     warranty: active('LG', 'Compressor · ends Jul 2030'),
@@ -161,6 +198,9 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('fridge')],
   },
   washer: {
+    brand: 'Maytag',
+    manufactured: 'Jan 2018',
+    installed: 'Mar 2018',
     serial: 'MHW-•••-2287',
     history: [
       h('Drain filter cleaned (DIY)', 'Jul 12, 2025 · Task'),
@@ -172,9 +212,12 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('washer-leak')],
   },
   'garage-door': {
+    brand: 'LiftMaster',
+    manufactured: 'Jun 2016',
+    installed: 'Aug 2016',
     serial: 'LM-•••-0915',
     history: [
-      h('Springs and rollers tuned', 'Apr 22, 2025 · Ocotillo Garage Doors · $129 · Job'),
+      h('Springs and rollers tuned', 'Apr 22, 2025 · Ocotillo Garage Doors · $129 · Project'),
       h('Remote battery replaced (DIY)', 'Dec 7, 2024 · Task'),
       h('Photo check-up: all good', 'Aug 1, 2024 · Check-up'),
     ],
@@ -183,10 +226,13 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('garage-door')],
   },
   'water-softener': {
+    brand: 'Culligan',
+    manufactured: 'Apr 2020',
+    installed: 'Jun 2020',
     serial: 'CHE-•••-7734',
     history: [
       h('Salt added (DIY)', 'Nov 10, 2025 · 2 bags · Task'),
-      h('Resin bed serviced', 'Sep 5, 2024 · Clearwater Soft Water · $110 · Job'),
+      h('Resin bed serviced', 'Sep 5, 2024 · Clearwater Soft Water · $110 · Project'),
       h('Hardness test: 1 gpg', 'Sep 5, 2024 · Check-up'),
     ],
     warranty: active('Culligan', 'Tanks · ends Jun 2030'),
@@ -194,20 +240,27 @@ export const itemDetails: Record<string, ItemDetails> = {
     devices: [device('softener-salt')],
   },
   'ceiling-fans': {
+    brand: 'Hunter',
+    model: 'Arcadia × 3',
+    manufactured: 'Mar 2015',
+    installed: 'May 2015',
     serial: 'HN-•••-5120 (living room)',
     history: [
       h('Blades cleaned and balanced (DIY)', 'Apr 6, 2025 · Task'),
       h('Photo check-up: wobble fixed', 'Sep 12, 2023 · Check-up'),
-      h('Bedroom fan motor replaced', 'Aug 30, 2023 · Bright Spark Electric · $210 · Job'),
+      h('Bedroom fan motor replaced', 'Aug 30, 2023 · Bright Spark Electric · $210 · Project'),
     ],
     warranty: active('Hunter', 'Motor · lifetime'),
     documents: [manual('Hunter ceiling fan manual', 'From email · May 2015'), invoice('Fan motor invoice', 'Bright Spark Electric · $210 · Aug 30, 2023')],
     devices: [device('fan-switch')],
   },
   irrigation: {
+    brand: 'Hunter',
+    manufactured: 'Feb 2019',
+    installed: 'Apr 2019',
     serial: 'PC-•••-4458',
     history: [
-      h('Broken drip line fixed', 'Jun 28, 2025 · Greenline Irrigation · $140 · Job'),
+      h('Broken drip line fixed', 'Jun 28, 2025 · Greenline Irrigation · $140 · Project'),
       h('Photo check-up: 1 clogged emitter', 'Jun 20, 2025 · Check-up'),
       h('Spring schedule set (DIY)', 'Mar 15, 2025 · Task'),
     ],

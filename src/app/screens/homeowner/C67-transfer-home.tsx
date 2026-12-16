@@ -1,3 +1,4 @@
+import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -46,12 +47,8 @@ export default function TransferHome(_: ScreenProps) {
   const fields = (
     <>
       <Input label="Buyer email or phone" required type="email" placeholder="buyer@example.com" value={buyer} onValueChange={setBuyer} />
-      <Input
-        label="Closing date"
-        placeholder="e.g. Feb 14, 2027"
-        value={closing}
-        onValueChange={setClosing}
-      />
+      {/* Review change: chosen on a calendar (was typed) */}
+      <TextDatePicker label="Closing date" value={closing} onValueChange={setClosing} years={[2026, 2030]} />
     </>
   );
 
@@ -88,8 +85,8 @@ export default function TransferHome(_: ScreenProps) {
             </Button>
           </div>
           <aside className="hc-c67-web__side">
-            <Banner tone="warning" title="1 open job">
-              Close the Nov 30 plumbing job before the transfer can finish.
+            <Banner tone="warning" title="1 open project">
+              Close the Nov 30 plumbing project before the transfer can finish.
             </Banner>
             <Card>
               <h2 className="hc-large-bold">What happens</h2>

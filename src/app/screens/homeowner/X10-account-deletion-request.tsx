@@ -56,7 +56,7 @@ export default function AccountDeletionRequest(_: ScreenProps) {
           {contactInput}
           <p className="hc-small hc-muted">We send a code to prove it’s your account.</p>
           <h2 className="hc-medium-semibold">We erase</h2>
-          <p className="hc-small hc-muted">Personal data. Jobs, payments, disputes and compliance records are kept for legal reasons.</p>
+          <p className="hc-small hc-muted">Personal data. Projects, payments, disputes and compliance records are kept for legal reasons.</p>
         </div>
       </MobileShell>
     );
@@ -77,7 +77,7 @@ export default function AccountDeletionRequest(_: ScreenProps) {
           </Button>
           <CodeEntry value={code} onValueChange={setCode} onComplete={flow.goNext} className="hc-x10-code" />
           <p className="hc-small hc-muted">
-            We erase personal data. Job, payment, dispute and compliance records are kept for legal, fraud and tax reasons.
+            We erase personal data. Project, payment, dispute and compliance records are kept for legal, fraud and tax reasons.
           </p>
         </Card>
       </div>

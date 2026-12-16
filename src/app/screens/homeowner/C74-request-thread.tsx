@@ -227,7 +227,7 @@ export default function RequestThread(_: ScreenProps) {
       {profile.history ? (
         <ListRow title={profile.history.title} description={profile.history.meta} />
       ) : (
-        <p className="hc-small hc-muted">No jobs with this pro yet.</p>
+        <p className="hc-small hc-muted">No projects with this pro yet.</p>
       )}
     </Card>
   );
@@ -265,7 +265,7 @@ export default function RequestThread(_: ScreenProps) {
             />
           ) : (
             <ConsoleBreadcrumb
-              parent="Jobs"
+              parent="Projects"
               parentTo={screenPath('C40')}
               trail={[{ label: 'Finding pros', to: screenPath('C48') }]}
               current={VENDOR}

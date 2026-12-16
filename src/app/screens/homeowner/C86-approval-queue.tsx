@@ -273,7 +273,7 @@ export function JobsBoard({
         );
       case 'waiting-tenant':
         return end(
-          <Button key="nudge" size="small" variant="secondary" onClick={() => { send(id, tenant, title, 'Just checking in, when you have a second: does it buzz on low speed too?'); note(`Nudge sent to ${who}`, 'Their reply shows in this job’s conversation; the job moves back to Awaiting Approval.'); }}>
+          <Button key="nudge" size="small" variant="secondary" onClick={() => { send(id, tenant, title, 'Just checking in, when you have a second: does it buzz on low speed too?'); note(`Nudge sent to ${who}`, 'Their reply shows in this project’s conversation; the project moves back to Awaiting Approval.'); }}>
             Nudge
           </Button>,
         );
@@ -465,7 +465,7 @@ export function JobsBoard({
   if (device === 'mobile' && !embedded) {
     return (
       // Review change: titled Jobs (was Approvals), with the Approval queue as the section under it
-      <MobileShell header={{ title: 'Jobs', showBack: false }} role="landlord" tab="jobs">
+      <MobileShell header={{ title: 'Projects', showBack: false }} role="landlord" tab="jobs">
         <h2 className="hc-large-bold hc-c86-queue-title">Approval queue</h2>
         <p className="hc-medium hc-muted">{fresh ? 'No tenant reports yet' : '3 tenant reports over your ceilings · all properties'}</p>
         {stateBlock() ?? (
@@ -600,7 +600,7 @@ export function JobsBoard({
                 const name = send(asking.id, asking.tenant, asking.title, message);
                 // Review change: a report you asked about waits on the tenant (Active) until they reply
                 if (stages[asking.id] === 'approval') move(asking.id, 'waiting-tenant', 'Asked just now');
-                setNotice({ title: `Message sent to ${name}`, body: 'Their reply shows in this job’s conversation (the message icon on its row).' });
+                setNotice({ title: `Message sent to ${name}`, body: 'Their reply shows in this project’s conversation (the message icon on its row).' });
                 setAsking(null);
               }}
               onCancel={() => setAsking(null)}
@@ -724,7 +724,7 @@ export function JobsBoard({
                       {!embedded && (
                         <div className="hc-c86-table__row hc-c86-table__row--head" role="row">
                           <span role="columnheader">Property</span>
-                          <span role="columnheader">Job</span>
+                          <span role="columnheader">Project</span>
                           <span role="columnheader">Status</span>
                           <span role="columnheader">When</span>
                           <span role="columnheader" aria-label="Conversation" />
@@ -747,11 +747,11 @@ export function JobsBoard({
         {dialogs}
         {stateBlock() ??
           (all.length > 0 && (
-            <div className="hc-c86-table" role="table" aria-label="Jobs">
+            <div className="hc-c86-table" role="table" aria-label="Projects">
               {/* Review change: one header row at the top of the stacked list */}
               <div className="hc-c86-table__row hc-c86-table__row--head" role="row">
                 <span role="columnheader">{placeLabel?.header ?? 'Property'}</span>
-                <span role="columnheader">Job</span>
+                <span role="columnheader">Project</span>
                 <span role="columnheader">Status</span>
                 <span role="columnheader">When</span>
                 <span role="columnheader" aria-label="Conversation" />
@@ -770,8 +770,8 @@ export function JobsBoard({
           <div className="hc-c86-web__title">
             {/* Review change: the page is titled Jobs (shown JOBS, like every page title); the table card below is
                 the Approval queue */}
-            <h1 className="hc-h2">Jobs</h1>
-            <p className="hc-medium hc-muted">Every job on your properties, from new tenant reports to paid work · first decision wins</p>
+            <h1 className="hc-h2">Projects</h1>
+            <p className="hc-medium hc-muted">Every project on your properties, from new tenant reports to paid work · first decision wins</p>
           </div>
           {/* Review change: the Approval rules button (and its dialog) is removed from the top of the page; each
               property's rules are set from its own page */}

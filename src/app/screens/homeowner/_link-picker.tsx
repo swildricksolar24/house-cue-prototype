@@ -44,7 +44,7 @@ export function LinkPicker({ groups, value, onChange }: { groups: LinkGroup[]; v
           aria-controls={`${id}-list`}
           onClick={() => setOpen((o) => !o)}
         >
-          <span id={`${id}-value`}>{value.length ? `${value.length} selected` : 'Rooms, Appliances or Jobs'}</span>
+          <span id={`${id}-value`}>{value.length ? `${value.length} selected` : 'Rooms, Appliances or Projects'}</span>
         </button>
         <span className="hc-select__chevron" aria-hidden />
       </div>
@@ -52,7 +52,7 @@ export function LinkPicker({ groups, value, onChange }: { groups: LinkGroup[]; v
         <div className="hc-link-picker__list" id={`${id}-list`} role="group" aria-labelledby={`${id}-label`}>
           <label className="hc-link-picker__search">
             <Icon name="search" size={20} />
-            <input type="search" placeholder="Search" aria-label="Search rooms, appliances and jobs" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+            <input type="search" placeholder="Search" aria-label="Search rooms, appliances and projects" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
           </label>
           {shown.map((g) => (
             <fieldset key={g.group} className="hc-link-picker__group">

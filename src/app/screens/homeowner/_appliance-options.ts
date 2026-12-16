@@ -47,6 +47,11 @@ export const categoriesFor = (room: string): string[] => {
   const hit = ROOM_CATEGORIES.find(([re]) => re.test(room.toLowerCase()));
   return hit ? [...[...hit[1]].sort((a, b) => a.localeCompare(b)), 'Other'] : LIBRARY_CATEGORIES;
 };
+/** Review change: every appliance type, for the type dropdown in an appliance's Edit (C23): the Care Library list and
+ * the rooms' common items, A–Z (no Other) */
+export const ITEM_TYPES = [...new Set([...LIBRARY_CATEGORIES, ...ROOM_CATEGORIES.flatMap(([, list]) => list)])]
+  .filter((t) => t !== 'Other')
+  .sort((a, b) => a.localeCompare(b));
 /** The phone's quick picks: the room's first three common items, then Other (was always Water heater, AC, Pool pump) */
 export const quickPicksFor = (room: string): string[] => {
   const hit = ROOM_CATEGORIES.find(([re]) => re.test(room.toLowerCase()));

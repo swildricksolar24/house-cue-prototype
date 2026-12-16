@@ -40,9 +40,9 @@ const PANELS = [
     photo: prosPhoto,
     alt: 'Two technicians working on air conditioning units on a rooftop',
     title: 'Pros, booked for you',
-    body: 'Quotes compared and jobs booked, with your approval.',
+    body: 'Quotes compared and projects booked, with your approval.',
     webTitle: 'Pros, booked for you',
-    webBody: 'Quotes compared and jobs booked, with your approval.',
+    webBody: 'Quotes compared and projects booked, with your approval.',
   },
 ];
 

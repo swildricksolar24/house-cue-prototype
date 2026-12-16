@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RecordsCrumb, RECORDS_BACK } from './_home-records';
+import { RecordsCrumb, recordBack, recordNav, recordTab } from './_home-records';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
@@ -50,7 +50,7 @@ export default function ImprovementCostLog(_: ScreenProps) {
   const fresh = useNewUser() === 'homeowner';
   const improvements = fresh ? [] : IMPROVEMENTS;
   const emptyLine = (
-    <p className="hc-medium hc-muted">No improvements logged yet. Add one with its receipt and permit; jobs you finish show up here to sort.</p>
+    <p className="hc-medium hc-muted">No improvements logged yet. Add one with its receipt and permit; projects you finish show up here to sort.</p>
   );
 
   const choiceButtons = (full: boolean) => (
@@ -71,7 +71,7 @@ export default function ImprovementCostLog(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Improvement cost log', backTo: RECORDS_BACK }} tab="house" background="page">
+      <MobileShell header={{ title: 'Improvements', backTo: recordBack('documents') }} tab={recordTab('documents')} background="page">
         <div className="hc-c66-content">
           <div className="hc-c66-stats">
             <div className="hc-c66-stat">
@@ -88,7 +88,7 @@ export default function ImprovementCostLog(_: ScreenProps) {
           ) : (
             <>
               <Banner tone="info" title="Improvement or repair?">
-                Your Nov 12 plumbing job was added. Choose how it counts.
+                Your Nov 12 plumbing project was added. Choose how it counts.
               </Banner>
               {choiceButtons(true)}
             </>
@@ -105,12 +105,12 @@ export default function ImprovementCostLog(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="house">
+    <WebShell nav={recordNav('documents')}>
       <div className="hc-web">
-        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
-        <RecordsCrumb current="Improvement Cost Log" />
+        {/* Review change: Records is split up; this page now sits under Documents (_home-records.tsx) */}
+        <RecordsCrumb place="documents" current="Improvements" />
         <header className="hc-c66-web__head">
-          <h1 className="hc-h2">Improvement cost log</h1>
+          <h1 className="hc-h2">Improvements</h1>
           <p className="hc-medium hc-muted">Capital improvements for {currentHome.address} · receipts and permits attached</p>
         </header>
         <div className="hc-web__cols">

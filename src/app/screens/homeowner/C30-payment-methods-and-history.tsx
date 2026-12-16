@@ -121,7 +121,7 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
    */
   const methodCards = (key: 'mobile' | 'web') => (
     cards.length === 0 ? (
-      <p className="hc-medium hc-muted">No payment methods yet. Add one before you book your first job.</p>
+      <p className="hc-medium hc-muted">No payment methods yet. Add one before you book your first project.</p>
     ) : (
     <div role="radiogroup" aria-label="Payment methods" className="hc-c30-cards">
       {cards.map((c) => {
@@ -236,7 +236,7 @@ export default function PaymentMethodsAndHistory(_: ScreenProps) {
             <h2 className="hc-large-bold">Payment methods</h2>
             {methodCards('web')}
             {addButton}
-            {!fresh && <p className="hc-small hc-muted">A card with an active hold can’t be removed until the job is settled.</p>}
+            {!fresh && <p className="hc-small hc-muted">A card with an active hold can’t be removed until the project is settled.</p>}
           </Card>
           <Card className="hc-c30-card--history" padding="large" gap={0}>
             <div className="hc-c30-card__head">

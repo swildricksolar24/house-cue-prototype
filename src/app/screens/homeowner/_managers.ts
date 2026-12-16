@@ -40,9 +40,9 @@ export type Manager = {
  */
 export const PERM_ROWS: { key: PermKey; label: string; short: string; hint: string; group: 'jobs' | 'admin' }[] = [
   { key: 'approve', label: 'Approve tenant reports', short: 'approve', hint: 'Accept or decline what tenants report', group: 'jobs' },
-  { key: 'choose', label: 'Choose vendors', short: 'choose', hint: 'Pick which pro gets the job', group: 'jobs' },
+  { key: 'choose', label: 'Choose vendors', short: 'choose', hint: 'Pick which pro gets the project', group: 'jobs' },
   { key: 'book', label: 'Book', short: 'book', hint: 'Confirm a time with the pro', group: 'jobs' },
-  { key: 'pay', label: 'Pay with your card', short: 'pay', hint: 'Charge jobs to your card on file', group: 'jobs' },
+  { key: 'pay', label: 'Pay with your card', short: 'pay', hint: 'Charge projects to your card on file', group: 'jobs' },
   { key: 'signoff', label: 'Sign off', short: 'sign off', hint: 'Confirm the work is done', group: 'jobs' },
   { key: 'tenants', label: 'Manage tenants', short: 'tenants', hint: 'Invite, change or remove tenants', group: 'admin' },
   { key: 'rules', label: 'Edit property rules', short: 'rules', hint: 'Change what the agent may do on a property', group: 'admin' },

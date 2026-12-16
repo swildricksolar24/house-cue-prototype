@@ -281,7 +281,7 @@ function HomeownerJobTracker({ booked }: { booked?: OwnerJob }) {
         <header className="hc-c18-web__head">
           <h1 className="hc-h2">{booked?.title ?? 'AC repair'}</h1>
           {statusPill}
-          {workDone ? <Button onClick={checkWork}>Check the work</Button> : <Button variant="secondary">Cancel job</Button>}
+          {workDone ? <Button onClick={checkWork}>Check the work</Button> : <Button variant="secondary">Cancel project</Button>}
         </header>
         {banner}
         <div className="hc-web__cols">
@@ -341,7 +341,7 @@ function TenantNoJobs() {
   const flow = useFlow();
   const empty = (
     <StateBlock
-      title="No jobs yet"
+      title="No projects yet"
       body="Issues you report and the visits for them show up here."
       actionLabel="Report an issue"
       onAction={() => flow.go('C13')}
@@ -349,7 +349,7 @@ function TenantNoJobs() {
   );
   if (device === 'mobile') {
     return (
-      <MobileShell role="tenant" tab="jobs" header={{ title: 'Job', onBack: () => flow.go('C40') }}>
+      <MobileShell role="tenant" tab="jobs" header={{ title: 'Project', onBack: () => flow.go('C40') }}>
         {empty}
       </MobileShell>
     );
@@ -357,8 +357,8 @@ function TenantNoJobs() {
   return (
     <WebShell role="tenant" nav="jobs">
       <div className="hc-web">
-        <ConsoleBreadcrumb parent="Jobs" parentTo={screenPath('C40')} current="Job" />
-        <h1 className="hc-h2">Job</h1>
+        <ConsoleBreadcrumb parent="Projects" parentTo={screenPath('C40')} current="Project" />
+        <h1 className="hc-h2">Project</h1>
         {empty}
       </div>
     </WebShell>
@@ -366,7 +366,7 @@ function TenantNoJobs() {
 }
 
 const REQUEST_FROM = {
-  jobs: { label: 'Jobs', code: 'C40', nav: 'jobs' },
+  jobs: { label: 'Projects', code: 'C40', nav: 'jobs' },
   agent: { label: 'Agent', code: 'C09', nav: 'agent' },
   home: { label: 'Dashboard', code: 'C84', nav: 'home' },
 } as const;
@@ -612,7 +612,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
   ) : job.answer ? (
     <Banner tone={job.answer === 'fixed' ? 'success' : 'warning'} title={job.answer === 'fixed' ? 'You confirmed it’s fixed' : `You told ${company} it’s not fixed`}>
       {job.answer === 'fixed'
-        ? `Thanks. ${company} can close the job.${job.answerNote ? ` Your note: “${job.answerNote}”` : ''}`
+        ? `Thanks. ${company} can close the project.${job.answerNote ? ` Your note: “${job.answerNote}”` : ''}`
         : `They’ll ask the pro to come back. Your note: “${job.answerNote}”`}{' '}
       <button type="button" className="hc-c18-undo" onClick={() => clearRepairAnswer(job.id)}>
         Undo
@@ -625,8 +625,8 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
 
   const reported = (
     <Card {...COMPACT}>
-      <h2 className="hc-large-bold">{upkeep ? 'About this job' : 'What was reported'}</h2>
-      <DetailRow label={upkeep ? 'Job' : 'What’s wrong'} value={d.description || '—'} />
+      <h2 className="hc-large-bold">{upkeep ? 'About this project' : 'What was reported'}</h2>
+      <DetailRow label={upkeep ? 'Project' : 'What’s wrong'} value={d.description || '—'} />
       {d.room && d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
       <DetailRow label="Category" value={d.category} />
       {!upkeep && <DetailRow label="Photos and video" value={d.attachments} />}
@@ -803,7 +803,7 @@ function TenantSampleTracker() {
         <header className="hc-c18-web__head">
           <h1 className="hc-h2">AC repair</h1>
           <StatusPill label="In progress" tone="warning" />
-          <Button variant="secondary">Cancel job</Button>
+          <Button variant="secondary">Cancel project</Button>
         </header>
         <div className="hc-web__cols">
           <div className="hc-c18-web__tenant-main">
@@ -908,7 +908,7 @@ function ownerSteps(job: TenantJob, d: TenantJobDetails): Step[] {
 
 const OWNER_FROM = {
   home: { label: 'Dashboard', code: 'C08', nav: 'home' },
-  jobs: { label: 'My jobs', code: 'C40', nav: 'jobs' },
+  jobs: { label: 'My projects', code: 'C40', nav: 'jobs' },
 } as const;
 
 /** What the homeowner did on this page this visit: approve or decline, sign off or report a problem */
@@ -1002,8 +1002,8 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
     </Card>
   ) : (
     <Card {...COMPACT}>
-      <h2 className="hc-large-bold">{upkeep ? 'About this job' : 'What was reported'}</h2>
-      <DetailRow label={upkeep ? 'Job' : 'What’s wrong'} value={d.description || '—'} />
+      <h2 className="hc-large-bold">{upkeep ? 'About this project' : 'What was reported'}</h2>
+      <DetailRow label={upkeep ? 'Project' : 'What’s wrong'} value={d.description || '—'} />
       {d.room && d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
       <DetailRow label="Category" value={d.category} />
       {!upkeep && <DetailRow label="Photos and video" value={d.attachments} />}
@@ -1029,7 +1029,7 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
   const bidsIn = bids.filter((b) => b.status === 'in').length;
   const quoteNote =
     stage === 'approval' || stage === 'waiting-tenant'
-      ? 'No quotes yet. Approve the job and your agent asks pros near you.'
+      ? 'No quotes yet. Approve the project and your agent asks pros near you.'
       : action === 'approved'
         ? 'Your agent is asking pros near you. Quotes usually come in within a day.'
         : upkeep && !d.bids

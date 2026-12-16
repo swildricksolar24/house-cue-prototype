@@ -9,6 +9,8 @@ import { TenantJobsList, useNoJobsYet } from './_tenant-jobs-list';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { Embedded, useEmbedded } from '../../shells/Embedded';
+import { AllPropertiesPage } from './_all-properties';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C40-my-jobs.css';
@@ -18,17 +20,44 @@ const PAST_PAGE_SIZE = 5;
 
 /** C40 My jobs — Figma mobile 211:11348, web 211:11349 (J1 Review & book step 5, Job in progress step 1).
  *  States: ?state=empty|loading|error (109:4106…109:4617), ?state=tenant (tenant view, status only, 272:35989 / 321:75712). */
-export default function MyJobs(_: ScreenProps) {
+/**
+ * Review change: the homeowner's Projects is shown for all properties (the menu's Projects: one section per property,
+ * _all-properties.tsx) and as each property's Projects tab (C95 ?tab=jobs); both show this screen embedded. The tenant's
+ * stays its own page.
+ */
+export default function MyJobs(props: ScreenProps) {
+  const embedded = useEmbedded();
+  const [params] = useSearchParams();
+  const tenant = params.get('state') === 'tenant' || getActiveUser() === 'tenant';
+  if (embedded || tenant) return <ProjectsScreen {...props} />;
+  return (
+    <AllPropertiesPage
+      kind="jobs"
+      body={
+        <Embedded>
+          <ProjectsScreen {...props} />
+        </Embedded>
+      }
+    />
+  );
+}
+
+function ProjectsScreen(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const flow = useFlow();
   const [params] = useSearchParams();
+  const embedded = useEmbedded();
+  // Review change: on a property's Projects tab, New project starts under that property (breadcrumb, Cancel back to the tab)
+  const newProject = params.get('tab') === 'jobs' ? '?from=jobs&prop=jobs' : '?from=jobs';
+  // On Projects for all properties the page already says Projects, so a property's section shows only New project
+  const allView = embedded && params.get('tab') !== 'jobs';
   // Review change: a tenant opening Jobs from their nav gets the tenant view (status only) too, not just ?state=tenant
   const [tenant] = useState(params.get('state') === 'tenant' || getActiveUser() === 'tenant');
 
   const empty = (
     <StateBlock
-      title="No jobs yet"
-      body="Jobs you request or book show up here."
+      title="No projects yet"
+      body="Projects you request or book show up here."
       actionLabel="Request a service"
       onAction={() => flow.go('C13')}
     />
@@ -36,7 +65,7 @@ export default function MyJobs(_: ScreenProps) {
   const error = (
     <StateBlock
       kind="error"
-      title="Couldn’t load your jobs"
+      title="Couldn’t load your projects"
       body="Check your connection and try again. Nothing was lost."
       actionLabel="Try again"
       onAction={() => setScreenState('default')}
@@ -44,9 +73,9 @@ export default function MyJobs(_: ScreenProps) {
   );
   const loading = (
     <>
-      <SkeletonCard label="Loading jobs" />
-      <SkeletonCard label="Loading jobs" />
-      <SkeletonCard label="Loading jobs" />
+      <SkeletonCard label="Loading projects" />
+      <SkeletonCard label="Loading projects" />
+      <SkeletonCard label="Loading projects" />
     </>
   );
   // Review change: a new homeowner or tenant (prototype/newUser.ts) with nothing yet gets the empty state
@@ -55,7 +84,7 @@ export default function MyJobs(_: ScreenProps) {
     screenState === 'empty' || nothingYet ? empty : screenState === 'error' ? error : screenState === 'loading' ? loading : null;
   const tenantEmpty = nothingYet && (
     <StateBlock
-      title="No jobs yet"
+      title="No projects yet"
       body="Issues you report and the visits for them show up here."
       actionLabel="Report an issue"
       onAction={() => flow.go('C13', '?from=jobs')}
@@ -69,12 +98,12 @@ export default function MyJobs(_: ScreenProps) {
   if (tenant) {
     if (device === 'mobile') {
       return (
-        <MobileShell role="tenant" tab="jobs" header={{ title: 'Jobs', showBack: false }} background={tenantEmpty ? 'card' : 'page'}>
+        <MobileShell role="tenant" tab="jobs" header={{ title: 'Projects', showBack: false }} background={tenantEmpty ? 'card' : 'page'}>
           {tenantEmpty || (
             <>
               {/* Review change: current jobs (Upcoming, Active), then Past jobs on their own */}
               <TenantJobsList jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} />
-              <h2 className="hc-large-bold">Past jobs</h2>
+              <h2 className="hc-large-bold">Past projects</h2>
               <TenantJobsList jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
             </>
           )}
@@ -86,8 +115,8 @@ export default function MyJobs(_: ScreenProps) {
         <div className="hc-web">
           {/* Review change: New job (was New request) sits above the card, at the right of the page title */}
           <header className="hc-c40-web__head">
-            <h1 className="hc-h2">Jobs</h1>
-            <Button onClick={() => flow.go('C13', '?from=jobs')}>New job</Button>
+            <h1 className="hc-h2">Projects</h1>
+            <Button onClick={() => flow.go('C13', '?from=jobs')}>New project</Button>
           </header>
           {tenantEmpty ? (
             <Card padding="large" gap={1}>
@@ -97,13 +126,13 @@ export default function MyJobs(_: ScreenProps) {
             <>
               {/* Review change: the filters, table and note sit in one card, like Home's Requests and visits: current
                   jobs (Upcoming, Active); Past jobs have a card of their own below */}
-              <Card padding="large" gap={3} aria-label="Current jobs">
+              <Card padding="large" gap={3} aria-label="Current projects">
                 <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} />
               </Card>
               {/* Review change: done and not-covered jobs in their own card below the current ones */}
               <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
                 <h2 id="hc-c40-past-title" className="hc-large-bold">
-                  Past jobs
+                  Past projects
                 </h2>
                 <TenantJobsList jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
               </Card>
@@ -121,11 +150,17 @@ export default function MyJobs(_: ScreenProps) {
   // It was one card per status (Quotes, In progress, Estimate, Booked, Done, Complete) of task rows.
   if (device === 'mobile') {
     return (
-      <MobileShell tab="jobs" header={{ title: 'My jobs', showBack: false }} background={stateContent ? 'card' : 'page'}>
+      <MobileShell tab="jobs" header={{ title: 'My projects', showBack: false }} background={stateContent ? 'card' : 'page'}>
+        {/* Review change: embedded (all properties, a property's tab) there's no tab bar's page title to start from, so New project sits at the top */}
+        {embedded && (
+          <Button fullWidth onClick={() => flow.go('C13', newProject)}>
+            New project
+          </Button>
+        )}
         {stateContent ?? (
           <>
             <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} />
-            <h2 className="hc-large-bold">Past jobs</h2>
+            <h2 className="hc-large-bold">Past projects</h2>
             <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
           </>
         )}
@@ -136,10 +171,10 @@ export default function MyJobs(_: ScreenProps) {
   return (
     <WebShell nav="jobs">
       <div className="hc-web">
-        <header className="hc-c40-web__head">
-          <h1 className="hc-h2">My jobs</h1>
+        <header className={['hc-c40-web__head', allView && 'hc-c40-web__head--end'].filter(Boolean).join(' ')}>
+          {allView ? null : embedded ? <h2 className="hc-h3">Projects</h2> : <h1 className="hc-h2">My projects</h1>}
           {/* Review change: "New job" (was New request, then New Job) opens the New job page (C13 ?from=jobs; was a dialog over My jobs) */}
-          <Button onClick={() => flow.go('C13', '?from=jobs')}>New job</Button>
+          <Button onClick={() => flow.go('C13', newProject)}>New project</Button>
         </header>
         {stateContent ? (
           <Card padding="large" gap={1}>
@@ -147,12 +182,12 @@ export default function MyJobs(_: ScreenProps) {
           </Card>
         ) : (
           <>
-            <Card padding="large" gap={3} aria-label="Current jobs">
+            <Card padding="large" gap={3} aria-label="Current projects">
               <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} showNote={false} />
             </Card>
             <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
               <h2 id="hc-c40-past-title" className="hc-large-bold">
-                Past jobs
+                Past projects
               </h2>
               <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
             </Card>

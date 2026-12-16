@@ -198,7 +198,7 @@ const webLists: Record<'default' | 'revised', { summary: string; median: string;
 };
 
 const DECLINED_TITLE = 'Desert Peak Cooling declined';
-const DECLINED_BODY = 'They can’t take this job, so their quote is removed. Your agent is asking more pros so you still get at least 3 quotes.';
+const DECLINED_BODY = 'They can’t take this project, so their quote is removed. Your agent is asking more pros so you still get at least 3 quotes.';
 
 const NEGOTIATING_TITLE = 'Your agent is negotiating';
 const NEGOTIATING_BODY =

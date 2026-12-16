@@ -73,7 +73,7 @@ export function AddDocumentDialog({
       // Re-fill Name and Type when a different file is chosen
       key={file ? `${file.name}-${file.size}` : 'none'}
       title="Add Document"
-      description="Receipts, warranties, manuals and more. Link it to rooms, appliances or jobs so it’s easy to find later."
+      description="Receipts, warranties, manuals and more. Link it to rooms, appliances or projects so it’s easy to find later."
       fields={[
         { key: 'title', label: 'Name', field: { kind: 'text', placeholder: 'e.g. Dishwasher receipt' } },
         { key: 'type', label: 'Type', field: { kind: 'select', options: DOC_TYPES } },

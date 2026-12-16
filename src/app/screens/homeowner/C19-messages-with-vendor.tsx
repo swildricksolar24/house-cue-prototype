@@ -93,7 +93,7 @@ export default function MessagesWithVendor(_: ScreenProps) {
           </Card>
           <aside className="hc-c19-web__side">
             <Card className="hc-c19-card--side" padding="large" gap={4}>
-              <h2 className="hc-large-bold">This job</h2>
+              <h2 className="hc-large-bold">This project</h2>
               <ol className="hc-c19-steps">
                 <TimelineStep state="current" title="In progress" meta="Started 9:50 AM" />
               </ol>

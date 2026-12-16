@@ -1,5 +1,8 @@
 /* C95 Home: the page title and address, then the tabs (styled in C79's CSS, _page-tabs.tsx) */
 .hc-c95-head { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+/* Review change: the title with Shutoff Map and Home Health Certificate at the right (they wrap under it when narrow) */
+.hc-c95-head__title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-c95-records { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
 .hc-c95-address {
   display: flex;
   align-items: center;

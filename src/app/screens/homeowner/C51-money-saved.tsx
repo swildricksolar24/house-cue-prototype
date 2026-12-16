@@ -1,5 +1,5 @@
 import { Button } from '../../../components/Button/Button';
-import { RecordsCrumb, RECORDS_BACK } from './_home-records';
+import { RecordsCrumb, recordBack, recordNav, recordTab } from './_home-records';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { useHomeNickname } from '../../prototype/homeNickname';
@@ -22,7 +22,7 @@ export default function MoneySaved(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Money saved', backTo: RECORDS_BACK }} tab="house">
+      <MobileShell header={{ title: 'Money saved', backTo: recordBack('dashboard') }} tab={recordTab('dashboard')}>
         <div className="hc-c51-stack">
           <div className="hc-c51-row">
             <Card as="div" gap={1}>
@@ -46,10 +46,10 @@ export default function MoneySaved(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="house">
+    <WebShell nav={recordNav('dashboard')}>
       <div className="hc-web">
-        {/* Review change: it lives on My Home (its Records tab), not under the Dashboard */}
-        <RecordsCrumb current="Money Saved" />
+        {/* Review change: Records is split up; this page now sits under the Dashboard (_home-records.tsx) */}
+        <RecordsCrumb place="dashboard" current="Money Saved" />
         <header className="hc-c51-web__head">
           <h1 className="hc-h2">Money saved</h1>
           <p className="hc-medium hc-muted">{homeName} · membership year ends Mar 15, 2027</p>

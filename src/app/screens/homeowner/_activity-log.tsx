@@ -22,7 +22,7 @@ type Entry = { day: number; time: string; category: ActivityCategory; who: Who; 
 const CATEGORIES: Record<ActivityCategory, { label: string; icon: IconName }> = {
   account: { label: 'Account and sign-in', icon: 'lock' },
   home: { label: 'Home details', icon: 'house' },
-  jobs: { label: 'Jobs', icon: 'service' },
+  jobs: { label: 'Projects', icon: 'service' },
   payments: { label: 'Payments', icon: 'credit-card' },
   agent: { label: 'Agent', icon: 'agent' },
   documents: { label: 'Documents', icon: 'document' },
@@ -97,7 +97,7 @@ const LANDLORD: Entry[] = [
   { day: 6, time: '1:25 PM', category: 'home', who: 'tenant', name: 'Sam Baines', title: 'Gave notice to move out Nov 30', detail: '1418 E Roosevelt St, Unit B' },
   { day: 7, time: '11:00 AM', category: 'home', who: 'you', title: 'Updated the property rules', detail: '5602 E Pima St · quiet hours and pets' },
   { day: 9, time: '3:50 PM', category: 'documents', who: 'manager', name: 'Abel Torres', title: 'Uploaded a lease', detail: '5602 E Pima St, Unit 3 · PDF, 840 KB' },
-  { day: 12, time: '9:15 AM', category: 'account', who: 'you', title: 'Changed Corinne Vasquez’s permissions', detail: 'Can approve jobs up to $250' },
+  { day: 12, time: '9:15 AM', category: 'account', who: 'you', title: 'Changed Corinne Vasquez’s permissions', detail: 'Can approve projects up to $250' },
   { day: 15, time: '6:30 PM', category: 'agent', who: 'agent', title: 'Flagged a water heater near the end of its life', detail: '812 S 4th Ave · 15 years old · replacement about $1,900' },
   { day: 19, time: '10:10 AM', category: 'payments', who: 'housecue', title: 'Paid Saguaro Heating & Cooling $210', detail: 'Visa ending 4242 · receipt emailed' },
   { day: 22, time: '2:00 PM', category: 'home', who: 'you', title: 'Added a property', detail: '812 S 4th Ave · 1 unit' },
