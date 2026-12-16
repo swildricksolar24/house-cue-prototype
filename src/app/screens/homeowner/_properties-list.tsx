@@ -8,7 +8,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { propertyName } from '../../prototype/homeNickname';
 import { useNewUser } from '../../prototype/newUser';
-import { getHomeTypes, usePropertiesChanged } from '../../prototype/properties';
+import { getHomeRole, getHomeTypes, usePropertiesChanged } from '../../prototype/properties';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { onActivateKey } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
@@ -48,7 +48,9 @@ export function PropertiesList() {
     navigate(homeTab('property'));
   };
   const rowOf = (h: AccountHome) => {
-    const [role = 'Owner', plan = h.label] = h.meta.split(' · ');
+    const [, plan = h.label] = h.meta.split(' · ');
+    // Review change: the role as changed with Change Role (prototype/properties.ts)
+    const role = getHomeRole(fresh, h);
     const name = propertyName(fresh, h);
     const address = `${h.address}, ${h.city}${h.zip ? ` ${h.zip}` : ''}`;
     const off = inactive[h.id];

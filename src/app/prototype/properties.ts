@@ -66,6 +66,20 @@ export function setHomeInactive(fresh: boolean, id: string, info: InactiveInfo |
   signal.emit();
 }
 
+/**
+ * Review change: your role at a property (Owner, Renter or Caregiver): what the account's record says (the first part
+ * of the home's meta), unless it was changed with Change Role on the property's Details tab. Kept for the tab, the new
+ * homeowner's apart. (What a role change means for access and billing is still to be worked out.)
+ */
+export const PROPERTY_ROLES = ['Owner', 'Renter', 'Caregiver'] as const;
+const rolesKey = (fresh: boolean) => (fresh ? 'hc-new-owner-home-roles' : 'hc-owner-home-roles');
+export const getHomeRole = (fresh: boolean, home: AccountHome): string =>
+  loadJson<Record<string, string>>('session', rolesKey(fresh), {})[home.id] ?? (home.meta.split(' · ')[0] || 'Owner');
+export function setHomeRole(fresh: boolean, homeId: string, role: string) {
+  saveJson('session', rolesKey(fresh), { ...loadJson<Record<string, string>>('session', rolesKey(fresh), {}), [homeId]: role });
+  signal.emit();
+}
+
 /** Adds a property to the account; its nickname is saved by the caller (homeNickname.ts) */
 export function addProperty(fresh: boolean, p: { address: string; address2?: string; city: string; zip: string; types: string[] }): AccountHome {
   const home: AccountHome = {

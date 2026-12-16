@@ -105,3 +105,9 @@
   align-items: center;
   gap: var(--hc-space-3);
 }
+
+/* Review change: under the title: property type, your role and status, each with its icon, a gap between them */
+.hc-c95-address { flex-wrap: wrap; column-gap: var(--hc-space-4); row-gap: var(--hc-space-1); }
+.hc-c95-fact { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+.hc-c95-fact > .hc-icon { flex-shrink: 0; }
+.hc-c95-fact--active > .hc-icon { color: var(--hc-success); }

@@ -10,6 +10,7 @@ import { loadRooms } from './_rooms';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { useHomeNickname } from '../../prototype/homeNickname';
 import { newHomeowner, useNewUser } from '../../prototype/newUser';
+import { getHomeRole } from '../../prototype/properties';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -38,7 +39,8 @@ export default function HomeDashboard(_: ScreenProps) {
   // Review change: the home's nickname (My Home, Property tab) shows in place of the address under the greeting when set
   const nickname = useHomeNickname();
   // "Owner · Member · 14 items" → label "Owner"
-  const [role] = home.meta.split(' · ');
+  // Review change: the role as changed with Change Role on the property (prototype/properties.ts)
+  const role = getHomeRole(useNewUser() === 'homeowner', home);
   const flow = useFlow();
   // Review change: steps saved in the setup flow count as done (sample data + saved steps)
   const { items: setupItems, completed: done } = useSetupProgress();

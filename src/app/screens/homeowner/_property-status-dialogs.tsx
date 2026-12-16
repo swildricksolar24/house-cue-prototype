@@ -29,6 +29,8 @@ export function InactiveDialog({ fresh, targets, onDone, onCancel }: { fresh: bo
       values={{ reason: '' }}
       submitLabel="Mark as Inactive"
       countsAsEdit={false}
+      // Review change: the wide pop-up, so the names and the explanation fit without crowding
+      width="wide"
       onSave={(v) => {
         const known = (['Sold', 'No longer managing'] as InactiveReason[]).includes(v.reason as InactiveReason);
         const info: InactiveInfo = { reason: known ? (v.reason as InactiveReason) : 'Other', ...(known ? {} : { note: v.reason }), since: today() };
@@ -68,6 +70,8 @@ export function RemoveDialog({
       submitLabel={many ? `Remove ${targets.length} Properties` : 'Remove Property'}
       submitVariant="destructive"
       countsAsEdit={false}
+      // Review change: the wide pop-up, so the names and the explanation fit without crowding
+      width="wide"
       onSave={() => {
         for (const t of targets) {
           removeHome(fresh, t.id);

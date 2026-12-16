@@ -71,6 +71,10 @@
   background: var(--hc-border-strong);
 }
 .hc-edit-dialog--mobile .hc-edit-dialog__actions > * { flex: 1 1 0; }
+/* Review change: on a phone three buttons don't fit side by side ("Make Inactive Instead" was cut off): the extra one gets
+   its own full-width row above Cancel and the main button */
+.hc-edit-dialog--mobile .hc-edit-dialog__actions { flex-wrap: wrap; }
+.hc-edit-dialog--mobile .hc-edit-dialog__actions > .hc-edit-dialog__extra { flex-basis: 100%; }
 
 /* Review change: round Previous / Next arrows halfway down either side of the dialog (sides). The dialog and arrows
    share a frame sized by the dialog; the overlay is a size container so the dialog's limits still follow the screen. */

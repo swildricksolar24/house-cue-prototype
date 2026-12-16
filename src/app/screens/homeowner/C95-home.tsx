@@ -11,10 +11,10 @@ import { useFlow } from '../../prototype/flow';
 import { useCurrentHome, useSingleProperty } from '../../prototype/HomeContext';
 import { logActivity } from '../../prototype/activityLog';
 import { usePropertyName } from '../../prototype/homeNickname';
-import { getHomeTypes, PROPERTY_TYPES, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
+import { getHomeRole, getHomeTypes, PROPERTY_ROLES, PROPERTY_TYPES, setHomeRole, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
 import { inactiveLabel, InactiveDialog, reactivateHomes, RemoveDialog } from './_property-status-dialogs';
+import { FormDialog } from '../../shells/EditDialog';
 import { Banner } from '../../../components/Banner/Banner';
-import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import './_properties.css';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { homeDocCount } from './C24-document-vault';
@@ -110,6 +110,9 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
   // made inactive (HouseCue needs a home), so both buttons are off then, with why under them.
   const [removing, setRemoving] = useState(false);
   const [inactivating, setInactivating] = useState(false);
+  // Review change: Change Role, first of the buttons at the bottom: Owner, Renter or Caregiver (what a change means is
+  // still to be worked out); off while the property is inactive, like the rest of Details
+  const [changingRole, setChangingRole] = useState(false);
   const off = inactive[home.id];
   const onlyOne = !off && activeHomes.length <= 1;
   const target = { id: home.id, name: propName, address: home.address };
@@ -375,6 +378,9 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
       )}
       </fieldset>
       <div className="hc-c95-remove">
+        <Button variant="secondary" onClick={() => setChangingRole(true)} disabled={!!off}>
+          Change Role
+        </Button>
         {off ? (
           <Button variant="secondary" onClick={() => reactivate(fresh, home, propName)}>
             Reactivate Property
@@ -393,6 +399,23 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
           </p>
         )}
       </div>
+      {changingRole && (
+        <FormDialog
+          title="Change Role"
+          description={`Your role at ${propName}.`}
+          fields={[{ key: 'role', label: 'Role', field: { kind: 'select', options: [...PROPERTY_ROLES] }, otherField: false }]}
+          values={{ role: getHomeRole(fresh, home) }}
+          submitLabel="Change Role"
+          countsAsEdit={false}
+          onSave={(v) => {
+            setHomeRole(fresh, home.id, v.role);
+            logActivity({ category: 'home', title: `Changed role to ${v.role}`, detail: home.address });
+            setNote(`Role changed to ${v.role}`);
+            setChangingRole(false);
+          }}
+          onCancel={() => setChangingRole(false)}
+        />
+      )}
       {inactivating && <InactiveDialog fresh={fresh} targets={[target]} onDone={() => setInactivating(false)} onCancel={() => setInactivating(false)} />}
       {removing && (
         <RemoveDialog
@@ -555,11 +578,31 @@ function PropertyPage(_: ScreenProps) {
   const rooms = loadRooms(fresh).length;
   const items = homeItemsFor(fresh).length;
   const types = getHomeTypes(fresh, home.id);
-  // Review change: the short names here only (Primary, Additional, Rental); the card and the Properties table keep the full ones
-  const kind = types.length ? types.map((t) => t.split(' ')[0]).join(', ') : home.meta.split(' · ')[0];
-  // Review change: only the kind of property under the title (the rooms, appliances, documents and projects it has were
-  // listed after it: each tab now shows its own count instead)
-  const summary = kind;
+  // Review change: under the title, each with its icon: the kind of property (the short names here: Primary, Additional,
+  // Rental; the card and the Properties table keep the full ones), your role there (Change Role on Details) and its
+  // status (Active, or Inactive with why). The rooms, appliances, documents and projects it has were listed here before
+  // the tabs got counts.
+  const kind = types.length ? types.map((t) => t.split(' ')[0]).join(', ') : 'Type not set';
+  const role = getHomeRole(fresh, home);
+  const summary = (
+    <>
+      <span className="hc-c95-fact" title="Property type">
+        <Icon name="house" size={16} />
+        <span className="hc-visually-hidden">Property type: </span>
+        {kind}
+      </span>
+      <span className="hc-c95-fact" title="Your role">
+        <Icon name="account" size={16} />
+        <span className="hc-visually-hidden">Your role: </span>
+        {role}
+      </span>
+      <span className={off ? 'hc-c95-fact' : 'hc-c95-fact hc-c95-fact--active'} title="Status">
+        <Icon name={off ? 'lock' : 'success'} size={16} />
+        <span className="hc-visually-hidden">Status: </span>
+        {off ? `Inactive · ${inactiveLabel(off)}` : 'Active'}
+      </span>
+    </>
+  );
   // Review change: a count on every tab that lists things, the same number of rows the tab shows
   const planCount = usePlanTasks().visible.length;
   const projectCount = useProjectCount();
@@ -647,7 +690,6 @@ function PropertyPage(_: ScreenProps) {
       </Button>
     </Banner>
   );
-  const inactivePill = off && <StatusPill label="Inactive" tone="neutral" />;
   const tabsEl = (
     <>
       {inactiveBanner}
@@ -673,11 +715,7 @@ function PropertyPage(_: ScreenProps) {
     // (where Add Property is), not to the page before
     return (
       <MobileShell header={{ title: name, backTo: propertiesPath(), backInPage: single }} tab="house" className="hc-c95">
-        <p className="hc-small hc-muted hc-c95-address">
-          <Icon name="home" size={16} />
-          {summary}
-          {inactivePill}
-        </p>
+        <p className="hc-small hc-muted hc-c95-address">{summary}</p>
         {recordButtons}
         {tabsEl}
       </MobileShell>
@@ -695,11 +733,7 @@ function PropertyPage(_: ScreenProps) {
             <h1 className="hc-h2">{name}</h1>
             {recordButtons}
           </div>
-          <p className="hc-medium hc-muted hc-c95-address">
-            <Icon name="home" size={16} />
-            {summary}
-            {inactivePill}
-          </p>
+          <p className="hc-medium hc-muted hc-c95-address">{summary}</p>
         </header>
         {tabsEl}
       </div>
