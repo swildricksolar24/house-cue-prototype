@@ -41,6 +41,53 @@ const TENANT_JOBS_NOTE =
   'Your landlord shows project status only. Prices and invoices aren’t shown, and earlier tenants’ requests are never shown.';
 
 /**
+ * Review change: the jobs a list shows, in its order (before the status buttons, search and paging), shared by the list
+ * and by useProjectCount, so a property's Projects tab count always matches the projects on it
+ */
+function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: TenantGroup[], pageSize?: number): TenantJob[] {
+  const { persona } = useTenantInvite();
+  useTenantRequests(persona.tenantId);
+  useRepairAnswers();
+  const emergency = useTenantEmergency();
+  // Review change: the homeowner's saved jobs (New job: drafts, finding pros, visit booked) come first, all of them
+  const { jobs: ownerJobs, done: doneTasks } = useOwnerJobs();
+  // Review change: the new homeowner sees only the jobs they start, none of the sample ones
+  const freshOwner = useNewUser() === 'homeowner' && owner;
+  const savedRows = owner ? ownerJobs.map((j) => ownerJobRow(j, from)) : [];
+
+  const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...(freshOwner ? [] : tenantJobList(persona))].map((j) =>
+    owner ? ownerWording(j) : j,
+  );
+  // Review change: the homeowner's own DIY jobs (never on the tenant's lists)
+  // Review change: a DIY job whose Plan task was marked done this visit is listed as done
+  if (owner && !freshOwner)
+    list.push(
+      ...OWNER_DIY_JOBS.map((j): TenantJob =>
+        j.diy?.task && doneTasks.includes(j.diy.task) ? { ...j, status: 'Done by you', tone: 'success', kind: 'closed', next: 'Done today', when: 'Today' } : j,
+      ),
+      // Review change: the homeowner's older job history (Home still shows two per status, so only Past jobs gets more)
+      ...OWNER_PAST_JOBS,
+    );
+  const order = TENANT_GROUPS.map((g) => g.key);
+  // Review change: two jobs per status (the first two of each), so each status has a second example
+  // Review change: a paged list (My jobs' Past jobs) shows them all
+  const perStatus = [...savedRows, ...(pageSize ? list : list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2))];
+  // Review change: the homeowner's saved jobs sit at the top, newest first, then the rest by group
+  const saved = (j: TenantJob) => (savedRows.includes(j) ? 0 : 1);
+  const sorted = perStatus
+    .filter((j) => groups.includes(tenantGroup(j)))
+    .sort((a, b) => saved(a) - saved(b) || order.indexOf(tenantGroup(a)) - order.indexOf(tenantGroup(b)) || (pageSize ? endedOn(b) - endedOn(a) : 0));
+  return sorted;
+}
+
+/** Review change: how many projects the homeowner's Projects page lists: the current ones and every past one */
+export function useProjectCount(): number {
+  const current = useListedJobs(true, 'jobs', ['upcoming', 'active']);
+  const past = useListedJobs(true, 'jobs', ['past'], 1);
+  return current.length + past.length;
+}
+
+/**
  * Review change: the tenant's jobs list, shared by the Jobs page (C40) and Home's Requests and visits card (C84) so the
  * two always match (the Jobs page is the model):
  * - All / Upcoming / Active / Past filters, colour-coded, with counts on web, and New request at the right (web);
@@ -93,37 +140,10 @@ export function TenantJobsList({
   // Re-render when a request is sent, an answer to "Is it fixed?" changes, or an emergency is raised
   useTenantRequests(persona.tenantId);
   useRepairAnswers();
-  const emergency = useTenantEmergency();
-  // Review change: the homeowner's saved jobs (New job: drafts, finding pros, visit booked) come first, all of them
-  const { jobs: ownerJobs, done: doneTasks } = useOwnerJobs();
-  // Review change: the new homeowner sees only the jobs they start, none of the sample ones
-  const freshOwner = useNewUser() === 'homeowner' && owner;
-  const savedRows = owner ? ownerJobs.map((j) => ownerJobRow(j, from)) : [];
+  // The jobs this list shows (before its status buttons and paging): shared with the Projects tab's count
+  const sorted = useListedJobs(owner, from, groups, pageSize);
   const [filter, setFilter] = useState<'all' | TenantGroup>('all');
   const [params, setParams] = useSearchParams();
-
-  const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...(freshOwner ? [] : tenantJobList(persona))].map((j) =>
-    owner ? ownerWording(j) : j,
-  );
-  // Review change: the homeowner's own DIY jobs (never on the tenant's lists)
-  // Review change: a DIY job whose Plan task was marked done this visit is listed as done
-  if (owner && !freshOwner)
-    list.push(
-      ...OWNER_DIY_JOBS.map((j): TenantJob =>
-        j.diy?.task && doneTasks.includes(j.diy.task) ? { ...j, status: 'Done by you', tone: 'success', kind: 'closed', next: 'Done today', when: 'Today' } : j,
-      ),
-      // Review change: the homeowner's older job history (Home still shows two per status, so only Past jobs gets more)
-      ...OWNER_PAST_JOBS,
-    );
-  const order = TENANT_GROUPS.map((g) => g.key);
-  // Review change: two jobs per status (the first two of each), so each status has a second example
-  // Review change: a paged list (My jobs' Past jobs) shows them all
-  const perStatus = [...savedRows, ...(pageSize ? list : list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2))];
-  // Review change: the homeowner's saved jobs sit at the top, newest first, then the rest by group
-  const saved = (j: TenantJob) => (savedRows.includes(j) ? 0 : 1);
-  const sorted = perStatus
-    .filter((j) => groups.includes(tenantGroup(j)))
-    .sort((a, b) => saved(a) - saved(b) || order.indexOf(tenantGroup(a)) - order.indexOf(tenantGroup(b)) || (pageSize ? endedOn(b) - endedOn(a) : 0));
   const filtered = filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
   // Review change: the page tracker (paged lists only); the page is kept in ?past=
   const pageCount = pageSize ? Math.max(1, Math.ceil(filtered.length / pageSize)) : 1;

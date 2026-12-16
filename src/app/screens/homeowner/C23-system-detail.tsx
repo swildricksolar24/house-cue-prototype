@@ -26,7 +26,8 @@ import { asDocRow, docsLinkedToItem, useLinkedDocsChanged } from './_linked-docs
 import { findItem, isAddedItem, loadItemExtras, saveItemExtras } from './_items';
 import { planTaskId, savedItemTasks } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
-import { DocumentDialog, type DocView } from './_document-dialog';
+import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
+import { DocumentsTable } from './_documents-table';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -417,25 +418,30 @@ function ItemPage(_: ScreenProps) {
   // Review change: plus the documents linked to this item (or one of its jobs) with Add Document's Link To, newest first
   useLinkedDocsChanged();
   const docs = [...docsLinkedToItem(fresh, item.id).map(asDocRow), ...addedDocs, ...(details?.documents ?? [])];
-  // Review change: the pop-up's Previous and Next go through this appliance's documents, in this order
   const docViewOf = (d: (typeof docs)[number]): DocView => ({ id: 'id' in d && typeof d.id === 'string' ? d.id : `${item.id}-${d.title}`, title: d.title, tag: d.tag, tone: d.tone, for: typeName, meta: d.meta });
-  const docSiblings = docs.map(docViewOf);
-  const docsTable = docs.length
-    ? itemTable(
-        ['Document', 'Type'],
-        docs.map((d) => ({
-          key: d.title,
-          icon: <Icon name="document" size={24} />,
-          title: d.title,
-          sub: d.meta,
-          cells: [],
-          mobileSub: d.meta,
-          pill: <StatusPill label={d.tag} tone={d.tone} />,
-          // Review change: opens the document pop-up over this one (_document-dialog.tsx)
-          onClick: () => setDocView(docViewOf(d)),
-        })),
-      )
-    : empty('No documents for this item yet.');
+  const docViews = docs.map(docViewOf);
+  // Review change: the pop-up's Previous and Next go through this appliance's documents in the order the table shows them
+  const [docOrder, setDocOrder] = useState<string[]>([]);
+  const docSiblings = docOrder.length ? docOrder.flatMap((id) => docViews.filter((v) => v.id === id)) : docViews;
+  // Review change: multi-select with bulk Download and Share, as on Documents
+  const docBulk = useDocBulk();
+  // Review change: the shared documents table (Document, Type, For, Details), as on Documents and a room's Documents
+  // (was the pop-up's own table: Document, Type); a row opens the document pop-up over this one
+  const docsTable = docs.length ? (
+    <>
+      {docBulk.note}
+      <DocumentsTable
+        id="item-documents"
+        mobile={device === 'mobile'}
+        rows={docViews.map((v) => ({ id: v.id, title: v.title, tag: v.tag, tone: v.tone, for: v.for, details: v.meta, meta: v.meta }))}
+        onOpen={(r) => setDocView(docViews.find((v) => v.id === r.id) ?? null)}
+        onShownChange={(rs) => setDocOrder(rs.map((r) => r.id))}
+        bulkActions={(picked, clear) => docBulk.actions(picked.flatMap((r) => docViews.filter((v) => v.id === r.id)), clear)}
+      />
+    </>
+  ) : (
+    empty('No documents for this item yet.')
+  );
   const docsBody = (
     <div className="hc-c23-docs">
       {docsTable}
@@ -730,6 +736,7 @@ function ItemPage(_: ScreenProps) {
         {confirmPopup}
         {recordPopup}
         {docView && <DocumentDialog doc={docView} siblings={docSiblings} onGo={setDocView} onClose={() => setDocView(null)} />}
+        {docBulk.dialog}
       </MobileShell>
     );
   }
@@ -815,6 +822,7 @@ function ItemPage(_: ScreenProps) {
       {confirmPopup}
       {recordPopup}
       {docView && <DocumentDialog doc={docView} siblings={docSiblings} onGo={setDocView} onClose={() => setDocView(null)} />}
+        {docBulk.dialog}
     </WebShell>
   );
 }

@@ -14,9 +14,8 @@ import { usePropertyName } from '../../prototype/homeNickname';
 import { getHomeTypes, PROPERTY_TYPES, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
 import './_properties.css';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
-import { plural, titleWords } from '../../format';
 import { homeDocCount } from './C24-document-vault';
-import { homeJobCount } from './_room-records';
+import { useProjectCount } from './_tenant-jobs-list';
 import { PropertiesList } from './_properties-list';
 import { propertiesPath } from './_home-links';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
@@ -29,7 +28,7 @@ import type { ScreenProps } from '../registry';
 import AddSystems from './C05-add-systems';
 import DocumentVault from './C24-document-vault';
 import RoomsMaterials from './C63-rooms-materials';
-import MaintenanceCalendar from './C11-maintenance-calendar';
+import MaintenanceCalendar, { usePlanTasks } from './C11-maintenance-calendar';
 import MyJobs from './C40-my-jobs';
 import { ItemDialog } from './_item-dialog';
 import { AllPropertiesPage, type AllKind } from './_all-properties';
@@ -476,13 +475,17 @@ function PropertyPage(_: ScreenProps) {
   useOwnerJobs();
   const mobile = device === 'mobile';
   const rooms = loadRooms(fresh).length;
-  const itemList = homeItemsFor(fresh);
-  const items = itemList.length;
+  const items = homeItemsFor(fresh).length;
   const types = getHomeTypes(fresh, home.id);
   // Review change: the short names here only (Primary, Additional, Rental); the card and the Properties table keep the full ones
   const kind = types.length ? types.map((t) => t.split(' ')[0]).join(', ') : home.meta.split(' · ')[0];
-  // Review change: in Title Case (Primary · 5 Rooms · 14 Appliances · 30 Documents · 14 Jobs)
-  const summary = titleWords([kind, plural(rooms, 'room'), plural(items, 'appliance'), plural(homeDocCount(fresh), 'document'), plural(homeJobCount(itemList), 'project')].join(' · '));
+  // Review change: only the kind of property under the title (the rooms, appliances, documents and projects it has were
+  // listed after it: each tab now shows its own count instead)
+  const summary = kind;
+  // Review change: a count on every tab that lists things, the same number of rows the tab shows
+  const planCount = usePlanTasks().visible.length;
+  const projectCount = useProjectCount();
+  const docCount = homeDocCount(fresh);
 
   const tabs: PageTab[] = [
     // Review change: Details (was Property, the same as the menu item); the URL keeps ?tab=property
@@ -515,6 +518,7 @@ function PropertyPage(_: ScreenProps) {
     {
       id: 'plan',
       label: 'Plan',
+      count: planCount,
       content: (
         <Embedded>
           <MaintenanceCalendar variant="" />
@@ -524,6 +528,7 @@ function PropertyPage(_: ScreenProps) {
     {
       id: 'jobs',
       label: 'Projects',
+      count: projectCount,
       content: (
         <Embedded>
           <MyJobs variant="" />
@@ -534,6 +539,7 @@ function PropertyPage(_: ScreenProps) {
       id: 'documents',
       // Review change: Documents (was Documentation), the same as its menu item
       label: 'Documents',
+      count: docCount,
       content: (
         <Embedded>
           <DocumentVault variant="" />

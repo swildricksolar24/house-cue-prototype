@@ -96,32 +96,12 @@ export default function MaintenanceCalendar(props: ScreenProps) {
   );
 }
 
-function PlanScreen(_: ScreenProps) {
-  // Review change: on a property's Plan tab, New project starts under that property (breadcrumb, Cancel back to the tab)
-  const onProperty = useSearchParams()[0].get('tab') === 'plan';
-  const newProject = onProperty ? '?from=plan&prop=plan' : '?from=plan';
-  const embeddedHere = useEmbedded();
-  // On Plan for all properties the page already says Plan, so a property's section shows only the buttons
-  const allView = embeddedHere && !onProperty;
-  const { device, screenState: rawState, setScreenState } = usePrototype();
-  const flow = useFlow();
-  // Review change: completing a task (C12 Mark done) comes back here with ?done=<task id>: a confirmation on top, and
-  // the task is off the list
-  const [params, setParams] = useSearchParams();
-  const view: View = params.get('view') === 'calendar' ? 'calendar' : 'list';
-  // The view is kept in the address (?view=calendar), so coming back from a task keeps it
-  const setView = (v: View) =>
-    setParams(
-      (p) => {
-        if (v === 'calendar') p.set('view', 'calendar');
-        else p.delete('view');
-        return p;
-      },
-      { replace: true },
-    );
-  // Phone calendar: the day tapped, as "<Month>-<day>"; its jobs show under that month's calendar
-  const [picked, setPicked] = useState<string | null>(null);
-  const navigate = useNavigate();
+/**
+ * Review change: the Plan's tasks: the care plan, the saved items' and rooms' upkeep and the jobs from New project, less
+ * what's marked done, by month. Shared by Plan and by a property's Plan tab count, so the two always match.
+ */
+export function usePlanTasks() {
+  const [params] = useSearchParams();
   const doneId = params.get('done');
   // Review change: a task marked done stays off Plan for the visit (prototype/ownerJobs.ts), not only while ?done= is in
   // the address
@@ -160,16 +140,6 @@ function PlanScreen(_: ScreenProps) {
     }),
   );
   const allTasks = [...(newOwner ? [] : tasks), ...savedTasks, ...roomTasks];
-  // Review change: This year counts the task list itself, for every homeowner: Done is the list's tasks marked done,
-  // Due this month is November's tasks still on the list (was a fixed 12 done / 1 skipped / 4 due for the current
-  // homeowner). Nothing on the list can be skipped yet, so Skipped is 0.
-  const doneCount = allTasks.filter((t) => t.id === doneId || done.includes(t.id)).length;
-  const doneTask = allTasks.find((t) => t.id === doneId);
-  const fresh = newOwner && jobs.length === 0 && savedTasks.length === 0 && roomTasks.length === 0;
-  const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
-  useEffect(() => {
-    if (doneId) markTaskDone(doneId);
-  }, [doneId]);
   // Review change: a task with a saved job (Hire a pro → New job) shows the job's status (Draft, Finding pros, Visit
   // booked) and opens the job; a job from Plan's New job is listed in the month it's needed by
   const withJobs = allTasks.map((t): PlanTask => {
@@ -189,6 +159,47 @@ function PlanScreen(_: ScreenProps) {
   const visible = [...withJobs.filter((t) => t.id !== doneId && !done.includes(t.id)), ...planJobs].sort(
     (a, b) => MONTHS.indexOf(a.month) - MONTHS.indexOf(b.month) || a.day - b.day,
   );
+  return { doneId, jobs, done, newOwner, allTasks, savedTasks, roomTasks, visible };
+}
+
+function PlanScreen(_: ScreenProps) {
+  // Review change: on a property's Plan tab, New project starts under that property (breadcrumb, Cancel back to the tab)
+  const onProperty = useSearchParams()[0].get('tab') === 'plan';
+  const newProject = onProperty ? '?from=plan&prop=plan' : '?from=plan';
+  const embeddedHere = useEmbedded();
+  // On Plan for all properties the page already says Plan, so a property's section shows only the buttons
+  const allView = embeddedHere && !onProperty;
+  const { device, screenState: rawState, setScreenState } = usePrototype();
+  const flow = useFlow();
+  // Review change: completing a task (C12 Mark done) comes back here with ?done=<task id>: a confirmation on top, and
+  // the task is off the list
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get('view') === 'calendar' ? 'calendar' : 'list';
+  // The view is kept in the address (?view=calendar), so coming back from a task keeps it
+  const setView = (v: View) =>
+    setParams(
+      (p) => {
+        if (v === 'calendar') p.set('view', 'calendar');
+        else p.delete('view');
+        return p;
+      },
+      { replace: true },
+    );
+  // Phone calendar: the day tapped, as "<Month>-<day>"; its jobs show under that month's calendar
+  const [picked, setPicked] = useState<string | null>(null);
+  const navigate = useNavigate();
+  // Review change: the list itself comes from usePlanTasks (below), which a property's Plan tab count uses too
+  const { doneId, jobs, done, newOwner, allTasks, savedTasks, roomTasks, visible } = usePlanTasks();
+  // Review change: This year counts the task list itself, for every homeowner: Done is the list's tasks marked done,
+  // Due this month is November's tasks still on the list (was a fixed 12 done / 1 skipped / 4 due for the current
+  // homeowner). Nothing on the list can be skipped yet, so Skipped is 0.
+  const doneCount = allTasks.filter((t) => t.id === doneId || done.includes(t.id)).length;
+  const doneTask = allTasks.find((t) => t.id === doneId);
+  const fresh = newOwner && jobs.length === 0 && savedTasks.length === 0 && roomTasks.length === 0;
+  const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
+  useEffect(() => {
+    if (doneId) markTaskDone(doneId);
+  }, [doneId]);
   const months = MONTHS.filter((m) => visible.some((t) => t.month === m));
   const dueNow = visible.filter((t) => t.month === 'November').length;
   const diyCount = visible.filter((t) => t.tag === 'DIY').length;

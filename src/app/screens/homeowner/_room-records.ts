@@ -70,10 +70,6 @@ export function roomJobs(room: Room, items: HomeItem[]): RoomJobRow[] {
   return [...open, ...past];
 }
 
-/** Review change: how many jobs the property has (its page's summary line, C95): open ones, then past ones on its items */
-export const homeJobCount = (items: HomeItem[]) =>
-  getOwnerJobs().length + items.reduce((n, i) => n + (itemDetails[i.id]?.history ?? []).filter((h) => h.kind === 'Project').length, 0);
-
 /**
  * Review change: a room's Upcoming and History tabs (were one Projects tab), the same as an appliance's pop-up:
  * Upcoming is the room's open projects, then the upkeep due for its appliances (from the plan); History is everything
