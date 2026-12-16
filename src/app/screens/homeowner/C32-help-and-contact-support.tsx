@@ -353,7 +353,7 @@ export default function HelpAndContactSupport(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="account">
+    <WebShell nav="help">
       <div className="hc-web">
         <h1 className="hc-h2">Help</h1>
         {emergency}

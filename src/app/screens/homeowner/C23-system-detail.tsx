@@ -598,7 +598,7 @@ function ItemPage(_: ScreenProps) {
           <h2 id="hc-item-dialog-title" className="hc-h3">
             {item.name}
           </h2>
-          <Button variant="secondary" size="small" leadingIcon="chat" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
+          <Button variant="secondary" size="small" leadingIcon="agent" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
             Ask Agent
           </Button>
         </div>
@@ -669,7 +669,7 @@ function ItemPage(_: ScreenProps) {
           <span className="hc-c23-head__spacer" />
           {/* Review change: Ask Agent (was Ask the agent) opens the agent with this item's details filled in */}
           {/* Review change: secondary, with the side menu's Agent icon */}
-          <Button variant="secondary" leadingIcon="chat" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
+          <Button variant="secondary" leadingIcon="agent" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
             Ask Agent
           </Button>
         </div>

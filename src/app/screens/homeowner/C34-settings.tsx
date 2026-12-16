@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
@@ -14,6 +15,7 @@ import { setCompanyName, useCompanyName } from '../../prototype/portfolio';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { setSignedInAs } from '../../prototype/accounts';
+import { SIDE_NAV_MODES, setSideNavMode, useSideNavMode, type SideNavMode } from '../../prototype/sideNavMode';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { EditableRow, isEmail, isPhone, maskEmail, maskPhone } from './_editable-row';
@@ -64,6 +66,14 @@ function SettingsPage(_: ScreenProps) {
             : { ...homeowner, phone: demoAccount.phone };
   const { home } = useCurrentHome();
   const role = isLandlord ? 'landlord' : isTenant ? 'tenant' : 'homeowner';
+  // Review change: on web the homeowner's Account is split in two menu items: Account (Profile, Billing, Activity Log)
+  // and Settings (?view=settings: sign-in, connected accounts, privacy, your data). The phone and the landlord's and
+  // tenant's Account keep everything on one page.
+  const isOwner = role === 'homeowner';
+  const [params] = useSearchParams();
+  const settingsView = isOwner && params.get('view') === 'settings';
+  // Billing opened from the homeowner's Account says Back to account
+  const billingFrom = isOwner ? '?from=account' : '?from=settings';
   const [pros, setPros] = useState(true);
   const tenantPrivacy = (
     <>
@@ -104,6 +114,8 @@ function SettingsPage(_: ScreenProps) {
   const setLanguage = (v: string) => (setLanguageState(v), keep({ language: v }));
   const [valuables, setValuables] = useState('Owners only');
   const [themePref, setThemePref] = useState<ThemePref>(profile?.theme ?? 'device');
+  // Review change: the side menu's mode, for Settings → Appearance (web)
+  const sideNavMode = useSideNavMode();
   // Theme actually switches the prototype; "Match my device" follows the OS setting
   const applyTheme = (pref: ThemePref) => {
     setThemePref(pref);
@@ -153,7 +165,7 @@ function SettingsPage(_: ScreenProps) {
       label={isLandlord ? `${company} · Portfolio plan` : 'Free plan'}
       value="No payment method yet"
       actionLabel="Edit"
-      onAction={() => flow.go(isLandlord ? 'C89' : 'C29', '?from=settings')}
+      onAction={() => flow.go(isLandlord ? 'C89' : 'C29', isLandlord ? '?from=settings' : billingFrom)}
     />
   ) : isLandlord ? (
     <DetailRow
@@ -168,7 +180,7 @@ function SettingsPage(_: ScreenProps) {
       label="Member · 1 of 3 homes"
       value="$49 / yr · next charge Mar 15, 2027 · Visa ending 4242"
       actionLabel="Edit"
-      onAction={() => flow.go('C29', '?from=settings')}
+      onAction={() => flow.go('C29', billingFrom)}
     />
   );
   // Review change: the landlord's property managers (C88), opened from Account with Back to settings
@@ -203,11 +215,11 @@ function SettingsPage(_: ScreenProps) {
 
   // Review change: the Account page has two tabs, Settings (everything that was here) and Activity Log (the last 30
   // days of activity, older on request: _activity-log.tsx), for the homeowner, the landlord and the tenant
-  const withTabs = (settings: ReactNode) => (
+  const withTabs = (settings: ReactNode, firstLabel = 'Settings') => (
     <PageTabs
       label="Account"
       tabs={[
-        { id: 'settings', label: 'Settings', content: settings },
+        { id: 'settings', label: firstLabel, content: settings },
         { id: 'activity', label: 'Activity Log', content: <ActivityLog role={role} fresh={newUser === role} landlord={company} /> },
       ]}
     />
@@ -341,7 +353,85 @@ function SettingsPage(_: ScreenProps) {
     </Card>
   );
 
-  const webSettings = (
+  const connectedCard = (
+    <Card padding="large" gap={1}>
+      <h2 className="hc-large-bold">Connected accounts</h2>
+      {/* Review change: a new user has nothing connected yet */}
+      <DetailRow label="Email import" value={newUser ? 'Not connected' : 'Gmail · syncing'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C44', '?from=settings')} />
+      <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43', '?from=settings')} />
+      {!isLandlord && (
+        <DetailRow label="Smart home" value={newUser ? 'Not connected' : 'Google Home'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C46', '?from=settings')} />
+      )}
+    </Card>
+  );
+
+  const dialogs = managingSignIn && (
+    <SignInDialog
+      landlord={isLandlord}
+      email={email}
+      phone={maskPhone(phone)}
+      state={signIn}
+      onSave={(next) => {
+        setSignIn(next);
+        setManagingSignIn(false);
+      }}
+      onCancel={() => setManagingSignIn(false)}
+    />
+  );
+
+  // Review change: Appearance on the web Settings page: how the side menu shows (prototype/sideNavMode.ts; the menu's
+  // panel button and the [ key switch it too)
+  const sideNavLabel = SIDE_NAV_MODES.find((m) => m.value === sideNavMode)?.label ?? '';
+  const appearanceCard = (
+    <Card padding="large" gap={1}>
+      <h2 className="hc-large-bold">Appearance</h2>
+      <EditableRow
+        kind="select"
+        label="Side menu"
+        display={sideNavLabel}
+        value={sideNavMode}
+        options={SIDE_NAV_MODES}
+        onSave={(v) => setSideNavMode(v as SideNavMode)}
+      />
+      <p className="hc-small hc-muted">Expand on hover shows icons only and opens the menu while your pointer is on it. Press [ to open or collapse the menu.</p>
+    </Card>
+  );
+
+  // Review change: the homeowner's web Settings page (the Settings menu item): sign-in, connected accounts, appearance,
+  // privacy and your data, no tabs
+  if (settingsView)
+    return (
+      <WebShell role={role} nav="settings" className="hc-c34">
+        <div className="hc-web">
+          <h1 className="hc-h2">Settings</h1>
+          <div className="hc-web__cols">
+            <div className="hc-c34-web__col hc-web__col">
+              {signInCard}
+              {connectedCard}
+            </div>
+            <div className="hc-c34-web__col hc-web__col">
+              {appearanceCard}
+              {privacyCard}
+            </div>
+            <div className="hc-c34-web__col hc-web__col">{accountCard}</div>
+          </div>
+        </div>
+        {dialogs}
+      </WebShell>
+    );
+
+  // Review change: the homeowner's web Account: Profile and Billing (the rest moved to Settings), then Log out
+  const ownerAccount = (
+    <>
+      <div className="hc-web__cols">
+        <div className="hc-c34-web__col hc-web__col">{profileCard}</div>
+        <div className="hc-c34-web__col hc-web__col">{billingCard}</div>
+      </div>
+      {logOut}
+    </>
+  );
+
+  const webSettings = isOwner ? ownerAccount : (
     <>
         {/* Review change (Figma 5. Tenant, T10): the tenant's Account is one column of cards */}
         {isTenant ? (
@@ -361,15 +451,7 @@ function SettingsPage(_: ScreenProps) {
               {profileCard}
               {signInCard}
               {/* Review change: Connected accounts after Sign-in, above Billing and Privacy */}
-              <Card padding="large" gap={1}>
-                <h2 className="hc-large-bold">Connected accounts</h2>
-                {/* Review change: a new user has nothing connected yet */}
-                <DetailRow label="Email import" value={newUser ? 'Not connected' : 'Gmail · syncing'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C44', '?from=settings')} />
-                <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43', '?from=settings')} />
-                {!isLandlord && (
-                  <DetailRow label="Smart home" value={newUser ? 'Not connected' : 'Google Home'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C46', '?from=settings')} />
-                )}
-              </Card>
+              {connectedCard}
               {/* Review change: both accounts have the Billing card (was landlord only) */}
               {billingCard}
             </div>
@@ -385,21 +467,9 @@ function SettingsPage(_: ScreenProps) {
     <WebShell role={role} nav="account" className="hc-c34">
       <div className="hc-web">
         <h1 className="hc-h2">Account</h1>
-        {withTabs(webSettings)}
+        {withTabs(webSettings, isOwner ? 'Profile' : 'Settings')}
       </div>
-      {managingSignIn && (
-        <SignInDialog
-          landlord={isLandlord}
-          email={email}
-          phone={maskPhone(phone)}
-          state={signIn}
-          onSave={(next) => {
-            setSignIn(next);
-            setManagingSignIn(false);
-          }}
-          onCancel={() => setManagingSignIn(false)}
-        />
-      )}
+      {dialogs}
     </WebShell>
   );
 }

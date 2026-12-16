@@ -27,7 +27,9 @@ export const ITEM_DIALOG_STATE = { itemDialog: true };
 /** Opens an appliance's pop-up on My Home (from anywhere; on My Home it just opens over the tab) */
 export function useOpenItem() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const onHome = pathname === screenPath('C95', 'homeowner');
-  return (id: string) => navigate(itemPath(id), onHome ? { state: ITEM_DIALOG_STATE } : undefined);
+  // Review change: on Appliances for all properties (?all=appliances) the pop-up opens there, not on a property's tab
+  const allView = onHome && new URLSearchParams(search).get('all') === 'appliances';
+  return (id: string) => navigate(allView ? `${pathname}?all=appliances&item=${id}` : itemPath(id), onHome ? { state: ITEM_DIALOG_STATE } : undefined);
 }

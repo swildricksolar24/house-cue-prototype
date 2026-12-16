@@ -159,10 +159,14 @@ export default function GoLiveChecklist(_: ScreenProps) {
               rows={rows.map((r) => [
                 r.title,
                 <StatusPill key="s" label={r.done ? 'Done' : 'To do'} tone={r.done ? 'success' : 'neutral'} />,
-                <Button key="b" variant="secondary" size="tiny" onClick={() => nav.screen(r.code)}>
-                  {r.done ? 'Edit' : 'Start'}
-                  <span className="hc-visually-hidden"> {r.title}</span>
-                </Button>,
+                r.done ? (
+                  <Button key="b" variant="tertiary" size="small" icon="edit" title="Edit" aria-label={`Edit ${r.title}`} onClick={() => nav.screen(r.code)} />
+                ) : (
+                  <Button key="b" variant="secondary" size="tiny" onClick={() => nav.screen(r.code)}>
+                    Start
+                    <span className="hc-visually-hidden"> {r.title}</span>
+                  </Button>
+                ),
               ])}
             />
           </ProCard>

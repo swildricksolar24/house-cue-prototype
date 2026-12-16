@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Icon, type IconName } from '../Icon/Icon';
 import { Logo } from '../Logo/Logo';
@@ -38,6 +39,7 @@ export function SideNavFooterItem({
   disabledTitle = 'Not available yet',
   active = false,
 }: SideNavFooterItemProps) {
+  const collapsed = useContext(CollapsedContext);
   const className = [
     'hc-side-nav__item',
     'hc-side-nav__footer-item',
@@ -57,7 +59,7 @@ export function SideNavFooterItem({
   );
   if (disabled)
     return (
-      <span className={className} aria-disabled="true" title={disabledTitle}>
+      <span className={className} aria-disabled="true" title={collapsed ? undefined : disabledTitle} data-tip-note={disabledTitle}>
         {content}
       </span>
     );
@@ -71,6 +73,13 @@ export function SideNavFooterItem({
     </button>
   );
 }
+
+/** Review change: the menu is folded to icons (SideNavShell `collapsed`); items then leave their tooltips to the menu */
+const CollapsedContext = createContext(false);
+/** Review change: whether the side menu is folded to icons, for rows passed in (e.g. the menu's search) */
+export const useSideNavCollapsed = () => useContext(CollapsedContext);
+
+type Tip = { text: string; note?: string; x: number; y: number };
 
 export type SideNavShellProps<K extends string> = {
   items: NavItem<K>[];
@@ -98,6 +107,16 @@ export type SideNavShellProps<K extends string> = {
   /** Review change: row(s) right after the last item, before the spacer (e.g. Emergency under Account) */
   trail?: ReactNode;
   footer?: ReactNode;
+  /**
+   * Review change: fold the menu to its icons (80px). Hovering or focusing an icon then shows its name in a tooltip.
+   * Give `onToggleCollapsed` to show the panel button (collapse / expand) in its own row at the bottom of the menu.
+   */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  /** Review change: with `collapsed`, the menu slides open over the page while the pointer is on it (or focus is in it) */
+  hoverExpand?: boolean;
+  /** Review change: the shortcut named in the panel button's tooltip (e.g. "[") */
+  toggleShortcut?: string;
   className?: string;
   'aria-label'?: string;
 };
@@ -118,16 +137,71 @@ export function SideNavShell<K extends string>({
   lead,
   trail,
   footer,
+  collapsed: collapsedProp = false,
+  onToggleCollapsed,
+  hoverExpand = false,
+  toggleShortcut,
   className,
   'aria-label': ariaLabel = 'Main',
 }: SideNavShellProps<K>) {
-  return (
-    <nav className={['hc-side-nav', className].filter(Boolean).join(' ')} aria-label={ariaLabel}>
+  // Review change: Expand on hover (Settings → Side menu): folded until the pointer rests on the menu (a short wait, so
+  // passing over it on the way somewhere doesn't open it) or keyboard focus moves into it; then it opens over the page
+  const [peek, setPeek] = useState(false);
+  const peekTimer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(peekTimer.current), []);
+  const peeking = hoverExpand && collapsedProp && peek;
+  const collapsed = collapsedProp && !peeking;
+  const peekEvents = hoverExpand && collapsedProp
+    ? {
+        onMouseEnter: () => {
+          window.clearTimeout(peekTimer.current);
+          peekTimer.current = window.setTimeout(() => setPeek(true), 150);
+        },
+        onMouseLeave: () => {
+          window.clearTimeout(peekTimer.current);
+          setPeek(false);
+        },
+        onFocusCapture: () => setPeek(true),
+        onBlurCapture: (e: FocusEvent<HTMLElement>) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(false);
+        },
+      }
+    : {};
+  // Review change: the name of the icon under the pointer (or keyboard focus): every item while the menu is folded, and
+  // the panel button always
+  const [tip, setTip] = useState<Tip | null>(null);
+  const showTip = (e: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('.hc-side-nav__item, .hc-side-nav__logo, .hc-side-nav__toggle');
+    if (!el) return setTip(null);
+    const always = el.dataset.tip != null;
+    if (!collapsed && !always) return setTip(null);
+    const text = el.dataset.tip ?? el.querySelector('.hc-side-nav__label')?.textContent ?? el.getAttribute('aria-label') ?? '';
+    if (!text) return setTip(null);
+    const r = el.getBoundingClientRect();
+    setTip({ text, note: el.dataset.tipNote, x: r.right + 8, y: r.top + r.height / 2 });
+  };
+  const hideTip = (e: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
+    const next = e.relatedTarget as Node | null;
+    const from = (e.target as HTMLElement).closest('.hc-side-nav__item, .hc-side-nav__logo, .hc-side-nav__toggle');
+    if (from && next && from.contains(next)) return;
+    setTip(null);
+  };
+  const tipEvents = { onMouseOver: showTip, onMouseOut: hideTip, onFocus: showTip, onBlur: hideTip, onClick: () => setTip(null) };
+  // Review change: with the panel button, the menu sits in a wrapper that takes the className and keeps the menu's
+  // column width (80px folded), so with Expand on hover the open menu lies over the page instead of pushing it
+  const toggleTip = hoverExpand && collapsedProp ? 'Keep menu open' : collapsedProp ? 'Expand menu' : 'Collapse menu';
+  const nav = (
+    <nav
+      className={['hc-side-nav', collapsed && 'hc-side-nav--collapsed', !onToggleCollapsed && className].filter(Boolean).join(' ')}
+      aria-label={ariaLabel}
+      {...(onToggleCollapsed ? {} : tipEvents)}
+      onScroll={() => setTip(null)}
+    >
       <Link to={logoTo} className="hc-side-nav__logo" aria-label="HouseCue home">
-        {/* Review change: the logo stretches across the column (216px inside the padding) */}
-        <Logo fill />
+        {/* Review change: the logo stretches across the column (216px inside the padding); folded, just the symbol */}
+        {collapsed ? <Logo type="symbol" height={40} /> : <Logo fill />}
       </Link>
-      {!hideSwitcher && (
+      {!hideSwitcher && !collapsed && (
         <button
           type="button"
           className={['hc-side-nav__switcher', switcherExpanded && 'is-open'].filter(Boolean).join(' ')}
@@ -163,11 +237,14 @@ export function SideNavShell<K extends string>({
           );
           return (
             <li key={item.key}>
+              {/* Review change: a small all-caps section label above the item (e.g. MENU); not when folded to icons */}
+              {item.section && !collapsed && <span className="hc-side-nav__section">{item.section}</span>}
               {disabled?.includes(item.key) ? (
                 <span
                   className="hc-side-nav__item hc-side-nav__item--disabled"
                   aria-disabled="true"
-                  title={disabledTitle}
+                  title={collapsed ? undefined : disabledTitle}
+                  data-tip-note={disabledTitle}
                 >
                   {content}
                 </span>
@@ -180,6 +257,8 @@ export function SideNavShell<K extends string>({
                   {content}
                 </Link>
               )}
+              {/* Review change: a separator line after the item (e.g. after Find a Pro) */}
+              {item.dividerAfter && <hr className="hc-side-nav__divider" />}
             </li>
           );
         })}
@@ -187,7 +266,48 @@ export function SideNavShell<K extends string>({
       {trail}
       <div className="hc-side-nav__spacer" />
       {footer}
+      {/* Review change: the panel button, in its own row at the bottom (stays in view when the menu scrolls); icon only,
+          its name and shortcut in the tooltip */}
+      {onToggleCollapsed && (
+        <div className="hc-side-nav__toggle-row">
+          <button
+            type="button"
+            className="hc-side-nav__toggle"
+            onClick={onToggleCollapsed}
+            aria-expanded={!collapsedProp}
+            aria-label={toggleTip}
+            aria-keyshortcuts={toggleShortcut}
+            data-tip={toggleTip}
+            data-tip-note={toggleShortcut ? `Shortcut: ${toggleShortcut}` : undefined}
+          >
+            <Icon name={collapsedProp ? 'panel-expand' : 'panel-collapse'} size={20} />
+          </button>
+        </div>
+      )}
     </nav>
+  );
+  return (
+    <CollapsedContext.Provider value={collapsed}>
+    {onToggleCollapsed ? (
+      <div
+        className={['hc-side-nav-wrap', collapsedProp && 'hc-side-nav-wrap--folded', peeking && 'hc-side-nav-wrap--peek', className].filter(Boolean).join(' ')}
+        {...tipEvents}
+        {...peekEvents}
+      >
+        {nav}
+      </div>
+    ) : (
+      nav
+    )}
+    {tip &&
+      createPortal(
+        <span className="hc-side-nav__tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>
+          {tip.text}
+          {tip.note && <span className="hc-side-nav__tip-note">{tip.note}</span>}
+        </span>,
+        document.body,
+      )}
+    </CollapsedContext.Provider>
   );
 }
 
@@ -225,6 +345,15 @@ export type WebSideNavProps<R extends AppRole = AppRole> = {
   emergencyTo?: string;
   onEmergency?: () => void;
   logoTo?: string;
+  /** Review change: row(s) above the first item (e.g. the menu's search) */
+  lead?: ReactNode;
+  /** Review change: folded to icons, with a tooltip per icon; `onToggleCollapsed` shows the panel button at the bottom */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  /** Review change: folded, it opens over the page while the pointer is on it (Settings → Side menu: Expand on hover) */
+  hoverExpand?: boolean;
+  /** Review change: the shortcut named in the panel button's tooltip */
+  toggleShortcut?: string;
   className?: string;
 };
 

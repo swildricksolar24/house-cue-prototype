@@ -45,7 +45,11 @@
   width: 100%;
   max-width: 1024px;
   margin: 0 auto;
+  transition: grid-template-columns 0.2s ease;
 }
+/* Review change: the side menu folded to its icons (80px column) */
+.hc-web-shell--app.hc-web-shell--nav-collapsed { grid-template-columns: 80px minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { .hc-web-shell--app { transition: none; } }
 /* The menu is a panel inside that area, with a border on both sides (see the rounded-bottom rule further down) */
 .hc-web-shell__nav {
   position: sticky;
@@ -157,7 +161,8 @@ html { scrollbar-gutter: stable; }
     background: var(--hc-card);
     border-bottom: var(--hc-hairline);
   }
-  .hc-web-shell--app { grid-template-columns: minmax(0, 1fr); }
+  .hc-web-shell--app,
+  .hc-web-shell--app.hc-web-shell--nav-collapsed { grid-template-columns: minmax(0, 1fr); }
   .hc-web-shell--app > .hc-web-shell__mbar { grid-column: 1 / -1; }
   .hc-web-shell--app > .hc-web-shell__navcol { display: none; }
   .hc-web-shell--app > .hc-web-shell__main { padding-left: var(--hc-space-5); padding-right: var(--hc-space-5); }
@@ -380,3 +385,30 @@ h1 {
 .hc-title-back:hover { background: var(--hc-tint); color: var(--hc-text); }
 .hc-title-back:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 .hc-web-shell__main:has(> .hc-title-back--on) h1 { padding-left: 40px; }
+
+/* Review change: sticky sub tabs. Every screen's sub tab row (role="tablist": a page's tabs, a segmented control, the
+   appliance pop-up's tabs) stays at the top while the page scrolls: the window on web, the phone's body on mobile,
+   the pop-up's panel in a pop-up. It sits on what's behind it (page or card colour), drawn 8px past its edges with a
+   shadow so content passes under it, without changing the layout. Carousel dots (C01) are left alone. */
+:where(.hc-web-shell__main, .hc-mobile-shell__body, .hc-edit-dialog__panel) [role='tablist']:not(.hc-c01-dots) {
+  --hc-sticky-bg: var(--hc-page);
+  position: sticky;
+  top: var(--hc-space-2);
+  z-index: 5;
+  background: var(--hc-sticky-bg);
+  box-shadow: 0 0 0 var(--hc-space-2) var(--hc-sticky-bg);
+}
+:where(.hc-web-shell--card, .hc-mobile-shell--card, .hc-card, .hc-edit-dialog__panel) [role='tablist'] { --hc-sticky-bg: var(--hc-card); }
+/* Scroll areas with top padding: stick inside the padding (8px from the edge) */
+:where(.hc-mobile-shell__body--default) [role='tablist']:not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-4)); }
+/* C11 Plan: the List / Calendar switch is its own card; the card sticks */
+:where(.hc-web-shell__main, .hc-mobile-shell__body) .hc-c11-viewcard { position: sticky; top: var(--hc-space-2); z-index: 5; }
+:where(.hc-mobile-shell__body--default) .hc-c11-viewcard { top: calc(var(--hc-space-2) - var(--hc-space-4)); }
+/* Phone-width web: below the 64px top bar */
+@media (max-width: 767px) {
+  :where(.hc-web-shell--app .hc-web-shell__main) [role='tablist']:not(.hc-c01-dots),
+  :where(.hc-web-shell--app .hc-web-shell__main) .hc-c11-viewcard { top: calc(64px + var(--hc-space-2)); }
+}
+/* In a pop-up (these win over the page rules above): inside the panel's padding */
+.hc-edit-dialog__panel [role='tablist']:not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-6)); }
+.hc-edit-dialog--mobile .hc-edit-dialog__panel [role='tablist']:not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-3)); }

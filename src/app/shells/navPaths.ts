@@ -23,14 +23,22 @@ const paths = <K extends string>(codes: Record<K, string>, userFor?: (key: K) =>
 
 export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   home: 'C08',
+  // Review change: Messages opens the messages with a pro (C19), Find a Pro opens C56
+  messages: 'C19',
+  findPro: 'C56',
   // Review change: the Home page (C95), under Agent in the menu
   house: 'C95',
-  // Review change: the web menu's Appliances and Documents open My Home on those tabs
-  appliances: 'C95?tab=appliances',
-  documents: 'C95?tab=documents',
+  // Review change: the web menu's Appliances, Documents and Records are for all properties (C95 ?all=…, _all-properties.tsx);
+  // a property's own tabs are on its page under Property
+  appliances: 'C95?all=appliances',
+  documents: 'C95?all=documents',
+  records: 'C95?all=records',
   plan: 'C11',
   agent: 'C09',
   jobs: 'C40',
+  // Review change: Settings is the Account page's settings on their own (C34 ?view=settings); Help opens C32
+  settings: 'C34?view=settings',
+  help: 'C32',
   account: 'C34',
 });
 

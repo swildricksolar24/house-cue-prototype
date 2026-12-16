@@ -181,9 +181,7 @@ export default function AgentPreferences(_: ScreenProps) {
                           <span className="hc-medium">{d.name}</span>
                           <StatusPill label={urgency[d.id]} tone={URGENCY_TONE[urgency[d.id]] ?? 'neutral'} />
                         </span>
-                        <Button variant="secondary" size="tiny" onClick={() => editUrgency(d.id)} aria-label={`Edit urgency: ${d.name}, ${d.room}`}>
-                          Edit
-                        </Button>
+                        <Button variant="tertiary" size="small" icon="edit" title="Edit" onClick={() => editUrgency(d.id)} aria-label={`Edit urgency: ${d.name}, ${d.room}`} />
                       </li>
                     ))}
                   </ul>

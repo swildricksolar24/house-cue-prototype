@@ -38,3 +38,4 @@
 }
 
 .hc-action-card__button { flex: 1 1 0; min-width: 0; }
+.hc-action-card__button--icon { flex: 0 0 auto; }

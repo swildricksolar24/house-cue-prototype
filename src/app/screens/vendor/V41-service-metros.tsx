@@ -290,10 +290,10 @@ export default function ServiceMetros(_: ScreenProps) {
             />
             <p className="hc-small hc-muted">Your score is shared across metros.</p>
             <div className="hc-pro-buttons">
-              <Button variant="secondary" onClick={() => navigate(`${screenPath('V04', 'pro')}${keep}`)}>
+              <Button variant="secondary" leadingIcon="edit" onClick={() => navigate(`${screenPath('V04', 'pro')}${keep}`)}>
                 Edit areas and rates
               </Button>
-              <Button variant="secondary" onClick={() => navigate(`${screenPath('V05', 'pro')}${keep}`)}>
+              <Button variant="secondary" leadingIcon="edit" onClick={() => navigate(`${screenPath('V05', 'pro')}${keep}`)}>
                 Edit hours
               </Button>
             </div>

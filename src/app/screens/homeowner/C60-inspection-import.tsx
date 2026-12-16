@@ -64,7 +64,7 @@ export default function InspectionImport(_: ScreenProps) {
             ) : (
               <div className="hc-c60-card__actions">
                 <Button onClick={() => setDecided((d) => ({ ...d, [gfci.id]: 'kept' }))}>Keep</Button>
-                <Button variant="secondary">Edit</Button>
+                <Button variant="secondary" icon="edit" title="Edit" aria-label="Edit" />
                 <Button variant="secondary" onClick={() => setDecided((d) => ({ ...d, [gfci.id]: 'ignored' }))}>
                   Ignore
                 </Button>

@@ -259,14 +259,14 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
               </span>
             </div>
             <Button
-              variant="secondary"
-              size="tiny"
+              variant="tertiary"
+              size="small"
+              icon="edit"
               className="hc-c35-member__edit"
               onClick={() => setEditingId(m.id)}
+              title="Edit"
               aria-label={m.owner ? 'Edit your details' : `Edit ${full} and their permissions`}
-            >
-              Edit
-            </Button>
+            />
           </div>
         );
       })}

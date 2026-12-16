@@ -105,15 +105,16 @@ export function SetupChecklist({
         {item.onEdit ? (
           <div className="hc-setup-checklist__item">
             {inner}
+            {/* Review change: Edit is a pencil icon */}
             <Button
-              variant="secondary"
-              size="tiny"
+              variant="tertiary"
+              size="small"
+              icon="edit"
               className="hc-setup-checklist__edit"
               onClick={item.onEdit}
-              aria-label={typeof item.label === 'string' ? `Edit: ${item.label}` : undefined}
-            >
-              Edit
-            </Button>
+              title="Edit"
+              aria-label={typeof item.label === 'string' ? `Edit: ${item.label}` : 'Edit'}
+            />
           </div>
         ) : item.onClick ? (
           <button type="button" className="hc-setup-checklist__item hc-setup-checklist__item--interactive" onClick={item.onClick}>

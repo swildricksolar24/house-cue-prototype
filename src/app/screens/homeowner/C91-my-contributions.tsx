@@ -242,9 +242,7 @@ export default function MyContributions({ variant }: ScreenProps) {
           <p className="hc-small">{s.note}</p>
           {s.pending && (
             <div className="hc-c91-item__actions">
-              <Button variant="link" size={isWeb ? 'small' : 'medium'} onClick={() => flow.go('C12')}>
-                Edit
-              </Button>
+              <Button variant="tertiary" size="small" icon="edit" title="Edit" aria-label={`Edit ${s.title}`} onClick={() => flow.go('C12')} />
               <Button variant="link" size={isWeb ? 'small' : 'medium'} onClick={() => remove(s.id)}>
                 Withdraw
               </Button>

@@ -533,7 +533,8 @@ export function ProAppWebPage({
   const navActive = onHelp ? undefined : active;
   // Review change: Back, as on the other signed-in pages (WebShell): the arrow at the start of the breadcrumb, or before
   // the title when there's none; the previous page, else Today (prototype/historyBack.ts)
-  const history = useHistoryBack();
+  // Review change: none on the pro menu's own pages, as on the other signed-in pages
+  const history = useHistoryBack({ basePaths: Object.values(paths) as string[] });
   const pageBack = history.show ? history.goBack : null;
   return (
     <BreadcrumbBackContext.Provider value={pageBack}>

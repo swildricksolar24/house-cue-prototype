@@ -130,3 +130,126 @@
 /* Disabled item (`disabled` / `emergencyDisabled` props): greyed out, not clickable, no hover */
 .hc-side-nav__item--disabled { opacity: 0.4; cursor: not-allowed; }
 .hc-side-nav__item--disabled:hover { background: transparent; }
+
+/* Review change: a separator line after an item (NavItem dividerAfter, e.g. after Find a Pro) */
+.hc-side-nav__divider {
+  height: 1px;
+  margin: var(--hc-space-2) 0 0;
+  border: 0;
+  background: var(--hc-border);
+}
+
+/* Review change: with the panel button, the menu sits in a wrapper that carries the menu's className (sticky, height,
+   borders), so the menu inside takes its corners and borders. */
+/* No specificity, so a className that makes it sticky (the app shell's menu) wins; either way it holds the open menu */
+:where(.hc-side-nav-wrap) { position: relative; }
+.hc-side-nav-wrap > .hc-side-nav { border-radius: inherit; box-shadow: inherit; }
+
+/* Review change: the panel button (collapse / expand), in its own row at the bottom of the menu, under a hairline. It
+   sticks to the bottom when a short window makes the menu scroll, so it's always in reach. Icon only, at the start of
+   the row (centred when folded); its name and shortcut show in the tooltip. */
+.hc-side-nav__toggle-row {
+  position: sticky;
+  bottom: calc(-1 * var(--hc-space-4));
+  z-index: 1;
+  display: flex;
+  margin: 0 calc(-1 * var(--hc-space-4)) calc(-1 * var(--hc-space-4));
+  padding: var(--hc-space-2) var(--hc-space-4) var(--hc-space-3);
+  border-top: var(--hc-hairline);
+  background: var(--hc-card);
+  border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
+}
+.hc-side-nav__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: var(--hc-space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: var(--hc-text-muted);
+  cursor: pointer;
+  outline: none;
+}
+.hc-side-nav__toggle:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-side-nav__toggle:focus-visible { box-shadow: var(--hc-focus-ring); }
+.hc-side-nav--collapsed .hc-side-nav__toggle-row { justify-content: center; }
+.hc-side-nav--collapsed .hc-side-nav__toggle { margin-left: 0; }
+
+/* Review change: Expand on hover. Folded, the wrapper keeps the 80px column; while the pointer is on it the menu opens
+   to full width over the page (it doesn't push the page), with a shadow to lift it */
+.hc-side-nav-wrap--folded { width: 80px; }
+/* Above the page (the sticky wrapper is its own layer, so it is the one that has to rise) */
+.hc-side-nav-wrap--peek { z-index: 30; }
+.hc-side-nav-wrap--peek > .hc-side-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  height: 100%;
+  background: var(--hc-card);
+  box-shadow: inset 1px 0 0 var(--hc-border), inset -1px 0 0 var(--hc-border), inset 0 -1px 0 var(--hc-border), 8px 0 24px rgb(0 0 0 / 0.12);
+}
+
+/* Review change: folded to icons (80px: 48px items inside the 16px padding); labels are kept for screen readers */
+.hc-side-nav { transition: width 0.2s ease; }
+.hc-side-nav--collapsed { width: 80px; overflow-x: hidden; }
+.hc-side-nav--collapsed .hc-side-nav__logo { display: flex; justify-content: center; padding: var(--hc-space-2) 0; }
+.hc-side-nav--collapsed .hc-side-nav__item { justify-content: center; gap: 0; padding: 0; }
+.hc-side-nav--collapsed .hc-side-nav__label,
+.hc-side-nav--collapsed .hc-side-nav__note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.hc-side-nav--collapsed .hc-side-nav__text { position: absolute; }
+@media (prefers-reduced-motion: reduce) { .hc-side-nav { transition: none; } }
+
+/* Review change: the icon's name, beside it, while you hover or focus it (rendered in <body>, so the menu's scroll
+   area doesn't clip it) */
+.hc-side-nav__tip {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 240px;
+  padding: var(--hc-space-1) var(--hc-space-2);
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-text);
+  color: var(--hc-card);
+  font: 600 12px/16px var(--hc-font);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  animation: hc-side-nav-tip 0.12s ease-out;
+}
+.hc-side-nav__tip-note { font-weight: 400; opacity: 0.8; }
+@keyframes hc-side-nav-tip { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hc-side-nav__tip { animation: none; } }
+
+/* Review change: the app menu (search, section labels, Settings, Help) is longer: 4px between items (was 8px) and 40px
+   items (were 44px). On a short window it scrolls; its thin scroll bar shows while the pointer is over the menu */
+.hc-side-nav-wrap .hc-side-nav__items { gap: var(--hc-space-1); }
+.hc-side-nav-wrap .hc-side-nav__item { height: 40px; }
+.hc-side-nav-wrap > .hc-side-nav { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.hc-side-nav-wrap:hover > .hc-side-nav { scrollbar-color: var(--hc-border) transparent; }
+
+/* Review change: section labels (NavItem section: MENU, OVERVIEW, GENERAL), small bold all caps above a section's
+   first item */
+.hc-side-nav__section {
+  display: block;
+  padding: var(--hc-space-2) var(--hc-space-3) var(--hc-space-1);
+  color: var(--hc-text-muted);
+  font: 700 10px/14px var(--hc-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+

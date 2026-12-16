@@ -83,7 +83,7 @@ export default function MessagesWithVendor(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="jobs">
+    <WebShell nav="messages">
       <div className="hc-web">
         <h1 className="hc-h2">Messages with {VENDOR}</h1>
         <div className="hc-web__cols">

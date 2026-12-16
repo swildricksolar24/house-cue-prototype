@@ -67,7 +67,9 @@ export default function SubscriptionManagement(props: ScreenProps) {
 function NewOwnerBilling() {
   const { device } = usePrototype();
   const flow = useFlow();
-  const fromSettings = useSearchParams()[0].get('from') === 'settings';
+  // Review change: also from the homeowner's Account page (?from=account), where Billing lives now
+  const fromParam = useSearchParams()[0].get('from');
+  const fromSettings = fromParam === 'settings' || fromParam === 'account';
   const person = newHomeowner();
   const [email, setEmail] = useState(person.email);
   const home = getNewHome();
@@ -89,7 +91,7 @@ function NewOwnerBilling() {
   return (
     <WebShell nav="account">
       <div className="hc-c89-web hc-web">
-        {fromSettings && <PageBackButton label="Back to settings" onClick={back} />}
+        {fromSettings && <PageBackButton label={fromParam === 'account' ? 'Back to account' : 'Back to settings'} onClick={back} />}
         <header className="hc-c89-web__head">
           <div className="hc-c89-web__title">
             <h1 className="hc-h2">Billing</h1>
@@ -135,7 +137,9 @@ function NewOwnerBilling() {
 function MemberBilling(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  const fromSettings = useSearchParams()[0].get('from') === 'settings';
+  // Review change: also from the homeowner's Account page (?from=account), where Billing lives now
+  const fromParam = useSearchParams()[0].get('from');
+  const fromSettings = fromParam === 'settings' || fromParam === 'account';
   const [plans, setPlans] = useState<Record<string, PlanKey>>(START);
   const payment = usePaymentMethod(HOMEOWNER_CARDS);
   const { card, current } = payment;
@@ -167,7 +171,7 @@ function MemberBilling(_: ScreenProps) {
   return (
     <WebShell nav="account">
       <div className="hc-c89-web hc-web">
-        {fromSettings && <PageBackButton label="Back to settings" onClick={back} />}
+        {fromSettings && <PageBackButton label={fromParam === 'account' ? 'Back to account' : 'Back to settings'} onClick={back} />}
         <header className="hc-c89-web__head">
           <div className="hc-c89-web__title">
             <h1 className="hc-h2">Billing</h1>

@@ -35,7 +35,7 @@ export function AgentFab({
   const classes = ['hc-agent-fab', `hc-agent-fab--${size}`, disabled && 'hc-agent-fab--disabled', className].filter(Boolean).join(' ');
   const content = (
     <>
-      <Icon name="chat" size={24} />
+      <Icon name="agent" size={24} />
       {size === 'extended' && <span className="hc-agent-fab__label">{label}</span>}
     </>
   );

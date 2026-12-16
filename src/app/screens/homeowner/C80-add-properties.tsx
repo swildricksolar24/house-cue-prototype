@@ -405,10 +405,8 @@ export default function AddProperties(_: ScreenProps) {
               </span>
               {/* Review change: an occupied door gets Edit, to add its tenant and email them an invite */}
               {d === 'occupied' && (
-                // Review change: Edit is a small pill button (like the Month / Year chips), not a link
-                <button type="button" className="hc-c80-doors__edit" onClick={() => setInviting(i)} aria-label={`Edit Unit ${doorName(i)} tenant`}>
-                  <StatusPill label="Edit" tone="neutral" />
-                </button>
+                // Review change: Edit is a pencil icon (was a small pill button)
+                <Button variant="tertiary" size="small" icon="edit" title="Edit" className="hc-c80-doors__edit" onClick={() => setInviting(i)} aria-label={`Edit Unit ${doorName(i)} tenant`} />
               )}
             </span>
             <span role="cell">

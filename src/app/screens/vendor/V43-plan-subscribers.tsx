@@ -120,7 +120,7 @@ export default function PlanSubscribers(_: ScreenProps) {
                 ]}
               />
             </ProCard>
-            <Button variant="link" onClick={() => navigate(editPlan)}>
+            <Button variant="link" leadingIcon="edit" onClick={() => navigate(editPlan)}>
               Edit plan
             </Button>
           </>
@@ -149,7 +149,7 @@ export default function PlanSubscribers(_: ScreenProps) {
       }
       actions={
         stateContent ? undefined : (
-          <Button variant="secondary" onClick={() => navigate(editPlan)}>
+          <Button variant="secondary" leadingIcon="edit" onClick={() => navigate(editPlan)}>
             Edit plan
           </Button>
         )

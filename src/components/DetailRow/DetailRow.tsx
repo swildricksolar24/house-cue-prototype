@@ -23,6 +23,9 @@ export type DetailRowProps = {
 
 /** HC/Detail Row (Figma 6:128) — read-and-confirm row: label, value, Edit (C04 home details). */
 export function DetailRow({ label, value, actionLabel = 'Edit', onAction, actionTo, actionDisabled, actionIcon, icon, className }: DetailRowProps) {
+  // Review change: an Edit action is always a pencil icon (named in its tooltip and for screen readers); other actions
+  // (Set, Add, Undo, …) stay text. actionIcon={false} keeps the word.
+  actionIcon = actionIcon ?? actionLabel === 'Edit';
   const actionClass = actionIcon ? 'hc-detail-row__action hc-detail-row__action--icon' : 'hc-detail-row__action';
   const a11y = actionIcon ? { 'aria-label': typeof label === 'string' ? `${actionLabel} ${label}` : actionLabel, title: actionLabel } : {};
   const content = actionIcon ? <Icon name="edit" size={20} /> : actionLabel;

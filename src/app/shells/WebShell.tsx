@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Logo } from '../../components/Logo/Logo';
@@ -12,6 +12,7 @@ import { useCurrentHome } from '../prototype/HomeContext';
 import { AutoBreadcrumb, TitleBack } from './AutoBreadcrumb';
 import { BreadcrumbBackContext } from '../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useHistoryBack } from '../prototype/historyBack';
+import { setSideNavMode, toggleSideNav, useSideNavMode } from '../prototype/sideNavMode';
 import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupBackButton, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
@@ -20,6 +21,7 @@ import { WhoUsesDialog } from './WhoUsesDialog';
 import {
   disabledNavFor,
   emergencyDisabled,
+  homeownerPaths,
   logoPaths,
   NOT_BUILT,
   rolePaths,
@@ -27,9 +29,9 @@ import {
   utilityPaths,
 } from './navPaths';
 import { SiteFooter } from './SiteFooter';
+import { SideNavSearch } from './SideNavSearch';
 import { useEmbedded } from './Embedded';
 import './shells.css';
-
 
 type WebShellProps<R extends AppRole = 'homeowner'> = {
   /**
@@ -126,6 +128,24 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: at phone width the side menu (signed in) and the top bar's links (landing and top-bar pages) fold
   // into a ☰ that opens the same full-screen menu as the mobile landing page (SiteMenu)
   const [menuOpen, setMenuOpen] = useState(false);
+  // Review change: the side menu folds to its icons (its panel button at the bottom, or the [ key), or opens over the
+  // page on hover (Settings → Side menu); remembered on this browser (prototype/sideNavMode.ts)
+  const navMode = useSideNavMode();
+  const navCollapsed = navMode !== 'open';
+  useEffect(() => {
+    if (layout !== 'app') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      // Not while a pop-up is open
+      if (document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')) return;
+      e.preventDefault();
+      toggleSideNav();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [layout]);
   // Review change: the signed-out top bar's Get started (and its phone-width menu's) opens the Who uses HouseCue pop-up,
   // as the landing page's Get started free does; it went to the homeowner sign-up
   const [whoOpen, setWhoOpen] = useState(false);
@@ -134,9 +154,11 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // screen belongs to (Agent preferences, Payments, …)
   const { fromSetup } = useSetupFlow();
   // Review change: a page opened from Settings (?from=settings) sits under Account (menu and breadcrumb), e.g. a connection
-  // page that is also a setup step
-  const fromSettings = new URLSearchParams(useLocation().search).get('from') === 'settings';
-  const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromSettings ? ('account' as RoleNavKey[R]) : nav;
+  // page that is also a setup step. Review change: the homeowner's Settings is its own menu item now, so theirs sit under
+  // Settings; a page opened from their Account (?from=account, e.g. Billing) sits under Account
+  const from = new URLSearchParams(useLocation().search).get('from');
+  const fromNav = from === 'settings' ? (r === 'homeowner' ? 'settings' : 'account') : from === 'account' ? 'account' : null;
+  const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromNav ? (fromNav as RoleNavKey[R]) : nav;
   // Setup steps: Save turns on once something on the page is edited
   const setupEdits = useSetupEdits();
   // …and the page title gets the step number in a circle
@@ -145,11 +167,17 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: Back on every signed-in page: the arrow at the start of its breadcrumb, or before its title when it has
   // none (TitleBack). It goes to the previous page, or the user's home page when there isn't one (prototype/historyBack.ts).
   // Setup steps keep their own Back and Save, so none there.
-  const history = useHistoryBack();
-  const pageBack = layout === 'app' && !fromSetup && history.show ? history.goBack : null;
+  // Review change: no Back on the menu's own pages (Dashboard, Property, Appliances, Settings, …): only on pages under them
   const section = activeNav ?? (r === 'landlord' ? 'portfolio' : 'home');
+  const navPathList = Object.values(rolePaths[r] as Record<string, string>);
   const sectionPath = (rolePaths[r] as Record<string, string>)[section];
-  const classes = ['hc-web-shell', `hc-web-shell--${layout}`, `hc-web-shell--${background}`, className].filter(Boolean).join(' ');
+  const history = useHistoryBack({
+    basePaths: navPathList,
+    strict: r === 'homeowner' ? [homeownerPaths.house] : [],
+    fallback: sectionPath,
+  });
+  const pageBack = layout === 'app' && !fromSetup && history.show ? history.goBack : null;
+  const classes = ['hc-web-shell', `hc-web-shell--${layout}`, `hc-web-shell--${background}`, layout === 'app' && navCollapsed && 'hc-web-shell--nav-collapsed', className].filter(Boolean).join(' ');
   const content = (
     <BreadcrumbBackContext.Provider value={pageBack}>
     <main
@@ -271,6 +299,12 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         // shortcuts card (prototype/DemoTools.tsx)
         emergencyTo={utilityPaths.emergency}
         logoTo={logoPaths[r]}
+        // Review change: a search bar right above Dashboard
+        lead={<SideNavSearch role={r} onExpand={() => navMode === 'collapsed' && setSideNavMode('open')} />}
+        collapsed={navCollapsed}
+        onToggleCollapsed={toggleSideNav}
+        hoverExpand={navMode === 'hover'}
+        toggleShortcut="["
         className="hc-web-shell__nav"
       />
       </div>

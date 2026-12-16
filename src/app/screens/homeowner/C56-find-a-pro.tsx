@@ -40,7 +40,7 @@ export default function FindAPro(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="plan">
+    <WebShell nav="findPro">
       <div className="hc-web">
         <header className="hc-c56-web__head">
           <h1 className="hc-h2">Find a pro</h1>

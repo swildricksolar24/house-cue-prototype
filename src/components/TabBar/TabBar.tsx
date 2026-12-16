@@ -10,12 +10,16 @@ export type NavItem<K extends string = string> = {
   to: string;
   /** Review change: in the web side nav (and its phone-width menu) only, not the phone's tab bar, which has room for six */
   webOnly?: boolean;
+  /** Review change: a separator line after this item in the web side nav */
+  dividerAfter?: boolean;
+  /** Review change: a small all-caps label above this item in the web side nav, starting a section (e.g. MENU) */
+  section?: string;
 };
 
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 /** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
-export type HomeownerNavKey = 'home' | 'house' | 'appliances' | 'plan' | 'documents' | 'agent' | 'jobs' | 'account';
+export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'records' | 'settings' | 'help' | 'agent' | 'jobs' | 'account';
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
 export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account';
@@ -33,17 +37,27 @@ export type RoleNavKey = {
  */
 export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   homeowner: [
-    // Review change: Plan sits under Jobs (was second), in the tab bar and the web side nav
-    { key: 'home', label: 'Dashboard', icon: 'home', to: '/home' },
-    { key: 'agent', label: 'Agent', icon: 'chat', to: '/agent' },
+    // Review change: Plan sits above Jobs again (Plan was under Jobs; second before that), in the tab bar and the web side nav
+    // Review change: the web menu's sections: MENU, OVERVIEW and GENERAL
+    { key: 'home', label: 'Dashboard', icon: 'home', to: '/home', section: 'Menu' },
+    // Review change: Agent has its own icon (a sparkle); chat is Messages' icon now
+    { key: 'agent', label: 'Agent', icon: 'agent', to: '/agent' },
+    // Review change: Messages (after Agent) and Find a Pro (above Property), web menu only, then a separator
+    { key: 'messages', label: 'Messages', icon: 'chat', to: '/messages', webOnly: true },
+    { key: 'findPro', label: 'Find a Pro', icon: 'service', to: '/find-a-pro', webOnly: true, dividerAfter: true },
     // Review change: Home (the home's record, C95) under Agent
     // Review change: Property (was Home): the homeowner's properties, then each one's page
-    { key: 'house', label: 'Property', icon: 'house', to: '/house' },
+    { key: 'house', label: 'Property', icon: 'house', to: '/house', section: 'Overview' },
     // Review change: Appliances and Documents (web menu only): they open My Home's Appliances and Documents tabs
     { key: 'appliances', label: 'Appliances', icon: 'devices', to: '/appliances', webOnly: true },
-    { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/jobs' },
     { key: 'plan', label: 'Plan', icon: 'calendar', to: '/plan' },
+    { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/jobs' },
     { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true },
+    // Review change: Records (all properties' records) after Documents, web menu only, then a separator
+    { key: 'records', label: 'Records', icon: 'orders', to: '/records', webOnly: true, dividerAfter: true },
+    // Review change: Settings (split out of Account) and Help above Account, web menu only, after a separator
+    { key: 'settings', label: 'Settings', icon: 'settings', to: '/settings', webOnly: true, section: 'General' },
+    { key: 'help', label: 'Help', icon: 'help', to: '/help', webOnly: true },
     { key: 'account', label: 'Account', icon: 'account', to: '/account' },
   ],
   landlord: [
@@ -54,7 +68,7 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   ],
   tenant: [
     { key: 'home', label: 'Dashboard', icon: 'home', to: '/tenant/home' },
-    { key: 'agent', label: 'Agent', icon: 'chat', to: '/tenant/agent' },
+    { key: 'agent', label: 'Agent', icon: 'agent', to: '/tenant/agent' },
     { key: 'jobs', label: 'Jobs', icon: 'tasks', to: '/tenant/jobs' },
     { key: 'account', label: 'Account', icon: 'account', to: '/tenant/account' },
   ],

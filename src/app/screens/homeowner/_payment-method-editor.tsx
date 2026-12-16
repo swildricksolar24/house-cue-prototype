@@ -123,9 +123,7 @@ export function CardChoice({
       </button>
       <span className="hc-pay-card__links">
         {onEdit && !editForm && (
-          <button type="button" className="hc-pay-card__edit-link hc-focus-ring" onClick={onEdit}>
-            Edit
-          </button>
+          <Button variant="tertiary" size="small" icon="edit" title="Edit" aria-label="Edit card" onClick={onEdit} />
         )}
         {onRemove && !editForm && (
           <button type="button" className="hc-pay-card__remove hc-focus-ring" onClick={onRemove}>

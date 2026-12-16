@@ -1,11 +1,11 @@
 import { createContext, Fragment, useContext } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../Icon/Icon';
 import './ConsoleBreadcrumb.css';
 
 /**
  * Review change: the Back for every breadcrumb in the app (a back arrow at the start), provided by the app's page frame
- * (WebShell: back to the previous page). Outside it (Storybook) there's no arrow unless onBack is passed.
+ * (WebShell: shown below the menu's own pages; the button goes up one layer, to the crumb before this page). Outside it (Storybook) there's no arrow unless onBack is passed.
  */
 export const BreadcrumbBackContext = createContext<(() => void) | null>(null);
 
@@ -49,13 +49,29 @@ export function ConsoleBreadcrumb({
   className,
 }: ConsoleBreadcrumbProps) {
   const frameBack = useContext(BreadcrumbBackContext);
-  const back = onBack === null ? null : (onBack ?? frameBack);
+  const navigate = useNavigate();
+  // Review change: the page frame's Back goes up one layer: to the crumb before this page (the last of the trail, else
+  // the parent), so on a page two layers deep it's the first layer; with no linked crumb before this page, the frame's
+  // own Back (the previous page). A Back passed in (`onBack`) is used as it is.
+  const lastTrail = trail[trail.length - 1];
+  const up = current === null ? null : lastTrail ? (lastTrail.to ?? lastTrail.onClick) : (parentTo ?? onParentClick);
+  const upBack = frameBack && up ? () => (typeof up === 'string' ? navigate(up) : up()) : frameBack;
+  const back = onBack === null ? null : (onBack ?? upBack);
+  const backTo = current === null ? undefined : lastTrail ? lastTrail.label : parent;
   return (
     <nav className={['hc-console-breadcrumb', className].filter(Boolean).join(' ')} aria-label="Breadcrumb">
       <ol className="hc-console-breadcrumb__list">
         {back && (
           <li className="hc-console-breadcrumb__back-item">
-            <button type="button" className="hc-console-breadcrumb__back" aria-label="Back" title="Back" onClick={back}>
+            {/* Review change: an outlined round arrow button, set apart from the trail by a line (was a small grey arrow);
+                its name ("Back to Rooms") in the tooltip */}
+            <button
+              type="button"
+              className="hc-console-breadcrumb__back"
+              aria-label={backTo && !onBack ? `Back to ${backTo}` : 'Back'}
+              title={backTo && !onBack ? `Back to ${backTo}` : 'Back'}
+              onClick={back}
+            >
               <Icon name="arrow-back" size={16} />
             </button>
           </li>

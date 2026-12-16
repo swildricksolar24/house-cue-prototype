@@ -101,7 +101,7 @@ export default function ShutoffMap(_: ScreenProps) {
             </Card>
             <div className="hc-c65-actions">
               <Button onClick={flow.goNext}>Add a shutoff</Button>
-              <Button variant="secondary" aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
+              <Button variant="secondary" leadingIcon={editing ? undefined : 'edit'} aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
                 {editing ? 'Save' : 'Edit circuits'}
               </Button>
             </div>

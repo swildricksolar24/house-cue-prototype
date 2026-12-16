@@ -24,7 +24,7 @@ const CATEGORIES: Record<ActivityCategory, { label: string; icon: IconName }> = 
   home: { label: 'Home details', icon: 'house' },
   jobs: { label: 'Jobs', icon: 'service' },
   payments: { label: 'Payments', icon: 'credit-card' },
-  agent: { label: 'Agent', icon: 'chat' },
+  agent: { label: 'Agent', icon: 'agent' },
   documents: { label: 'Documents', icon: 'document' },
 };
 /** The home type's name on each role's log */

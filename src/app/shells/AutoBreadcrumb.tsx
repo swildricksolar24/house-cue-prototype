@@ -49,8 +49,9 @@ export function AutoBreadcrumb({ role, section, sectionPath }: { role: AppRole; 
 /**
  * Review change: the back arrow on pages with no breadcrumb (the main menu pages: Dashboard, My Home, Jobs…): it sits
  * just before the page title (the page's h1), which moves over to make room. Pages with a breadcrumb have the arrow at
- * its start instead (ConsoleBreadcrumb, BreadcrumbBackContext), so this shows only when there's none. Hidden on the home
- * page with nothing before it, and on setup steps (they have their own Back and Save).
+ * its start instead (ConsoleBreadcrumb, BreadcrumbBackContext), so this shows only when there's none. Review change:
+ * hidden on the menu's own pages (Dashboard, Property, Appliances, Settings, …; prototype/historyBack.ts isBasePage), and
+ * on setup steps (they have their own Back and Save).
  */
 export function TitleBack({ onBack, hidden }: { onBack: () => void; hidden: boolean }) {
   const { pathname, search } = useLocation();

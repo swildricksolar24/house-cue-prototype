@@ -31,6 +31,7 @@ import DocumentVault from './C24-document-vault';
 import RoomsMaterials from './C63-rooms-materials';
 import { ItemDialog } from './_item-dialog';
 import { RecordsTab } from './_home-records';
+import { AllPropertiesPage, type AllKind } from './_all-properties';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   addProvider,
@@ -425,6 +426,9 @@ function SettingsTab({ fresh }: { fresh: boolean }) {
  */
 export default function Home(props: ScreenProps) {
   const [params] = useSearchParams();
+  // Review change: the menu's Appliances, Documents and Records: that kind of record for all properties (?all=<kind>)
+  const all = params.get('all');
+  if (all === 'appliances' || all === 'documents' || all === 'records') return <AllPropertiesPage kind={all as AllKind} />;
   if (!params.get('tab') && !params.get('item')) return <PropertiesList />;
   return <PropertyPage {...props} />;
 }
@@ -535,8 +539,9 @@ function PropertyPage(_: ScreenProps) {
   }
 
   return (
-    // Review change: the menu highlights Appliances or Documents on those tabs (they have their own menu items), else Home
-    <WebShell nav={params.get('tab') === 'appliances' ? 'appliances' : params.get('tab') === 'documents' ? 'documents' : 'house'} className="hc-c95">
+    // Review change: a property's page is always under Property in the menu (the menu's Appliances, Documents and Records
+    // are for all properties: _all-properties.tsx)
+    <WebShell nav="house" className="hc-c95">
       <div className="hc-web">
         <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />
         <header className="hc-c95-head">

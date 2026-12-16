@@ -100,7 +100,10 @@ export default function HomeDashboard(_: ScreenProps) {
             <span className="hc-medium hc-muted">{rooms.length === 1 ? 'room' : 'rooms'}</span>
           </span>
         </span>
-        <span className="hc-c08-home__edit hc-medium-semibold">Edit</span>
+        {/* Review change: Edit is a pencil icon */}
+        <span className="hc-c08-home__edit" title="Edit" aria-hidden>
+          <Icon name="edit" size={20} />
+        </span>
         <span className="hc-c08-home__strip" aria-hidden>
           {rooms.map((r) => (
             <span key={r} title={r}>
@@ -127,7 +130,9 @@ export default function HomeDashboard(_: ScreenProps) {
             {attentionItems.length > 0 && <StatusPill label={`${attentionItems.length} need attention`} tone="warning" />}
           </span>
         </span>
-        <span className="hc-c08-home__edit hc-medium-semibold">Edit</span>
+        <span className="hc-c08-home__edit" title="Edit" aria-hidden>
+          <Icon name="edit" size={20} />
+        </span>
         <span className="hc-c08-home__strip" aria-hidden>
           {attentionItems.map((i) => (
             <span key={i.id} className="hc-c08-home__item" title={`${i.name}: ${i.status}`}>
@@ -187,9 +192,7 @@ export default function HomeDashboard(_: ScreenProps) {
                   </h2>
                   <p className="hc-small hc-muted">What your agent can spend for you each month before it asks.</p>
                 </div>
-                <Button variant="secondary" size="small" onClick={() => flow.go('C07', '?from=home')}>
-                  Edit
-                </Button>
+                <Button variant="tertiary" size="small" icon="edit" title="Edit" aria-label="Edit agent budget" onClick={() => flow.go('C07', '?from=home')} />
               </div>
               <div
                 className="hc-c08-budget__track"

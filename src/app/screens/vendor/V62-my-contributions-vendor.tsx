@@ -1,3 +1,4 @@
+import { Button } from '../../../components/Button/Button';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
@@ -223,9 +224,7 @@ export default function MyContributionsVendor(_: ScreenProps) {
             <p className="hc-small">{s.body}</p>
             {s.pending && (
               <div className="hc-v62-actions">
-                <button type="button" className="hc-v62-link hc-focus-ring" disabled title={NOT_BUILT}>
-                  Edit
-                </button>
+                <Button variant="tertiary" size="small" icon="edit" aria-label={`Edit ${s.title}`} disabled title={NOT_BUILT} />
                 <button type="button" className="hc-v62-link hc-focus-ring" onClick={() => setWithdrawn((w) => [...w, s.id])}>
                   Withdraw
                 </button>

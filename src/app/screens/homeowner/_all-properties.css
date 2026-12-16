@@ -1,0 +1,33 @@
+/* Review change: Appliances, Documents and Records for all properties (_all-properties.tsx) */
+.hc-all-props__page-head { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-all-props__group { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-all-props__group + .hc-all-props__group { padding-top: var(--hc-space-5); border-top: var(--hc-hairline); }
+.hc-all-props__head { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-all-props__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+}
+.hc-all-props__name { flex: 1 1 auto; min-width: 0; }
+.hc-all-props__name > * { margin: 0; }
+.hc-all-props__types { display: flex; flex-wrap: wrap; gap: var(--hc-space-1); }
+.hc-all-props__empty { margin: 0; padding: var(--hc-space-4); border: 1px dashed var(--hc-border); border-radius: var(--hc-radius-md); }
+/* The property's appliance and document lists drop their own section title here (the page title says it); their
+   buttons stay, at the right (the title is kept for screen readers) */
+.hc-all-props .hc-c05-web__head > h2,
+.hc-all-props .hc-c24-web__head > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.hc-all-props .hc-c05-web__head { justify-content: flex-end; }
+.hc-all-props .hc-c24-web__head > h2 + .hc-button { margin-left: auto; }

@@ -44,7 +44,12 @@ export function ActionCard({
       {body && <p className="hc-action-card__body">{body}</p>}
       <div className="hc-action-card__actions">
         <Button className="hc-action-card__button" onClick={onApprove}>{approveLabel}</Button>
-        <Button className="hc-action-card__button" variant="secondary" onClick={onEdit}>{editLabel}</Button>
+        {/* Review change: Edit is a pencil icon button (other labels, e.g. "Ask tenant", stay text) */}
+        {editLabel === 'Edit' ? (
+          <Button className="hc-action-card__button hc-action-card__button--icon" variant="secondary" icon="edit" aria-label="Edit" title="Edit" onClick={onEdit} />
+        ) : (
+          <Button className="hc-action-card__button" variant="secondary" onClick={onEdit}>{editLabel}</Button>
+        )}
         <Button className="hc-action-card__button" variant="secondary" onClick={onReject}>{rejectLabel}</Button>
       </div>
     </section>

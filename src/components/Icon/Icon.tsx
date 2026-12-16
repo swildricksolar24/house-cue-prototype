@@ -9,6 +9,9 @@ import './Icon.css';
 // stays the Dashboard's icon.
 // Review change: + edit (a pencil, Material Symbols style, not in Figma), for editing a room on its page (C64).
 // Review change: + arrow-back (a left arrow, Material Symbols style, not in Figma), for Back on the room page (C64).
+// Review change: + agent (an AI sparkle, not in Figma), for the Agent menu item and Ask Agent; chat is now Messages.
+// Review change: + settings (a gear, Material style, not in Figma), for the Settings menu item.
+// Review change: + panel-collapse / panel-expand (a sidebar panel with an arrow, not in Figma), for the side menu's toggle.
 const raw = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
 
 const icons: Record<string, string> = {};
@@ -21,10 +24,10 @@ for (const [path, svg] of Object.entries(raw)) {
 export const iconNames = Object.keys(icons).sort() as IconName[];
 
 export type IconName =
-  | 'account' | 'arrow-back' | 'calendar' | 'caution' | 'clock' | 'chat' | 'check' | 'checkbox' | 'checkbox-checked' | 'close'
+  | 'account' | 'agent' | 'arrow-back' | 'calendar' | 'caution' | 'clock' | 'chat' | 'check' | 'checkbox' | 'checkbox-checked' | 'close'
   | 'close-small' | 'credit-card' | 'dashboard' | 'data' | 'delete' | 'devices' | 'document' | 'dollar-sign' | 'edit'
   | 'email' | 'error' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'location' | 'lock' | 'notification'
-  | 'orders' | 'phone' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'shield' | 'star'
+  | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'shield' | 'star'
   | 'success' | 'tasks' | 'users' | 'visibility';
 
 export type IconProps = {

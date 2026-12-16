@@ -115,9 +115,7 @@ export function TenantAccessForm({
             <span className="hc-tenants-access__name">
               <span className="hc-medium-semibold">{name}</span>
               <StatusPill label={tenant!.status.replace(/^Moving out .*/, 'Moving out')} tone={tenant!.tone} />
-              <button type="button" className="hc-tenants-access__edit" onClick={() => setEditingName(true)} aria-label={`Edit ${name}’s name`}>
-                <StatusPill label="Edit" tone="neutral" />
-              </button>
+              <Button variant="tertiary" size="small" icon="edit" title="Edit" className="hc-tenants-access__edit" onClick={() => setEditingName(true)} aria-label={`Edit ${name}’s name`} />
             </span>
           </div>
         )}
