@@ -1,5 +1,11 @@
 /* SS19 Policy acknowledgement */
-.hc-ss19-rules { display: flex; flex-direction: column; gap: var(--hc-space-4); margin: 0; padding: 0; list-style: none; }
+/* Review change: a count at the top, then the rules as a list with hairlines, each name in bold with its detail under it */
+.hc-ss19-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-ss19-head h2 { margin: 0; }
+.hc-ss19-rules { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: var(--hc-hairline); }
+.hc-ss19-rules li { border-bottom: var(--hc-hairline); }
+.hc-ss19-rules .hc-checkbox { align-items: flex-start; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; }
+.hc-ss19-rule { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 .hc-ss19-policy { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
 .hc-ss19-policy p { margin: 0; }
 .hc-ss19-accept { align-self: flex-start; }

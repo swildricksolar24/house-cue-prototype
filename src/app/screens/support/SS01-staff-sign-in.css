@@ -1,7 +1,8 @@
 /* SS01 Staff sign-in */
 .hc-ss01-sso { align-self: flex-start; }
-.hc-ss01-done { display: flex; align-items: center; gap: var(--hc-space-2); margin: 0; color: var(--hc-success); font-weight: 600; }
-.hc-ss01-rule { width: 100%; margin: 0; border: 0; border-top: var(--hc-hairline); }
+.hc-ss01-done { display: flex; align-items: center; justify-content: center; gap: var(--hc-space-2); margin: 0; color: var(--hc-success); font-weight: 600; }
+/* Review change (redesign): on two-factor, "Signed in as …" is a tinted status line at the top of the card */
+.hc-ss01-card .hc-ss01-done { align-self: center; padding: var(--hc-space-1) var(--hc-space-3); border-radius: var(--hc-radius-pill); background: var(--hc-tint); }
 /* The code is centred in its field, as drawn */
 .hc-ss01-code input { text-align: center; letter-spacing: 0.3em; }
 /* Review change: "or", then sign in with a username or email and password */

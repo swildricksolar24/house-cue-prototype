@@ -175,18 +175,41 @@ export function SupportPage({
   );
 }
 
-/** Staff sign-in and the policy (SS01, SS19): no nav, a 640px column at the top of the page, as drawn */
-export function SupportGatePage({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+/**
+ * Staff sign-in and the policy (SS01, SS19; the admin sign-in and first super-admin setup reuse it): no nav, a 640px
+ * column. Review change: centred on the screen, up and down as well as across (Figma: at the top of the page), and its
+ * content centre-aligned (titles, text, links, buttons; fields and lists stay left-aligned).
+ */
+export function SupportGatePage({
+  title,
+  subtitle,
+  children,
+  narrow = false,
+  eyebrow,
+  after,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+  /** Review change (Staff sign-in redesign): a 440px column, as a sign-in page (review change: no logo) */
+  narrow?: boolean;
+  /** A small label under the card, e.g. "Support console · Step 1 of 2" (review change: was above the title) */
+  eyebrow?: string;
+  /** Notes under the card, smaller and muted */
+  after?: ReactNode;
+}) {
   const { device } = usePrototype();
   if (device === 'mobile') return <SupportPhoneNote />;
   return (
     <main className="hc-support-gate">
-      <div className="hc-support-gate__col">
+      <div className={`hc-support-gate__col${narrow ? ' hc-support-gate__col--narrow' : ''}`}>
         <div className="hc-support__title">
           <h1 className="hc-h2">{title}</h1>
           <p className="hc-medium hc-muted">{subtitle}</p>
         </div>
         {children}
+        {eyebrow && <p className="hc-support-gate__eyebrow hc-small">{eyebrow}</p>}
+        {after && <div className="hc-support-gate__after hc-small hc-muted">{after}</div>}
       </div>
     </main>
   );

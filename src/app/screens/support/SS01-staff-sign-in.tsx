@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { useDemoActions, VERIFY_CODE } from '../../prototype/DemoTools';
 import { useFlow } from '../../prototype/flow';
+import { getActiveUser } from '../../prototype/journeys';
 import type { ScreenProps } from '../registry';
 import { TextLink } from '../homeowner/_onboarding';
 import { SupportGatePage } from './_console';
@@ -19,6 +20,14 @@ import './SS01-staff-sign-in.css';
  * Blank to start; Support Demo on the helper menu fills both. Either way, two-factor follows, on its own screen (Figma:
  * one card): "Signed in as …", the code, the backup code, and "Not you? Sign in another way" back to the first screen.
  * "Fill in 6-digit code" on the first screen signs in with SSO and fills the code.
+ * Review change: a muted line under the SSO button says which account it uses (Figma: the button alone). The button
+ * stays medium, the same size and font as Sign in.
+ * Review change (redesign): a 440px sign-in column with a step label under the card ("Support console · Step 1 of 3",
+ * Before you start being step 3; "Admin console · Step 1 of 2" on the admin sign-in, which has no policy step; review change: no logo, and the label was above the title); both buttons full width; the staff-account and password notes, and on
+ * two-factor the lost-device note and "Not you?", move under the card with icons. "Signed in as …" is a tinted status
+ * line at the top of the two-factor card.
+ * Review change: two-factor has a "Verify and continue" button (Figma: none; the code signed in by itself once it was
+ * complete). It's off until the code is complete; Enter works too.
  */
 export default function StaffSignIn(_: ScreenProps) {
   const flow = useFlow();
@@ -41,15 +50,18 @@ export default function StaffSignIn(_: ScreenProps) {
     setSignedIn({ user: u });
   };
 
+  const admin = getActiveUser() === 'admin';
+
   useDemoActions([
     ...(sso
       ? []
       : [
           {
-            label: 'Support Demo',
+            // Review change: on the admin sign-in it's Admin Demo and fills in Dana Ortiz, the super-admin (was Support Demo)
+            label: admin ? 'Admin Demo' : 'Support Demo',
             onClick: () => {
-              setUser('rsantos');
-              setPassword('support-demo-1');
+              setUser(admin ? 'owner@housecue.example' : 'rsantos');
+              setPassword(admin ? 'admin-demo-1' : 'support-demo-1');
               setUserError(null);
             },
           },
@@ -64,34 +76,68 @@ export default function StaffSignIn(_: ScreenProps) {
     },
   ]);
 
-  // The code signs in as soon as it's complete (there's no Verify button in Figma)
-  useEffect(() => {
-    if (!complete || !sso) return;
-    const t = window.setTimeout(flow.goNext, 400);
-    return () => window.clearTimeout(t);
-  }, [complete, sso, flow.goNext]);
+  const consoleName = admin ? 'Admin console' : 'Support console';
+  /** Support has three steps (sign in, two-factor, Before you start); the admin sign-in has two */
+  const steps = admin ? 2 : 3;
 
   // Review change: two steps on their own screens: sign in, then two-factor (Figma: both on one card)
   if (signedIn) {
     return (
-      <SupportGatePage title="Two-factor" subtitle="Two-factor is required for every session.">
-        <Card className="hc-ss01-card" gap={3}>
-          <p className="hc-ss01-done hc-medium" role="status">
-            <Icon name="check" size={20} />
+      <SupportGatePage
+        narrow
+        eyebrow={`${consoleName} · Step 2 of ${steps}`}
+        title="Two-factor"
+        subtitle="Two-factor is required for every session."
+        after={
+          <>
+            <p className="hc-support-gate__note">
+              <Icon name="shield" size={16} />
+              Lost your device? Any admin can reset your two-factor.
+            </p>
+            <TextLink
+              underline={false}
+              onClick={() => {
+                setSignedIn(null);
+                setCode('');
+                setBackup(false);
+              }}
+            >
+              Not you? Sign in another way
+            </TextLink>
+          </>
+        }
+      >
+        <Card className="hc-ss01-card" padding="large" gap={4}>
+          <p className="hc-ss01-done hc-small" role="status">
+            <Icon name="check" size={16} />
             {'user' in signedIn ? `Signed in as ${signedIn.user}` : 'Signed in with your company account'}
           </p>
-          <Input
-            key={backup ? 'backup' : 'app'}
-            label={backup ? 'Backup code' : '6-digit code'}
-            type={backup ? 'text' : 'code'}
-            placeholder={backup ? 'XXXX-XXXX' : '••••••'}
-            value={code}
-            onValueChange={(v) => setCode(backup ? v.slice(0, 9) : v.replace(/\D/g, '').slice(0, 6))}
-            helper={backup ? 'Enter one of the backup codes you saved when two-factor was set up' : 'Enter the 6-digit code from your authenticator app'}
-            className="hc-ss01-code"
-          />
+          <form
+            className="hc-ss01-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (complete) flow.goNext();
+            }}
+          >
+            <Input
+              key={backup ? 'backup' : 'app'}
+              label={backup ? 'Backup code' : '6-digit code'}
+              type={backup ? 'text' : 'code'}
+              placeholder={backup ? 'XXXX-XXXX' : '••••••'}
+              value={code}
+              onValueChange={(v) => setCode(backup ? v.slice(0, 9) : v.replace(/\D/g, '').slice(0, 6))}
+              helper={
+                backup
+                  ? 'Enter one of the backup codes you saved when two-factor was set up'
+                  : 'Enter the 6-digit code from your authenticator app'
+              }
+              className="hc-ss01-code"
+            />
+            <Button type="submit" fullWidth disabled={!complete}>
+              Verify and continue
+            </Button>
+          </form>
           <TextLink
-            align="left"
             underline={false}
             onClick={() => {
               setBackup((b) => !b);
@@ -100,30 +146,37 @@ export default function StaffSignIn(_: ScreenProps) {
           >
             {backup ? 'Use my authenticator app' : 'Use a backup code'}
           </TextLink>
-          <p className="hc-small hc-muted">Lost your device? Any admin can reset your two-factor.</p>
-          <hr className="hc-ss01-rule" />
-          <TextLink
-            align="left"
-            underline={false}
-            onClick={() => {
-              setSignedIn(null);
-              setCode('');
-              setBackup(false);
-            }}
-          >
-            Not you? Sign in another way
-          </TextLink>
         </Card>
       </SupportGatePage>
     );
   }
 
   return (
-    <SupportGatePage title="HouseCue staff console" subtitle="Sign in with your company account, or your username or email.">
-      <Card className="hc-ss01-card" gap={3}>
-        <Button className="hc-ss01-sso" onClick={() => setSignedIn({ sso: true })}>
-          Continue with company sign-in (SSO)
-        </Button>
+    <SupportGatePage
+      narrow
+      eyebrow={`${consoleName} · Step 1 of ${steps}`}
+      title="HouseCue staff console"
+      subtitle="Sign in with your company account, or your username or email."
+      after={
+        <>
+          <p className="hc-support-gate__note">
+            <Icon name="users" size={16} />
+            Staff accounts are created by an admin. There is no self sign-up.
+          </p>
+          <p className="hc-support-gate__note">
+            <Icon name="lock" size={16} />
+            Forgot your password? Any admin can reset it. Two-factor comes next.
+          </p>
+        </>
+      }
+    >
+      <Card className="hc-ss01-card" padding="large" gap={4}>
+        <div className="hc-support-gate__sso">
+          <Button className="hc-ss01-sso" fullWidth onClick={() => setSignedIn({ sso: true })}>
+            Continue with company sign-in (SSO)
+          </Button>
+          <p className="hc-small hc-muted">Use the HouseCue work account you use for email and calendar.</p>
+        </div>
         <p className="hc-ss01-or hc-small hc-muted">or</p>
         <form
           className="hc-ss01-form"
@@ -143,14 +196,16 @@ export default function StaffSignIn(_: ScreenProps) {
             error={userError ?? undefined}
           />
           <Input label="Password" type="password" value={password} onValueChange={setPassword} />
-          <Button type="submit" variant="secondary" className="hc-ss01-sso" disabled={!user.trim() || !password}>
+          <Button
+            type="submit"
+            variant="secondary"
+            className="hc-ss01-sso"
+            fullWidth
+            disabled={!user.trim() || !password}
+          >
             Sign in
           </Button>
         </form>
-        <p className="hc-small hc-muted">
-          Staff accounts are created by an admin. There is no self sign-up. Forgot your password? Any admin can reset it.
-          Two-factor comes next.
-        </p>
       </Card>
     </SupportGatePage>
   );

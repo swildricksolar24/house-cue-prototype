@@ -22,6 +22,8 @@ type User = { icon: IconName; name: string; body: string; role?: DemoRole; demo?
  *   demoUser.ts, as the panel's buttons did). Admins have one button, Admin, which opens the staff sign-in for the admin console (J4).
  * - Review change: Support team has one button, Support agent, which opens the staff console's sign-in (SS01, J3); the
  *   helper menu's Fill in 6-digit code and Support Demo get through sign-in and the policy.
+ * - Review change: on the staff cards the "HouseCue staff" note takes a button-height row in the second button's
+ *   place, so Support agent and Admin line up with New <role> on the other four cards (they sat 18px lower).
  * - A button closes the pop-up first. × and Close shut it. Web: 3 x 2 cards; phone: stacked, the pop-up scrolls.
  */
 export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: () => void }) {
@@ -128,7 +130,7 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
                   >
                     {u.staff.label}
                   </Button>
-                  <p className="hc-small hc-muted">{u.note}</p>
+                  <p className="hc-who__note hc-small hc-muted">{u.note}</p>
                 </>
               ) : (
                 <p className="hc-small hc-muted">{u.note}</p>

@@ -33,6 +33,8 @@ type Stage = 'sign-in' | 'two-factor' | 'backup';
  * in 6-digit code" on the helper menu fills it); Verify checks it. Then the eight backup codes, with "I've saved these
  * backup codes" to tick before "Connect providers" (Figma has no frames for these).
  * Review change: a hairline between the steps list and the sign-in, so the list reads as progress, not as choices.
+ * Review change: a muted line under the SSO button says which account it uses, as on Staff sign-in. The button is
+ * the same size and font as Sign in.
  */
 export default function FirstSuperAdminBootstrap(_: ScreenProps) {
   const flow = useFlow();
@@ -112,9 +114,12 @@ export default function FirstSuperAdminBootstrap(_: ScreenProps) {
 
         {stage === 'sign-in' && (
           <>
-            <Button className="hc-ad29-start" onClick={() => signedIn('Signed in with your company account')}>
-              Continue with company sign-in (SSO)
-            </Button>
+            <div className="hc-support-gate__sso">
+              <Button className="hc-ad29-start" onClick={() => signedIn('Signed in with your company account')}>
+                Continue with company sign-in (SSO)
+              </Button>
+              <p className="hc-small hc-muted">Use the HouseCue work account you use for email and calendar.</p>
+            </div>
             <p className="hc-ad29-or hc-small hc-muted">or</p>
             <form
               className="hc-ad29-form"

@@ -11,14 +11,14 @@
 .hc-ad29-or::after { content: ''; flex: 1 1 auto; border-top: var(--hc-hairline); }
 /* The setup key, in a tinted box */
 .hc-ad29-key {
-  align-self: flex-start;
+  align-self: center;
   padding: var(--hc-space-2) var(--hc-space-3);
   border-radius: var(--hc-radius-md);
   background: var(--hc-tint);
   letter-spacing: 0.08em;
 }
 .hc-ad29-code input { text-align: center; letter-spacing: 0.3em; }
-.hc-ad29-done { display: flex; align-items: center; gap: var(--hc-space-2); color: var(--hc-success); font-weight: 600; }
+.hc-ad29-done { display: flex; align-items: center; justify-content: center; gap: var(--hc-space-2); color: var(--hc-success); font-weight: 600; }
 .hc-ad29-codes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

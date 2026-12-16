@@ -10,9 +10,38 @@
 .hc-support__title .hc-console-breadcrumb { margin-bottom: var(--hc-space-2); }
 .hc-support__actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-3); flex-shrink: 0; }
 
-/* Staff sign-in and policy: a 640px column near the top of the page */
-.hc-support-gate { min-height: 100vh; background: var(--hc-page); padding: var(--hc-space-7) var(--hc-space-5); }
-.hc-support-gate__col { display: flex; flex-direction: column; gap: var(--hc-space-5); max-width: 640px; margin: 0 auto; }
+/* Staff sign-in and policy: a 640px column centred on the screen (review change: was near the top). Auto margins centre
+   it both ways; a column taller than the screen starts at the top and scrolls, never cut off */
+.hc-support-gate { display: flex; min-height: 100vh; background: var(--hc-page); padding: var(--hc-space-7) var(--hc-space-5); }
+.hc-support-gate__col { display: flex; flex-direction: column; gap: var(--hc-space-5); width: 100%; max-width: 640px; margin: auto; }
+/* Review change: the content is centre-aligned: titles, text, links and buttons. Form fields, the policy's tick boxes and
+   full text, and the setup steps stay left-aligned so they read as fields and lists */
+.hc-support-gate__col { text-align: center; }
+.hc-support-gate__col .hc-button,
+.hc-support-gate__col .hc-onb-text-link { align-self: center; text-align: center; }
+.hc-support-gate__col .hc-input,
+.hc-support-gate__col .hc-checkbox,
+.hc-support-gate__col .hc-ss19-policy,
+.hc-support-gate__col .hc-ad29-steps { text-align: left; }
+/* Review change: the SSO button (Staff sign-in, first super-admin setup) with a line under it saying which account */
+.hc-support-gate__sso { display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-1); }
+.hc-support-gate__sso p { margin: 0; }
+/* Review change (Staff sign-in redesign): the sign-in pages' narrower column, step label and notes under the card (no logo;
+   the step label sits under the card) */
+.hc-support-gate__col--narrow { max-width: 440px; }
+.hc-support-gate__eyebrow {
+  align-self: center;
+  margin: 0;
+  padding: var(--hc-space-1) var(--hc-space-3);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+  font-weight: 600;
+}
+.hc-support-gate__after { display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-2); }
+.hc-support-gate__after p { margin: 0; }
+.hc-support-gate__note { display: inline-flex; align-items: center; justify-content: center; gap: var(--hc-space-2); }
+.hc-support-gate__note .hc-icon { flex-shrink: 0; }
 
 /* Main + side columns (Ticket detail, Customer 360, Job timeline, …): Figma draws a 420px side column beside the main
    one; in the 1024px area the side column goes under the main one, full width, as on the other users' pages */
