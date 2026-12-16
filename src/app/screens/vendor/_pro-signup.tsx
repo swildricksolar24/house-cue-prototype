@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { isValidElement, type CSSProperties, type ReactNode } from 'react';
 import { useHistoryBack } from '../../prototype/historyBack';
 import { TitleBack } from '../../shells/AutoBreadcrumb';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -17,6 +17,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { NOT_BUILT } from '../../shells/navPaths';
 import { WebShell } from '../../shells/WebShell';
 import { Card } from '../../../components/Card/Card';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import './_pro-signup.css';
 
 /**
@@ -435,33 +436,78 @@ export function ProKeyValues({ rows }: { rows: { key: string; value: ReactNode; 
   );
 }
 
-/** Data table inside a card (Figma "table": tint header, bordered rows). Shared-component gap: data Table. */
-export function ProTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+/** A cell's text for search, sort and filter: text and numbers as they are, a pill by its label, an element by its text */
+export function proCellText(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(proCellText).join(' ').trim();
+  if (isValidElement(node)) {
+    const props = node.props as { label?: unknown; children?: ReactNode };
+    if (typeof props.label === 'string') return props.label;
+    return proCellText(props.children);
+  }
+  return '';
+}
+
+/** Columns offered in the Filter menu by default (categories, not names, money or dates) */
+const PRO_FILTER_HEADS = ['Status', 'Type', 'Role', 'Area', 'Plan', 'Tax year', 'Background', 'Trade', 'Metro', 'With'];
+/** Columns that hold only buttons: they stay put and aren't sorted */
+const PRO_ACTION_HEADS = ['', 'Action', 'Next'];
+
+/**
+ * Data table inside a card (Figma "table": tint header, bordered rows).
+ * Review change: through the shared DataTable, so every pro table can be searched, sorted by a column, filtered (the
+ * category columns, PRO_FILTER_HEADS, or `filter`) and have its columns dragged into another order. Cells keep what
+ * the screen passes; their text (proCellText) is what's searched and sorted. `id` keeps the column order per table
+ * (default: from the page's address and the headers, so it's unique per screen), `label` names the rows ("Search
+ * jobs"; default: from the first header). Column classes (the bold first column) stay with a dragged column.
+ */
+export function ProTable({
+  head,
+  rows,
+  id,
+  label,
+  filter,
+  tools,
+}: {
+  head: string[];
+  rows: ReactNode[][];
+  id?: string;
+  label?: string;
+  filter?: string[];
+  tools?: boolean;
+}) {
+  type Row = { i: number; cells: ReactNode[] };
+  const list: Row[] = rows.map((cells, i) => ({ i, cells }));
+  const noun = ['When', 'Date'].includes(head[0]) && head[1] ? head[1] : head[0];
+  const rowsLabel = label ?? (noun === 'Name' ? 'people' : `${(noun || 'row').toLowerCase()}s`);
+  const filters = filter ?? PRO_FILTER_HEADS;
+  // The page's address and the headers: tables with the same headers on different screens (V10, V61, _pro-standing)
+  // keep their own column order
+  const { pathname } = useLocation();
+  const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (
-    <div className="hc-pro-table">
-      <table>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h} className="hc-small">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              {r.map((c, j) => (
-                <td key={j} className={j === 0 ? 'hc-medium-semibold' : 'hc-medium'}>
-                  {c}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable<Row>
+      id={id ?? `${slug(pathname)}:${slug(head.filter(Boolean).join('-'))}`}
+      label={rowsLabel}
+      rows={list}
+      rowKey={(r) => String(r.i)}
+      wrapClassName="hc-pro-table"
+      tools={tools}
+      columns={head.map((h, j) => {
+        const action = PRO_ACTION_HEADS.includes(h);
+        const hasText = !action && list.some((r) => proCellText(r.cells[j]) !== '');
+        return {
+          key: `c${j}`,
+          label: h,
+          className: j === 0 ? 'hc-medium-semibold' : 'hc-medium',
+          fixed: action || undefined,
+          filter: filters.includes(h),
+          value: hasText ? (r: Row) => proCellText(r.cells[j]) : undefined,
+          render: (r: Row) => r.cells[j],
+        };
+      })}
+    />
   );
 }
 

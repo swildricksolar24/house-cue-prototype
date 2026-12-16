@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { usePropertyAddress } from '../../prototype/homeNickname';
-import { onActivateKey } from '../../shells/DialogClose';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, propertiesPath, useOpenItem } from './_home-links';
@@ -201,6 +201,44 @@ export default function AddSystems(_: ScreenProps) {
     </header>
   );
 
+  // Review change: each room's items through the shared DataTable: search, sort by any column, filter (Where, Status)
+  // and drag columns into another order; on the phone (renderList) the same rows as a list, with search, filter and Sort by
+  const itemsTable = (g: (typeof groups)[number], renderList?: (shown: HomeItem[]) => ReactNode) => (
+    <DataTable<HomeItem>
+      id={`appliances-${g.place.toLowerCase().replace(/\s+/g, '-')}`}
+      label="items"
+      layout={renderList ? 'list' : 'table'}
+      renderList={renderList}
+      rows={g.items}
+      rowKey={(i) => i.id}
+      onRowClick={(i) => openItem(i.id)}
+      searchText={(i) => i.model}
+      wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
+      tableClassName="hc-c40-table hc-c40-table--tenant hc-c05-items-table"
+      columns={[
+        {
+          key: 'item',
+          label: 'Item',
+          className: 'hc-c05-col--item',
+          rowHeader: true,
+          value: (i) => i.name,
+          render: (i) => (
+            <div className="hc-c40-job-cell">
+              {icon(i)}
+              <div className="hc-c40-job">
+                <span>{i.name}</span>
+                <span className="hc-small hc-muted">{i.model}</span>
+              </div>
+            </div>
+          ),
+        },
+        { key: 'where', label: 'Where', className: 'hc-c05-col--where', filter: true, value: (i) => i.where, render: (i) => i.where },
+        { key: 'installed', label: 'Installed', className: 'hc-c05-col--installed', value: (i) => i.installed || null, render: (i) => itemAge(i) },
+        { key: 'status', label: 'Status', filter: true, value: (i) => i.status, render: (i) => <StatusPill label={i.status} tone={i.tone} /> },
+      ]}
+    />
+  );
+
   const noItems = (
     <StateBlock
       title="No items yet"
@@ -226,20 +264,23 @@ export default function AddSystems(_: ScreenProps) {
             <section key={g.place} className="hc-c05-room hc-c05-room--mobile">
               {groupHead(g)}
               {/* The Jobs rows: icon, name, place and year under it, status pill on the right */}
-              <div className="hc-c40-tenant-list">
-                {g.items.map((i) => (
-                  <div key={i.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => openItem(i.id)} role="button" tabIndex={0}>
-                    {icon(i)}
-                    <div className="hc-c40-tenant-row__text">
-                      <p className="hc-medium-semibold">{i.name}</p>
-                      <p className="hc-small hc-muted">
-                        {i.installed ? `${i.where} · ${i.installed}` : i.where}
-                      </p>
+              {/* Review change: through the shared DataTable's list layout: search, filter and Sort by */}
+              {itemsTable(g, (shown) => (
+                <div className="hc-c40-tenant-list">
+                  {shown.map((i) => (
+                    <div key={i.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => openItem(i.id)} role="button" tabIndex={0}>
+                      {icon(i)}
+                      <div className="hc-c40-tenant-row__text">
+                        <p className="hc-medium-semibold">{i.name}</p>
+                        <p className="hc-small hc-muted">
+                          {i.installed ? `${i.where} · ${i.installed}` : i.where}
+                        </p>
+                      </div>
+                      <StatusPill label={i.status} tone={i.tone} />
                     </div>
-                    <StatusPill label={i.status} tone={i.tone} />
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ))}
             </section>
           ))}
           {addDialog}
@@ -262,38 +303,7 @@ export default function AddSystems(_: ScreenProps) {
           {groups.map((g) => (
             <Card key={g.place} className="hc-c05-room" padding="large" gap={3}>
               {groupHead(g)}
-              <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
-                <table className="hc-c40-table hc-c40-table--tenant hc-c05-items-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Item</th>
-                      <th scope="col">Where</th>
-                      <th scope="col">Installed</th>
-                      <th scope="col">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {g.items.map((i) => (
-                      <tr key={i.id} className="hc-c40-row--link" onClick={() => openItem(i.id)} onKeyDown={onActivateKey(() => openItem(i.id))} tabIndex={0}>
-                        <th scope="row">
-                          <div className="hc-c40-job-cell">
-                            {icon(i)}
-                            <div className="hc-c40-job">
-                              <span>{i.name}</span>
-                              <span className="hc-small hc-muted">{i.model}</span>
-                            </div>
-                          </div>
-                        </th>
-                        <td>{i.where}</td>
-                        <td>{itemAge(i)}</td>
-                        <td>
-                          <StatusPill label={i.status} tone={i.tone} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {itemsTable(g)}
             </Card>
           ))}
         </div>

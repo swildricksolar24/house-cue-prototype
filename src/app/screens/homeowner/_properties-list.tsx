@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useCurrentHome } from '../../prototype/HomeContext';
@@ -16,6 +17,7 @@ import { AddPropertyDialog } from './_add-property-dialog';
 import { homeTab } from './_home-links';
 import './C40-my-jobs.css';
 import './_properties.css';
+import './_properties-list.css';
 
 /**
  * Review change: Properties, where the menu's Property item opens (My Home with no tab, C95): every property the
@@ -59,11 +61,40 @@ export function PropertiesList() {
     />
   );
 
-  if (device === 'mobile') {
-    return (
-      <MobileShell header={{ title: 'Properties', showBack: false }} tab="house" background="page">
+  // Review change: the properties use the shared DataTable: search, sort by a column, filter by Type, Your Role and
+  // Plan, drag columns into another order; on the phone the same properties as rows, with search, filter and Sort by
+  type Row = (typeof rows)[number];
+  const table = (
+    <DataTable<Row>
+      id="properties-list"
+      label="properties"
+      layout={device === 'mobile' ? 'list' : 'table'}
+      rows={rows}
+      rowKey={(r) => r.h.id}
+      onRowClick={(r) => open(r.h)}
+      searchText={(r) => r.address}
+      wrapClassName="hc-properties-table"
+      tableClassName="hc-properties-grid"
+      columns={[
+        {
+          key: 'property',
+          label: 'Property',
+          className: 'hc-properties-col-wide',
+          value: (r) => r.name,
+          render: (r) => (
+            <span className="hc-properties-name">
+              <span>{r.name}</span>
+              <span className="hc-small hc-muted">{r.address}</span>
+            </span>
+          ),
+        },
+        { key: 'type', label: 'Type', className: 'hc-properties-col-wide', filter: true, value: (r) => r.types.join(', '), render: (r) => typePills(r.types) },
+        { key: 'role', label: 'Your Role', filter: true, value: (r) => r.role, render: (r) => r.role },
+        { key: 'plan', label: 'Plan', filter: true, value: (r) => r.plan, render: (r) => r.plan },
+      ]}
+      renderList={(list) => (
         <div className="hc-c40-tenant-list">
-          {rows.map((r) => (
+          {list.map((r) => (
             <div key={r.h.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" role="link" tabIndex={0} onClick={() => open(r.h)} onKeyDown={onActivateKey(() => open(r.h))}>
               <span className="hc-c40-job-icon" aria-hidden>
                 <Icon name="house" size={24} />
@@ -75,6 +106,14 @@ export function PropertiesList() {
             </div>
           ))}
         </div>
+      )}
+    />
+  );
+
+  if (device === 'mobile') {
+    return (
+      <MobileShell header={{ title: 'Properties', showBack: false }} tab="house" background="page">
+        {table}
         <Button variant="secondary" fullWidth leadingIcon="plus" onClick={() => setAdding(true)}>
           Add Property
         </Button>
@@ -92,25 +131,7 @@ export function PropertiesList() {
             Add Property
           </Button>
         </header>
-        <div className="hc-properties-table" role="table" aria-label="Properties">
-          <div className="hc-properties-table__head" role="row">
-            <span role="columnheader">Property</span>
-            <span role="columnheader">Type</span>
-            <span role="columnheader">Your Role</span>
-            <span role="columnheader">Plan</span>
-          </div>
-          {rows.map((r) => (
-            <div key={r.h.id} className="hc-properties-table__row" role="row" tabIndex={0} aria-label={`Open ${r.name}`} onClick={() => open(r.h)} onKeyDown={onActivateKey(() => open(r.h))}>
-              <span role="cell" className="hc-properties-name">
-                <span>{r.name}</span>
-                <span className="hc-small hc-muted">{r.address}</span>
-              </span>
-              <span role="cell">{typePills(r.types)}</span>
-              <span role="cell">{r.role}</span>
-              <span role="cell">{r.plan}</span>
-            </div>
-          ))}
-        </div>
+        {table}
       </div>
       {dialog}
     </WebShell>

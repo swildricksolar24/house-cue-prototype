@@ -8,6 +8,7 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { portfolioTasks } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { useRepairAnswers } from '../../prototype/tenantConfirmations';
@@ -497,97 +498,118 @@ export function JobsBoard({
     );
   }
 
-  /** One job row and its details (accordion), used by every section */
-  const renderRow = (r: JobRow) => {
-              const isOpen = r.id === expandedId;
-              const toggle = () => setExpandedId(isOpen ? null : r.id);
-              const thread = threads[r.id] ?? [];
-              return (
-                <Fragment key={r.id}>
-                  <div
-                    role="row"
-                    tabIndex={0}
-                    aria-expanded={isOpen}
-                    aria-controls={`hc-c86-details-${r.id}`}
-                    id={`hc-c86-row-${r.id}`}
-                    className={['hc-c86-table__row', 'hc-c86-table__row--link', isOpen && 'hc-c86-table__row--open'].filter(Boolean).join(' ')}
-                    onClick={toggle}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-                      e.preventDefault();
-                      toggle();
-                    }}
-                  >
-                    <span role="cell">{placeLabel ? placeLabel.cell(r.property) : r.property}</span>
-                    {/* Review change: the job shows as a tag: reports coloured by urgency (URGENCY), maintenance neutral;
-                        hover names it */}
-                    <span role="cell" className="hc-c86-table__job">
-                      <span title={r.tag.title}>
-                        <StatusPill label={r.label} tone={r.tag.tone} />
-                      </span>
-                    </span>
-                    {/* Review change: the job's status */}
-                    <span role="cell">
-                      <StatusPill label={STAGES[r.stage].label} tone={STAGES[r.stage].tone} />
-                    </span>
-                    <span role="cell" className="hc-c86-table__when">{r.when}</span>
-                    {/* Review change: no View column; clicking the row (or Enter / Space) opens and closes its details. The
-                        message icon is the last column, on the right, for jobs with a conversation */}
-                    <span role="cell" className="hc-c86-table__chat-cell">
-                      {thread.length > 0 && (
-                        <Button
-                          size="tiny"
-                          variant="secondary"
-                          icon="chat"
-                          className="hc-c86-table__chat"
-                          aria-label={`Conversation with ${tenantName(r.tenant)} (${plural(thread.length, 'message')})`}
-                          title="View conversation"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openConversation(r);
-                          }}
-                        />
-                      )}
-                    </span>
-                  </div>
-                  {/* Review change: the details are always rendered so View / Hide can animate them open and closed
-                      (height slides, content fades); while closed they're hidden from screen readers and can't be
-                      tabbed into */}
-                  <div
-                    role="row"
-                    id={`hc-c86-details-${r.id}`}
-                    className={['hc-c86-details', isOpen && 'hc-c86-details--open'].filter(Boolean).join(' ')}
-                    aria-hidden={!isOpen}
-                    inert={!isOpen}
-                  >
-                    <div role="cell" className="hc-c86-details__clip">
-                      <div className="hc-c86-details__body">
-                        {/* Review change: each detail is its own small card (label over value), three across */}
-                        <dl className="hc-c86-details__facts">
-                          {r.facts.map(([label, value], i) => (
-                            <div key={`${label}-${i}`} className="hc-c86-fact">
-                              <dt className="hc-small hc-muted">{label}</dt>
-                              <dd className="hc-medium">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                        {/* Review change: no View conversation button here (the row's message icon opens it); just how
-                            many messages and who wrote last */}
-                        {thread.length > 0 && (
-                          <div className="hc-c86-thread">
-                            <span className="hc-small hc-muted">
-                              {plural(thread.length, 'message')} with {tenantName(r.tenant)}
-                              {typing.includes(r.id) ? ' · typing…' : ` · last ${thread[thread.length - 1].time.replace(/^Today /, '')}`}
-                            </span>
-                          </div>
-                        )}
-                        <div className="hc-c86-details__actions">{r.actions}</div>
+  /**
+   * One job table (rows and their details, an accordion), used by every section.
+   * Review change: the table now uses the shared DataTable: search, sort by a column, a Filter menu (Property / Unit and
+   * Status) and columns dragged into another order. Each column carries its width (its track in the row grid) and its
+   * alignment, so both move with it. A job's details (the accordion) ride in the message icon's cell (DataTable has no row
+   * under a row): on the job rows that cell lets its two parts join the row's grid, the icon in its column and the
+   * details across the whole row under the job, so they still open right under it and add no column of their own.
+   */
+  const placeOf = (r: JobRow) => (placeLabel ? placeLabel.cell(r.property) : r.property);
+  const jobColumns = (header: string): DataTableColumn<JobRow>[] => [
+    { key: 'place', label: header, width: '140px', className: 'hc-c86-table__place', filter: true, value: placeOf, render: placeOf },
+    // Review change: the job shows as a tag: reports coloured by urgency (URGENCY), maintenance neutral; hover names it
+    {
+      key: 'project',
+      label: 'Project',
+      width: '172px',
+      className: 'hc-c86-table__job',
+      value: (r) => r.label,
+      render: (r) => (
+        <span title={r.tag.title}>
+          <StatusPill label={r.label} tone={r.tag.tone} />
+        </span>
+      ),
+    },
+    // Review change: the job's status
+    { key: 'status', label: 'Status', width: '122px', filter: true, value: (r) => STAGES[r.stage].label, render: (r) => <StatusPill label={STAGES[r.stage].label} tone={STAGES[r.stage].tone} /> },
+    { key: 'when', label: 'When', width: '124px', className: 'hc-c86-table__when', value: (r) => r.when, render: (r) => r.when },
+    // Review change: no View column; clicking the row (or Enter / Space) opens and closes its details. The message icon is
+    // the last column, on the right, for jobs with a conversation
+    {
+      key: 'chat',
+      label: '',
+      fixed: true,
+      width: '36px',
+      className: 'hc-c86-table__chat-cell hc-c86-table__chat-cell--details',
+      render: (r) => {
+        const isOpen = r.id === expandedId;
+        const thread = threads[r.id] ?? [];
+        return (
+          <>
+            <span className="hc-c86-table__chat-slot">
+              {thread.length > 0 && (
+                <Button
+                  size="tiny"
+                  variant="secondary"
+                  icon="chat"
+                  className="hc-c86-table__chat"
+                  aria-label={`Conversation with ${tenantName(r.tenant)} (${plural(thread.length, 'message')})`}
+                  title="View conversation"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openConversation(r);
+                  }}
+                />
+              )}
+            </span>
+            {/* Review change: the details are always rendered so View / Hide can animate them open and closed (height
+                slides, content fades); while closed they're hidden from screen readers and can't be tabbed into. Clicks
+                in them don't close the row. */}
+            <div
+              id={`hc-c86-details-${r.id}`}
+              className={['hc-c86-details', isOpen && 'hc-c86-details--open'].filter(Boolean).join(' ')}
+              aria-hidden={!isOpen}
+              inert={!isOpen}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="hc-c86-details__clip">
+                <div className="hc-c86-details__body">
+                  {/* Review change: each detail is its own small card (label over value), three across */}
+                  <dl className="hc-c86-details__facts">
+                    {r.facts.map(([label, value], i) => (
+                      <div key={`${label}-${i}`} className="hc-c86-fact">
+                        <dt className="hc-small hc-muted">{label}</dt>
+                        <dd className="hc-medium">{value}</dd>
                       </div>
+                    ))}
+                  </dl>
+                  {/* Review change: no View conversation button here (the row's message icon opens it); just how many
+                      messages and who wrote last */}
+                  {thread.length > 0 && (
+                    <div className="hc-c86-thread">
+                      <span className="hc-small hc-muted">
+                        {plural(thread.length, 'message')} with {tenantName(r.tenant)}
+                        {typing.includes(r.id) ? ' · typing…' : ` · last ${thread[thread.length - 1].time.replace(/^Today /, '')}`}
+                      </span>
                     </div>
-                  </div>
-                </Fragment>
-              );
-  };
+                  )}
+                  <div className="hc-c86-details__actions">{r.actions}</div>
+                </div>
+              </div>
+            </div>
+          </>
+        );
+      },
+    },
+  ];
+  const jobTable = (id: string, label: string, rows: JobRow[]) => (
+    <DataTable<JobRow>
+      id={id}
+      label={label}
+      rows={rows}
+      rowKey={(r) => r.id}
+      onRowClick={(r) => setExpandedId(r.id === expandedId ? null : r.id)}
+      // Review change: the row says whether its details are open, and which details it opens (DataTable's rowProps)
+      rowProps={(r) => ({ 'aria-expanded': r.id === expandedId, 'aria-controls': `hc-c86-details-${r.id}` })}
+      rowClassName={(r) => ['hc-c86-table__row', 'hc-c86-table__row--link', r.id === expandedId && 'hc-c86-table__row--open'].filter(Boolean).join(' ')}
+      searchText={(r) => [r.tag.title, r.tenant, r.estimate, ...r.facts.map(([, v]) => v)].join(' ')}
+      wrapClassName="hc-c86-table"
+      tableClassName="hc-c86-dt"
+      columns={jobColumns(placeLabel?.header ?? 'Property')}
+    />
+  );
 
   const dialogs = (
     <>
@@ -719,19 +741,8 @@ export function JobsBoard({
                   {collapsed ? null : rows.length === 0 ? (
                     <p className="hc-medium hc-muted hc-c86-section__empty">{sec.empty}</p>
                   ) : (
-                    <div className="hc-c86-table" role="table" aria-labelledby={`hc-c86-sec-${sec.id}`}>
-                      {/* Review change: no column header row on a property's page (embedded) */}
-                      {!embedded && (
-                        <div className="hc-c86-table__row hc-c86-table__row--head" role="row">
-                          <span role="columnheader">Property</span>
-                          <span role="columnheader">Project</span>
-                          <span role="columnheader">Status</span>
-                          <span role="columnheader">When</span>
-                          <span role="columnheader" aria-label="Conversation" />
-                        </div>
-                      )}
-                      {rows.map(renderRow)}
-                    </div>
+                    // Review change: the shared DataTable (search, sort, filter, reorder), one per section
+                    jobTable(`jobs-${sec.id}`, `${sec.title.toLowerCase()} projects`, rows)
                   )}
                 </section>
               );
@@ -746,19 +757,9 @@ export function JobsBoard({
       <div className="hc-c86-embedded">
         {dialogs}
         {stateBlock() ??
-          (all.length > 0 && (
-            <div className="hc-c86-table" role="table" aria-label="Projects">
-              {/* Review change: one header row at the top of the stacked list */}
-              <div className="hc-c86-table__row hc-c86-table__row--head" role="row">
-                <span role="columnheader">{placeLabel?.header ?? 'Property'}</span>
-                <span role="columnheader">Project</span>
-                <span role="columnheader">Status</span>
-                <span role="columnheader">When</span>
-                <span role="columnheader" aria-label="Conversation" />
-              </div>
-              {all.map(renderRow)}
-            </div>
-          ))}
+          // Review change: one header row at the top of the stacked list; the shared DataTable (search, sort, filter,
+          // reorder)
+          (all.length > 0 && jobTable('jobs-property', 'projects', all))}
       </div>
     );
   }

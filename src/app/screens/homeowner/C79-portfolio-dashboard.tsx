@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AgentFab } from '../../shells/AgentFab';
 import { Button } from '../../../components/Button/Button';
@@ -7,6 +7,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { findProperty, portfolioProperties, type PortfolioProperty, type SpendPeriod } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { removeProperty, revokeTenant, saveTenant, setDetails, tenancyOf, tenantsOf, useAddedProperties, useDetails, useCompanyName, useTenants, withoutRemoved } from '../../prototype/portfolio';
@@ -140,6 +141,9 @@ export function SpendCell({ label, spent, budget }: { label: string; spent: numb
   );
 }
 type Property = PortfolioProperty;
+type PropertyJob = ReturnType<typeof portfolioJobs>[number];
+/** Review change: a Properties table row: a building, or one of its units (unit set) */
+type PropRow = { key: string; p: Property; unit?: string; tenant?: string; tenancy: Property['tenancy']; issue?: Issue; open: () => void };
 
 /**
  * Review change: the property detail page (C79 ?property=<id>), opened from a row on the Portfolio dashboard (web table
@@ -245,52 +249,63 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
       <StatusPill label="View" tone="neutral" />
     </button>
   );
+  // Review change: the table now uses the shared DataTable (search, sort, a Tenancy filter, columns dragged into
+  // another order). The address row is its first row (it sorts with the units: its Property value is the address, a
+  // unit's is the address then the unit, so sorting by Property keeps the units under it)
+  type TenantsRow = { key: string; address: boolean; row?: TenantRow; windows: string; pill: Property['tenancy']; sortName: string };
+  const tenantsRows: TenantsRow[] = [
+    // Review change: with only one tenant (or one empty unit) there's no row under the address: the tenant's name and
+    // its View sit at the end of the address row
+    { key: 'address', address: true, row: single ?? undefined, windows: single ? single.windows : '', pill: single ? single.pill : p.tenancy, sortName: p.short },
+    ...(single ? [] : tenantRows).map((r) => ({ key: r.key, address: false, row: r, windows: r.windows, pill: r.pill, sortName: `${p.short} · ${r.unit ? `Unit ${r.unit} · ` : ''}${r.name}` })),
+  ];
   const tenantsTable = (
     <section className="hc-c79-tenants" aria-label="Tenants">
       {/* Review change: no "Tenants" heading; the tab names it */}
-      <div className="hc-c79-tenants__table" role="table" aria-label="Tenants">
-        <div className="hc-c79-tenants__row hc-c79-tenants__row--head" role="row">
-          <span role="columnheader">Property</span>
-          {/* Review change: an Access times column (when pros can come in) */}
-          <span role="columnheader">Access times</span>
-          <span role="columnheader">Tenancy</span>
-        </div>
-        {/* Review change: with only one tenant (or one empty unit) there's no row under the address: the tenant's name
-            and its View sit at the end of the address row */}
-        <div className={single ? "hc-c79-tenants__row hc-c79-tenants__row--link" : "hc-c79-tenants__row"} role="row" tabIndex={single ? 0 : undefined} onClick={single ? openUnitPage(single.unitKey) : undefined} onKeyDown={single ? (e) => e.key === 'Enter' && openUnitPage(single.unitKey)() : undefined}>
-          <span role="cell" className="hc-c79-tenants__address">
-            {p.short}
-            {single && (
-              <>
-                <span className="hc-c79-tenants__unit-tenant">· {single.name}</span>
-                {viewButton(single)}
-              </>
-            )}
-          </span>
-          <span role="cell" className="hc-c79-tenants__windows">
-            {single ? single.windows : ''}
-          </span>
-          <span role="cell">
-            <StatusPill label={single ? single.pill[0] : p.tenancy[0]} tone={single ? single.pill[1] : p.tenancy[1]} />
-          </span>
-        </div>
-        {(single ? [] : tenantRows).map((r) => (
-          // Review change: the whole row opens the unit's page (as does View)
-          <div key={r.key} className="hc-c79-tenants__row hc-c79-tenants__row--unit hc-c79-tenants__row--link" role="row" tabIndex={0} onClick={openUnitPage(r.unitKey)} onKeyDown={(e) => e.key === 'Enter' && openUnitPage(r.unitKey)()}>
-            <span role="cell" className="hc-c79-tenants__unit">
-              {r.unit && <span className="hc-c79-tenants__unit-name">Unit {r.unit}</span>}
-              <span className="hc-c79-tenants__unit-tenant">{r.name}</span>
-              {viewButton(r)}
-            </span>
-            <span role="cell" className="hc-c79-tenants__windows">
-              {r.windows}
-            </span>
-            <span role="cell">
-              <StatusPill label={r.pill[0]} tone={r.pill[1]} />
-            </span>
-          </div>
-        ))}
-      </div>
+      <DataTable<TenantsRow>
+        id="property-tenants"
+        label="tenants"
+        rows={tenantsRows}
+        rowKey={(r) => r.key}
+        // Review change: the whole row opens the unit's page (as does View); the address row only when it holds the one tenant
+        onRowClick={(r) => r.row && openUnitPage(r.row.unitKey)()}
+        rowClassName={(r) =>
+          ['hc-c79-tenants__row', !r.address && 'hc-c79-tenants__row--unit', r.row ? 'hc-c79-tenants__row--link' : 'hc-c79-tenants__row--static'].filter(Boolean).join(' ')
+        }
+        searchText={(r) => r.row?.name ?? ''}
+        wrapClassName="hc-c79-tenants__table"
+        tableClassName="hc-c79-dt"
+        columns={[
+          {
+            key: 'property',
+            label: 'Property',
+            // Review change: each column's width (its track in the row grid) and alignment travel with it when dragged
+            width: 'minmax(0, 1fr)',
+            value: (r) => r.sortName,
+            render: (r) =>
+              r.address ? (
+                <span className="hc-c79-tenants__address">
+                  {p.short}
+                  {r.row && (
+                    <>
+                      <span className="hc-c79-tenants__unit-tenant">· {r.row.name}</span>
+                      {viewButton(r.row)}
+                    </>
+                  )}
+                </span>
+              ) : (
+                <span className="hc-c79-tenants__unit">
+                  {r.row!.unit && <span className="hc-c79-tenants__unit-name">Unit {r.row!.unit}</span>}
+                  <span className="hc-c79-tenants__unit-tenant">{r.row!.name}</span>
+                  {viewButton(r.row!)}
+                </span>
+              ),
+          },
+          // Review change: an Access times column (when pros can come in)
+          { key: 'windows', label: 'Access times', width: '160px', className: 'hc-c79-col--windows', value: (r) => r.windows, render: (r) => <span className="hc-c79-tenants__windows">{r.windows}</span> },
+          { key: 'tenancy', label: 'Tenancy', width: '104px', className: 'hc-c79-col--end', filter: true, value: (r) => r.pill[0], render: (r) => <StatusPill label={r.pill[0]} tone={r.pill[1]} /> },
+        ]}
+      />
     </section>
   );
 
@@ -379,41 +394,42 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
             <div key={sec.id} className="hc-c79-jobs__group">
               {/* Review change: the same table and rows as the Jobs page (Property, Job tag, Status, When, conversation);
                   a row opens that job on the Jobs page */}
-              <div className="hc-c86-table" role="table" aria-label={sec.title}>
-                <div className="hc-c86-table__row hc-c86-table__row--head" role="row">
-                  <span role="columnheader">Property</span>
-                  <span role="columnheader">Project</span>
-                  <span role="columnheader">Status</span>
-                  <span role="columnheader">When</span>
-                  <span role="columnheader" aria-label="Conversation" />
-                </div>
-                {rows.map((j) => (
-                  <div
-                    key={j.id}
-                    role="row"
-                    tabIndex={0}
-                    className="hc-c86-table__row hc-c86-table__row--link"
-                    onClick={() => flow.go('C86', `?job=${j.id}`)}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-                      e.preventDefault();
-                      flow.go('C86', `?job=${j.id}`);
-                    }}
-                  >
-                    <span role="cell">{j.property}</span>
-                    <span role="cell" className="hc-c86-table__job">
+              {/* Review change: the table now uses the shared DataTable (search, sort, a Property and Status filter,
+                  columns dragged into another order) */}
+              <DataTable<PropertyJob>
+                id={`property-jobs-${sec.id}`}
+                label={`${sec.title.toLowerCase()} projects`}
+                rows={rows}
+                rowKey={(j) => j.id}
+                onRowClick={(j) => flow.go('C86', `?job=${j.id}`)}
+                rowClassName={() => 'hc-c86-table__row hc-c86-table__row--link'}
+                searchText={(j) => j.tag.title}
+                wrapClassName="hc-c86-table"
+                tableClassName="hc-c86-dt"
+                columns={[
+                  { key: 'place', label: 'Property', width: '140px', className: 'hc-c86-table__place', filter: true, value: (j) => j.property, render: (j) => j.property },
+                  {
+                    key: 'project',
+                    label: 'Project',
+                    width: '172px',
+                    className: 'hc-c86-table__job',
+                    value: (j) => j.title,
+                    render: (j) => (
                       <span title={j.tag.title}>
                         <StatusPill label={j.title} tone={j.tag.tone} />
                       </span>
-                    </span>
-                    <span role="cell">
-                      <StatusPill label={STAGES[j.stage].label} tone={STAGES[j.stage].tone} />
-                    </span>
-                    <span role="cell" className="hc-c86-table__when">
-                      {j.when}
-                    </span>
-                    <span role="cell" className="hc-c86-table__chat-cell">
-                      {j.hasThread && (
+                    ),
+                  },
+                  { key: 'status', label: 'Status', width: '122px', filter: true, value: (j) => STAGES[j.stage].label, render: (j) => <StatusPill label={STAGES[j.stage].label} tone={STAGES[j.stage].tone} /> },
+                  { key: 'when', label: 'When', width: '124px', className: 'hc-c86-table__when', value: (j) => j.when, render: (j) => j.when },
+                  {
+                    key: 'chat',
+                    label: '',
+                    fixed: true,
+                    width: '36px',
+                    className: 'hc-c86-table__chat-cell',
+                    render: (j) =>
+                      j.hasThread && (
                         <Button
                           size="tiny"
                           variant="secondary"
@@ -426,11 +442,10 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
                             flow.go('C86', `?job=${j.id}`);
                           }}
                         />
-                      )}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                      ),
+                  },
+                ]}
+              />
             </div>
           );
         })
@@ -587,6 +602,34 @@ function Dashboard() {
   // Review change: a unit row opens that unit's page (its tenant and jobs), not the property's
   const openUnit = (p: Property, unit: string) => () => flow.go('C79', `?property=${p.id}&unit=${encodeURIComponent(unit)}`);
 
+  /**
+   * Review change: the Properties table's rows for the shared DataTable: each building, then one row per unit under a
+   * multi-unit building (tenant and tenancy), or an added property's doors (unit, tenancy, a New dot; one door shows as
+   * the property row)
+   */
+  const propRows: PropRow[] = properties.flatMap((p): PropRow[] => [
+    { key: p.address, p, tenancy: tenancyOf(p), issue: buildingIssue(p), open: openProperty(p) },
+    ...unitsOf(p).map((t): PropRow => ({
+      key: `${p.id}-${t.unit}`,
+      p,
+      unit: t.unit,
+      tenant: t.name,
+      // the Tenancy column fits short tags; "Moving out Nov 30" shows as "Moving out" (the date is on the property page)
+      tenancy: [t.status.replace(/^Moving out .*/, 'Moving out'), t.tone],
+      issue: ISSUES[`${p.id}-${t.unit}`],
+      open: openUnit(p, t.unit),
+    })),
+    ...(p.doors && p.doors.length > 1 ? p.doors : []).map((d): PropRow => ({
+      key: `${p.id}-${d.unit}`,
+      p,
+      unit: d.unit,
+      tenant: d.tenant ?? (d.tenancy === 'occupied' ? 'No tenant invited' : 'No tenant'),
+      tenancy: [d.tenant ? 'Invite pending' : d.tenancy === 'occupied' ? 'Occupied' : 'Vacant', d.tenancy === 'occupied' ? 'warning' : 'neutral'],
+      issue: NEW_DOOR,
+      open: openUnit(p, d.unit),
+    })),
+  ]);
+
   const stateList = (rows: number) => {
     if (screenState === 'loading') {
       return (
@@ -647,14 +690,31 @@ function Dashboard() {
             Add property
           </button>
         </div>
+        {/* Review change: the list now uses the shared DataTable's list layout (search, a Tenancy and Status filter, Sort by) */}
         {stateList(4) ?? (
-          <div>
-            {properties.map((p) => (
-              <button key={p.address} type="button" className="hc-c79-row" onClick={openProperty(p)}>
-                <ListRow title={p.address} description={p.mobileMeta} icon={p.allClear ? 'check' : 'home'} />
-              </button>
-            ))}
-          </div>
+          <DataTable<Property>
+            id="portfolio-properties-list"
+            label="properties"
+            layout="list"
+            rows={properties}
+            rowKey={(p) => p.address}
+            searchText={(p) => [p.mobileMeta, p.city].join(' ')}
+            columns={[
+              { key: 'property', label: 'Property', value: (p) => p.address, render: (p) => p.address },
+              { key: 'tenancy', label: 'Tenancy', filter: true, value: (p) => tenancyOf(p)[0], render: (p) => tenancyOf(p)[0] },
+              { key: 'status', label: 'Status', filter: true, value: (p) => buildingIssue(p)?.label, render: (p) => buildingIssue(p)?.label },
+              { key: 'spent', label: 'Spent this month', value: (p) => p.spent.month, render: (p) => wholeDollars(p.spent.month) },
+            ]}
+            renderList={(shown) => (
+              <div>
+                {shown.map((p) => (
+                  <button key={p.address} type="button" className="hc-c79-row" onClick={openProperty(p)}>
+                    <ListRow title={p.address} description={p.mobileMeta} icon={p.allClear ? 'check' : 'home'} />
+                  </button>
+                ))}
+              </div>
+            )}
+          />
         )}
         <AgentFab to={screenPath('C09')} className="hc-c79-fab hc-c79-fab--mobile" />
       </MobileShell>
@@ -716,96 +776,80 @@ function Dashboard() {
                 the total. */}
             <div className="hc-c79-section-head">
               <h2 className="hc-large-bold">Properties</h2>
-              {/* Review change: the Month / Year toggle moved into the table's heading row, after Spent of budget */}
+              {/* Review change: the Month / Year toggle sits here, at the right of the Properties heading (it was in the
+                  table's heading row, after Spent of budget; the shared table's headings are text) */}
               {/* Review change: the (disabled) Search link that sat after Year is removed */}
+              {!stateList(4) && (
+                <span className="hc-c79-chips hc-c79-chips--head" role="group" aria-label="Spent period">
+                  <button type="button" className="hc-c79-chip" aria-pressed={period === 'month'} onClick={() => setPeriod('month')}>
+                    <StatusPill label="Month" tone={period === 'month' ? 'info' : 'neutral'} />
+                  </button>
+                  <button type="button" className="hc-c79-chip" aria-pressed={period === 'year'} onClick={() => setPeriod('year')}>
+                    <StatusPill label="Year" tone={period === 'year' ? 'info' : 'neutral'} />
+                  </button>
+                </span>
+              )}
             </div>
+            {/* Review change: the table now uses the shared DataTable (search, sort, a Tenancy and Status filter, columns
+                dragged into another order). Each building's unit rows follow it (sorting by Property keeps them under it);
+                the Portfolio total and Add property sit under the table, in the same card */}
             {stateList(4) ?? (
-              <div className="hc-c79-table" role="table" aria-label="Properties">
-                <div className="hc-c79-table__row hc-c79-table__row--head" role="row">
-                  <span role="columnheader">Property</span>
-                  <span role="columnheader">Tenancy</span>
-                  {/* Review change: no Open column (what's open is on the Jobs page); Status flags an issue */}
-                  <span role="columnheader">Status</span>
-                  <span role="columnheader" className="hc-c79-table__spent-head">
-                    {period === 'month' ? 'Spent of budget · Nov' : 'Spent of budget · 2026'}
-                    <span className="hc-c79-chips hc-c79-chips--head" role="group" aria-label="Spent period">
-                      <button type="button" className="hc-c79-chip" aria-pressed={period === 'month'} onClick={() => setPeriod('month')}>
-                        <StatusPill label="Month" tone={period === 'month' ? 'info' : 'neutral'} />
-                      </button>
-                      <button type="button" className="hc-c79-chip" aria-pressed={period === 'year'} onClick={() => setPeriod('year')}>
-                        <StatusPill label="Year" tone={period === 'year' ? 'info' : 'neutral'} />
-                      </button>
-                    </span>
-                  </span>
-                </div>
-                {properties.map((p) => (
-                  <Fragment key={p.address}>
-                  <div className="hc-c79-table__row hc-c79-table__row--link" role="row" tabIndex={0} onClick={openProperty(p)} onKeyDown={(e) => e.key === 'Enter' && openProperty(p)()}>
-                    <span role="cell" className="hc-c79-table__address">
-                      {p.address}
-                    </span>
-                    <span role="cell">
-                      <StatusPill label={tenancyOf(p)[0]} tone={tenancyOf(p)[1]} />
-                    </span>
-                    <span role="cell">
-                      <IssueTag issue={buildingIssue(p)} />
-                    </span>
-                    <span role="cell">
-                      <SpendCell label={p.short} spent={p.spent[period]} budget={p.budget[period]} />
+              <div className="hc-c79-props">
+                <DataTable<PropRow>
+                  id="portfolio-properties"
+                  label="properties"
+                  rows={propRows}
+                  rowKey={(r) => r.key}
+                  onRowClick={(r) => r.open()}
+                  rowClassName={(r) => ['hc-c79-table__row', 'hc-c79-table__row--link', r.unit !== undefined && 'hc-c79-table__row--unit'].filter(Boolean).join(' ')}
+                  searchText={(r) => [r.p.address, r.p.mobileMeta, r.tenant ?? '', r.issue?.detail ?? ''].join(' ')}
+                  wrapClassName="hc-c79-table hc-c79-table--top"
+                  tableClassName="hc-c79-dt"
+                  columns={[
+                    {
+                      key: 'property',
+                      label: 'Property',
+                      // Review change: each column's width (its track in the row grid) and alignment travel with it when dragged
+                      width: '176px',
+                      value: (r) => (r.unit === undefined ? r.p.address : `${r.p.address} · Unit ${r.unit}`),
+                      render: (r) =>
+                        r.unit === undefined ? (
+                          <span className="hc-c79-table__address">{r.p.address}</span>
+                        ) : (
+                          <span className="hc-c79-table__unit">
+                            <span className="hc-c79-table__unit-name">Unit {r.unit}</span>
+                            <span className="hc-c79-table__unit-tenant">{r.tenant}</span>
+                          </span>
+                        ),
+                    },
+                    { key: 'tenancy', label: 'Tenancy', width: '124px', className: 'hc-c79-col--tenancy', filter: true, value: (r) => r.tenancy[0], render: (r) => <StatusPill label={r.tenancy[0]} tone={r.tenancy[1]} /> },
+                    // Review change: no Open column (what's open is on the Jobs page); Status flags an issue
+                    { key: 'status', label: 'Status', width: 'minmax(0, 1fr)', className: 'hc-c79-col--status', filter: true, value: (r) => r.issue?.label, render: (r) => <IssueTag issue={r.issue} /> },
+                    {
+                      key: 'spent',
+                      width: '277px',
+                      className: 'hc-c79-col--spent',
+                      label: period === 'month' ? 'Spent of budget · Nov' : 'Spent of budget · 2026',
+                      value: (r) => (r.unit === undefined ? r.p.spent[period] : null),
+                      render: (r) => (r.unit === undefined ? <SpendCell label={r.p.short} spent={r.p.spent[period]} budget={r.p.budget[period]} /> : null),
+                    },
+                  ]}
+                />
+                <div className="hc-c79-table hc-c79-table--bottom">
+                  <div className="hc-c79-table__row hc-c79-table__row--total">
+                    <span className="hc-medium-semibold">Portfolio total</span>
+                    <span />
+                    <span />
+                    <span>
+                      <SpendCell label="Portfolio total" spent={sum(properties, period, 'spent')} budget={sum(properties, period, 'budget')} />
                     </span>
                   </div>
-                  {/* Review change: one row per unit under a multi-unit building (tenant and tenancy) */}
-                  {unitsOf(p).map((t) => {
-                    return (
-                      <div key={`${p.id}-${t.unit}`} className="hc-c79-table__row hc-c79-table__row--link hc-c79-table__row--unit" role="row" tabIndex={0} onClick={openUnit(p, t.unit)} onKeyDown={(e) => e.key === 'Enter' && openUnit(p, t.unit)()}>
-                        <span role="cell" className="hc-c79-table__unit">
-                          <span className="hc-c79-table__unit-name">Unit {t.unit}</span>
-                          <span className="hc-c79-table__unit-tenant">{t.name === 'No tenant' ? 'No tenant' : t.name}</span>
-                        </span>
-                        <span role="cell">
-                          {/* the Tenancy column fits short tags; "Moving out Nov 30" shows as "Moving out" (the date is on the property page) */}
-                          <StatusPill label={t.status.replace(/^Moving out .*/, 'Moving out')} tone={t.tone} />
-                        </span>
-                        <span role="cell">
-                          <IssueTag issue={ISSUES[`${p.id}-${t.unit}`]} />
-                        </span>
-                        <span role="cell" />
-                      </div>
-                    );
-                  })}
-                  {/* Review change: an added property's doors, one row each (unit, tenancy, a New dot); one door shows as the property row */}
-                  {(p.doors && p.doors.length > 1 ? p.doors : []).map((d) => (
-                    <div key={`${p.id}-${d.unit}`} className="hc-c79-table__row hc-c79-table__row--link hc-c79-table__row--unit" role="row" tabIndex={0} onClick={openUnit(p, d.unit)} onKeyDown={(e) => e.key === 'Enter' && openUnit(p, d.unit)()}>
-                      <span role="cell" className="hc-c79-table__unit">
-                        <span className="hc-c79-table__unit-name">Unit {d.unit}</span>
-                        <span className="hc-c79-table__unit-tenant">{d.tenant ?? (d.tenancy === 'occupied' ? 'No tenant invited' : 'No tenant')}</span>
-                      </span>
-                      <span role="cell">
-                        <StatusPill label={d.tenant ? 'Invite pending' : d.tenancy === 'occupied' ? 'Occupied' : 'Vacant'} tone={d.tenancy === 'occupied' ? 'warning' : 'neutral'} />
-                      </span>
-                      <span role="cell">
-                        <IssueTag issue={NEW_DOOR} />
-                      </span>
-                      <span role="cell" />
-                    </div>
-                  ))}
-                  </Fragment>
-                ))}
-                <div className="hc-c79-table__row hc-c79-table__row--total" role="row">
-                  <span role="cell" className="hc-medium-semibold">
-                    Portfolio total
-                  </span>
-                  <span role="cell" />
-                  <span role="cell" />
-                  <span role="cell">
-                    <SpendCell label="Portfolio total" spent={sum(properties, period, 'spent')} budget={sum(properties, period, 'budget')} />
-                  </span>
-                </div>
-                {/* Review change: Add property sits at the bottom of the Properties card (was in the page header) */}
-                <div className="hc-c79-table__foot">
-                  <Button size="small" variant="secondary" onClick={addProperty}>
-                    Add property
-                  </Button>
+                  {/* Review change: Add property sits at the bottom of the Properties card (was in the page header) */}
+                  <div className="hc-c79-table__foot">
+                    <Button size="small" variant="secondary" onClick={addProperty}>
+                      Add property
+                    </Button>
+                  </div>
                 </div>
               </div>
             )}

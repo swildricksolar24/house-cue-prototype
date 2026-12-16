@@ -293,7 +293,8 @@
 }
 .hc-c88-table__row {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) 72px 64px 64px 104px auto;
+  /* Review change: the widths come from the shared DataTable's columns (--hc-dt-cols, in their dragged order) */
+  grid-template-columns: var(--hc-dt-cols, minmax(180px, 1fr) 72px 64px 64px 104px auto);
   gap: var(--hc-space-3);
   align-items: center;
   padding: var(--hc-space-4);
@@ -386,3 +387,25 @@
   bottom: var(--hc-space-5);
   z-index: 10;
 }
+
+/* Review change: the managers table is the shared DataTable now (components/DataTable): a real <table> inside the card
+   (.hc-c88-table, its wrap) whose rows keep the grid above; the heading row is the old --head row. The phone list sits
+   in the DataTable too, so both keep the card's smaller corners. */
+.hc-c88-table > .hc-c88-dt { display: flex; flex-direction: column; width: 100%; border-collapse: separate; }
+.hc-c88-dt > thead,
+.hc-c88-dt > tbody { display: contents; }
+.hc-c88-dt > thead > tr {
+  display: grid;
+  grid-template-columns: var(--hc-dt-cols, minmax(180px, 1fr) 72px 64px 64px 104px auto);
+  gap: var(--hc-space-3);
+  align-items: center;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  background: var(--hc-tint);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-c88-table .hc-c88-dt :is(th, td) { display: flex; min-width: 0; padding: 0; border: 0; text-align: left; vertical-align: initial; }
+.hc-c88-table .hc-c88-dt > thead .hc-c88-table__end { justify-content: flex-end; }
+.hc-c88-table .hc-c88-dt .hc-dt__row--link:hover > * { background: none; }
+.hc-c88-card > .hc-dt > .hc-c88-table,
+.hc-c88-card > .hc-dt > .hc-c88-rows { border-radius: var(--hc-radius-md); }

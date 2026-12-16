@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { loadRooms } from './_rooms';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -10,7 +10,8 @@ import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRo
 import { Upload } from '../../../components/Upload/Upload';
 import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { DOCUMENT_RECORDS, RecordLinks } from './_home-records';
-import { homeItemsFor, loadItemExtras } from './_items';
+import { homeItemsFor, listOrder, loadItemExtras } from './_items';
+import { useItemPopup } from './_item-dialog';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -24,10 +25,11 @@ import { NeedsReviewBanner } from './_needs-review';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { useEmbedded } from '../../shells/Embedded';
+import { DocumentDialog } from './_document-dialog';
 import './C24-document-vault.css';
 
 /** `item` and `details` are the web table's For and Details columns (review change: was one webMeta line) */
-type Doc = { id: string; title: string; meta: string; item: string; details: string; tag: string; tone: TaskRowTagTone | 'neutral'; mobile: boolean };
+type Doc = { id: string; title: string; meta: string; item: string; details: string; tag: string; tone: TaskRowTagTone | 'neutral'; mobile: boolean; /** The appliance it's for, when it's one (Open Appliance) */ itemId?: string };
 
 /** Invented sample docs from the Figma frames */
 const DOCS: Doc[] = [
@@ -45,6 +47,7 @@ DOCS.push(
     .flatMap((i) =>
       (itemDetails[i.id]?.documents ?? []).map<Doc>((d, n) => ({
         id: `${i.id}-doc-${n}`,
+        itemId: i.id,
         title: d.title,
         meta: d.meta,
         item: i.name,
@@ -72,10 +75,12 @@ const itemTabDocs = (fresh: boolean): Doc[] => [
     tag: d.type,
     tone: asDocRow(d).tone,
     mobile: true,
+    itemId: d.links.map((l) => (l.kind === 'item' ? l.id : l.itemId)).find((id) => !!id),
   })),
   ...homeItemsFor(fresh).flatMap((i) =>
     (loadItemExtras(fresh, i.id).docs ?? []).map<Doc>((d, n) => ({
       id: `${i.id}-added-${n}`,
+      itemId: i.id,
       title: d.title,
       meta: `${i.name} · ${d.meta}`,
       item: i.name,
@@ -117,10 +122,24 @@ export default function DocumentVault(_: ScreenProps) {
   const newState = useNewUserState(rawState, ['homeowner']);
   const screenState = fresh && fromItems.length && rawState === 'default' ? 'default' : newState;
   const [filter, setFilter] = useState('All');
-  const [query, setQuery] = useState('');
+  // Review change: a new document clears the table's search (it was the screen's own query), so it shows at the top
+  const [tableKey, setTableKey] = useState(0);
   const [docs, setDocs] = useState<Doc[]>(() => [...fromItems, ...(fresh ? [] : DOCS)]);
   // Add a document dialog: false = closed, null = open with no file, File = opened from the drop zone with that file
   const [adding, setAdding] = useState<File | null | false>(false);
+  // Review change: a document opens its pop-up (_document-dialog.tsx): preview, Read, Download, Share, Ask Agent
+  const [viewing, setViewing] = useState<Doc | null>(null);
+  // Review change: Open Appliance (an appliance's document) opens the appliance pop-up here, on its Documents tab
+  const homeList = homeItemsFor(fresh);
+  const itemPopup = useItemPopup(listOrder(homeList));
+  const viewingItem = viewing && (viewing.itemId ?? homeList.find((i) => i.name.toLowerCase() === viewing.item.toLowerCase())?.id);
+  const docDialog = viewing && (
+    <DocumentDialog
+      doc={{ id: viewing.id, title: viewing.title, tag: viewing.tag, tone: viewing.tone, for: viewing.item, meta: viewing.details }}
+      onClose={() => setViewing(null)}
+      onOpenAppliance={viewingItem ? () => (setViewing(null), itemPopup.open(viewingItem, 'documents')) : undefined}
+    />
+  );
   const addDocument = () => setAdding(null);
   const [importing, setImporting] = useState(false);
   const importDialog = importing && (
@@ -141,7 +160,7 @@ export default function DocumentVault(_: ScreenProps) {
           ...list,
         ]);
         setFilter('All');
-        setQuery('');
+        setTableKey((k) => k + 1);
         setImporting(false);
       }}
     />
@@ -166,7 +185,7 @@ export default function DocumentVault(_: ScreenProps) {
           ...list,
         ]);
         setFilter('All');
-        setQuery('');
+        setTableKey((k) => k + 1);
         setAdding(false);
       }}
     />
@@ -185,8 +204,6 @@ export default function DocumentVault(_: ScreenProps) {
       </>
     ) : null;
 
-  const search = <Input label="Search documents" hideLabel type="search" placeholder="Search documents" value={query} onValueChange={setQuery} />;
-
   const chips = (filters: string[]) => (
     <ChipGroup scroll className="hc-c24-chips" role="radiogroup" aria-label="Document type">
       {filters.map((f) => (
@@ -203,24 +220,13 @@ export default function DocumentVault(_: ScreenProps) {
     </ChipGroup>
   );
 
-  const shown = (docs: Doc[]) => docs.filter((d) => matches(filter, d) && d.title.toLowerCase().includes(query.trim().toLowerCase()));
-
-  const rows = (docs: Doc[]) =>
-    shown(docs).map((d) => (
-        <TaskRow
-          key={d.id}
-          title={d.title}
-          meta={d.meta}
-          icon="document"
-          tag={d.tag}
-          // TaskRow has no neutral tag tone; a scoped rule in the screen CSS styles it (reported as a gap)
-          tagTone={d.tone as TaskRowTagTone}
-        />
-      ));
+  // Review change: the screen's own search box is gone: the shared DataTable below has search (by title, type, for and
+  // details), sort, a Filter menu (Type, For) and column reordering; the type chips stay as the quick filter
+  const shown = (docs: Doc[]) => docs.filter((d) => matches(filter, d));
 
   // Review change: on web the documents are a table (Document, Type, For, Details) instead of a list of rows; same
-  // filters, search and order. Mobile keeps the list.
-  const table = (docs: Doc[]) => {
+  // filters, search and order. Mobile keeps the list (the DataTable's list layout, with search, filter and Sort by).
+  const table = (docs: Doc[], mobile = false) => {
     const list = shown(docs);
     if (!list.length)
       return (
@@ -229,37 +235,54 @@ export default function DocumentVault(_: ScreenProps) {
         </Card>
       );
     return (
-      <div className="hc-c24-table-wrap">
-        <table className="hc-c24-table" aria-label={`Documents (${list.length})`}>
-          <thead>
-            <tr>
-              <th scope="col">Document</th>
-              <th scope="col" className="hc-c24-table__type">Type</th>
-              <th scope="col" className="hc-c24-table__for">For</th>
-              <th scope="col">Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((d) => (
-              <tr key={d.id}>
-                <th scope="row">
-                  <span className="hc-c24-table__doc">
-                    <span className="hc-c24-table__icon" aria-hidden>
-                      <Icon name="document" size={20} />
-                    </span>
-                    {d.title}
-                  </span>
-                </th>
-                <td>
-                  <StatusPill label={d.tag} tone={d.tone} />
-                </td>
-                <td>{d.item}</td>
-                <td className="hc-muted">{d.details}</td>
-              </tr>
+      <DataTable<Doc>
+        key={tableKey}
+        id="docs-vault"
+        label="documents"
+        layout={mobile ? 'list' : 'table'}
+        rows={list}
+        rowKey={(d) => d.id}
+        onRowClick={setViewing}
+        rowClassName={() => 'hc-c24-table__row'}
+        searchText={(d) => d.meta}
+        wrapClassName="hc-c24-table-wrap"
+        tableClassName="hc-c24-table"
+        columns={[
+          {
+            key: 'document',
+            label: 'Document',
+            rowHeader: true,
+            value: (d) => d.title,
+            render: (d) => (
+              <span className="hc-c24-table__doc">
+                <span className="hc-c24-table__icon" aria-hidden>
+                  <Icon name="document" size={20} />
+                </span>
+                {d.title}
+              </span>
+            ),
+          },
+          { key: 'type', label: 'Type', className: 'hc-c24-table__type', filter: true, value: (d) => d.tag, render: (d) => <StatusPill label={d.tag} tone={d.tone} /> },
+          { key: 'for', label: 'For', className: 'hc-c24-table__for', filter: true, value: (d) => d.item, render: (d) => d.item },
+          { key: 'details', label: 'Details', value: (d) => d.details, render: (d) => <span className="hc-muted">{d.details}</span> },
+        ]}
+        renderList={(rows) => (
+          <div>
+            {rows.map((d) => (
+              <TaskRow
+                key={d.id}
+                title={d.title}
+                meta={d.meta}
+                icon="document"
+                tag={d.tag}
+                // TaskRow has no neutral tag tone; a scoped rule in the screen CSS styles it (reported as a gap)
+                tagTone={d.tone as TaskRowTagTone}
+                onClick={() => setViewing(d)}
+              />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+        )}
+      />
     );
   };
 
@@ -277,16 +300,17 @@ export default function DocumentVault(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Documents' }} tab="home" className="hc-c24">
-        {search}
         {chips(MOBILE_FILTERS)}
         {!state && <NeedsReviewBanner />}
-        {state ?? <div>{rows(docs.filter((d) => d.mobile))}</div>}
+        {state ?? table(docs.filter((d) => d.mobile), true)}
         {recordsCard}
         <Button fullWidth onClick={addDocument}>
           Add a document
         </Button>
         {addDialog}
         {importDialog}
+        {docDialog}
+        {itemPopup.dialog}
       </MobileShell>
     );
   }
@@ -303,7 +327,6 @@ export default function DocumentVault(_: ScreenProps) {
           <Button onClick={addDocument}>Upload</Button>
         </div>
         <div className="hc-c24-web__filters">
-          <div className="hc-c24-web__search">{search}</div>
           {chips(WEB_FILTERS)}
         </div>
         {!state && <NeedsReviewBanner />}
@@ -322,7 +345,9 @@ export default function DocumentVault(_: ScreenProps) {
         </div>
       </div>
       {addDialog}
-        {importDialog}
+      {importDialog}
+      {docDialog}
+      {itemPopup.dialog}
     </WebShell>
   );
 }

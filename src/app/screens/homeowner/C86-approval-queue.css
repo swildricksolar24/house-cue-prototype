@@ -67,7 +67,8 @@
   /* Review change: Property takes all the spare width; the other columns are as narrow as their content allows */
   /* Review change: each column is as wide as its widest content (property 140px, job tag 172px, status tag 122px,
      When 124px, icon 36px) and the spare width is shared out evenly between the columns, so the spacing is equal */
-  grid-template-columns: 140px 172px 122px 124px 36px;
+  /* Review change: the widths come from the shared DataTable's columns (--hc-dt-cols, in their dragged order) */
+  grid-template-columns: var(--hc-dt-cols, 140px 172px 122px 124px 36px);
   justify-content: space-between;
   gap: var(--hc-space-3);
   align-items: center;
@@ -230,7 +231,7 @@
 /* Review change: the When column is smaller than the rest of the row (12px, was 14px) */
 .hc-c86-table__when { font: var(--hc-type-small); white-space: nowrap; }
 /* Review change: tags and property names never wrap, so every row is the same height */
-.hc-c86-table__row--link > :first-child,
+.hc-c86-table__row--link > .hc-c86-table__place,
 .hc-c86-table__row--link .hc-status-pill { white-space: nowrap; }
 
 /* Review change: the message icon, alone in the last column on the right (36px wide pill) */
@@ -240,5 +241,33 @@
    extra space at the top */
 .hc-c86-embedded .hc-c86-table > .hc-c86-table__row:first-child { border-top: 0; }
 /* Review change: a job's address (Property cell) uses the same style as addresses in the Portfolio and Tenants tables:
-   12px semibold (was 14px regular). On the Jobs page and on a property's page. */
-.hc-c86-table__row--link > :first-child { font: var(--hc-type-small-semibold); }
+   12px semibold (was 14px regular). On the Jobs page and on a property's page. Review change: by its class (was the first
+   cell), so it moves with a dragged column. */
+.hc-c86-table__row--link > .hc-c86-table__place { font: var(--hc-type-small-semibold); }
+
+/* Review change: the jobs tables are the shared DataTable now (components/DataTable): a real <table> inside the card
+   (.hc-c86-table, its wrap), whose rows keep the grid above. The table passes its rows straight to the card; its
+   heading row is the old --head row. Also used by the property page's phone Projects list (C79). */
+.hc-c86-table > .hc-c86-dt { display: flex; flex-direction: column; width: 100%; border-collapse: separate; }
+.hc-c86-dt > thead,
+.hc-c86-dt > tbody { display: contents; }
+.hc-c86-dt > thead > tr {
+  display: grid;
+  grid-template-columns: var(--hc-dt-cols, 140px 172px 122px 124px 36px);
+  justify-content: space-between;
+  gap: var(--hc-space-3);
+  align-items: center;
+  padding: var(--hc-space-2) var(--hc-space-4);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-c86-table .hc-c86-dt :is(th, td) { min-width: 0; padding: 0; border: 0; text-align: left; vertical-align: initial; }
+.hc-c86-table .hc-c86-dt .hc-dt__row--link:hover > * { background: none; }
+/* A job's details (the accordion) sit in the message icon's cell: on a job row that cell lets its two parts join the
+   row's grid (display: contents), the icon in the last column and the details across the whole row under the job, as
+   the row under it did; so the details add no column (track) of their own */
+.hc-c86-table__row { row-gap: 0; }
+.hc-c86-table .hc-c86-dt > tbody > tr > td.hc-c86-table__chat-cell--details { display: contents; }
+.hc-c86-table__chat-slot { display: flex; justify-content: flex-end; min-width: 0; }
+.hc-c86-table .hc-c86-dt .hc-c86-details { grid-column: 1 / -1; margin: 0 calc(-1 * var(--hc-space-4)); cursor: default; }
+.hc-c86-table .hc-c86-dt .hc-c86-details--open { margin-top: var(--hc-space-3); margin-bottom: calc(-1 * var(--hc-space-3)); }

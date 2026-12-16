@@ -1,0 +1,25 @@
+/* Review change: the Properties table is a real table now (the shared DataTable, hc-properties-grid inside the
+   hc-properties-table card from _properties.css); same look as the old grid rows: tint header, 16px edges, 16px between
+   columns, a line between rows, the whole row opens the property. Property and Type take a third each (they were 2fr of
+   2fr 2fr 1fr 1fr); the widths go with the column (classes), so they follow it when it's dragged to another place. */
+.hc-properties-grid { width: 100%; border-collapse: collapse; }
+.hc-properties-table .hc-properties-grid :is(th, td) {
+  padding: var(--hc-space-3) var(--hc-space-2);
+  border: 0;
+  border-top: var(--hc-hairline);
+  color: var(--hc-text);
+  font: var(--hc-type-medium);
+  text-align: left;
+  vertical-align: middle;
+}
+.hc-properties-table .hc-properties-grid thead th {
+  padding-block: var(--hc-space-2);
+  border-top: 0;
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-semibold);
+}
+.hc-properties-table .hc-properties-grid tr > :first-child { padding-left: var(--hc-space-4); }
+.hc-properties-table .hc-properties-grid tr > :last-child { padding-right: var(--hc-space-4); }
+.hc-properties-table .hc-properties-grid tbody tr:hover > * { background: var(--hc-page); }
+.hc-properties-col-wide { width: 33%; }

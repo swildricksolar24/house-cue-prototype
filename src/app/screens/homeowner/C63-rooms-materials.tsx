@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../../components/Button/Button';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
@@ -7,7 +8,6 @@ import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { setupChecklist } from '../../data/sample';
 import { FormDialog } from '../../shells/EditDialog';
-import { onActivateKey } from '../../shells/DialogClose';
 import { useSetupFlow, useSetupProgress } from '../../shells/SetupFlow';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -114,6 +114,56 @@ export default function RoomsMaterials(_: ScreenProps) {
     />
   );
 
+  // Review change: the rooms use the shared DataTable: search, sort by a column (the counts sort as numbers), drag
+  // columns into another order; on the phone the same rooms as rows, with search and Sort by. No column to filter by.
+  type Shown = (typeof shown)[number];
+  const roomsTable = (
+    <DataTable<Shown>
+      id="rooms-list"
+      label="rooms"
+      layout={device === 'mobile' ? 'list' : 'table'}
+      rows={shown}
+      rowKey={(r) => r.id}
+      onRowClick={openRoom}
+      searchText={(r) => [roomType(r), r.summary].join(' ')}
+      wrapClassName="hc-c63-table"
+      tableClassName="hc-c63-grid"
+      columns={[
+        {
+          key: 'room',
+          label: 'Room',
+          className: 'hc-c63-col-room',
+          value: (r) => r.name,
+          render: (r) => (
+            <span className="hc-c63-table__room">
+              <RoomIcon name={roomType(r)} />
+              <span className="hc-c63-table__name">{r.name}</span>
+            </span>
+          ),
+        },
+        // Review change: "Items" → "Connected items" → "Appliances"
+        { key: 'appliances', label: 'Appliances', className: 'hc-c63-col-count', value: (r) => r.items, render: (r) => r.items },
+        { key: 'documents', label: 'Documents', className: 'hc-c63-col-count', value: (r) => r.docCount, render: (r) => r.docCount },
+        { key: 'open-projects', label: 'Open Projects', className: 'hc-c63-col-count', value: (r) => r.openJobs, render: (r) => r.openJobs },
+      ]}
+      renderList={(list) => (
+        <div className="hc-c63-stack">
+          {list.map((r) => (
+            <div key={r.id} className="hc-c63-row-wrap">
+              <button type="button" className="hc-c63-row" onClick={() => openRoom(r)}>
+                <RoomIcon name={roomType(r)} />
+                <span className="hc-c63-row__text">
+                  <span className="hc-medium-semibold">{r.name}</span>
+                  <span className="hc-small hc-muted">{r.summary}</span>
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    />
+  );
+
   const state =
     screenState === 'empty' ? (
       <StateBlock title="No rooms yet" body="Add rooms to track materials and finishes." actionLabel="Add Room" onAction={addRoom} />
@@ -133,18 +183,7 @@ export default function RoomsMaterials(_: ScreenProps) {
       // journey's previous step, Add an item
       <MobileShell header={{ title: 'Rooms', onBack: () => flow.go('C08') }} tab="home">
         <div className="hc-c63-list">
-          {state ??
-            shown.map((r) => (
-              <div key={r.id} className="hc-c63-row-wrap">
-                <button type="button" className="hc-c63-row" onClick={() => openRoom(r)}>
-                  <RoomIcon name={roomType(r)} />
-                  <span className="hc-c63-row__text">
-                    <span className="hc-medium-semibold">{r.name}</span>
-                    <span className="hc-small hc-muted">{r.summary}</span>
-                  </span>
-                </button>
-              </div>
-            ))}
+          {state ?? roomsTable}
           {/* Review change: with no rooms the No rooms yet card has the only Add a room, like web (it showed twice) */}
           {screenState !== 'empty' && (
             <div className="hc-c63-actions">
@@ -175,35 +214,8 @@ export default function RoomsMaterials(_: ScreenProps) {
         {state ? (
           <div className="hc-c63-table">{state}</div>
         ) : (
-          <div className="hc-c63-table" role="table" aria-label="Rooms">
-            <div className="hc-c63-table__head" role="row">
-              <span role="columnheader">Room</span>
-              {/* Review change: "Items" → "Connected items" → "Appliances" */}
-              <span role="columnheader">Appliances</span>
-              <span role="columnheader">Documents</span>
-              <span role="columnheader">Open Projects</span>
-            </div>
-            {shown.map((r) => (
-              // Review change: the whole row opens the room (its name was the only link, with an Edit button at the end)
-              <div
-                key={r.id}
-                className="hc-c63-table__row hc-c63-table__row--link"
-                role="row"
-                tabIndex={0}
-                aria-label={`Open ${r.name}`}
-                onClick={() => openRoom(r)}
-                onKeyDown={onActivateKey(() => openRoom(r))}
-              >
-                <span role="cell" className="hc-c63-table__room">
-                  <RoomIcon name={roomType(r)} />
-                  <span className="hc-c63-table__name">{r.name}</span>
-                </span>
-                <span role="cell">{r.items}</span>
-                <span role="cell">{r.docCount}</span>
-                <span role="cell">{r.openJobs}</span>
-              </div>
-            ))}
-          </div>
+          // Review change: the whole row opens the room (its name was the only link, with an Edit button at the end)
+          roomsTable
         )}
         {showNext && nextButton(false)}
       </div>

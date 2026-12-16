@@ -30,34 +30,37 @@
   flex-shrink: 0;
 }
 
-.hc-c77-table {
+/* Review change: the table is the shared DataTable now; `table.` keeps these ahead of its default cell rules, and the
+   edge padding goes on whichever column is first / last, as columns can be dragged into another order */
+table.hc-c77-table {
   width: 100%;
   border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
+  border-collapse: separate;
   border-spacing: 0;
   overflow: hidden;
   background: var(--hc-card);
   color: var(--hc-text);
   text-align: left;
 }
-.hc-c77-table thead th {
+table.hc-c77-table :is(th, td) { border-bottom: 0; }
+table.hc-c77-table thead th {
   padding: var(--hc-space-2) var(--hc-space-2);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
   font: var(--hc-type-small-bold);
 }
-.hc-c77-table tbody th,
-.hc-c77-table tbody td {
+table.hc-c77-table tbody th,
+table.hc-c77-table tbody td {
   padding: var(--hc-space-3) var(--hc-space-2);
   border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
 }
-.hc-c77-table tbody th { font-weight: 600; }
+table.hc-c77-table tbody th { font-weight: 600; }
 .hc-c77-table__permit { width: 100px; }
 .hc-c77-table__by { width: 110px; }
 .hc-c77-table__status { width: 130px; }
 /* Figma: 16px row padding, 16px column gap */
-.hc-c77-table tr > th:first-child { padding-left: var(--hc-space-4); }
-.hc-c77-table tr > td:last-child,
-.hc-c77-table thead th:last-child { padding-right: var(--hc-space-4); }
-.hc-c77-table td { white-space: nowrap; }
+table.hc-c77-table tr > :first-child { padding-left: var(--hc-space-4); }
+table.hc-c77-table tr > :last-child { padding-right: var(--hc-space-4); }
+table.hc-c77-table td { white-space: nowrap; }

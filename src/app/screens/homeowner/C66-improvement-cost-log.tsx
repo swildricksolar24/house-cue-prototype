@@ -12,22 +12,25 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import './C66-improvement-cost-log.css';
 
-type Improvement = { id: string; name: string; date: string; cost: string; proof: string; mobileMeta?: string };
+// Review change: `when` is the date as YYYY-MM, so the table sorts by it
+type Improvement = { id: string; name: string; date: string; when: string; cost: string; proof: string; mobileMeta?: string };
 
 const IMPROVEMENTS: Improvement[] = [
   {
     id: 'ac',
     name: 'New AC condenser',
     date: 'Jun 2026',
+    when: '2026-06',
     cost: '$6,200',
     proof: 'Receipt · permit',
     mobileMeta: '$6,200 · Desert Air · permit P-24-1182',
   },
-  { id: 'counters', name: 'Kitchen counters', date: 'Feb 2025', cost: '$4,800', proof: 'Receipt', mobileMeta: '$4,800 · receipt attached' },
-  { id: 'water-heater', name: 'Water Heater', date: 'Aug 2024', cost: '$1,650', proof: 'No receipt', mobileMeta: '$1,650 · no receipt' },
-  { id: 'patio', name: 'Patio cover', date: 'May 2023', cost: '$5,800', proof: 'Receipt · permit' },
+  { id: 'counters', name: 'Kitchen counters', date: 'Feb 2025', when: '2025-02', cost: '$4,800', proof: 'Receipt', mobileMeta: '$4,800 · receipt attached' },
+  { id: 'water-heater', name: 'Water Heater', date: 'Aug 2024', when: '2024-08', cost: '$1,650', proof: 'No receipt', mobileMeta: '$1,650 · no receipt' },
+  { id: 'patio', name: 'Patio cover', date: 'May 2023', when: '2023-05', cost: '$5,800', proof: 'Receipt · permit' },
 ];
 
 type Choice = 'improvement' | 'repair';
@@ -51,6 +54,32 @@ export default function ImprovementCostLog(_: ScreenProps) {
   const improvements = fresh ? [] : IMPROVEMENTS;
   const emptyLine = (
     <p className="hc-medium hc-muted">No improvements logged yet. Add one with its receipt and permit; projects you finish show up here to sort.</p>
+  );
+  // Review change: the improvements table uses the shared DataTable: search, sort by a column (Date by month, Cost as
+  // money), filter by Proof, drag columns into another order; on the phone the same rows, with search, filter and Sort by
+  const improvementsTable = (mobile: boolean) => (
+    <DataTable<Improvement>
+      id="improvements"
+      label="improvements"
+      layout={mobile ? 'list' : 'table'}
+      rows={mobile ? improvements.filter((i) => i.mobileMeta) : improvements}
+      rowKey={(i) => i.id}
+      searchText={(i) => [i.date, i.mobileMeta ?? ''].join(' ')}
+      tableClassName="hc-c66-table"
+      columns={[
+        { key: 'improvement', label: 'Improvement', rowHeader: true, value: (i) => i.name, render: (i) => i.name },
+        { key: 'date', label: 'Date', className: 'hc-c66-col-date', value: (i) => i.when, render: (i) => i.date },
+        { key: 'cost', label: 'Cost', className: 'hc-c66-col-cost', value: (i) => i.cost, render: (i) => i.cost },
+        { key: 'proof', label: 'Proof', className: 'hc-c66-col-proof', filter: true, value: (i) => i.proof, render: (i) => i.proof },
+      ]}
+      renderList={(list) => (
+        <div className="hc-c66-content">
+          {list.map((i) => (
+            <TaskRow key={i.id} title={`${i.name} · ${i.date}`} meta={i.mobileMeta} tag="DIY" />
+          ))}
+        </div>
+      )}
+    />
   );
 
   const choiceButtons = (full: boolean) => (
@@ -93,9 +122,7 @@ export default function ImprovementCostLog(_: ScreenProps) {
               {choiceButtons(true)}
             </>
           )}
-          {improvements.filter((i) => i.mobileMeta).map((i) => (
-            <TaskRow key={i.id} title={`${i.name} · ${i.date}`} meta={i.mobileMeta} tag="DIY" />
-          ))}
+          {!fresh && improvementsTable(true)}
           <button type="button" className="hc-c66-link hc-focus-ring" disabled>
             Export PDF or CSV
           </button>
@@ -118,26 +145,7 @@ export default function ImprovementCostLog(_: ScreenProps) {
             {fresh ? (
               emptyLine
             ) : (
-            <table className="hc-c66-table">
-              <thead>
-                <tr>
-                  <th scope="col">Improvement</th>
-                  <th scope="col">Date</th>
-                  <th scope="col">Cost</th>
-                  <th scope="col">Proof</th>
-                </tr>
-              </thead>
-              <tbody>
-                {improvements.map((i) => (
-                  <tr key={i.id}>
-                    <th scope="row">{i.name}</th>
-                    <td>{i.date}</td>
-                    <td>{i.cost}</td>
-                    <td>{i.proof}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              improvementsTable(false)
             )}
             <div className="hc-c66-actions">
               <Button onClick={flow.goNext}>Add improvement</Button>

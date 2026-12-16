@@ -1,0 +1,446 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Button } from '../Button/Button';
+import { Chip, ChipGroup } from '../Chip/Chip';
+import { Icon } from '../Icon/Icon';
+import { Input } from '../Input/Input';
+import { Select } from '../Select/Select';
+import './DataTable.css';
+
+/**
+ * Review change: the shared data table (it was rebuilt on each screen; listed under Known gaps). Every table gets the
+ * same tools:
+ * - Search: across every column that has a `value`, plus `searchText`
+ * - Sort: click a column header (again to reverse); numbers, money ($1,240), dates and text each sort as you'd expect,
+ *   empty cells last. In the list layout (phones) a Sort by menu does the same.
+ * - Filter: the columns marked `filter` get a section in the Filter menu, one chip per value, any number picked
+ * - Reorder: drag a column header to a new place (or focus its header and press Alt + ← / →); the order is kept for the
+ *   session per table `id`
+ * The tools show once a table has two or more rows. `layout="list"` renders the rows with `renderList` (the phone
+ * layouts) and keeps search, sort and filter. No Figma component yet.
+ */
+export type DataTableColumn<R> = {
+  key: string;
+  label: string;
+  /** The cell */
+  render: (row: R) => ReactNode;
+  /** The cell as text or a number, for search, sort and filter; a column without one can't be sorted or filtered */
+  value?: (row: R) => string | number | null | undefined;
+  /** Default true when there's a value */
+  sortable?: boolean;
+  /** Offer this column in the Filter menu (default false: use it for types, statuses, rooms, people) */
+  filter?: boolean;
+  /** Render the cell as the row's header (<th scope="row">), usually the name column */
+  rowHeader?: boolean;
+  /** Extra class on the column's header and cells (widths, alignment) */
+  className?: string;
+  /** Keep it where it is: it can't be dragged (e.g. a trailing actions column) */
+  fixed?: boolean;
+  /** Its track in a grid-drawn table (e.g. "minmax(0, 2fr)", "120px"): the table gets --hc-dt-cols, the widths in the
+   *  current column order, so a row's grid-template-columns: var(--hc-dt-cols) keeps each width with its column */
+  width?: string;
+};
+
+export type DataTableProps<R> = {
+  /** Unique per table: keeps its column order for the session */
+  id: string;
+  /** What the rows are, plural ("documents"): the search placeholder, the table's label and the "3 of 9" count */
+  label: string;
+  columns: DataTableColumn<R>[];
+  rows: R[];
+  rowKey: (row: R) => string;
+  onRowClick?: (row: R) => void;
+  rowClassName?: (row: R) => string | undefined;
+  /** More text a row can be found by (e.g. a line shown under its name) */
+  searchText?: (row: R) => string;
+  /** 'list' renders the found rows with `renderList` instead of a table (phones) */
+  layout?: 'table' | 'list';
+  renderList?: (rows: R[]) => ReactNode;
+  /** Classes the screen already styles its table with */
+  tableClassName?: string;
+  wrapClassName?: string;
+  /** Hide the tools (search, filter) for a table that never has more than a row or two */
+  tools?: boolean;
+  /** Shown at the end of the tool row (e.g. an Add button) */
+  actions?: ReactNode;
+  /** Paging: given the rows found (searched, filtered, sorted), the ones to show and what goes under the table (a
+   *  Pagination), so search covers every page */
+  page?: (found: R[]) => { rows: R[]; after?: ReactNode };
+  /** More attributes on a row (e.g. aria-expanded / aria-controls for a row that opens details) */
+  rowProps?: (row: R) => Record<string, string | boolean | undefined>;
+};
+
+type Sort = { key: string; dir: 1 | -1 } | null;
+
+const ORDER_KEY = (id: string) => `hc-table-order:${id}`;
+const loadOrder = (id: string): string[] => {
+  try {
+    return JSON.parse(sessionStorage.getItem(ORDER_KEY(id)) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+};
+
+const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || v === '—' || v === '-';
+const asText = (v: unknown) => (isEmpty(v) ? '' : String(v));
+
+/** Numbers, money, dates, then text (natural order: "Unit 2" before "Unit 10"); empties always last */
+function compare(a: unknown, b: unknown): number {
+  const ea = isEmpty(a);
+  const eb = isEmpty(b);
+  if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  const sa = String(a);
+  const sb = String(b);
+  const money = /^-?\$[\d,]+(\.\d+)?/;
+  if (money.test(sa) && money.test(sb)) return parseFloat(sa.replace(/[$,]/g, '')) - parseFloat(sb.replace(/[$,]/g, ''));
+  const da = Date.parse(sa);
+  const db = Date.parse(sb);
+  if (!Number.isNaN(da) && !Number.isNaN(db) && /\d{4}/.test(sa) && /\d{4}/.test(sb)) return da - db;
+  return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+export function DataTable<R>({
+  id,
+  label,
+  columns,
+  rows,
+  rowKey,
+  onRowClick,
+  rowClassName,
+  searchText,
+  layout = 'table',
+  renderList,
+  tableClassName,
+  wrapClassName,
+  tools = true,
+  actions,
+  page,
+  rowProps,
+}: DataTableProps<R>) {
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Sort>(null);
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [order, setOrder] = useState<string[]>(() => loadOrder(id));
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [overKey, setOverKey] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState('');
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  // Columns in the order kept for this table; new columns keep their own place, at the end
+  const ordered = useMemo(() => {
+    const byKey = new Map(columns.map((c) => [c.key, c]));
+    const kept = order.filter((k) => byKey.has(k)).map((k) => byKey.get(k)!);
+    const rest = columns.filter((c) => !order.includes(c.key));
+    const all = [...kept, ...rest];
+    // Fixed columns stay where the screen put them
+    const fixed = columns.map((c, i) => [c, i] as const).filter(([c]) => c.fixed);
+    const moving = all.filter((c) => !c.fixed);
+    fixed.forEach(([c, i]) => moving.splice(Math.min(i, moving.length), 0, c));
+    return moving;
+  }, [columns, order]);
+
+  const saveOrder = (keys: string[]) => {
+    setOrder(keys);
+    try {
+      sessionStorage.setItem(ORDER_KEY(id), JSON.stringify(keys));
+    } catch {
+      /* storage full or off: the order lasts until the page changes */
+    }
+  };
+  const move = (from: string, to: string) => {
+    if (from === to) return;
+    const keys = ordered.map((c) => c.key);
+    const fromAt = keys.indexOf(from);
+    keys.splice(fromAt, 1);
+    keys.splice(keys.indexOf(to) + (fromAt <= keys.indexOf(to) ? 1 : 0), 0, from);
+    saveOrder(keys);
+  };
+
+  const filterCols = columns.filter((c) => c.filter && c.value);
+  const valuesOf = (c: DataTableColumn<R>) =>
+    [...new Set(rows.map((r) => asText(c.value!(r))).filter(Boolean))].sort((a, b) => compare(a, b));
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = rows.filter((r) => {
+      for (const [key, picked] of Object.entries(filters)) {
+        if (!picked.length) continue;
+        const col = columns.find((c) => c.key === key);
+        if (col?.value && !picked.includes(asText(col.value(r)))) return false;
+      }
+      if (!q) return true;
+      const text = [...columns.map((c) => (c.value ? asText(c.value(r)) : '')), searchText?.(r) ?? ''].join(' ').toLowerCase();
+      return q.split(/\s+/).every((w) => text.includes(w));
+    });
+    if (sort) {
+      const col = columns.find((c) => c.key === sort.key);
+      if (col?.value) list = [...list].sort((a, b) => {
+        const va = col.value!(a);
+        const vb = col.value!(b);
+        // empties stay last whichever way it sorts
+        if (isEmpty(va) || isEmpty(vb)) return compare(va, vb);
+        return compare(va, vb) * sort.dir;
+      });
+    }
+    return list;
+  }, [rows, columns, filters, query, sort, searchText]);
+
+  // The Filter menu closes on a click outside it or Esc
+  useEffect(() => {
+    if (!filterOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) setFilterOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [filterOpen]);
+
+  const sortable = (c: DataTableColumn<R>) => !!c.value && c.sortable !== false;
+  const toggleSort = (c: DataTableColumn<R>) => {
+    const next: Sort = sort?.key !== c.key ? { key: c.key, dir: 1 } : sort.dir === 1 ? { key: c.key, dir: -1 } : null;
+    setSort(next);
+    setAnnounce(next ? `Sorted by ${c.label}, ${next.dir === 1 ? 'ascending' : 'descending'}` : 'Sort cleared');
+  };
+  const filterCount = Object.values(filters).reduce((n, v) => n + v.length, 0);
+  const active = !!query.trim() || filterCount > 0;
+  const clearAll = () => {
+    setQuery('');
+    setFilters({});
+  };
+  const togglePick = (key: string, v: string) =>
+    setFilters((f) => {
+      const cur = f[key] ?? [];
+      return { ...f, [key]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] };
+    });
+
+  const showTools = tools && (rows.length > 1 || active);
+  const toolRow = showTools && (
+    <div className="hc-dt__tools">
+      <div className="hc-dt__search">
+        <Input label={`Search ${label}`} hideLabel type="search" placeholder="Search" value={query} onValueChange={setQuery} />
+      </div>
+      {filterCols.length > 0 && (
+        <div className="hc-dt__filter" ref={filterRef}>
+          {/* Review change: an icon button (was a Filter text button); a dot with the count once filters are picked */}
+          <Button
+            variant="secondary"
+            icon="filter"
+            className={filterCount ? 'hc-dt__filter-btn hc-dt__filter-btn--on' : 'hc-dt__filter-btn'}
+            aria-label={filterCount ? `Filter, ${filterCount} picked` : 'Filter'}
+            title="Filter"
+            aria-expanded={filterOpen}
+            aria-haspopup="dialog"
+            onClick={() => setFilterOpen((o) => !o)}
+            onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && setFilterOpen(false)}
+          />
+          {filterCount > 0 && (
+            <span className="hc-dt__badge" aria-hidden>
+              {filterCount}
+            </span>
+          )}
+          {filterOpen && (
+            <div className="hc-dt__menu" role="dialog" aria-label={`Filter ${label}`} onKeyDown={(e) => e.key === 'Escape' && setFilterOpen(false)}>
+              {filterCols.map((c) => (
+                <fieldset key={c.key} className="hc-dt__group">
+                  <legend className="hc-small-semibold">{c.label}</legend>
+                  <ChipGroup aria-label={c.label}>
+                    {valuesOf(c).map((v) => {
+                      const on = (filters[c.key] ?? []).includes(v);
+                      return (
+                        <Chip key={v} size="small" selected={on} aria-pressed={on} onClick={() => togglePick(c.key, v)}>
+                          {v}
+                        </Chip>
+                      );
+                    })}
+                  </ChipGroup>
+                </fieldset>
+              ))}
+              <div className="hc-dt__menu-foot">
+                <Button variant="link" size="small" disabled={!filterCount} onClick={() => setFilters({})}>
+                  Clear filters
+                </Button>
+                <Button size="small" onClick={() => setFilterOpen(false)}>
+                  Done
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {layout === 'list' && columns.some(sortable) && (
+        <div className="hc-dt__sortby">
+          <Select
+            label="Sort by"
+            hideLabel
+            value={sort ? `${sort.key}:${sort.dir}` : ''}
+            options={[
+              { value: '', label: 'Sort: as listed' },
+              ...columns.filter(sortable).flatMap((c) => [
+                { value: `${c.key}:1`, label: `${c.label} (A–Z, low–high)` },
+                { value: `${c.key}:-1`, label: `${c.label} (Z–A, high–low)` },
+              ]),
+            ]}
+            onValueChange={(v) => {
+              if (!v) return setSort(null);
+              const [key, dir] = v.split(':');
+              setSort({ key, dir: dir === '-1' ? -1 : 1 });
+            }}
+          />
+        </div>
+      )}
+      {actions && <div className="hc-dt__actions">{actions}</div>}
+    </div>
+  );
+  const status = showTools && (
+    <p className="hc-small hc-muted hc-dt__count" aria-live="polite">
+      {active ? `Showing ${shown.length} of ${rows.length}` : ''}
+      {active && (
+        <Button variant="link" size="small" onClick={clearAll}>
+          Clear
+        </Button>
+      )}
+      <span className="hc-dt__sr">{announce}</span>
+    </p>
+  );
+  const none = rows.length > 0 && shown.length === 0 && (
+    <div className="hc-dt__none">
+      <p className="hc-medium">No {label} match.</p>
+      <Button variant="secondary" size="small" onClick={clearAll}>
+        Clear search and filters
+      </Button>
+    </div>
+  );
+
+  if (layout === 'list' && renderList)
+    return (
+      <div className="hc-dt hc-dt--list">
+        {toolRow}
+        {status}
+        {none || renderList(shown)}
+      </div>
+    );
+
+  const paged = page ? page(shown) : { rows: shown, after: null };
+
+  const onDragStart = (c: DataTableColumn<R>) => (e: DragEvent) => {
+    setDragKey(c.key);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', c.key);
+  };
+  const onDrop = (c: DataTableColumn<R>) => (e: DragEvent) => {
+    e.preventDefault();
+    if (dragKey && !c.fixed) {
+      move(dragKey, c.key);
+      setAnnounce(`Moved ${columns.find((x) => x.key === dragKey)?.label} column`);
+    }
+    setDragKey(null);
+    setOverKey(null);
+  };
+  const onHeaderKey = (c: DataTableColumn<R>) => (e: KeyboardEvent) => {
+    if (!e.altKey || c.fixed || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    // not the browser's or the prototype bar's Back
+    e.stopPropagation();
+    const movable = ordered.filter((x) => !x.fixed);
+    const at = movable.findIndex((x) => x.key === c.key);
+    const to = movable[at + (e.key === 'ArrowLeft' ? -1 : 1)];
+    if (!to) return;
+    const keys = ordered.map((x) => x.key);
+    const a = keys.indexOf(c.key);
+    const b = keys.indexOf(to.key);
+    [keys[a], keys[b]] = [keys[b], keys[a]];
+    saveOrder(keys);
+    setAnnounce(`${c.label} column moved ${e.key === 'ArrowLeft' ? 'left' : 'right'}`);
+    // keep focus on the moved header
+    const target = e.currentTarget as HTMLElement;
+    requestAnimationFrame(() => target.focus());
+  };
+
+  return (
+    <div className="hc-dt">
+      {toolRow}
+      {status}
+      {none || (
+        <div className={wrapClassName ?? 'hc-dt__wrap'}>
+          <table
+            className={['hc-dt__table', tableClassName ?? 'hc-dt__table--plain'].join(' ')}
+            aria-label={label[0].toUpperCase() + label.slice(1)}
+            style={ordered.some((c) => c.width) ? ({ '--hc-dt-cols': ordered.map((c) => c.width ?? 'auto').join(' ') } as CSSProperties) : undefined}
+          >
+            <thead>
+              <tr>
+                {ordered.map((c) => {
+                  const dir = sort?.key === c.key ? sort.dir : 0;
+                  const head = sortable(c) ? (
+                    <button type="button" className="hc-dt__sort" onClick={() => toggleSort(c)} onKeyDown={onHeaderKey(c)} title={c.fixed ? undefined : 'Click to sort · drag to move (or Alt + ← →)'}>
+                      {c.label}
+                      <span className={`hc-dt__arrow${dir ? ` hc-dt__arrow--${dir === 1 ? 'up' : 'down'}` : ''}`} aria-hidden>
+                        <Icon name="arrow-back" size={16} />
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="hc-dt__plain" tabIndex={c.fixed || !c.label ? undefined : 0} onKeyDown={onHeaderKey(c)}>
+                      {c.label}
+                    </span>
+                  );
+                  return (
+                    <th
+                      key={c.key}
+                      scope="col"
+                      className={[c.className, !c.fixed && 'hc-dt__th--move', overKey === c.key && dragKey !== c.key && 'hc-dt__th--over', dragKey === c.key && 'hc-dt__th--drag'].filter(Boolean).join(' ') || undefined}
+                      aria-sort={dir === 1 ? 'ascending' : dir === -1 ? 'descending' : sortable(c) ? 'none' : undefined}
+                      draggable={!c.fixed}
+                      onDragStart={c.fixed ? undefined : onDragStart(c)}
+                      onDragOver={(e) => {
+                        if (!dragKey || c.fixed) return;
+                        e.preventDefault();
+                        setOverKey(c.key);
+                      }}
+                      onDragLeave={() => setOverKey((k) => (k === c.key ? null : k))}
+                      onDrop={onDrop(c)}
+                      onDragEnd={() => {
+                        setDragKey(null);
+                        setOverKey(null);
+                      }}
+                    >
+                      {head}
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {paged.rows.map((r) => {
+                const click = onRowClick ? () => onRowClick(r) : undefined;
+                return (
+                  <tr
+                    {...rowProps?.(r)}
+                    key={rowKey(r)}
+                    className={[click && 'hc-dt__row--link', rowClassName?.(r)].filter(Boolean).join(' ') || undefined}
+                    onClick={click}
+                    onKeyDown={click ? (e) => (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && (e.preventDefault(), click()) : undefined}
+                    tabIndex={click ? 0 : undefined}
+                  >
+                    {ordered.map((c) =>
+                      c.rowHeader ? (
+                        <th key={c.key} scope="row" className={c.className}>
+                          {c.render(r)}
+                        </th>
+                      ) : (
+                        <td key={c.key} className={c.className}>
+                          {c.render(r)}
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!none && paged.after}
+    </div>
+  );
+}

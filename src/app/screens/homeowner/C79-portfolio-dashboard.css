@@ -123,7 +123,9 @@
      address (200px), so Tenancy sits close to it on the left; Spent of budget takes the rest */
   /* Review change: Property 176px (longest address 174px), Tenancy 124px, Status takes the rest, Spent of budget 277px;
      8px between columns so the Status tags fit */
-  grid-template-columns: 176px 124px minmax(0, 1fr) 277px;
+  /* Review change: the widths come from the shared DataTable's columns (--hc-dt-cols, in their dragged order); the total
+     row, outside the table, uses the same widths in the first order */
+  grid-template-columns: var(--hc-dt-cols, 176px 124px minmax(0, 1fr) 277px);
   gap: var(--hc-space-3) var(--hc-space-2);
   align-items: center;
   /* Review change: more room between rows, 20px top and bottom (was 12px); the heading row keeps its own 10px */
@@ -311,8 +313,8 @@
 }
 .hc-c79-tenants__row {
   display: grid;
-  /* Review change: Property, Access windows, Tenancy */
-  grid-template-columns: minmax(0, 1fr) 160px 104px;
+  /* Review change: Property, Access windows, Tenancy (widths from the shared DataTable's columns, in their dragged order) */
+  grid-template-columns: var(--hc-dt-cols, minmax(0, 1fr) 160px 104px);
   align-items: center;
   gap: var(--hc-space-3);
   padding: var(--hc-space-4);
@@ -356,7 +358,7 @@
 /* Review change: the Access windows column (12px, muted when not set) */
 .hc-c79-tenants__windows { font: var(--hc-type-small); color: var(--hc-text-muted); white-space: nowrap; }
 /* A phone has no room for it */
-.hc-mobile-shell .hc-c79-tenants__row > :nth-child(2) { display: none; }
+.hc-mobile-shell .hc-c79-tenants__table .hc-c79-col--windows { display: none; }
 /* Review change: a unit's page (View on a tenant): the tenant card and the phone jobs list */
 .hc-c79-unit__tenant { gap: var(--hc-space-3); }
 .hc-c79-unit__tenant h2 { margin: 0; }
@@ -454,3 +456,50 @@
   flex-wrap: wrap;
   gap: var(--hc-space-2);
 }
+
+/* Review change: the Properties and Tenants tables are the shared DataTable now (components/DataTable): a real <table>
+   inside the card (.hc-c79-table / .hc-c79-tenants__table, its wrap), whose rows keep the grids above. The table passes
+   its rows straight to the card; its heading row is the old --head row. */
+.hc-c79-table > .hc-c79-dt,
+.hc-c79-tenants__table > .hc-c79-dt { display: flex; flex-direction: column; width: 100%; border-collapse: separate; }
+.hc-c79-dt > thead,
+.hc-c79-dt > tbody { display: contents; }
+.hc-c79-table .hc-c79-dt :is(th, td),
+.hc-c79-tenants__table .hc-c79-dt :is(th, td) { display: flex; min-width: 0; padding: 0; border: 0; text-align: left; vertical-align: initial; }
+.hc-c79-table .hc-c79-dt .hc-dt__row--link:hover > *,
+.hc-c79-tenants__table .hc-c79-dt .hc-dt__row--link:hover > * { background: none; }
+/* Properties: the heading row, and the centred Tenancy and Status columns (by class, so they move with a dragged column) */
+.hc-c79-table .hc-c79-dt > thead > tr {
+  display: grid;
+  grid-template-columns: var(--hc-dt-cols, 176px 124px minmax(0, 1fr) 277px);
+  gap: var(--hc-space-3) var(--hc-space-2);
+  align-items: center;
+  padding: var(--hc-space-2) 0 var(--hc-space-2) var(--hc-space-4);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-c79-table .hc-c79-dt .hc-c79-col--tenancy { justify-content: center; text-align: center; }
+.hc-c79-table .hc-c79-dt .hc-c79-col--status { justify-content: center; padding-right: var(--hc-space-7); text-align: center; }
+.hc-c79-table .hc-c79-dt .hc-c79-col--spent { padding-right: var(--hc-space-4); }
+/* The table, then the Portfolio total and Add property: one card in two parts */
+.hc-c79-props > .hc-dt .hc-c79-table--top { padding-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.hc-c79-table--bottom { padding: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.hc-c79-table__address,
+.hc-c79-table__unit { min-width: 0; }
+/* Tenants: the heading row, Tenancy on the right; a phone has no Access times column */
+.hc-c79-tenants__table .hc-c79-dt > thead > tr {
+  display: grid;
+  grid-template-columns: var(--hc-dt-cols, minmax(0, 1fr) 160px 104px);
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-2) var(--hc-space-4);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-c79-tenants__table .hc-c79-dt .hc-c79-col--end { justify-content: flex-end; }
+.hc-mobile-shell .hc-c79-tenants__table .hc-c79-dt > thead > tr { grid-template-columns: minmax(0, 1fr) auto; padding-inline: var(--hc-space-3); }
+.hc-c79-tenants__address,
+.hc-c79-tenants__unit { display: flex; min-width: 0; }
+/* The address row opens nothing when it has units under it */
+.hc-c79-tenants__row--static { cursor: default; }
+.hc-c79-tenants__table .hc-c79-dt .hc-c79-tenants__row--static:hover { background: none; }

@@ -6,6 +6,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { screenPath } from '../../prototype/journeys';
 import { useRepairAnswers } from '../../prototype/tenantConfirmations';
 import { useTenantEmergency } from '../../prototype/tenantEmergency';
@@ -136,9 +137,7 @@ export function TenantJobsList({
       },
       { replace: true },
     );
-  const shown = pageSize ? filtered.slice((page - 1) * pageSize, page * pageSize) : filtered;
   const pastParam = pageSize && page > 1 ? `&past=${page}` : '';
-  const pager = pageCount > 1 && <Pagination className="hc-c40-pages" page={page} pageCount={pageCount} onPageChange={setPage} label="Past projects pages" />;
   const count = (f: 'all' | TenantGroup) => (f === 'all' ? sorted.length : sorted.filter((j) => tenantGroup(j) === f).length);
   const when = (j: TenantJob) => j.when ?? j.next;
   const vendorLine = (name?: string) => {
@@ -184,29 +183,76 @@ export function TenantJobsList({
   const empty = <p className="hc-medium hc-muted">Nothing here right now.</p>;
   const note = showNote ? <Banner tone="info">{TENANT_JOBS_NOTE}</Banner> : null;
 
+  // Review change: the list now uses the shared DataTable (search, sort, a Filter menu for Vendor and Status, columns
+  // dragged into another order on web; on the phone the same rows as a list with search, filter and Sort by). The status
+  // buttons above it stay (they pick a group). A paged list (Past projects) is searched across all its projects on the
+  // phone and on web: the table pages the found rows itself (DataTable's page)
+  const tableId = `projects-${owner ? 'owner' : 'tenant'}-${from}-${groups.join('-')}`;
+  const tableLabel = groups.length === 1 && groups[0] === 'past' ? 'past projects' : 'projects';
+  const vendorText = (j: TenantJob) => j.vendor ?? 'Not booked yet';
+  const searchText = (j: TenantJob) => [when(j), vendorLine(j.vendor) ?? ''].join(' ');
+  // When as a timestamp, so it sorts by date ("Today" is the newest); a job with no date sorts last
+  const whenValue = (j: TenantJob) => endedOn(j) || null;
+  const statusCol = {
+    key: 'status',
+    label: 'Status',
+    filter: true,
+    value: (j: TenantJob) => j.status,
+    render: (j: TenantJob) => <StatusPill label={j.status} tone={groupTone(j)} />,
+  };
+
   if (device === 'mobile') {
+    // The phone pages the found rows itself, so search and filter cover every project in the list
+    const listPage = (found: TenantJob[]) => {
+      const pages = pageSize ? Math.max(1, Math.ceil(found.length / pageSize)) : 1;
+      const at = Math.min(pages, page);
+      return { pageRows: pageSize ? found.slice((at - 1) * pageSize, at * pageSize) : found, pages, at };
+    };
     return (
       <>
         {filters && chips(false)}
-        <div className="hc-c40-tenant-list">
-          {shown.length
-            ? shown.map((j) => (
-                <div key={j.id} className={rowClass(j, 'hc-c40-tenant-row hc-c40-tenant-row--link')} onClick={open(j)} role="button" tabIndex={0}>
-                  {jobIcon(j)}
-                  <div className="hc-c40-tenant-row__text">
-                    <p className="hc-medium-semibold">{j.title}</p>
-                    <p className="hc-small hc-muted">
-                      {when(j)}
-                      {j.vendor ? ` · ${j.vendor}` : ''}
-                    </p>
-                    {vendorLine(j.vendor) && <p className="hc-small hc-muted">{vendorLine(j.vendor)}</p>}
+        {filtered.length ? (
+          <DataTable<TenantJob>
+            id={tableId}
+            label={tableLabel}
+            layout="list"
+            rows={filtered}
+            rowKey={(j) => j.id}
+            searchText={searchText}
+            columns={[
+              { key: 'project', label: 'Project', value: (j) => j.title, render: (j) => j.title },
+              { key: 'vendor', label: 'Vendor', filter: true, value: vendorText, render: vendorText },
+              { key: 'when', label: 'When', value: whenValue, render: when },
+              statusCol,
+            ]}
+            renderList={(found) => {
+              const { pageRows, pages, at } = listPage(found);
+              return (
+                <>
+                  <div className="hc-c40-tenant-list">
+                    {pageRows.map((j) => (
+                      <div key={j.id} className={rowClass(j, 'hc-c40-tenant-row hc-c40-tenant-row--link')} onClick={open(j)} onKeyDown={onActivateKey(open(j))} role="button" tabIndex={0}>
+                        {jobIcon(j)}
+                        <div className="hc-c40-tenant-row__text">
+                          <p className="hc-medium-semibold">{j.title}</p>
+                          <p className="hc-small hc-muted">
+                            {when(j)}
+                            {j.vendor ? ` · ${j.vendor}` : ''}
+                          </p>
+                          {vendorLine(j.vendor) && <p className="hc-small hc-muted">{vendorLine(j.vendor)}</p>}
+                        </div>
+                        <StatusPill label={j.status} tone={groupTone(j)} />
+                      </div>
+                    ))}
                   </div>
-                  <StatusPill label={j.status} tone={groupTone(j)} />
-                </div>
-              ))
-            : empty}
-        </div>
-        {pager}
+                  {pages > 1 && <Pagination className="hc-c40-pages" page={at} pageCount={pages} onPageChange={setPage} label="Past projects pages" />}
+                </>
+              );
+            }}
+          />
+        ) : (
+          <div className="hc-c40-tenant-list">{empty}</div>
+        )}
         {note}
       </>
     );
@@ -221,63 +267,75 @@ export function TenantJobsList({
         {newRequest && <Button onClick={() => navigate(`${screenPath('C13')}?from=${from}`)}>New project</Button>}
       </div>
       )}
-      {shown.length ? (
+      {filtered.length ? (
         // No inner border: the table runs edge to edge across its card (Jobs and Home)
-        <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
-          <table className={['hc-c40-table', 'hc-c40-table--tenant', whenInJob && 'hc-c40-table--when-in-job'].filter(Boolean).join(' ')}>
-            <thead>
-              <tr>
-                <th scope="col">Project</th>
-                <th scope="col">Vendor</th>
-                {!whenInJob && <th scope="col">When</th>}
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((j) => (
-                <tr key={j.id} className={rowClass(j, 'hc-c40-row--link')} onClick={open(j)} onKeyDown={onActivateKey(open(j))} tabIndex={0}>
-                  <th scope="row">
-                    {whenInJob || jobIcons ? (
-                      // Review change: on Home's Requests and visits the job's icon is on the left and the When sits under
-                      // the job's name
-                      <div className="hc-c40-job-cell">
-                        {jobIcon(j)}
-                        {whenInJob ? (
-                          <div className="hc-c40-job">
-                            <span>{j.title}</span>
-                            <span className="hc-small hc-muted">{when(j)}</span>
-                          </div>
-                        ) : (
-                          <span>{j.title}</span>
-                        )}
+        <DataTable<TenantJob>
+          id={tableId}
+          label={tableLabel}
+          rows={filtered}
+          page={(found) => {
+            if (!pageSize) return { rows: found };
+            const pages = Math.max(1, Math.ceil(found.length / pageSize));
+            const at = Math.min(pages, page);
+            return {
+              rows: found.slice((at - 1) * pageSize, at * pageSize),
+              after: pages > 1 && <Pagination className="hc-c40-pages" page={at} pageCount={pages} onPageChange={setPage} label="Past projects pages" />,
+            };
+          }}
+          rowKey={(j) => j.id}
+          onRowClick={(j) => open(j)()}
+          rowClassName={(j) => rowClass(j, 'hc-c40-row--link')}
+          searchText={searchText}
+          wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
+          tableClassName={['hc-c40-table', 'hc-c40-table--tenant', whenInJob && 'hc-c40-table--when-in-job'].filter(Boolean).join(' ')}
+          columns={[
+            {
+              key: 'project',
+              label: 'Project',
+              rowHeader: true,
+              // With the When under the name (whenInJob) there's no When column, so the name sorts by text only
+              value: (j) => j.title,
+              render: (j) =>
+                whenInJob || jobIcons ? (
+                  // Review change: on Home's Requests and visits the job's icon is on the left and the When sits under
+                  // the job's name
+                  <div className="hc-c40-job-cell">
+                    {jobIcon(j)}
+                    {whenInJob ? (
+                      <div className="hc-c40-job">
+                        <span>{j.title}</span>
+                        <span className="hc-small hc-muted">{when(j)}</span>
                       </div>
                     ) : (
-                      j.title
+                      <span>{j.title}</span>
                     )}
-                  </th>
-                  <td>
-                    {j.vendor ? (
-                      <div className="hc-c40-vendor">
-                        <span className="hc-medium-semibold">{j.vendor}</span>
-                        {vendorLine(j.vendor) && <span className="hc-small hc-muted">{vendorLine(j.vendor)}</span>}
-                      </div>
-                    ) : (
-                      <span className="hc-muted hc-c40-unbooked">Not booked yet</span>
-                    )}
-                  </td>
-                  {!whenInJob && <td>{when(j)}</td>}
-                  <td>
-                    <StatusPill label={j.status} tone={groupTone(j)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                ) : (
+                  j.title
+                ),
+            },
+            {
+              key: 'vendor',
+              label: 'Vendor',
+              filter: true,
+              value: vendorText,
+              render: (j) =>
+                j.vendor ? (
+                  <div className="hc-c40-vendor">
+                    <span className="hc-medium-semibold">{j.vendor}</span>
+                    {vendorLine(j.vendor) && <span className="hc-small hc-muted">{vendorLine(j.vendor)}</span>}
+                  </div>
+                ) : (
+                  <span className="hc-muted hc-c40-unbooked">Not booked yet</span>
+                ),
+            },
+            ...(whenInJob ? [] : [{ key: 'when', label: 'When', value: whenValue, render: when }]),
+            statusCol,
+          ]}
+        />
       ) : (
         empty
       )}
-      {pager}
       {note}
     </>
   );

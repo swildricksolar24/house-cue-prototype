@@ -14,12 +14,16 @@
 .hc-c05-web__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-4); }
 .hc-c05-web__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-3); }
 /* The items table: Item takes the room, Installed ("2011 · 14 years old") stays on one line */
-.hc-c05-items-table thead th:first-child { width: 40%; }
-.hc-c05-items-table td:nth-child(3) { white-space: nowrap; }
 /* Review change: one card per room. Fixed column widths so the columns line up from card to card. */
 .hc-c05-items-table { table-layout: fixed; }
-.hc-c05-items-table thead th:nth-child(2) { width: 20%; }
-.hc-c05-items-table thead th:nth-child(3) { width: 22%; }
+/* Review change: widths by column class, not position (the shared DataTable lets columns be dragged into another order);
+   the Jobs table's own position rules (C40-my-jobs.css: first 45% / 140px, third 130px) are cleared here */
+.hc-c40-table.hc-c05-items-table thead th:is(:first-child, :nth-child(2), :nth-child(3)),
+.hc-c40-table.hc-c05-items-table td:nth-child(3) { width: auto; min-width: 0; }
+.hc-c40-table.hc-c05-items-table thead th.hc-c05-col--item { width: 40%; min-width: 140px; }
+.hc-c40-table.hc-c05-items-table thead th.hc-c05-col--where { width: 20%; }
+.hc-c40-table.hc-c05-items-table thead th.hc-c05-col--installed { width: 22%; min-width: 130px; }
+.hc-c40-table.hc-c05-items-table td.hc-c05-col--installed { white-space: nowrap; }
 .hc-c05-room__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--hc-space-3); }
 .hc-c05-room--mobile {
   display: flex;

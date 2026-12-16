@@ -12,6 +12,7 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { findProperty, type PropertyTenant } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { useDemoActions } from '../../prototype/DemoTools';
@@ -82,6 +83,16 @@ export default function TenantsAccess(_: ScreenProps) {
   // The invite Resend / Revoke act on (the property's pending one)
   const pendingId = tenants.find((t) => t.status === 'Invite pending')?.id;
   const shown = [...tenants.filter((t) => !(revoked && t.id === pendingId)), ...invited];
+  // Review change: the tenants table's columns (shared DataTable; the phone list searches, filters and sorts by the same).
+  // Each carries its width (its track in the row grid), so the width moves with a dragged column
+  const since = (t: Tenant) => (t.id === pendingId && resent ? 'Sent today' : t.since);
+  const tenantColumns: DataTableColumn<Tenant>[] = [
+    { key: 'tenant', label: 'Tenant', width: 'minmax(0, 1fr)', value: (t) => t.name, render: (t) => <span className="hc-medium-semibold">{t.name}</span> },
+    { key: 'unit', label: 'Unit', width: '56px', filter: true, value: (t) => t.unit, render: (t) => t.unit },
+    { key: 'status', label: 'Status', width: '150px', filter: true, value: (t) => t.status, render: (t) => <StatusPill label={t.status} tone={t.tone} /> },
+    { key: 'windows', label: 'Access times', width: '150px', value: (t) => t.windows, render: (t) => t.windows },
+    { key: 'since', label: 'Since', width: '96px', value: since, render: since },
+  ];
   const sendInvite = () => {
     if (!fromDetail) return flow.goNext();
     const who = name.trim() || 'New tenant';
@@ -172,11 +183,23 @@ export default function TenantsAccess(_: ScreenProps) {
           </section>
         ) : (
           (stateBlock(3) ?? noTenants ?? (
-            <div>
-              {shown.map((t) => (
-                <ListRow key={t.id} title={t.unit === '—' ? t.name : `Unit ${t.unit} · ${t.name}`} description={t.mobileMeta} />
-              ))}
-            </div>
+            // Review change: the list now uses the shared DataTable's list layout (search, a Unit and Status filter, Sort by)
+            <DataTable<Tenant>
+              id="tenants-access-list"
+              label="tenants"
+              layout="list"
+              rows={shown}
+              rowKey={(t) => t.id}
+              searchText={(t) => t.mobileMeta}
+              columns={tenantColumns}
+              renderList={(found) => (
+                <div>
+                  {found.map((t) => (
+                    <ListRow key={t.id} title={t.unit === '—' ? t.name : `Unit ${t.unit} · ${t.name}`} description={t.mobileMeta} />
+                  ))}
+                </div>
+              )}
+            />
           ))
         )}
         <Banner tone="info" title="What tenants see">
@@ -214,28 +237,19 @@ export default function TenantsAccess(_: ScreenProps) {
             {sentBanner}
             {stateBlock(3) ?? noTenants ?? (
               <>
-                <div className="hc-c82-table" role="table" aria-label="Tenants">
-                  <div className="hc-c82-table__row hc-c82-table__row--head" role="row">
-                    <span role="columnheader">Tenant</span>
-                    <span role="columnheader">Unit</span>
-                    <span role="columnheader">Status</span>
-                    <span role="columnheader">Access times</span>
-                    <span role="columnheader">Since</span>
-                  </div>
-                  {shown.map((t) => (
-                    <div key={t.id} className="hc-c82-table__row" role="row">
-                      <span role="cell" className="hc-medium-semibold">
-                        {t.name}
-                      </span>
-                      <span role="cell">{t.unit}</span>
-                      <span role="cell">
-                        <StatusPill label={t.status} tone={t.tone} />
-                      </span>
-                      <span role="cell">{t.windows}</span>
-                      <span role="cell">{t.id === pendingId && resent ? 'Sent today' : t.since}</span>
-                    </div>
-                  ))}
-                </div>
+                {/* Review change: the table now uses the shared DataTable (search, sort, a Unit and Status filter, columns
+                    dragged into another order) */}
+                <DataTable<Tenant>
+                  id="tenants-access"
+                  label="tenants"
+                  rows={shown}
+                  rowKey={(t) => t.id}
+                  rowClassName={() => 'hc-c82-table__row'}
+                  searchText={(t) => t.mobileMeta}
+                  wrapClassName="hc-c82-table"
+                  tableClassName="hc-c82-dt"
+                  columns={tenantColumns}
+                />
                 {pendingId && !revoked && (
                   <div className="hc-c82-buttons">
                     <Button variant="secondary" onClick={() => setResent(true)}>

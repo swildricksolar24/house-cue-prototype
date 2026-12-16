@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
@@ -98,6 +99,13 @@ const QUOTED: Request[] = [
 const EXPIRED: Request[] = [{ id: 'hose-bib', title: 'Hose bib leak', area: 'Chandler', window: 'Closed Nov 14', tone: 'neutral', match: 'Trade + area' }];
 
 const DECLINE_REASONS = ['Too busy', 'Out of scope', 'Too far', 'Other'];
+
+/** A quote window's time left in minutes ("12 min", "11 h left", "2 days"), for sorting; null for other labels */
+const windowMinutes = (w: string): number | null => {
+  const m = /^(\d+)\s*(min|h|day)/.exec(w);
+  if (!m) return null;
+  return Number(m[1]) * (m[2] === 'min' ? 1 : m[2] === 'h' ? 60 : 60 * 24);
+};
 
 /** Rental request, access via tenant (state frames 270:7804 web / 270:7439 phone) */
 const RENTAL_LIST = [
@@ -204,6 +212,58 @@ function AgentOutreachInbox(_: ScreenProps) {
         <SkeletonCard label="Loading requests" />
       </>
     ) : null;
+
+  // Review change: the requests (the web table and the phone's cards / rows) go through the shared DataTable: search,
+  // sort by a column, filter by Area and Match, and drag the web columns into another order. The New / Quoted / Expired
+  // chips stay (they switch lists). The Request names still select a request (New) or open where it stands.
+  const pickRequest = (id: string) => {
+    setSelected(id);
+    setDeclining(null);
+    setReason(null);
+  };
+  const requestColumns: DataTableColumn<Request>[] = [
+    {
+      key: 'request',
+      label: 'Request',
+      className: 'hc-medium-semibold',
+      value: (r) => r.title,
+      render: (r) =>
+        tab === 'new' ? (
+          <button type="button" className="hc-v09-pick hc-focus-ring" aria-pressed={current?.id === r.id} onClick={() => pickRequest(r.id)}>
+            {r.title}
+          </button>
+        ) : (
+          <Link className="hc-v09-pick hc-focus-ring" to={rowTo(r)}>
+            {r.title}
+          </Link>
+        ),
+    },
+    { key: 'area', label: 'Area', className: 'hc-medium', filter: true, value: (r) => r.area, render: (r) => r.area },
+    {
+      key: 'window',
+      label: 'Window',
+      className: 'hc-medium',
+      // Time left sorts by minutes ("12 min" before "11 h left"); the other tabs' labels sort as text
+      value: (r) => windowMinutes(r.window) ?? r.window,
+      render: (r) => <StatusPill label={r.window} tone={r.tone} />,
+    },
+    { key: 'match', label: 'Match', className: 'hc-medium', filter: true, value: (r) => r.match, render: (r) => r.match },
+  ];
+  const requestTable = (list: Request[], renderList?: (shown: Request[]) => ReactNode) => (
+    <DataTable<Request>
+      key={tab}
+      id="pro-requests"
+      label="requests"
+      layout={renderList ? 'list' : 'table'}
+      renderList={renderList}
+      rows={list}
+      rowKey={(r) => r.id}
+      rowClassName={(r) => (tab === 'new' && current?.id === r.id ? 'is-selected' : undefined)}
+      searchText={(r) => [r.window, ...(r.lines ?? [])].join(' ')}
+      wrapClassName="hc-pro-table hc-v09-table"
+      columns={requestColumns}
+    />
+  );
 
   const tabNote =
     tab === 'quoted' ? (
@@ -318,29 +378,33 @@ function AgentOutreachInbox(_: ScreenProps) {
           (tab === 'new' ? (
             <>
               {declinedBanner}
-              {/* The emergency card first, as drawn */}
-              {[...open].sort((a, b) => Number(!!b.emergency) - Number(!!a.emergency)).map((r) =>
-                r.emergency ? (
-                  <ProEmergencyCard key={r.id} />
-                ) : (
-                  <ProCard key={r.id} title={r.title} aside={<StatusPill label={r.window} tone={r.tone} />}>
-                    {r.lines?.map((l) => (
-                      <p key={l} className="hc-small hc-muted">
-                        {l}
-                      </p>
-                    ))}
-                    {declineFlow(r, true)}
-                  </ProCard>
+              {/* The emergency card first, as drawn (until another sort is picked) */}
+              {requestTable([...open].sort((a, b) => Number(!!b.emergency) - Number(!!a.emergency)), (shown) =>
+                shown.map((r) =>
+                  r.emergency ? (
+                    <ProEmergencyCard key={r.id} />
+                  ) : (
+                    <ProCard key={r.id} title={r.title} aside={<StatusPill label={r.window} tone={r.tone} />}>
+                      {r.lines?.map((l) => (
+                        <p key={l} className="hc-small hc-muted">
+                          {l}
+                        </p>
+                      ))}
+                      {declineFlow(r, true)}
+                    </ProCard>
+                  ),
                 ),
               )}
             </>
           ) : (
             <>
-              <div className="hc-v09-rows">
-                {rows.map((r) => (
-                  <TaskRow key={r.id} icon="email" title={r.title} meta={`${r.area} · ${r.window}`} to={rowTo(r)} />
-                ))}
-              </div>
+              {requestTable(rows, (shown) => (
+                <div className="hc-v09-rows">
+                  {shown.map((r) => (
+                    <TaskRow key={r.id} icon="email" title={r.title} meta={`${r.area} · ${r.window}`} to={rowTo(r)} />
+                  ))}
+                </div>
+              ))}
               {tabNote}
             </>
           ))}
@@ -369,44 +433,7 @@ function AgentOutreachInbox(_: ScreenProps) {
       {stateContent ?? (
         <>
           {declinedBanner}
-          <div className="hc-pro-table hc-v09-table">
-            <table>
-              <thead>
-                <tr>
-                  {['Request', 'Area', 'Window', 'Match'].map((h) => (
-                    <th key={h} className="hc-small">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const isSelected = tab === 'new' && current?.id === r.id;
-                  return (
-                    <tr key={r.id} className={isSelected ? 'is-selected' : undefined}>
-                      <td className="hc-medium-semibold">
-                        {tab === 'new' ? (
-                          <button type="button" className="hc-v09-pick hc-focus-ring" aria-pressed={isSelected} onClick={() => { setSelected(r.id); setDeclining(null); setReason(null); }}>
-                            {r.title}
-                          </button>
-                        ) : (
-                          <Link className="hc-v09-pick hc-focus-ring" to={rowTo(r)}>
-                            {r.title}
-                          </Link>
-                        )}
-                      </td>
-                      <td className="hc-medium">{r.area}</td>
-                      <td className="hc-medium">
-                        <StatusPill label={r.window} tone={r.tone} />
-                      </td>
-                      <td className="hc-medium">{r.match}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {requestTable(rows)}
           {tabNote}
           {tab === 'new' &&
             current &&

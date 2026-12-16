@@ -11,11 +11,14 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Card } from '../../../components/Card/Card';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import './C60-inspection-import.css';
 
 const FILTERS = ['Items · 18', 'Defects · 4', 'Safety · 2'];
 
-const FINDINGS = [
+type Finding = { id: string; title: string; type: string; becomes: string };
+
+const FINDINGS: Finding[] = [
   { id: 'wh', title: 'Water heater: sediment noise', type: 'Defect', becomes: 'Task on your calendar' },
   { id: 'roof', title: 'Roof: lifted shingles', type: 'Defect', becomes: 'Quote request' },
   { id: 'gfci', title: 'No GFCI near kitchen sink', type: 'Safety', becomes: 'Quote request' },
@@ -88,35 +91,35 @@ export default function InspectionImport(_: ScreenProps) {
           <Button onClick={flow.goNext}>Add to my home</Button>
         </header>
         {chips}
-        <div className="hc-c60-table" role="table" aria-label="Findings">
-          <div className="hc-c60-table__head" role="row">
-            {['Finding', 'Type', 'Becomes', 'Action'].map((h) => (
-              <span key={h} role="columnheader">
-                {h}
-              </span>
-            ))}
-          </div>
-          {FINDINGS.map((f) => (
-            <div key={f.id} className="hc-c60-table__row" role="row">
-              <span role="cell" className="hc-medium-semibold">
-                {f.title}
-              </span>
-              <span role="cell">
-                <StatusPill label={f.type} tone={tone(f.type)} />
-              </span>
-              <span role="cell">{f.becomes}</span>
-              <span role="cell">
-                {decided[f.id] ? (
+        {/* Review change: the findings table uses the shared DataTable: search, sort by a column, filter by Type and
+            Becomes, drag columns into another order (the Items / Defects / Safety chips above stay as drawn) */}
+        <DataTable<Finding>
+          id="inspection-findings"
+          label="findings"
+          rows={FINDINGS}
+          rowKey={(f) => f.id}
+          wrapClassName="hc-c60-table"
+          tableClassName="hc-c60-grid"
+          columns={[
+            { key: 'finding', label: 'Finding', className: 'hc-c60-col-finding', value: (f) => f.title, render: (f) => f.title },
+            { key: 'type', label: 'Type', className: 'hc-c60-col-type', filter: true, value: (f) => f.type, render: (f) => <StatusPill label={f.type} tone={tone(f.type)} /> },
+            { key: 'becomes', label: 'Becomes', className: 'hc-c60-col-becomes', filter: true, value: (f) => f.becomes, render: (f) => f.becomes },
+            {
+              key: 'action',
+              label: 'Action',
+              className: 'hc-c60-col-action',
+              fixed: true,
+              render: (f) =>
+                decided[f.id] ? (
                   <StatusPill label="Kept" tone="success" />
                 ) : (
                   <Button variant="secondary" onClick={() => setDecided((d) => ({ ...d, [f.id]: 'kept' }))}>
                     Keep
                   </Button>
-                )}
-              </span>
-            </div>
-          ))}
-        </div>
+                ),
+            },
+          ]}
+        />
       </div>
     </WebShell>
   );

@@ -24,6 +24,7 @@ import { loadRoomHistory, MaterialCards, RoomPhotoDialog, saveRoomHistory, UndoR
 import { roomDocs, roomHistory, roomUpcoming } from './_room-records';
 import { planTaskId } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
+import { DocumentDialog, type DocView } from './_document-dialog';
 import type { HistoryKind } from './_item-details';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { AddDocumentDialog } from './_c24-add-document';
@@ -35,6 +36,7 @@ import { ItemDialog } from './_item-dialog';
 import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
+import { DataTable } from '../../../components/DataTable/DataTable';
 
 /**
  * C64 Room detail — Figma mobile 215:12712 (batch 211:38896), web 215:15651 (batch 211:38897). J1 Onboarding step 14.
@@ -65,6 +67,7 @@ export default function RoomDetail(_: ScreenProps) {
   // Review change: an Upcoming or History row opens its details in a pop-up (_record-dialog.tsx); from History, the
   // appliance it was done on can be opened from there
   const [record, setRecord] = useState<{ view: RecordView; itemId?: string } | null>(null);
+  const [docView, setDocView] = useState<{ doc: DocView; itemId?: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // Review change: the room page sits under My Home (its Rooms tab), not the Dashboard: back and the breadcrumb go there
   const backToRooms = () => flow.go('C95', '?tab=rooms');
@@ -241,66 +244,73 @@ export default function RoomDetail(_: ScreenProps) {
   );
 
   // My jobs' rows: an icon tile, the name with a line under it, the columns (web), a pill at the right
-  type Row = { key: string; icon: ReactNode; title: string; sub: string; cells: string[]; mobileSub: string; pill: ReactNode; onClick?: () => void };
-  const rows = (cols: string[], list: Row[]) =>
-    mobile ? (
-      <div className="hc-c40-tenant-list">
-        {list.map((r) => (
-          <div
-            key={r.key}
-            className={r.onClick ? 'hc-c40-tenant-row hc-c40-tenant-row--link' : 'hc-c40-tenant-row'}
-            onClick={r.onClick}
-            onKeyDown={r.onClick ? onActivateKey(r.onClick) : undefined}
-            role={r.onClick ? 'button' : undefined}
-            tabIndex={r.onClick ? 0 : undefined}
-          >
-            <span className="hc-c40-job-icon" aria-hidden>
-              {r.icon}
-            </span>
-            <div className="hc-c40-tenant-row__text">
-              <p className="hc-medium-semibold">{r.title}</p>
-              <p className="hc-small hc-muted">{r.mobileSub}</p>
+  // Review change: through the shared DataTable: search, sort by any column, filter (For, Done by and the status column)
+  // and drag columns into another order; on the phone the same rows as a list, with search, filter and Sort by
+  type Row = { key: string; icon: ReactNode; title: string; sub: string; cells: string[]; mobileSub: string; status: string; pill: ReactNode; onClick?: () => void };
+  const FILTER_COLS = ['For', 'Done by'];
+  const rows = (id: string, cols: string[], list: Row[]) => (
+    <DataTable<Row>
+      id={`room-${id}`}
+      label={cols[0] === 'What' ? 'history' : cols[0] === 'Upcoming' ? 'upcoming items' : `${cols[0].toLowerCase()}s`}
+      layout={mobile ? 'list' : 'table'}
+      rows={list}
+      rowKey={(r) => r.key}
+      onRowClick={list.some((r) => r.onClick) ? (r) => r.onClick?.() : undefined}
+      searchText={(r) => [r.sub, r.mobileSub].join(' ')}
+      wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
+      tableClassName="hc-c40-table hc-c64-table"
+      columns={[
+        {
+          key: 'name',
+          label: cols[0],
+          rowHeader: true,
+          value: (r) => r.title,
+          render: (r) => (
+            <div className="hc-c40-job-cell">
+              <span className="hc-c40-job-icon" aria-hidden>
+                {r.icon}
+              </span>
+              <div className="hc-c40-job">
+                <span>{r.title}</span>
+                {r.sub && <span className="hc-small hc-muted">{r.sub}</span>}
+              </div>
             </div>
-            {r.pill}
-          </div>
-        ))}
-      </div>
-    ) : (
-      <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
-        <table className="hc-c40-table hc-c64-table">
-          <thead>
-            <tr>
-              {cols.map((c) => (
-                <th key={c} scope="col">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => (
-              <tr key={r.key} className={r.onClick ? 'hc-c40-row--link' : undefined} onClick={r.onClick} onKeyDown={r.onClick ? onActivateKey(r.onClick) : undefined} tabIndex={r.onClick ? 0 : undefined}>
-                <th scope="row">
-                  <div className="hc-c40-job-cell">
-                    <span className="hc-c40-job-icon" aria-hidden>
-                      {r.icon}
-                    </span>
-                    <div className="hc-c40-job">
-                      <span>{r.title}</span>
-                      {r.sub && <span className="hc-small hc-muted">{r.sub}</span>}
-                    </div>
-                  </div>
-                </th>
-                {r.cells.map((c, i) => (
-                  <td key={i}>{c}</td>
-                ))}
-                <td>{r.pill}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
+          ),
+        },
+        ...cols.slice(1, -1).map((label, i) => ({
+          key: label.toLowerCase().replace(/\s+/g, '-'),
+          label,
+          filter: FILTER_COLS.includes(label),
+          value: (r: Row) => r.cells[i],
+          render: (r: Row) => r.cells[i],
+        })),
+        { key: 'status', label: cols[cols.length - 1], filter: true, value: (r) => r.status, render: (r) => r.pill },
+      ]}
+      renderList={(shown) => (
+        <div className="hc-c40-tenant-list">
+          {shown.map((r) => (
+            <div
+              key={r.key}
+              className={r.onClick ? 'hc-c40-tenant-row hc-c40-tenant-row--link' : 'hc-c40-tenant-row'}
+              onClick={r.onClick}
+              onKeyDown={r.onClick ? onActivateKey(r.onClick) : undefined}
+              role={r.onClick ? 'button' : undefined}
+              tabIndex={r.onClick ? 0 : undefined}
+            >
+              <span className="hc-c40-job-icon" aria-hidden>
+                {r.icon}
+              </span>
+              <div className="hc-c40-tenant-row__text">
+                <p className="hc-medium-semibold">{r.title}</p>
+                <p className="hc-small hc-muted">{r.mobileSub}</p>
+              </div>
+              {r.pill}
+            </div>
+          ))}
+        </div>
+      )}
+    />
+  );
 
   // Review change: just the cards (the Size and Materials heading and Add from a Photo are gone for now; the photo
   // pop-up, RoomPhotoDialog, is still here to bring back). key: each room starts with its own fields
@@ -349,6 +359,7 @@ export default function RoomDetail(_: ScreenProps) {
       />
     ) : (
       rows(
+        'documents',
         ['Document', 'For', 'Type'],
         docs.map((d) => ({
           key: d.key,
@@ -357,8 +368,10 @@ export default function RoomDetail(_: ScreenProps) {
           sub: d.meta,
           cells: [d.for],
           mobileSub: [d.for, d.meta].filter(Boolean).join(' · '),
+          status: d.tag,
           pill: <StatusPill label={d.tag} tone={d.tone} />,
-          onClick: d.itemId ? () => openItem(d.itemId!, 'documents') : undefined,
+          // Review change: opens the document pop-up (was the appliance, for an appliance's document); Open Appliance there
+          onClick: () => setDocView({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta }, itemId: d.itemId }),
         })),
       )
     ),
@@ -375,6 +388,7 @@ export default function RoomDetail(_: ScreenProps) {
       <StateBlock title="Nothing coming up in this room" body={`Open projects and scheduled upkeep for your ${name.toLowerCase()} and its appliances show up here.`} actionLabel="New Project" onAction={newJob} />
     ) : (
       rows(
+        'upcoming',
         ['Upcoming', 'For', 'When', 'Status'],
         upcoming.map((u) => {
           if (u.kind === 'project') {
@@ -386,8 +400,9 @@ export default function RoomDetail(_: ScreenProps) {
               sub: 'Project',
               cells: [u.for, when],
               mobileSub: [u.for, when].join(' · '),
+              status: OWNER_STAGE_LABEL[u.job.stage],
               pill: <StatusPill label={OWNER_STAGE_LABEL[u.job.stage]} tone="info" />,
-              onClick: () => setRecord({ view: { kind: 'project', job: u.job, for: u.for } }),
+              onClick: () => setRecord({ view: { kind: 'project', job: u.job, for: u.for }, itemId: items.find((i) => i.name.toLowerCase() === (u.job.item || '').toLowerCase())?.id }),
             };
           }
           if (u.kind === 'material')
@@ -398,6 +413,7 @@ export default function RoomDetail(_: ScreenProps) {
               sub: 'Upkeep',
               cells: [u.for, u.when],
               mobileSub: [u.for, u.when].join(' · '),
+              status: u.tag,
               pill: <StatusPill label={u.tag} tone={u.overdue ? 'danger' : 'info'} />,
               onClick: () => setRecord({ view: { kind: 'task', title: u.title, when: u.when, tag: u.tag, for: u.for, taskId: u.taskId } }),
             };
@@ -410,9 +426,10 @@ export default function RoomDetail(_: ScreenProps) {
             sub: taskId ? 'Upkeep' : 'Booked visit',
             cells: [u.for, u.when],
             mobileSub: [u.for, u.when].join(' · '),
+            status: u.tag,
             pill: <StatusPill label={u.tag} tone={u.tag === 'Overdue' ? 'danger' : 'info'} />,
             // Review change: opens its details in a pop-up (was the task page, or the appliance for a booked visit)
-            onClick: () => setRecord({ view: { kind: 'task', title: u.title, when: u.when, tag: u.tag, for: u.for, taskId, search: `&item=${u.item.id}` } }),
+            onClick: () => setRecord({ view: { kind: 'task', title: u.title, when: u.when, tag: u.tag, for: u.for, taskId, search: `&item=${u.item.id}` }, itemId: u.item.id }),
           };
         }),
       )
@@ -427,6 +444,7 @@ export default function RoomDetail(_: ScreenProps) {
       <StateBlock title="Nothing logged in this room yet" body={`Projects, upkeep and check-ups done on your ${name.toLowerCase()}'s appliances show up here.`} />
     ) : (
       rows(
+        'history',
         ['What', 'For', 'Done by', 'Cost', 'Type'],
         done.map((h) => ({
           key: h.key,
@@ -435,6 +453,7 @@ export default function RoomDetail(_: ScreenProps) {
           sub: h.note ? `${h.date} · ${h.note}` : h.date,
           cells: [h.for, h.by, h.cost ?? '—'],
           mobileSub: [h.date, h.for, h.cost].filter(Boolean).join(' · '),
+          status: h.kind,
           pill: <StatusPill label={h.kind} tone={HISTORY_TONE[h.kind]} />,
           // It opens its appliance's pop-up on History, where it's logged
           onClick: () => setRecord({ view: { kind: 'history', entry: h, for: h.for, itemId: h.itemId }, itemId: h.itemId }),
@@ -442,11 +461,18 @@ export default function RoomDetail(_: ScreenProps) {
       )
     ),
   );
+  const documentDialog = docView && (
+    <DocumentDialog
+      doc={docView.doc}
+      onClose={() => setDocView(null)}
+      onOpenAppliance={docView.itemId ? () => (setDocView(null), openItem(docView.itemId!, 'documents')) : undefined}
+    />
+  );
   const recordDialog = record && (
     <RecordDialog
       record={record.view}
       onClose={() => setRecord(null)}
-      onOpenAppliance={record.itemId ? () => (setRecord(null), openItem(record.itemId!, 'history')) : undefined}
+      onOpenAppliance={record.itemId ? () => (setRecord(null), openItem(record.itemId!, record.view.kind === 'history' ? 'history' : 'upcoming')) : undefined}
     />
   );
   const undoRow = <UndoRow note={note} top={top} onUndo={undo} />;
@@ -488,6 +514,7 @@ export default function RoomDetail(_: ScreenProps) {
         {dialogs}
         {itemDialog}
         {recordDialog}
+        {documentDialog}
       </MobileShell>
     );
   }
@@ -518,6 +545,7 @@ export default function RoomDetail(_: ScreenProps) {
       {dialogs}
       {itemDialog}
       {recordDialog}
+      {documentDialog}
     </WebShell>
   );
 }

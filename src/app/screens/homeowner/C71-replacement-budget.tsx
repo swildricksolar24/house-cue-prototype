@@ -10,6 +10,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import './C71-replacement-budget.css';
 
 type Item = { id: string; name: string; year: string; cost: string; age: string; mobileMeta?: string };
@@ -64,14 +65,40 @@ export default function ReplacementBudget(_: ScreenProps) {
     </Card>
   );
 
+  // Review change: the replacements table uses the shared DataTable: search, sort by a column (Replace in as a year, Est.
+  // cost as money), drag columns into another order; on the phone the same rows, with search and Sort by. No column to
+  // filter by.
+  const itemsTable = (mobile: boolean) => (
+    <DataTable<Item>
+      id="replacement-budget"
+      label="replacements"
+      layout={mobile ? 'list' : 'table'}
+      rows={mobile ? ITEMS.filter((i) => i.mobileMeta) : ITEMS}
+      rowKey={(i) => i.id}
+      searchText={(i) => i.mobileMeta ?? ''}
+      tableClassName="hc-c71-table"
+      columns={[
+        { key: 'item', label: 'Item', rowHeader: true, value: (i) => i.name, render: (i) => i.name },
+        { key: 'year', label: 'Replace in', className: 'hc-c71-col-year', value: (i) => Number(i.year), render: (i) => i.year },
+        { key: 'cost', label: 'Est. cost', className: 'hc-c71-col-cost', value: (i) => i.cost, render: (i) => i.cost },
+        { key: 'age', label: 'Age', className: 'hc-c71-col-age', value: (i) => i.age, render: (i) => i.age },
+      ]}
+      renderList={(list) => (
+        <div className="hc-c71-content">
+          {list.map((i) => (
+            <TaskRow key={i.id} title={`${i.name} · ${i.year}`} meta={i.mobileMeta} tag="DIY" />
+          ))}
+        </div>
+      )}
+    />
+  );
+
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Coming Replacements', backTo: recordBack('plan') }} tab={recordTab('plan')} background="page">
         <div className="hc-c71-content">
           {stats}
-          {ITEMS.filter((i) => i.mobileMeta).map((i) => (
-            <TaskRow key={i.id} title={`${i.name} · ${i.year}`} meta={i.mobileMeta} tag="DIY" />
-          ))}
+          {itemsTable(true)}
           <button
             type="button"
             className="hc-c71-link hc-focus-ring"
@@ -97,26 +124,7 @@ export default function ReplacementBudget(_: ScreenProps) {
         </header>
         <div className="hc-web__cols">
           <div className="hc-c71-web__main">
-            <table className="hc-c71-table">
-              <thead>
-                <tr>
-                  <th scope="col">Item</th>
-                  <th scope="col">Replace in</th>
-                  <th scope="col">Est. cost</th>
-                  <th scope="col">Age</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ITEMS.map((i) => (
-                  <tr key={i.id}>
-                    <th scope="row">{i.name}</th>
-                    <td>{i.year}</td>
-                    <td>{i.cost}</td>
-                    <td>{i.age}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {itemsTable(false)}
           </div>
           <aside className="hc-c71-web__side">
             {stats}

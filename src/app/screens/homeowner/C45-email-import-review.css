@@ -70,3 +70,37 @@
   gap: 0;
   /* Figma: state block / skeletons sit directly in the table under the header */
 }
+
+/* Review change: the documents are a real table now (the shared DataTable), with the grid rows' look above: same card,
+   tinted header, hairline rows, column widths (12px between columns) and the same 723px before it scrolls sideways */
+.hc-web .hc-c45-dt-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-web .hc-c45-dt { width: 100%; min-width: 723px; table-layout: fixed; border-collapse: collapse; }
+.hc-web .hc-c45-dt :is(th, td) {
+  padding: var(--hc-space-3) 6px;
+  border-top: var(--hc-hairline);
+  text-align: left;
+  vertical-align: middle;
+  color: var(--hc-text);
+  font: var(--hc-type-medium);
+}
+.hc-web .hc-c45-dt thead th {
+  padding-block: var(--hc-space-2);
+  border-top: 0;
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-semibold);
+}
+.hc-web .hc-c45-dt :is(th, td):first-child { padding-left: var(--hc-space-4); }
+.hc-web .hc-c45-dt :is(th, td):last-child { padding-right: var(--hc-space-4); }
+.hc-web .hc-c45-dt .hc-c45-dt__type { width: 76px; }
+.hc-web .hc-c45-dt .hc-c45-dt__from { width: 109px; }
+.hc-web .hc-c45-dt .hc-c45-dt__date { width: 84px; }
+.hc-web .hc-c45-dt .hc-c45-dt__amount { width: 64px; }
+.hc-web .hc-c45-dt .hc-c45-dt__item { width: 86px; }
+.hc-web .hc-c45-dt .hc-c45-dt__action { width: 104px; }

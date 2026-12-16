@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -202,6 +203,42 @@ export default function ServiceMetros(_: ScreenProps) {
     </div>
   );
 
+  // Review change: the metros (the web table and the phone's rows) go through the shared DataTable: search, sort by a
+  // column, filter by Status and Rates, and drag the web columns into another order. The metro names still pick the
+  // side card.
+  const metroTable = (renderList?: (shown: Metro[]) => ReactNode) => (
+    <DataTable<Metro>
+      id="pro-service-metros"
+      label="metros"
+      layout={renderList ? 'list' : 'table'}
+      renderList={renderList}
+      rows={rows}
+      rowKey={(m) => m.name}
+      rowClassName={(m) => (m.name === selected ? 'is-selected' : undefined)}
+      searchText={(m) => [m.phoneTitle, m.phoneDescription].join(' ')}
+      wrapClassName="hc-pro-table hc-v41-table"
+      columns={[
+        {
+          key: 'metro',
+          label: 'Metro',
+          className: 'hc-medium-semibold',
+          value: (m) => m.name,
+          render: (m) =>
+            METROS.some((x) => x.name === m.name && x.details) ? (
+              <button type="button" className="hc-v41-pick hc-focus-ring" aria-pressed={m.name === selected} onClick={() => setSelected(m.name)}>
+                {m.name}
+              </button>
+            ) : (
+              m.name
+            ),
+        },
+        { key: 'status', label: 'Status', filter: true, value: (m) => m.status, render: (m) => m.status },
+        { key: 'areas', label: 'Areas', value: (m) => m.areas, render: (m) => m.areas },
+        { key: 'rates', label: 'Rates', filter: true, value: (m) => m.rates, render: (m) => m.rates },
+      ]}
+    />
+  );
+
   /* ---------------- Phone ---------------- */
   if (mobile) {
     return (
@@ -209,11 +246,13 @@ export default function ServiceMetros(_: ScreenProps) {
         <h1 className="hc-visually-hidden">Service metros</h1>
         {tucsonNote}
         {addedNote}
-        <div>
-          {rows.map((m) => (
-            <ListRow key={m.name} icon="check" title={m.phoneTitle} description={m.phoneDescription} />
-          ))}
-        </div>
+        {metroTable((shown) => (
+          <div>
+            {shown.map((m) => (
+              <ListRow key={m.name} icon="check" title={m.phoneTitle} description={m.phoneDescription} />
+            ))}
+          </div>
+        ))}
         <Banner tone="warning" title="Texas license needed">
           Add a Texas license and insurance before Dallas leads start.{' '}
           <Link className="hc-v41-link hc-focus-ring" to={compliance}>
@@ -237,45 +276,7 @@ export default function ServiceMetros(_: ScreenProps) {
       {addedNote}
       <div className="hc-v41-web__cols hc-web__cols">
         <div className="hc-web__col">
-          <div className="hc-pro-table hc-v41-table">
-            <table>
-              <thead>
-                <tr>
-                  {['Metro', 'Status', 'Areas', 'Rates'].map((h) => (
-                    <th key={h} scope="col" className="hc-small">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((m) => {
-                  const pickable = METROS.some((x) => x.name === m.name && x.details);
-                  return (
-                    <tr key={m.name} className={m.name === selected ? 'is-selected' : undefined}>
-                      <td className="hc-medium-semibold">
-                        {pickable ? (
-                          <button
-                            type="button"
-                            className="hc-v41-pick hc-focus-ring"
-                            aria-pressed={m.name === selected}
-                            onClick={() => setSelected(m.name)}
-                          >
-                            {m.name}
-                          </button>
-                        ) : (
-                          m.name
-                        )}
-                      </td>
-                      <td>{m.status}</td>
-                      <td>{m.areas}</td>
-                      <td>{m.rates}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {metroTable()}
           {addPanel}
           {addButton}
         </div>

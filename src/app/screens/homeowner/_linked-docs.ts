@@ -77,7 +77,7 @@ const docTone = (type: string): TaskRowTagTone =>
   ['Receipt', 'Warranty'].includes(type) ? 'success' : type === 'Inspection' ? 'warning' : 'info';
 
 /** As a document row of an item or room table */
-export const asDocRow = (d: LinkedDoc) => ({ title: d.title, meta: `${d.size} · ${d.added}`, tag: d.type, tone: docTone(d.type) });
+export const asDocRow = (d: LinkedDoc) => ({ id: d.id, title: d.title, meta: `${d.size} · ${d.added}`, tag: d.type, tone: docTone(d.type) });
 
 /** The documents linked to a room, to one of its appliances, or to a job in it or on one of its appliances */
 export function docsLinkedToRoom(fresh: boolean, room: Room, items: HomeItem[]): LinkedDoc[] {

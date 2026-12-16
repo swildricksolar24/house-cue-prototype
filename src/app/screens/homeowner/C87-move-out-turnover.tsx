@@ -9,6 +9,7 @@ import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useNewUser } from '../../prototype/newUser';
@@ -28,7 +29,8 @@ const checklist = [
   { id: 'rekey', label: 'Rekey locks', done: false },
 ];
 
-const openItems: { item: string; type: string; after: string; tone: 'warning' | 'info' | 'neutral' }[] = [
+type OpenItem = { item: string; type: string; after: string; tone: 'warning' | 'info' | 'neutral' };
+const openItems: OpenItem[] = [
   { item: 'Smoke alarm test · Dec 2', type: 'Visit', after: 'Reassign to you', tone: 'warning' },
   { item: 'Closet door off track', type: 'Request', after: 'Stays with property', tone: 'info' },
   { item: 'Likely tenant-caused: wall gouge', type: 'Damage flag', after: 'Kept on your record', tone: 'neutral' },
@@ -146,24 +148,23 @@ export default function MoveOutTurnover(_: ScreenProps) {
             </Card>
             <Card>
               <h2 className="hc-large-bold">Open items</h2>
-              <div className="hc-c87-table" role="table" aria-label="Open items">
-                <div className="hc-c87-table__row hc-c87-table__row--head" role="row">
-                  <span role="columnheader">Item</span>
-                  <span role="columnheader">Type</span>
-                  <span role="columnheader">After move-out</span>
-                </div>
-                {openItems.map((o) => (
-                  <div key={o.item} className="hc-c87-table__row" role="row">
-                    <span role="cell" className="hc-medium-semibold">
-                      {o.item}
-                    </span>
-                    <span role="cell">{o.type}</span>
-                    <span role="cell">
-                      <StatusPill label={o.after} tone={o.tone} />
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {/* Review change: the table now uses the shared DataTable (search, sort, a Type and After move-out filter,
+                  columns dragged into another order) */}
+              <DataTable<OpenItem>
+                id="move-out-open-items"
+                label="open items"
+                rows={openItems}
+                rowKey={(o) => o.item}
+                rowClassName={() => 'hc-c87-table__row'}
+                wrapClassName="hc-c87-table"
+                tableClassName="hc-c87-dt"
+                columns={[
+                  // Review change: each column carries its width (its track in the row grid), so it moves with a dragged column
+                  { key: 'item', label: 'Item', width: 'minmax(0, 1fr)', value: (o) => o.item, render: (o) => <span className="hc-medium-semibold">{o.item}</span> },
+                  { key: 'type', label: 'Type', width: '110px', filter: true, value: (o) => o.type, render: (o) => o.type },
+                  { key: 'after', label: 'After move-out', width: '190px', className: 'hc-c87-col--flex', filter: true, value: (o) => o.after, render: (o) => <StatusPill label={o.after} tone={o.tone} /> },
+                ]}
+              />
             </Card>
           </div>
           <aside className="hc-c87-web__side">

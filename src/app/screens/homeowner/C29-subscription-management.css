@@ -13,7 +13,33 @@
 .hc-c29-cancel:hover { text-decoration: underline; }
 
 /* Review change: the combined Billing page (layout from C89). History: Date, Item (wider), Amount, Status */
-.hc-c29-history .hc-c89-table__row { grid-template-columns: 120px minmax(0, 1fr) 80px 100px; }
+/* Review change: Payment history is a real table now (the shared DataTable), with the C89 rows' look: a card with
+   hairline rows, muted small headers, 16px side padding, 12px between columns */
+.hc-c89-web .hc-c29-history {
+  overflow-x: auto;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-c89-web .hc-c29-history-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.hc-c89-web .hc-c29-history-table :is(th, td) {
+  padding: var(--hc-space-3) 6px;
+  border-top: var(--hc-hairline);
+  text-align: left;
+  vertical-align: middle;
+  font: var(--hc-type-medium);
+}
+.hc-c89-web .hc-c29-history-table thead th {
+  padding-block: var(--hc-space-2);
+  border-top: 0;
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-c89-web .hc-c29-history-table :is(th, td):first-child { padding-left: var(--hc-space-4); }
+.hc-c89-web .hc-c29-history-table :is(th, td):last-child { padding-right: var(--hc-space-4); }
+.hc-c89-web .hc-c29-history-table .hc-c29-history__date { width: 132px; }
+.hc-c89-web .hc-c29-history-table .hc-c29-history__amount { width: 92px; }
+.hc-c89-web .hc-c29-history-table .hc-c29-history__status { width: 112px; }
 .hc-c29-city { white-space: nowrap; }
 .hc-c29-cancel-card { align-items: flex-start; }
 /* The Plan table: home, a plan dropdown wide enough for "Member · monthly", cost; every row the same columns */

@@ -42,22 +42,29 @@
   border-radius: var(--hc-radius-md);
   background: var(--hc-card);
 }
-.hc-c60-table__head,
-.hc-c60-table__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 220px 130px;
-  gap: var(--hc-space-4);
-  align-items: center;
-  padding: var(--hc-space-3) var(--hc-space-4);
+/* Review change: the findings are a real table now (the shared DataTable, hc-c60-grid inside the hc-c60-table card);
+   same look as the old grid rows: tint header, 16px edges, 16px between columns, a line between rows. Column widths
+   go with the column (classes), so they follow it when it's dragged to another place. */
+.hc-c60-grid { width: 100%; border-collapse: collapse; }
+.hc-c60-table .hc-c60-grid :is(th, td) {
+  padding: var(--hc-space-3) var(--hc-space-2);
+  border: 0;
+  border-top: var(--hc-hairline);
+  color: var(--hc-text);
+  font: var(--hc-type-medium);
+  text-align: left;
+  vertical-align: middle;
 }
-.hc-c60-table__head {
+.hc-c60-table .hc-c60-grid thead th {
   padding-block: var(--hc-space-2);
+  border-top: 0;
   background: var(--hc-tint);
   color: var(--hc-text-muted);
   font: var(--hc-type-small-semibold);
 }
-.hc-c60-table__row {
-  border-top: var(--hc-hairline);
-  color: var(--hc-text);
-  font: var(--hc-type-medium);
-}
+.hc-c60-table .hc-c60-grid tr > :first-child { padding-left: var(--hc-space-4); }
+.hc-c60-table .hc-c60-grid tr > :last-child { padding-right: var(--hc-space-4); }
+.hc-c60-table .hc-c60-grid tbody .hc-c60-col-finding { font: var(--hc-type-medium-semibold); }
+.hc-c60-col-type { width: 136px; }
+.hc-c60-col-becomes { width: 236px; }
+.hc-c60-col-action { width: 146px; }

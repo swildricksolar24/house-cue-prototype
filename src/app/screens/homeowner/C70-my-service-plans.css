@@ -17,7 +17,9 @@
 .hc-c70-timeline { margin: 0; padding: 0; }
 
 /* Web plans table */
-.hc-c70-table {
+/* Review change: the table is the shared DataTable now; `table.` keeps these ahead of its default cell rules, and the
+   widths and the bold plan name go with the column (classes), so they follow it when it's dragged to another place */
+table.hc-c70-table {
   width: 100%;
   table-layout: fixed;
   border: var(--hc-hairline);
@@ -28,18 +30,19 @@
   background: var(--hc-card);
   text-align: left;
 }
-.hc-c70-table th {
+table.hc-c70-table :is(th, td) { border-bottom: 0; }
+table.hc-c70-table thead th {
   padding: var(--hc-space-2) var(--hc-space-2);
   background: var(--hc-tint);
   color: var(--hc-text-muted);
   font: var(--hc-type-small-bold);
 }
-.hc-c70-table td {
+table.hc-c70-table td {
   padding: var(--hc-space-3) var(--hc-space-2);
   border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
 }
-.hc-c70-table td:first-child { font-weight: 600; }
+table.hc-c70-table td.hc-c70-col-plan { font-weight: 600; }
 
 .hc-c70-web__head {
   display: flex;
@@ -54,8 +57,8 @@
 }
 
 /* Figma rows: 16px side padding, 16px between cells (widths include the 8px cell padding, border-box) */
-.hc-c70-table :is(th, td):first-child { padding-left: var(--hc-space-4); }
-.hc-c70-table :is(th, td):last-child { padding-right: var(--hc-space-4); }
-.hc-c70-table th:nth-child(2) { width: 146px; }
-.hc-c70-table th:nth-child(3) { width: 126px; }
-.hc-c70-table th:nth-child(4) { width: 104px; }
+table.hc-c70-table :is(th, td):first-child { padding-left: var(--hc-space-4); }
+table.hc-c70-table :is(th, td):last-child { padding-right: var(--hc-space-4); }
+.hc-c70-table th.hc-c70-col-next { width: 146px; }
+.hc-c70-table th.hc-c70-col-price { width: 126px; }
+.hc-c70-table th.hc-c70-col-status { width: 104px; }

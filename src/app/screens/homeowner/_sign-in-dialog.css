@@ -77,18 +77,23 @@
   border-radius: var(--hc-radius-md);
   overflow: hidden;
 }
-.hc-sign-in__tr {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1.3fr) minmax(0, 1fr) 120px;
-  gap: var(--hc-space-3);
+/* Review change: the table goes through the shared DataTable (a real <table> now, in place of the div grid rows): the
+   same look. Widths are on the columns' classes, so they move with a dragged column. */
+.hc-sign-in__grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.hc-sign-in__grid.hc-dt__table th,
+.hc-sign-in__grid.hc-dt__table td {
   padding: var(--hc-space-2) var(--hc-space-3);
+  border-bottom: 0;
   border-top: var(--hc-hairline);
   font: var(--hc-type-small);
   color: var(--hc-text);
+  overflow-wrap: anywhere;
 }
-.hc-sign-in__tr--head {
+.hc-sign-in__grid.hc-dt__table thead th {
   border-top: 0;
   background: var(--hc-tint);
   font: var(--hc-type-small-semibold);
   color: var(--hc-text-muted);
 }
+.hc-sign-in__grid .hc-sign-in__col--method { width: 112px; }
+.hc-sign-in__grid .hc-sign-in__col--when { width: 136px; }

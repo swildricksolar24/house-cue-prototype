@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { Input } from '../../../components/Input/Input';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StatTile } from '../../../components/StatTile/StatTile';
@@ -212,34 +213,40 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
           {noticeBanner}
           <div className="hc-web__cols">
             <div className="hc-web__col">
-              <div className="hc-pro-table hc-v19-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col" className="hc-small">Review</th>
-                      <th scope="col" className="hc-small">Stars</th>
-                      <th scope="col" className="hc-small">Date</th>
-                      <th scope="col" className="hc-small">Reply</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {REVIEWS.map((r) => (
-                      <tr key={r.id} className={r.id === selected ? 'is-selected' : undefined}>
-                        <td className="hc-medium-semibold">
-                          <button type="button" className="hc-v19-pick hc-focus-ring" aria-pressed={r.id === selected} onClick={() => setSelected(r.id)}>
-                            {r.job} · {r.author}
-                          </button>
-                        </td>
-                        <td>{r.stars}</td>
-                        <td>{r.date}</td>
-                        <td>
-                          <StatusPill label={LABEL[status[r.id]]} tone={TONE[status[r.id]]} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {/* Review change: the reviews go through the shared DataTable: search, sort by a column, filter by Stars
+                  and Reply, and drag the columns into another order. The review names still select a review. */}
+              <DataTable<Review>
+                id="pro-reviews"
+                label="reviews"
+                rows={REVIEWS}
+                rowKey={(r) => r.id}
+                rowClassName={(r) => (r.id === selected ? 'is-selected' : undefined)}
+                searchText={(r) => [r.text, drafts[r.id]].join(' ')}
+                wrapClassName="hc-pro-table hc-v19-table"
+                columns={[
+                  {
+                    key: 'review',
+                    label: 'Review',
+                    className: 'hc-medium-semibold',
+                    value: (r) => `${r.job} · ${r.author}`,
+                    render: (r) => (
+                      <button type="button" className="hc-v19-pick hc-focus-ring" aria-pressed={r.id === selected} onClick={() => setSelected(r.id)}>
+                        {r.job} · {r.author}
+                      </button>
+                    ),
+                  },
+                  { key: 'stars', label: 'Stars', filter: true, value: (r) => r.stars, render: (r) => r.stars },
+                  // The sample dates are this year's (Nov 30): sorted as dates
+                  { key: 'date', label: 'Date', value: (r) => Date.parse(`${r.date}, 2026`), render: (r) => r.date },
+                  {
+                    key: 'reply',
+                    label: 'Reply',
+                    filter: true,
+                    value: (r) => LABEL[status[r.id]],
+                    render: (r) => <StatusPill label={LABEL[status[r.id]]} tone={TONE[status[r.id]]} />,
+                  },
+                ]}
+              />
             </div>
             <div className="hc-web__col">
               <ProCard title="HouseCue job reviews">

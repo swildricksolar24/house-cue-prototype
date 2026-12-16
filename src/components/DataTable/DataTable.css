@@ -1,0 +1,44 @@
+/* Review change: the shared data table's tools (DataTable.tsx). The table itself keeps the screen's own classes
+   (tableClassName / wrapClassName); these are the defaults when a screen has none. */
+.hc-dt { display: flex; flex-direction: column; gap: var(--hc-space-3); min-width: 0; }
+.hc-dt__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+/* Review change: the search runs the table's full width, the Filter icon (and Sort by, on phones) at its end */
+.hc-dt__search { flex: 1 1 220px; min-width: 0; }
+.hc-dt__sortby { flex: 0 1 200px; min-width: 150px; }
+.hc-dt__actions { margin-left: auto; display: flex; gap: var(--hc-space-2); }
+.hc-dt__count { display: flex; align-items: center; gap: var(--hc-space-2); margin: calc(-1 * var(--hc-space-1)) 0 0; min-height: 0; }
+.hc-dt__count:empty { display: none; }
+.hc-dt__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.hc-dt__filter { position: relative; flex: none; }
+.hc-dt__filter-btn--on { border-color: var(--hc-link); color: var(--hc-link); }
+.hc-dt__badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--hc-link); color: var(--hc-page); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; pointer-events: none; }
+.hc-dt__menu { position: absolute; z-index: 20; top: calc(100% + var(--hc-space-1)); right: 0; display: flex; flex-direction: column; gap: var(--hc-space-3); width: min(340px, 80vw); max-height: 60vh; overflow: auto; padding: var(--hc-space-4); border: 1px solid var(--hc-border); border-radius: var(--hc-radius-lg); background: var(--hc-page); box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); }
+.hc-dt__group { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; border: 0; }
+.hc-dt__group legend { margin-bottom: var(--hc-space-2); padding: 0; }
+.hc-dt__menu-foot { display: flex; justify-content: space-between; align-items: center; }
+
+.hc-dt__none { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-2); padding: var(--hc-space-4); border: 1px dashed var(--hc-border); border-radius: var(--hc-radius-md); }
+.hc-dt__none p { margin: 0; }
+
+/* Default table look, only for a table without the screen's own classes (tableClassName) */
+.hc-dt__wrap { overflow-x: auto; }
+.hc-dt__table--plain { width: 100%; border-collapse: collapse; }
+.hc-dt__table--plain th, .hc-dt__table--plain td { padding: var(--hc-space-3); border-bottom: 1px solid var(--hc-border); text-align: left; vertical-align: middle; }
+.hc-dt__table--plain thead th { color: var(--hc-text-muted); font-weight: 600; }
+
+/* Headers: sort button, drag to move */
+.hc-dt__table thead th.hc-dt__th--move { cursor: grab; }
+.hc-dt__table thead th.hc-dt__th--drag { opacity: 0.45; }
+.hc-dt__table thead th.hc-dt__th--over { box-shadow: inset 3px 0 0 var(--hc-link); }
+.hc-dt__sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.hc-dt__sort:hover { color: var(--hc-text); }
+.hc-dt__sort:focus-visible, .hc-dt__plain:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); border-radius: 2px; }
+.hc-dt__arrow { display: inline-flex; opacity: 0; transition: opacity 0.12s, transform 0.12s; transform: rotate(90deg); }
+.hc-dt__sort:hover .hc-dt__arrow { opacity: 0.4; }
+.hc-dt__arrow--up, .hc-dt__arrow--down { opacity: 1 !important; }
+.hc-dt__arrow--up { transform: rotate(90deg); }
+.hc-dt__arrow--down { transform: rotate(-90deg); }
+.hc-dt__row--link { cursor: pointer; }
+.hc-dt__row--link:hover > * { background: var(--hc-selected); }
+.hc-dt__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }

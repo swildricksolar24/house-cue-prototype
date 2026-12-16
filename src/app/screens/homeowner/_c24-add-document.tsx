@@ -5,6 +5,7 @@ import { LinkPicker } from './_link-picker';
 import { addLinkedDoc, linkGroups, linkedLabel, type LinkedDoc, type LinkTarget } from './_linked-docs';
 import { FormDialog } from '../../shells/EditDialog';
 import './C24-document-vault.css';
+import { saveDocFile } from '../../prototype/docFiles';
 
 /**
  * Review change: "Add a document" dialog for C24 Documents (Upload, the side drop zone and "Add a document" used to
@@ -90,6 +91,8 @@ export function AddDocumentDialog({
         if (!file) return;
         const size = sizeLabel(file.size);
         const saved = addLinkedDoc(fresh, { title: v.title, type: v.type, size, links });
+        // Review change: the file itself is kept too, for the document pop-up (_document-dialog.tsx)
+        void saveDocFile(saved.id, file);
         onAdd({ title: v.title, type: v.type, linked: linkedLabel(links), links, fileName: file.name, size, saved });
       }}
       onCancel={onCancel}

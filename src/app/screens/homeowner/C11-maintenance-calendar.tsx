@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { onActivateKey } from '../../shells/DialogClose';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -214,55 +214,58 @@ function PlanScreen(_: ScreenProps) {
     </span>
   );
   const pill = (t: PlanTask) => <StatusPill label={t.tag} tone={t.tone ?? 'info'} />;
+  // Review change: each month's projects through the shared DataTable: search, sort by any column, filter (System,
+  // Status) and drag columns into another order; on the phone the same rows as a list, with search, filter and Sort by
   const rows = (month: PlanTask['month']) => {
     const list = visible.filter((t) => t.month === month);
-    if (device === 'mobile') {
-      return (
-        <div className="hc-c40-tenant-list">
-          {list.map((t) => (
-            <div key={t.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => open(t)} role="button" tabIndex={0}>
-              {icon(t)}
-              <div className="hc-c40-tenant-row__text">
-                <p className="hc-medium-semibold">{t.title}</p>
-                <p className="hc-small hc-muted">
-                  {split(t).when} · {split(t).system}
-                </p>
-              </div>
-              {pill(t)}
-            </div>
-          ))}
-        </div>
-      );
-    }
     return (
-      <div className="hc-c40-table-wrap hc-c40-table-wrap--flush">
-        <table className="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job">
-          <thead>
-            <tr>
-              <th scope="col">Project</th>
-              <th scope="col">System</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((t) => (
-              <tr key={t.id} className="hc-c40-row--link" onClick={() => open(t)} onKeyDown={onActivateKey(() => open(t))} tabIndex={0}>
-                <th scope="row">
-                  <div className="hc-c40-job-cell">
-                    {icon(t)}
-                    <div className="hc-c40-job">
-                      <span>{t.title}</span>
-                      <span className="hc-small hc-muted">{split(t).when}</span>
-                    </div>
-                  </div>
-                </th>
-                <td>{split(t).system}</td>
-                <td>{pill(t)}</td>
-              </tr>
+      <DataTable<PlanTask>
+        id={`plan-${month.toLowerCase()}`}
+        label="projects"
+        layout={device === 'mobile' ? 'list' : 'table'}
+        rows={list}
+        rowKey={(t) => t.id}
+        onRowClick={open}
+        searchText={(t) => split(t).when}
+        wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
+        tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
+        columns={[
+          {
+            key: 'project',
+            label: 'Project',
+            className: 'hc-c11-col--project',
+            rowHeader: true,
+            value: (t) => t.title,
+            render: (t) => (
+              <div className="hc-c40-job-cell">
+                {icon(t)}
+                <div className="hc-c40-job">
+                  <span>{t.title}</span>
+                  <span className="hc-small hc-muted">{split(t).when}</span>
+                </div>
+              </div>
+            ),
+          },
+          { key: 'system', label: 'System', className: 'hc-c11-col--system', filter: true, value: (t) => split(t).system, render: (t) => split(t).system },
+          { key: 'status', label: 'Status', filter: true, value: (t) => t.tag, render: pill },
+        ]}
+        renderList={(shown) => (
+          <div className="hc-c40-tenant-list">
+            {shown.map((t) => (
+              <div key={t.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => open(t)} role="button" tabIndex={0}>
+                {icon(t)}
+                <div className="hc-c40-tenant-row__text">
+                  <p className="hc-medium-semibold">{t.title}</p>
+                  <p className="hc-small hc-muted">
+                    {split(t).when} · {split(t).system}
+                  </p>
+                </div>
+                {pill(t)}
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+        )}
+      />
     );
   };
 

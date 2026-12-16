@@ -49,7 +49,8 @@
 }
 .hc-c89-table__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 70px 100px 110px;
+  /* Review change: the widths come from the shared DataTable's columns (--hc-dt-cols, in their dragged order) */
+  grid-template-columns: var(--hc-dt-cols, minmax(0, 1fr) 70px 100px 110px);
   gap: var(--hc-space-3);
   align-items: center;
   padding: var(--hc-space-3) var(--hc-space-4);
@@ -85,3 +86,20 @@
 /* Review change: the Plan table's dropdowns (plan, doors), compact so the rows stay short */
 .hc-c89-plan-select .hc-input__field { height: 34px; }
 .hc-c89-plan-select .hc-select__control { font: var(--hc-type-small); }
+
+/* Review change: the invoices table is the shared DataTable now (components/DataTable): a real <table> inside the card
+   (.hc-c89-table, its wrap) whose rows keep the grid above; the heading row is the old --head row */
+.hc-c89-table > .hc-c89-dt { display: flex; flex-direction: column; width: 100%; border-collapse: separate; }
+.hc-c89-dt > thead,
+.hc-c89-dt > tbody { display: contents; }
+.hc-c89-dt > thead > tr {
+  display: grid;
+  grid-template-columns: var(--hc-dt-cols, minmax(0, 1fr) 70px 100px 110px);
+  gap: var(--hc-space-3);
+  align-items: center;
+  padding: var(--hc-space-2) var(--hc-space-4);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-c89-table .hc-c89-dt :is(th, td) { min-width: 0; padding: 0; border: 0; text-align: left; vertical-align: initial; }
+.hc-c89-table .hc-c89-dt .hc-c89-col--flex { display: flex; }

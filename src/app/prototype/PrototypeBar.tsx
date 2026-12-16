@@ -30,6 +30,8 @@ export function PrototypeBar() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.closest('input, textarea, select, [contenteditable="true"]')) return;
+      // Review change: a control that used the key itself (a table header's Alt + ← / → moves its column) keeps it
+      if (e.defaultPrevented) return;
       if (e.key === '.') setHidden((h) => !h);
       if (e.altKey && e.key === 'ArrowRight' && flow?.nextPath) navigate(flow.nextPath);
       if (e.altKey && e.key === 'ArrowLeft' && flow?.backPath) navigate(flow.backPath);

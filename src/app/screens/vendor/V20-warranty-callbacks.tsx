@@ -8,7 +8,8 @@ import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { screenPath } from '../../prototype/journeys';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -105,6 +106,14 @@ function WarrantyCallbacks(_: ScreenProps) {
     }
     setSent(decision);
   };
+
+  // A claim's Respond by pill: the open one counts down until it's decided or goes to support
+  const respondBy = (c: Claim): { label: string; tone: StatusTone } =>
+    c.open && escalated
+      ? { label: 'With support', tone: 'danger' }
+      : !c.open || sent
+        ? { label: 'Decided', tone: 'success' }
+        : { label: '2 days', tone: 'warning' };
 
   const stateContent =
     state === 'empty' ? (
@@ -212,42 +221,39 @@ function WarrantyCallbacks(_: ScreenProps) {
         <>
           {escalatedBanner}
           {sentBanner}
-          <div className="hc-pro-table hc-v20-table">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col" className="hc-small">Claim</th>
-                  <th scope="col" className="hc-small">Original job</th>
-                  <th scope="col" className="hc-small">Respond by</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CLAIMS.map((c) => (
-                  <tr key={c.id} className={c.id === selected ? 'is-selected' : undefined}>
-                    <td className="hc-medium-semibold">
-                      <button type="button" className="hc-v20-pick hc-focus-ring" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}>
-                        {c.title}
-                      </button>
-                    </td>
-                    <td>{c.job}</td>
-                    <td>
-                      {c.open ? (
-                        escalated ? (
-                          <StatusPill label="With support" tone="danger" />
-                        ) : sent ? (
-                          <StatusPill label="Decided" tone="success" />
-                        ) : (
-                          <StatusPill label="2 days" tone="warning" />
-                        )
-                      ) : (
-                        <StatusPill label="Decided" tone="success" />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* Review change: the claims go through the shared DataTable: search, sort by a column, filter by Respond by
+              (its status) and drag the columns into another order. The claim names still select a claim. */}
+          <DataTable<Claim>
+            id="pro-warranty-callbacks"
+            label="claims"
+            rows={CLAIMS}
+            rowKey={(c) => c.id}
+            rowClassName={(c) => (c.id === selected ? 'is-selected' : undefined)}
+            searchText={(c) => c.jobDetail}
+            wrapClassName="hc-pro-table hc-v20-table"
+            columns={[
+              {
+                key: 'claim',
+                label: 'Claim',
+                className: 'hc-medium-semibold',
+                value: (c) => c.title,
+                render: (c) => (
+                  <button type="button" className="hc-v20-pick hc-focus-ring" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}>
+                    {c.title}
+                  </button>
+                ),
+              },
+              // The original jobs are this year's (Aug 12): sorted as dates
+              { key: 'job', label: 'Original job', value: (c) => Date.parse(`${c.job}, 2026`), render: (c) => c.job },
+              {
+                key: 'respond',
+                label: 'Respond by',
+                filter: true,
+                value: (c) => respondBy(c).label,
+                render: (c) => <StatusPill {...respondBy(c)} />,
+              },
+            ]}
+          />
           <ProCard title={claim.title}>
             <ProKeyValues
               rows={[

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { PushCard } from '../../../components/PushCard/PushCard';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
@@ -26,14 +27,16 @@ type Alert = {
   /** Deep link: screen code and extra query */
   code: string;
   query?: string;
+  /** Minutes before now (review change: so When sorts as a time, not as text) */
+  ago: number;
 };
 
 /** As drawn; the first two are unread ("Unread · 2") */
 const ALERTS: Alert[] = [
-  { id: 'burst', when: 'Now', kind: 'Emergency', web: 'Burst pipe near you · 12 minutes to accept · surcharge $150', title: 'Burst pipe near you', body: '12 minutes to accept. Your surcharge: $150.', code: 'V09', query: 'request=burst' },
-  { id: 'water-heater', when: '10:42 AM', kind: 'Request', web: 'New request: water heater · Phoenix 85016 · 11 h to quote', title: 'New request: water heater', body: 'Phoenix 85016 · 11 h to quote', code: 'V09', query: 'request=water-heater' },
-  { id: 'payout', when: 'Yesterday', kind: 'Payout', web: '$361.80 released · $42.10 held until Dec 20', title: '$361.80 released', body: 'Water heater repair · $42.10 held until Dec 20', code: 'V16' },
-  { id: 'insurance', when: 'Nov 15', kind: 'Compliance', web: 'Insurance expires Dec 1 · upload your renewal', title: 'Insurance expires Dec 1', body: 'Upload your renewal to keep getting requests', code: 'V37' },
+  { id: 'burst', when: 'Now', kind: 'Emergency', web: 'Burst pipe near you · 12 minutes to accept · surcharge $150', title: 'Burst pipe near you', body: '12 minutes to accept. Your surcharge: $150.', code: 'V09', query: 'request=burst', ago: 0 },
+  { id: 'water-heater', when: '10:42 AM', kind: 'Request', web: 'New request: water heater · Phoenix 85016 · 11 h to quote', title: 'New request: water heater', body: 'Phoenix 85016 · 11 h to quote', code: 'V09', query: 'request=water-heater', ago: 90 },
+  { id: 'payout', when: 'Yesterday', kind: 'Payout', web: '$361.80 released · $42.10 held until Dec 20', title: '$361.80 released', body: 'Water heater repair · $42.10 held until Dec 20', code: 'V16', ago: 60 * 24 },
+  { id: 'insurance', when: 'Nov 15', kind: 'Compliance', web: 'Insurance expires Dec 1 · upload your renewal', title: 'Insurance expires Dec 1', body: 'Upload your renewal to keep getting requests', code: 'V37', ago: 60 * 24 * 31 },
 ];
 
 const TONE: Record<Kind, StatusTone> = { Emergency: 'danger', Request: 'info', Payout: 'success', Compliance: 'warning' };
@@ -127,6 +130,50 @@ export default function NotificationCenter(_: ScreenProps) {
       <span className="hc-v23-dot hc-v23-dot--read" aria-hidden="true" />
     );
 
+  // Review change: the alerts (the web table and the phone's cards) go through the shared DataTable: search, sort by a
+  // column, filter by Type, and drag the web columns into another order. The web's All / Unread / Requests / Money /
+  // Compliance chips stay (Unread is more than a type).
+  const alertColumns: DataTableColumn<Alert>[] = [
+    {
+      key: 'when',
+      label: 'When',
+      className: 'hc-medium-semibold',
+      // Older alerts first when sorted up
+      value: (a) => -a.ago,
+      render: (a) => (
+        <span className="hc-v23-when">
+          {dot(a)}
+          {a.when}
+        </span>
+      ),
+    },
+    { key: 'type', label: 'Type', filter: true, value: (a) => a.kind, render: (a) => <StatusPill label={a.kind} tone={TONE[a.kind]} /> },
+    {
+      key: 'alert',
+      label: 'Alert',
+      value: (a) => a.web,
+      render: (a) => (
+        <button type="button" className="hc-v23-open hc-focus-ring" onClick={() => open(a)}>
+          {a.web}
+        </button>
+      ),
+    },
+  ];
+  const alertTable = (list: Alert[], renderList?: (shown: Alert[]) => ReactNode) => (
+    <DataTable<Alert>
+      id="pro-notifications"
+      label="notifications"
+      layout={renderList ? 'list' : 'table'}
+      renderList={renderList}
+      rows={list}
+      rowKey={(a) => a.id}
+      rowClassName={(a) => (unread.includes(a.id) ? 'is-unread' : undefined)}
+      searchText={(a) => [a.when, a.title, a.body, unread.includes(a.id) ? 'Unread' : ''].join(' ')}
+      wrapClassName="hc-pro-table hc-v23-table"
+      columns={alertColumns}
+    />
+  );
+
   /* ---------------- Phone ---------------- */
   if (mobile) {
     return (
@@ -136,20 +183,22 @@ export default function NotificationCenter(_: ScreenProps) {
           <>
             {pushBanner}
             {pushOnBanner}
-            <ul className="hc-v23-cards">
-              {ALERTS.map((a) => (
-                <li key={a.id}>
-                  <Link
-                    className={`hc-v23-card${unread.includes(a.id) ? ' is-unread' : ''}`}
-                    to={link(a)}
-                    onClick={() => setUnread((u) => u.filter((id) => id !== a.id))}
-                  >
-                    <PushCard meta={`${a.when} · ${a.kind}`.toUpperCase()} title={a.title} body={a.body} />
-                    {unread.includes(a.id) && <span className="hc-visually-hidden">Unread</span>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {alertTable(ALERTS, (shown) => (
+              <ul className="hc-v23-cards">
+                {shown.map((a) => (
+                  <li key={a.id}>
+                    <Link
+                      className={`hc-v23-card${unread.includes(a.id) ? ' is-unread' : ''}`}
+                      to={link(a)}
+                      onClick={() => setUnread((u) => u.filter((id) => id !== a.id))}
+                    >
+                      <PushCard meta={`${a.when} · ${a.kind}`.toUpperCase()} title={a.title} body={a.body} />
+                      {unread.includes(a.id) && <span className="hc-visually-hidden">Unread</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ))}
           </>
         )}
       </ProAppMobilePage>
@@ -189,37 +238,7 @@ export default function NotificationCenter(_: ScreenProps) {
         (shown.length === 0 ? (
           caughtUp
         ) : (
-          <div className="hc-pro-table hc-v23-table">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col" className="hc-small">When</th>
-                  <th scope="col" className="hc-small">Type</th>
-                  <th scope="col" className="hc-small">Alert</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((a) => (
-                  <tr key={a.id} className={unread.includes(a.id) ? 'is-unread' : undefined}>
-                    <td className="hc-medium-semibold">
-                      <span className="hc-v23-when">
-                        {dot(a)}
-                        {a.when}
-                      </span>
-                    </td>
-                    <td>
-                      <StatusPill label={a.kind} tone={TONE[a.kind]} />
-                    </td>
-                    <td>
-                      <button type="button" className="hc-v23-open hc-focus-ring" onClick={() => open(a)}>
-                        {a.web}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          alertTable(shown)
         ))}
     </ProAppWebPage>
   );

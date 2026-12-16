@@ -1,4 +1,6 @@
 import { useEffect, type KeyboardEvent } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ITEM_DIALOG_STATE } from './_home-links';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { Embedded } from '../../shells/Embedded';
@@ -20,6 +22,53 @@ type ItemDialogProps = {
   ids?: string[];
   onGo?: (id: string) => void;
 };
+
+/**
+ * Review change: opens the appliance pop-up over the page you're on (?item=<id>, ?itab=<tab> to start on a tab), for
+ * pages that aren't an Appliances list: the Documents page's Open Appliance (C24). Closing steps back when it was opened
+ * here. `ids`: Previous and Next go through these.
+ */
+export function useItemPopup(ids: string[]) {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openId = params.get('item');
+  const open = (id: string, tab?: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('item', id);
+        if (tab) next.set('itab', tab);
+        else next.delete('itab');
+        return next;
+      },
+      { state: ITEM_DIALOG_STATE },
+    );
+  const close = () => {
+    if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('item');
+        next.delete('itab');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const go = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('item', id);
+        next.delete('itab');
+        return next;
+      },
+      { replace: true, state: location.state },
+    );
+  const dialog = openId ? <ItemDialog current={openId} ids={ids.includes(openId) ? ids : [openId]} onGo={go} onClose={close} /> : null;
+  return { open, dialog };
+}
 
 export function ItemDialog({ onClose, current, ids = [], onGo }: ItemDialogProps) {
   const { device } = usePrototype();

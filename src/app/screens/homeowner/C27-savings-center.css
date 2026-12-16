@@ -51,9 +51,10 @@
   border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
 }
-.hc-c27-table td:first-child { font-weight: 600; }
+/* Review change: by column class, not position, since the shared DataTable lets the columns be dragged into another order */
+.hc-c27-table td.hc-c27-table__name { font-weight: 600; }
 .hc-c27-table tbody tr { cursor: pointer; }
-.hc-c27-table tbody tr:hover td:first-child { text-decoration: underline; }
+.hc-c27-table tbody tr:hover td.hc-c27-table__name { text-decoration: underline; }
 .hc-c27-table tbody tr:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 
 .hc-c27-web__head {
@@ -71,6 +72,6 @@
 /* Figma rows: 16px side padding, 16px between cells (widths include the 8px cell padding, border-box) */
 .hc-c27-table :is(th, td):first-child { padding-left: var(--hc-space-4); }
 .hc-c27-table :is(th, td):last-child { padding-right: var(--hc-space-4); }
-.hc-c27-table th:nth-child(2) { width: 106px; }
-.hc-c27-table th:nth-child(3) { width: 126px; }
-.hc-c27-table th:nth-child(4) { width: 134px; }
+.hc-c27-table th.hc-c27-table__amount { width: 106px; }
+.hc-c27-table th.hc-c27-table__deadline { width: 126px; }
+.hc-c27-table th.hc-c27-table__status { width: 134px; }

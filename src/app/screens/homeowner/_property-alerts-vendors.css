@@ -20,19 +20,24 @@
 .hc-mobile-shell .hc-pav__row--vendor > .hc-pav__meta { grid-column: 1 / -1; text-align: left; }
 
 /* Review change: Lifecycle Notices and Vendors as tables with a header row, like the Tenants and Jobs tabs */
+/* Review change: both are the shared DataTable now (components/DataTable): a real <table> inside the card (.hc-pav__table,
+   its wrap) whose rows keep their grid; the heading row is the table's own (thead). Vendors has a Source column (the
+   groups were tinted rows). */
 .hc-pav__table { display: flex; flex-direction: column; border: var(--hc-hairline); border-radius: var(--hc-radius-lg); overflow: hidden; }
-.hc-pav__table > .hc-pav__row { display: grid; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-top: var(--hc-hairline); }
-.hc-pav__table > .hc-pav__row:last-child { padding-bottom: var(--hc-space-3); }
-.hc-pav__table > .hc-pav__row--head { border-top: 0; padding-block: var(--hc-space-2); font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }
-.hc-pav__table > .hc-pav__row > span { display: flex; min-width: 0; }
-.hc-pav__table > .hc-pav__row--notice { grid-template-columns: 96px minmax(0, 1fr) 96px; }
-.hc-pav__table > .hc-pav__row--notice > :last-child { justify-content: flex-end; }
-.hc-pav__table > .hc-pav__row--vendor { grid-template-columns: minmax(0, 1fr) 112px 56px 120px; }
-.hc-pav__table > .hc-pav__row--vendor > :last-child { justify-content: flex-end; }
-.hc-pav__table > .hc-pav__row--group { display: block; padding-block: var(--hc-space-2); background: color-mix(in srgb, var(--hc-tint) 40%, transparent); font-weight: 600; }
+.hc-pav__table > .hc-pav-dt { display: flex; flex-direction: column; width: 100%; border-collapse: separate; }
+.hc-pav-dt > thead,
+.hc-pav-dt > tbody { display: contents; }
+.hc-pav-dt tr { display: grid; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-pav-dt > thead > tr { border-top: 0; padding-block: var(--hc-space-2); font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }
+.hc-pav__table .hc-pav-dt :is(th, td) { display: flex; min-width: 0; padding: 0; border: 0; text-align: left; vertical-align: initial; }
+/* Review change: the widths come from the shared DataTable's columns (--hc-dt-cols, in their dragged order), and the
+   right-aligned and phone-wide cells go by class, so they move with a dragged column */
+.hc-pav-dt--notice tr { grid-template-columns: var(--hc-dt-cols, 96px minmax(0, 1fr) 96px); }
+.hc-pav-dt--vendor tr { grid-template-columns: var(--hc-dt-cols, minmax(0, 1fr) 88px 112px 56px 120px); }
+.hc-pav__table .hc-pav-dt .hc-pav__col--end { justify-content: flex-end; }
 .hc-pav__table .hc-pav__text { flex-direction: column; }
-.hc-mobile-shell .hc-pav__table > .hc-pav__row--notice { grid-template-columns: auto minmax(0, 1fr); }
-.hc-mobile-shell .hc-pav__table > .hc-pav__row--notice > :last-child { grid-column: 2; justify-content: flex-start; }
-.hc-mobile-shell .hc-pav__table > .hc-pav__row--vendor { grid-template-columns: minmax(0, 1fr) auto; }
-.hc-mobile-shell .hc-pav__table > .hc-pav__row--vendor > :nth-child(n + 3) { grid-column: 1 / -1; justify-content: flex-start; }
-.hc-mobile-shell .hc-pav__table > .hc-pav__row--head > :nth-child(n + 3) { display: none; }
+.hc-mobile-shell .hc-pav-dt--notice tr { grid-template-columns: auto minmax(0, 1fr); }
+.hc-mobile-shell .hc-pav__table .hc-pav-dt--notice .hc-pav__col--next { grid-column: 2; justify-content: flex-start; }
+.hc-mobile-shell .hc-pav-dt--vendor tr { grid-template-columns: minmax(0, 1fr) auto; }
+.hc-mobile-shell .hc-pav__table .hc-pav-dt--vendor > tbody .hc-pav__col--wide { grid-column: 1 / -1; justify-content: flex-start; }
+.hc-mobile-shell .hc-pav__table .hc-pav-dt > thead :is(.hc-pav__col--next, .hc-pav__col--wide) { display: none; }

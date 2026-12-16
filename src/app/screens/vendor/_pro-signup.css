@@ -152,6 +152,11 @@
   text-align: left;
   vertical-align: middle;
 }
+/* Review change: tables through the shared DataTable (ProTable and the pro screens' own tables) keep this look: its
+   default cell padding and bottom borders give way to the ones above */
+.hc-pro-table .hc-dt__table th { padding: 10px var(--hc-space-4); border-bottom: 0; }
+.hc-pro-table .hc-dt__table td { padding: var(--hc-space-3) var(--hc-space-4); border-bottom: 0; }
+.hc-pro-table .hc-dt__table thead th { color: var(--hc-text-muted); font: var(--hc-type-small-semibold); }
 
 /* Review change: in the 560px sign-up column a table fits without scrolling (V04 Pricing by trade): headers may wrap
    and the cells use 12px sides */

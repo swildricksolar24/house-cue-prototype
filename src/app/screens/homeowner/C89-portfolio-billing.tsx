@@ -9,6 +9,7 @@ import { MetricRow } from '../../../components/MetricRow/MetricRow';
 import { Select } from '../../../components/Select/Select';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { portfolioInvoices } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -39,6 +40,7 @@ const DOOR_OPTIONS = Array.from({ length: 20 }, (_, i) => ({ value: String(i + 1
 
 // Review change: the invoices moved to sample.ts (portfolioInvoices), shared with the Settings billing dialog
 const invoices = portfolioInvoices;
+type Invoice = (typeof portfolioInvoices)[number];
 
 /** C89 Portfolio billing — Figma mobile 272:32256, web 272:33291 (J1 Landlord portfolio step 8). Billing is bought and managed on the web only (#192). */
 export default function PortfolioBilling(_: ScreenProps) {
@@ -123,26 +125,25 @@ export default function PortfolioBilling(_: ScreenProps) {
             {fresh ? (
               <p className="hc-medium hc-muted">{noInvoices}</p>
             ) : (
-            <div className="hc-c89-table" role="table" aria-label="Invoices">
-              <div className="hc-c89-table__row hc-c89-table__row--head" role="row">
-                <span role="columnheader">Date</span>
-                <span role="columnheader">Doors</span>
-                <span role="columnheader">Amount</span>
-                <span role="columnheader">Status</span>
-              </div>
-              {invoices.map((i) => (
-                <div key={i.date} className="hc-c89-table__row" role="row">
-                  <span role="cell" className="hc-medium-semibold">
-                    {i.date}
-                  </span>
-                  <span role="cell">{i.doors}</span>
-                  <span role="cell">{i.amount}</span>
-                  <span role="cell">
-                    <StatusPill label="Paid" tone="success" />
-                  </span>
-                </div>
-              ))}
-            </div>
+            // Review change: the table now uses the shared DataTable (search, sort, a Status filter, columns
+            // dragged into another order)
+            <DataTable<Invoice>
+              id="portfolio-invoices"
+              label="invoices"
+              rows={invoices}
+              rowKey={(i) => i.date}
+              rowClassName={() => 'hc-c89-table__row'}
+              searchText={(i) => i.mobileMeta}
+              wrapClassName="hc-c89-table"
+              tableClassName="hc-c89-dt"
+              columns={[
+                // Review change: each column carries its width (its track in the row grid), so it moves with a dragged column
+                { key: 'date', label: 'Date', width: 'minmax(0, 1fr)', value: (i) => i.date, render: (i) => <span className="hc-medium-semibold">{i.date}</span> },
+                { key: 'doors', label: 'Doors', width: '70px', value: (i) => Number(i.doors), render: (i) => i.doors },
+                { key: 'amount', label: 'Amount', width: '100px', value: (i) => i.amount, render: (i) => i.amount },
+                { key: 'status', label: 'Status', width: '110px', className: 'hc-c89-col--flex', filter: true, value: () => 'Paid', render: () => <StatusPill label="Paid" tone="success" /> },
+              ]}
+            />
             )}
             <Banner tone="warning" title="If a payment fails">
               You get a 7-day grace period. After that the account is read-only: no new routine requests or approvals. Tenant emergencies keep working

@@ -4,6 +4,7 @@ import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { CreditsMeter } from '../../../components/CreditsMeter/CreditsMeter';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Select } from '../../../components/Select/Select';
 import { StatTile } from '../../../components/StatTile/StatTile';
@@ -40,7 +41,8 @@ const OWNED = accountHomes.filter((h) => h.meta.startsWith('Owner'));
 const START: Record<string, PlanKey> = Object.fromEntries(OWNED.map((h) => [h.id, h.meta.includes('Member') ? 'annual' : 'free']));
 
 /** Payment history: membership, credit packs and job payments (from C29's invoices and C30's history; invented) */
-const HISTORY: { date: string; item: string; amount: string; status: string; tone: StatusTone }[] = [
+type Payment = { date: string; item: string; amount: string; status: string; tone: StatusTone };
+const HISTORY: Payment[] = [
   { date: 'Nov 13, 2026', item: 'AC repair · held until sign-off', amount: '$374', status: 'Hold', tone: 'warning' },
   { date: 'Mar 15, 2026', item: 'Membership, annual · 2218 W Palm Ln', amount: '$49.00', status: 'Paid', tone: 'success' },
   { date: 'Mar 12, 2026', item: 'Pool pump holdback', amount: '$32', status: 'Released', tone: 'info' },
@@ -189,26 +191,22 @@ function MemberBilling(_: ScreenProps) {
         <div className="hc-web__cols">
           <div className="hc-c89-web__main">
             <h2 className="hc-large-bold">Payment history</h2>
-            <div className="hc-c89-table hc-c29-history" role="table" aria-label="Payment history">
-              <div className="hc-c89-table__row hc-c89-table__row--head" role="row">
-                <span role="columnheader">Date</span>
-                <span role="columnheader">Item</span>
-                <span role="columnheader">Amount</span>
-                <span role="columnheader">Status</span>
-              </div>
-              {HISTORY.map((h) => (
-                <div key={h.date + h.item} className="hc-c89-table__row" role="row">
-                  <span role="cell" className="hc-medium-semibold">
-                    {h.date}
-                  </span>
-                  <span role="cell">{h.item}</span>
-                  <span role="cell">{h.amount}</span>
-                  <span role="cell">
-                    <StatusPill label={h.status} tone={h.tone} />
-                  </span>
-                </div>
-              ))}
-            </div>
+            {/* Review change: through the shared DataTable (a real table now, styled like the C89 rows in the screen CSS):
+                search, sort by any column, filter (Status) and drag columns into another order */}
+            <DataTable<Payment>
+              id="billing-history"
+              label="payments"
+              rows={HISTORY}
+              rowKey={(h) => h.date + h.item}
+              wrapClassName="hc-c29-history"
+              tableClassName="hc-c29-history-table"
+              columns={[
+                { key: 'date', label: 'Date', className: 'hc-c29-history__date', value: (h) => h.date, render: (h) => <span className="hc-medium-semibold">{h.date}</span> },
+                { key: 'item', label: 'Item', value: (h) => h.item, render: (h) => h.item },
+                { key: 'amount', label: 'Amount', className: 'hc-c29-history__amount', value: (h) => h.amount, render: (h) => h.amount },
+                { key: 'status', label: 'Status', className: 'hc-c29-history__status', filter: true, value: (h) => h.status, render: (h) => <StatusPill label={h.status} tone={h.tone} /> },
+              ]}
+            />
             <Banner tone="success" title="Saved this year: $86">
               From 1 warranty claim filed for you. If an annual membership saves you less than $49, you get the difference back.
             </Banner>

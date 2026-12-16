@@ -13,7 +13,10 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import './C70-my-service-plans.css';
+
+type Plan = { id: string; plan: string; next: string; nextAt: string; price: string; status: string };
 
 /**
  * C70 My service plans — Figma mobile 218:20250, web 218:21760 (J1 Membership & credits step 9, last step).
@@ -43,6 +46,17 @@ export default function MyServicePlans(_: ScreenProps) {
 
   const desertStatus = paused ? 'Paused' : 'Active';
   const pauseLabel = paused ? 'Resume' : 'Pause';
+  // The web table's rows; `nextAt` is the next visit as a date, so Next visit sorts by it
+  const plans: Plan[] = [
+    { id: 'desert-air', plan: 'Desert Air · HVAC care', next: 'Mar 4 · 9–11 am', nextAt: '2027-03-04', price: '$15/mo', status: desertStatus },
+    ...(fresh ? [] : [{ id: 'glasswing', plan: 'Glasswing Pools · Monthly', next: 'Jan 5', nextAt: '2027-01-05', price: '$95/mo', status: 'Paused' }]),
+  ];
+  const planColumns: DataTableColumn<Plan>[] = [
+    { key: 'plan', label: 'Plan', className: 'hc-c70-col-plan', value: (p) => p.plan, render: (p) => p.plan },
+    { key: 'next', label: 'Next visit', className: 'hc-c70-col-next', value: (p) => p.nextAt, render: (p) => p.next },
+    { key: 'price', label: 'Price', className: 'hc-c70-col-price', value: (p) => p.price, render: (p) => p.price },
+    { key: 'status', label: 'Status', className: 'hc-c70-col-status', filter: true, value: (p) => p.status, render: (p) => p.status },
+  ];
 
   if (device === 'mobile') {
     return (
@@ -51,34 +65,50 @@ export default function MyServicePlans(_: ScreenProps) {
           {showEmpty ? (
             empty
           ) : (
-            <>
-              <Card>
-                <h2 className="hc-large-bold">Desert Air · HVAC care plan</h2>
-                <MetricRow label="Next visit" value="Mar 4 · 9–11 am" />
-                <MetricRow label="Price" value="$15 a month" />
-                <div className="hc-c70-pills">
-                  <StatusPill label={desertStatus} tone={paused ? 'warning' : 'success'} />
+            // Review change: the plan cards go through the shared DataTable's list layout: search, filter by Status and
+            // Sort by (the tools show once there are two plans)
+            <DataTable<Plan>
+              id="service-plans"
+              label="service plans"
+              layout="list"
+              rows={plans}
+              rowKey={(p) => p.id}
+              searchText={(p) => (p.id === 'desert-air' ? 'HVAC care plan Mar 4 · 9–11 am $15 a month' : 'Monthly service Paused until Jan 5 $95 a month')}
+              columns={planColumns}
+              renderList={(list) => (
+                <div className="hc-c70-stack">
+                  {list.map((p) =>
+                    p.id === 'desert-air' ? (
+                      <Card key={p.id}>
+                        <h2 className="hc-large-bold">Desert Air · HVAC care plan</h2>
+                        <MetricRow label="Next visit" value="Mar 4 · 9–11 am" />
+                        <MetricRow label="Price" value="$15 a month" />
+                        <div className="hc-c70-pills">
+                          <StatusPill label={desertStatus} tone={paused ? 'warning' : 'success'} />
+                        </div>
+                        <div className="hc-c70-actions">
+                          <Button variant="secondary" onClick={() => setPaused((x) => !x)}>
+                            {pauseLabel}
+                          </Button>
+                          <Button variant="secondary" onClick={flow.goBack}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </Card>
+                    ) : (
+                      <Card key={p.id}>
+                        <h2 className="hc-large-bold">Glasswing Pools · Monthly service</h2>
+                        <MetricRow label="Next visit" value="Paused until Jan 5" />
+                        <MetricRow label="Price" value="$95 a month" />
+                        <div className="hc-c70-pills">
+                          <StatusPill label="Paused" tone="warning" />
+                        </div>
+                      </Card>
+                    ),
+                  )}
                 </div>
-                <div className="hc-c70-actions">
-                  <Button variant="secondary" onClick={() => setPaused((p) => !p)}>
-                    {pauseLabel}
-                  </Button>
-                  <Button variant="secondary" onClick={flow.goBack}>
-                    Cancel
-                  </Button>
-                </div>
-              </Card>
-              {!fresh && (
-              <Card>
-                <h2 className="hc-large-bold">Glasswing Pools · Monthly service</h2>
-                <MetricRow label="Next visit" value="Paused until Jan 5" />
-                <MetricRow label="Price" value="$95 a month" />
-                <div className="hc-c70-pills">
-                  <StatusPill label="Paused" tone="warning" />
-                </div>
-              </Card>
               )}
-            </>
+            />
           )}
           <p className="hc-small hc-muted">Plan visits also appear in My projects.</p>
         </div>
@@ -98,32 +128,17 @@ export default function MyServicePlans(_: ScreenProps) {
         ) : (
           <div className="hc-web__cols">
             <div className="hc-web__col">
-              <table className="hc-c70-table">
-                <thead>
-                  <tr>
-                    <th>Plan</th>
-                    <th>Next visit</th>
-                    <th>Price</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Desert Air · HVAC care</td>
-                    <td>Mar 4 · 9–11 am</td>
-                    <td>$15/mo</td>
-                    <td>{desertStatus}</td>
-                  </tr>
-                  {!fresh && (
-                    <tr>
-                      <td>Glasswing Pools · Monthly</td>
-                      <td>Jan 5</td>
-                      <td>$95/mo</td>
-                      <td>Paused</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+              {/* Review change: the plans table uses the shared DataTable: search, sort by a column, filter by Status,
+                  drag columns into another order (the tools show once there are two plans) */}
+              <DataTable<Plan>
+                id="service-plans"
+                label="service plans"
+                rows={plans}
+                rowKey={(p) => p.id}
+                searchText={(p) => p.next}
+                tableClassName="hc-c70-table"
+                columns={planColumns}
+              />
               <div className="hc-c70-actions">
                 <Button variant="secondary" onClick={() => setPaused((p) => !p)}>
                   {pauseLabel}

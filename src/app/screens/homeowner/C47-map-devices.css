@@ -18,33 +18,34 @@
   gap: var(--hc-space-1);
 }
 
-.hc-c47-table {
-  display: flex;
-  flex-direction: column;
+/* Review change: a real table now (the shared DataTable), with the grid rows' look it had: a card, tinted header,
+   hairline rows, Room 200px and Link to item 260px, 16px between columns */
+.hc-web .hc-c47-table {
   overflow: hidden;
   border: var(--hc-hairline);
   border-radius: var(--hc-radius-md);
   background: var(--hc-card);
 }
-.hc-c47-table__head,
-.hc-c47-table__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px 260px;
-  gap: var(--hc-space-4);
-  align-items: center;
-  padding: var(--hc-space-3) var(--hc-space-4);
+.hc-web .hc-c47-dt { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.hc-web .hc-c47-dt :is(th, td) {
+  padding: var(--hc-space-3) var(--hc-space-2);
+  border-top: var(--hc-hairline);
+  text-align: left;
+  vertical-align: middle;
+  color: var(--hc-text);
+  font: var(--hc-type-medium);
 }
-.hc-c47-table__head {
+.hc-web .hc-c47-dt thead th {
   padding-block: var(--hc-space-2);
+  border-top: 0;
   background: var(--hc-tint);
   color: var(--hc-text-muted);
   font: var(--hc-type-small-semibold);
 }
-.hc-c47-table__row {
-  border-top: var(--hc-hairline);
-  color: var(--hc-text);
-  font: var(--hc-type-medium);
-}
+.hc-web .hc-c47-dt :is(th, td):first-child { padding-left: var(--hc-space-4); }
+.hc-web .hc-c47-dt :is(th, td):last-child { padding-right: var(--hc-space-4); }
+.hc-web .hc-c47-dt .hc-c47-dt__room { width: 200px; }
+.hc-web .hc-c47-dt .hc-c47-dt__link { width: 260px; }
 
 /* The link pill doubles as the picker trigger */
 .hc-c47-pill-btn {

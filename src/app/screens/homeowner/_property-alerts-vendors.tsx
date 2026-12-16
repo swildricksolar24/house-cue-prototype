@@ -1,5 +1,5 @@
-import { Fragment } from 'react';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import type { PortfolioProperty } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { useDetails, useTenants } from '../../prototype/portfolio';
@@ -66,31 +66,47 @@ export function NoticesList({ property: p, unit }: { property: PortfolioProperty
         <p className="hc-medium hc-muted">No notices. Everything at {p.short} is on track.</p>
       ) : (
         // Review change: a table with a header row, like the Tenants and Jobs tabs
-        <div className="hc-pav__table" role="table" aria-label="Lifecycle notices">
-          <div className="hc-pav__row hc-pav__row--notice hc-pav__row--head" role="row">
-            <span role="columnheader">Level</span>
-            <span role="columnheader">Notice</span>
-            <span role="columnheader">Next step</span>
-          </div>
-          {alerts.map((a) => (
-            <div key={a.id} className="hc-pav__row hc-pav__row--notice" role="row">
-              <span role="cell">
-                <StatusPill label={a.level} tone={a.tone} />
-              </span>
-              <span role="cell" className="hc-pav__text">
-                <span className="hc-medium-semibold">{a.title}</span>
-                <span className="hc-small hc-muted">{a.detail}</span>
-              </span>
-              <span role="cell">
-                {a.action && (
+        // Review change: the table now uses the shared DataTable (search, sort, a Level filter, columns dragged into
+        // another order)
+        <DataTable<Alert>
+          id="property-notices"
+          label="lifecycle notices"
+          rows={alerts}
+          rowKey={(a) => a.id}
+          searchText={(a) => a.detail}
+          wrapClassName="hc-pav__table"
+          tableClassName="hc-pav-dt hc-pav-dt--notice"
+          columns={[
+            // Review change: each column carries its width (its track in the row grid) and alignment, so both move with it
+            { key: 'level', label: 'Level', width: '96px', filter: true, value: (a) => a.level, render: (a) => <StatusPill label={a.level} tone={a.tone} /> },
+            {
+              key: 'notice',
+              label: 'Notice',
+              width: 'minmax(0, 1fr)',
+              className: 'hc-pav__text',
+              value: (a) => a.title,
+              render: (a) => (
+                <>
+                  <span className="hc-medium-semibold">{a.title}</span>
+                  <span className="hc-small hc-muted">{a.detail}</span>
+                </>
+              ),
+            },
+            {
+              key: 'next',
+              label: 'Next step',
+              fixed: true,
+              width: '96px',
+              className: 'hc-pav__col--end hc-pav__col--next',
+              render: (a) =>
+                a.action && (
                   <button type="button" className="hc-pav__action" onClick={a.action.onClick}>
                     <StatusPill label={a.action.label} tone="neutral" />
                   </button>
-                )}
-              </span>
-            </div>
-          ))}
-        </div>
+                ),
+            },
+          ]}
+        />
       )}
     </div>
   );
@@ -168,54 +184,47 @@ export function useVendors(p: PortfolioProperty, unit?: string): VendorRow[] {
 /** Review change: the Vendors & Contractors tab's content on a property's page */
 export function VendorsList({ property: p, unit }: { property: PortfolioProperty; unit?: string }) {
   const list = useVendors(p, unit);
-  const groups: { id: VendorRow['group']; title: string }[] = [
-    { id: 'worked', title: 'Worked here' },
-    { id: 'usual', title: 'Your usual pros for projects open here' },
-  ];
+  const groupTitle: Record<VendorRow['group'], string> = { worked: 'Worked here', usual: 'Your usual pros for projects open here' };
+  const groupLabel: Record<VendorRow['group'], string> = { worked: 'Worked here', usual: 'Usual pro' };
   return (
     <div className="hc-pav">
       {list.length === 0 ? (
         <p className="hc-medium hc-muted">No pros have worked at {p.short} yet. Vendors you add in Property details show here.</p>
       ) : (
-        // Review change: one table with a header row; each group is a tinted row inside it
-        <div className="hc-pav__table" role="table" aria-label="Vendors and contractors">
-          <div className="hc-pav__row hc-pav__row--vendor hc-pav__row--head" role="row">
-            <span role="columnheader">Vendor</span>
-            <span role="columnheader">Trade</span>
-            <span role="columnheader">Rating</span>
-            <span role="columnheader">Phone</span>
-          </div>
-          {groups.map((g) => {
-            const items = list.filter((v) => v.group === g.id);
-            if (!items.length) return null;
-            return (
-              <Fragment key={g.id}>
-                <div className="hc-pav__row hc-pav__row--group" role="row">
-                  <span role="cell" className="hc-small hc-muted">
-                    {g.title}
-                  </span>
-                </div>
-                {items.map((v) => (
-                  <div key={v.name} className="hc-pav__row hc-pav__row--vendor" role="row">
-                    <span role="cell" className="hc-pav__text">
-                      <span className="hc-medium-semibold">{v.name}</span>
-                      <span className="hc-small hc-muted">{v.note}</span>
-                    </span>
-                    <span role="cell">
-                      <StatusPill label={v.trade} tone="neutral" />
-                    </span>
-                    <span role="cell" className="hc-small hc-pav__meta">
-                      {v.rating ? `★ ${v.rating}` : '—'}
-                    </span>
-                    <span role="cell" className="hc-small hc-pav__meta">
-                      {v.phone}
-                    </span>
-                  </div>
-                ))}
-              </Fragment>
-            );
-          })}
-        </div>
+        // Review change: one table with a header row
+        // Review change: the table now uses the shared DataTable (search, sort, a Source and Trade filter, columns dragged
+        // into another order). The two groups (Worked here, Your usual pros for projects open here) were tinted rows
+        // inside the table; a row can't sit between DataTable rows, so each vendor's group is its Source column, worked
+        // here first
+        <DataTable<VendorRow>
+          id="property-vendors"
+          label="vendors"
+          rows={list}
+          rowKey={(v) => v.name}
+          searchText={(v) => [v.note, groupTitle[v.group]].join(' ')}
+          wrapClassName="hc-pav__table"
+          tableClassName="hc-pav-dt hc-pav-dt--vendor"
+          columns={[
+            {
+              key: 'vendor',
+              label: 'Vendor',
+              // Review change: each column carries its width (its track in the row grid) and alignment, so both move with it
+              width: 'minmax(0, 1fr)',
+              className: 'hc-pav__text',
+              value: (v) => v.name,
+              render: (v) => (
+                <>
+                  <span className="hc-medium-semibold">{v.name}</span>
+                  <span className="hc-small hc-muted">{v.note}</span>
+                </>
+              ),
+            },
+            { key: 'source', label: 'Source', width: '88px', filter: true, value: (v) => groupLabel[v.group], render: (v) => <span className="hc-small hc-muted">{groupLabel[v.group]}</span> },
+            { key: 'trade', label: 'Trade', width: '112px', className: 'hc-pav__col--wide', filter: true, value: (v) => v.trade, render: (v) => <StatusPill label={v.trade} tone="neutral" /> },
+            { key: 'rating', label: 'Rating', width: '56px', className: 'hc-pav__col--wide', value: (v) => v.rating ?? null, render: (v) => <span className="hc-small hc-pav__meta">{v.rating ? `★ ${v.rating}` : '—'}</span> },
+            { key: 'phone', label: 'Phone', width: '120px', className: 'hc-pav__col--wide hc-pav__col--end', value: (v) => v.phone, render: (v) => <span className="hc-small hc-pav__meta">{v.phone}</span> },
+          ]}
+        />
       )}
     </div>
   );

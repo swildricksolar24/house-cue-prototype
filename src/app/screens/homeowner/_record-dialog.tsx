@@ -65,7 +65,7 @@ function Actions({ children }: { children: ReactNode }) {
  * happening (the description and what was attached), the pro once booked (rating, reviews, in network) and how payment
  * works; Message Pro or Ask Agent at the bottom, Open Project in the footer.
  */
-function ProjectView({ job: j, for: forWhat, onClose }: { job: OwnerJob; for: string; onClose: () => void }) {
+function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: OwnerJob; for: string; onClose: () => void; onOpenAppliance?: () => void }) {
   const navigate = useNavigate();
   const flow = useFlow();
   const pro = j.proId ? vendors.find((v) => v.id === j.proId) : undefined;
@@ -104,7 +104,17 @@ function ProjectView({ job: j, for: forWhat, onClose }: { job: OwnerJob; for: st
         </Section>
         <Section id="hc-record-project" title="Project Details">
           {rows([
-            ['For', forWhat],
+            // Review change: the appliance it's for opens its pop-up (the footer already has Ask Agent / Message Pro)
+            [
+              'For',
+              onOpenAppliance ? (
+                <Button variant="link" size="small" onClick={onOpenAppliance}>
+                  {forWhat}
+                </Button>
+              ) : (
+                forWhat
+              ),
+            ],
             ...(j.room ? ([['Room', j.room]] as [string, ReactNode][]) : []),
             [j.stage === 'booked' ? 'Visit' : 'When', when],
             ['How Soon', URGENCY[j.urgency] ?? 'This week'],
@@ -223,7 +233,7 @@ function PastProjectView({ record, onClose, onOpenAppliance }: { record: Extract
 export function RecordDialog({ record, onClose, onOpenAppliance }: { record: RecordView; onClose: () => void; onOpenAppliance?: () => void }) {
   const flow = useFlow();
 
-  if (record.kind === 'project') return <ProjectView job={record.job} for={record.for} onClose={onClose} />;
+  if (record.kind === 'project') return <ProjectView job={record.job} for={record.for} onClose={onClose} onOpenAppliance={onOpenAppliance} />;
   if (record.kind === 'history' && record.entry.kind === 'Project') return <PastProjectView record={record} onClose={onClose} onOpenAppliance={onOpenAppliance} />;
 
   if (record.kind === 'history') {
@@ -275,6 +285,7 @@ export function RecordDialog({ record, onClose, onOpenAppliance }: { record: Rec
       countsAsEdit={false}
       submitLabel={t ? 'Open Task' : 'Done'}
       cancelLabel={t ? 'Close' : null}
+      extraAction={onOpenAppliance ? { label: 'Open Appliance', variant: 'secondary', onClick: onOpenAppliance } : undefined}
       onSave={() => (t ? open() : onClose())}
       onCancel={onClose}
     >

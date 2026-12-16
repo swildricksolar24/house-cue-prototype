@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { usePropertyAddress } from '../../prototype/homeNickname';
 import { homeTab, propertiesPath } from './_home-links';
 import { useSearchParams } from 'react-router-dom';
@@ -168,105 +169,127 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
 
   // Review change: on web the queue is a table (Document with where it was found, Suggested item, answer buttons) instead of cards. Other
   // item swaps the row's suggestion for the item picker, and its buttons for File it / Cancel.
-  const table = (
-    <div className="hc-c93-table-wrap">
-      <table className="hc-c93-table" aria-label={`Documents to check (${n})`}>
-        <thead>
-          <tr>
-            <th scope="col">Document</th>
-            <th scope="col" className="hc-c93-table__item">Suggested item</th>
-            <th scope="col" className="hc-c93-table__answer">Is it yours?</th>
-          </tr>
-        </thead>
-        <tbody>
-          {queue.map((doc) => {
-            const open = picking === doc.id;
-            return (
-              <tr key={doc.id}>
-                <th scope="row">
-                  <span className="hc-c93-table__doc">
-                    <span className="hc-c93-table__icon" aria-hidden>
-                      <Icon name="document" size={20} />
-                    </span>
-                    <span className="hc-c93-table__name">
-                      {doc.title}
-                      <span className="hc-small hc-muted">{doc.meta}</span>
-                    </span>
-                  </span>
-                </th>
-                <td>
-                  {open ? (
-                    <Select
-                      label={`Which item is ${doc.title} for?`}
-                      hideLabel
-                      placeholder="Choose an item"
-                      options={homeItems.filter((i) => i.id !== doc.guess).map((i) => ({ value: i.id, label: `${i.name} (${i.where.toLowerCase()})` }))}
-                      value={picked}
-                      onValueChange={setPicked}
-                    />
-                  ) : (
-                    doc.guessLabel
-                  )}
-                </td>
-                <td>
-                  <div className="hc-c93-table__actions">
-                    {open ? (
-                      <>
-                        <Button size="small" onClick={picked ? () => answer(doc, 'other') : undefined} disabled={!picked}>
-                          File it
-                        </Button>
-                        <Button size="small" variant="secondary" onClick={() => setPicking(null)}>
-                          Cancel
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button size="small" onClick={() => answer(doc, 'yes')} aria-label={`Yes, ${doc.title} is for ${doc.guessLabel}`}>
-                          Yes
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="secondary"
-                          onClick={() => {
-                            setPicking(doc.id);
-                            setPicked('');
-                          }}
-                        >
-                          Other item
-                        </Button>
-                        <Button size="small" variant="secondary" onClick={() => answer(doc, 'not-mine')}>
-                          Not mine
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+  const answerButtons = (doc: Doc) => (
+    <div className="hc-c93-table__actions">
+      {picking === doc.id ? (
+        <>
+          <Button size="small" onClick={picked ? () => answer(doc, 'other') : undefined} disabled={!picked}>
+            File it
+          </Button>
+          <Button size="small" variant="secondary" onClick={() => setPicking(null)}>
+            Cancel
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button size="small" onClick={() => answer(doc, 'yes')} aria-label={`Yes, ${doc.title} is for ${doc.guessLabel}`}>
+            Yes
+          </Button>
+          <Button
+            size="small"
+            variant="secondary"
+            onClick={() => {
+              setPicking(doc.id);
+              setPicked('');
+            }}
+          >
+            Other item
+          </Button>
+          <Button size="small" variant="secondary" onClick={() => answer(doc, 'not-mine')}>
+            Not mine
+          </Button>
+        </>
+      )}
     </div>
+  );
+  // Review change: the queue goes through the shared DataTable: search (title, where it was found), sort by Document or
+  // Suggested item, filter by Suggested item, and drag the columns into another order; on the phone the same search,
+  // filter and Sort by over the cards (two cards, then the rest summed up, as before).
+  const columns: DataTableColumn<Doc>[] = [
+    {
+      key: 'document',
+      label: 'Document',
+      rowHeader: true,
+      value: (doc) => doc.title,
+      render: (doc) => (
+        <span className="hc-c93-table__doc">
+          <span className="hc-c93-table__icon" aria-hidden>
+            <Icon name="document" size={20} />
+          </span>
+          <span className="hc-c93-table__name">
+            {doc.title}
+            <span className="hc-small hc-muted">{doc.meta}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'item',
+      label: 'Suggested item',
+      className: 'hc-c93-table__item',
+      filter: true,
+      value: (doc) => doc.guessLabel,
+      render: (doc) =>
+        picking === doc.id ? (
+          <Select
+            label={`Which item is ${doc.title} for?`}
+            hideLabel
+            placeholder="Choose an item"
+            options={homeItems.filter((i) => i.id !== doc.guess).map((i) => ({ value: i.id, label: `${i.name} (${i.where.toLowerCase()})` }))}
+            value={picked}
+            onValueChange={setPicked}
+          />
+        ) : (
+          doc.guessLabel
+        ),
+    },
+    {
+      key: 'answer',
+      label: 'Is it yours?',
+      className: 'hc-c93-table__answer',
+      fixed: true,
+      render: (doc) => answerButtons(doc),
+    },
+  ];
+  const queueTable = (renderList?: (shown: Doc[]) => ReactNode) => (
+    <DataTable<Doc>
+      id="c93-documents"
+      label="documents to check"
+      layout={renderList ? 'list' : 'table'}
+      renderList={renderList}
+      rows={queue}
+      rowKey={(doc) => doc.id}
+      searchText={(doc) => doc.meta}
+      wrapClassName="hc-c93-table-wrap"
+      tableClassName="hc-c93-table"
+      columns={columns}
+    />
   );
 
   const status = done && <Banner tone="success">{done}</Banner>;
 
   if (device === 'mobile') {
-    const shown = queue.slice(0, 2);
-    const rest = queue.slice(2);
     return (
       <MobileShell header={{ title: 'Is this yours?', onBack: back }} tab="home">
         {state ?? (
           <>
             <p className="hc-medium hc-muted">{intro}</p>
             {status}
-            {shown.map(card)}
-            {rest.length > 0 && (
-              <ListRow
-                title={`${rest.length} more document${rest.length === 1 ? '' : 's'}`}
-                description={rest.map((d) => d.title).join(', ')}
-              />
-            )}
+            {queueTable((found) => {
+              const shown = found.slice(0, 2);
+              const rest = found.slice(2);
+              return (
+                <>
+                  {shown.map(card)}
+                  {rest.length > 0 && (
+                    <ListRow
+                      title={`${rest.length} more document${rest.length === 1 ? '' : 's'}`}
+                      description={rest.map((d) => d.title).join(', ')}
+                    />
+                  )}
+                </>
+              );
+            })}
             <p className="hc-small hc-muted">“Not mine” moves it to Unsorted. Nothing is deleted.</p>
             {unsortedLink}
           </>
@@ -292,7 +315,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
               <p className="hc-medium hc-muted">{intro} “Not mine” moves it to Unsorted; nothing is deleted.</p>
             </header>
             {status}
-            {table}
+            {queueTable()}
             {unsortedLink}
           </>
         )}

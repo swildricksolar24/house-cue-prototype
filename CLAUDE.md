@@ -41,4 +41,4 @@ Ports 5174 / 6008 are chosen so House Cue can run next to hub360 (5173 / 6007). 
 
 ## Known gaps
 
-Patterns several screens rebuilt locally that should become shared components: segmented control, Dialog and bottom Sheet, data Table, chat composer. Also: TaskRow lacks a neutral tag tone, ListRow is not clickable, ActionCard always shows three buttons, no `mic` icon, MobileShell body gap is fixed at 16px. Many Figma frames still use an older secondary-button / input-label style (light border, muted label) that differs from the current HC/Button and HC/Input specs; the code follows the component specs.
+Patterns several screens rebuilt locally that should become shared components: segmented control, Dialog and bottom Sheet, chat composer (data tables now use the shared DataTable). Also: TaskRow lacks a neutral tag tone, ListRow is not clickable, ActionCard always shows three buttons, no `mic` icon, MobileShell body gap is fixed at 16px. Many Figma frames still use an older secondary-button / input-label style (light border, muted label) that differs from the current HC/Button and HC/Input specs; the code follows the component specs.

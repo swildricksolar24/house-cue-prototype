@@ -9,6 +9,7 @@ import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { portfolioProperties, type PortfolioProperty } from '../../data/sample';
 import { useDemoActions } from '../../prototype/DemoTools';
@@ -220,6 +221,8 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
   const newLandlord = useNewUser() === 'landlord';
   const all = withoutRemoved([...(newLandlord ? [] : portfolioProperties), ...added]);
   const managers = useManagers();
+  // Review change: what a manager can be found by in the tables' search (besides the columns)
+  const managerSearch = (m: Manager) => [m.company ?? '', m.contact, m.phone ?? ''].join(' ');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = managers.find((m) => m.id === selectedId) ?? managers[0];
 
@@ -468,56 +471,73 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
             {/* Review change: the rows match the web table: initials avatar, the name (bigger), company and a
                 tap-to-call phone, then properties, permissions and limit, with the status at the right; the
                 selected row has a blue bar and a blue avatar (were HC/List Rows with one line of text) */}
-            <div className="hc-c88-rows" role="list" aria-label="Property managers">
-              {managers.map((m) => {
-                const phone = phoneOf(m);
-                const on = m.id === selected?.id;
-                return (
-                  <div key={m.id} role="listitem" className={`hc-c88-row${on ? ' hc-c88-row--selected' : ''}`} onClick={() => select(m.id)}>
-                    <span className="hc-c88-avatar" aria-hidden>
-                      {initials(m.name)}
-                    </span>
-                    <div className="hc-c88-row__body">
-                      <div className="hc-c88-row__top">
-                        <button type="button" className="hc-c88-table__pick" aria-pressed={on} onClick={() => select(m.id)}>
-                          {m.name}
-                        </button>
-                        <StatusPill label={m.status} tone={m.status === 'Active' ? 'success' : 'warning'} />
-                      </div>
-                      <span className="hc-c88-table__sub">
-                        {m.company ?? (phone ? null : m.contact)}
-                        {phone && (
-                          <>
-                            {m.company ? ' · ' : null}
-                            <a className="hc-c88-tel" href={telHref(phone)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${m.name}, ${phone}`}>
-                              {phone}
-                              <span className="hc-c88-tel__icon"><Icon name="phone" size={16} aria-hidden /></span>
-                            </a>
-                          </>
-                        )}
-                      </span>
-                      <div className="hc-c88-row__foot">
-                        <span className="hc-c88-row__meta">
-                          {m.properties.length} of {all.length} properties · {PERM_ROWS.filter((r) => m.perms[r.key]).length} of {PERM_ROWS.length} on · ${m.limit} per request
+            {/* Review change: the list now uses the shared DataTable's list layout (search, a Status filter, Sort by) */}
+            <DataTable<Manager>
+              id="property-managers-list"
+              label="property managers"
+              layout="list"
+              rows={managers}
+              rowKey={(m) => m.id}
+              searchText={managerSearch}
+              columns={[
+                { key: 'manager', label: 'Manager', value: (m) => m.name, render: (m) => m.name },
+                { key: 'properties', label: 'Properties', value: (m) => m.properties.length, render: (m) => m.properties.length },
+                { key: 'limit', label: 'Limit', value: (m) => m.limit, render: (m) => m.limit },
+                { key: 'status', label: 'Status', filter: true, value: (m) => m.status, render: (m) => m.status },
+              ]}
+              renderList={(found) => (
+                <div className="hc-c88-rows" role="list" aria-label="Property managers">
+                  {found.map((m) => {
+                    const phone = phoneOf(m);
+                    const on = m.id === selected?.id;
+                    return (
+                      <div key={m.id} role="listitem" className={`hc-c88-row${on ? ' hc-c88-row--selected' : ''}`} onClick={() => select(m.id)}>
+                        <span className="hc-c88-avatar" aria-hidden>
+                          {initials(m.name)}
                         </span>
-                        <Button
-                          variant="secondary"
-                          size="tiny"
-                          className="hc-c88-details-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setViewingId(m.id);
-                          }}
-                          aria-label={`View details about ${m.name}`}
-                        >
-                          Details
-                        </Button>
+                        <div className="hc-c88-row__body">
+                          <div className="hc-c88-row__top">
+                            <button type="button" className="hc-c88-table__pick" aria-pressed={on} onClick={() => select(m.id)}>
+                              {m.name}
+                            </button>
+                            <StatusPill label={m.status} tone={m.status === 'Active' ? 'success' : 'warning'} />
+                          </div>
+                          <span className="hc-c88-table__sub">
+                            {m.company ?? (phone ? null : m.contact)}
+                            {phone && (
+                              <>
+                                {m.company ? ' · ' : null}
+                                <a className="hc-c88-tel" href={telHref(phone)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${m.name}, ${phone}`}>
+                                  {phone}
+                                  <span className="hc-c88-tel__icon"><Icon name="phone" size={16} aria-hidden /></span>
+                                </a>
+                              </>
+                            )}
+                          </span>
+                          <div className="hc-c88-row__foot">
+                            <span className="hc-c88-row__meta">
+                              {m.properties.length} of {all.length} properties · {PERM_ROWS.filter((r) => m.perms[r.key]).length} of {PERM_ROWS.length} on · ${m.limit} per request
+                            </span>
+                            <Button
+                              variant="secondary"
+                              size="tiny"
+                              className="hc-c88-details-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setViewingId(m.id);
+                              }}
+                              aria-label={`View details about ${m.name}`}
+                            >
+                              Details
+                            </Button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
+              )}
+            />
             {selected && (
               <section className="hc-c88-card__detail" aria-label={`${selected.name}’s permissions`}>
                 {managerCard(selected)}
@@ -547,67 +567,87 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
         <div className="hc-c88-web__main">
           {stateBlock ?? (
             <Card className="hc-c88-card">
-              <div className="hc-c88-table" role="table" aria-label="Property managers">
-                {/* Review change: the rows redesigned: an initials avatar with the name and company or contact, the
-                    properties and permissions as counts with a line under each, the limit per request, and the status;
-                    the selected row has a blue bar at its left */}
-                <div className="hc-c88-table__row hc-c88-table__row--head" role="row">
-                  <span role="columnheader">Manager</span>
-                  <span role="columnheader">Properties</span>
-                  <span role="columnheader">Can do</span>
-                  <span role="columnheader">Limit</span>
-                  <span role="columnheader">Status</span>
-                  <span role="columnheader">
-                    <span className="hc-visually-hidden">Details</span>
-                  </span>
-                </div>
-                {managers.map((m) => (
-                  // The row shows this manager's permissions in the card; the name is the keyboard target
-                  <div
-                    key={m.id}
-                    role="row"
-                    className={`hc-c88-table__row hc-c88-table__row--body${m.id === selected?.id ? ' hc-c88-table__row--selected' : ''}`}
-                    onClick={() => select(m.id)}
-                  >
-                    <span role="cell" className="hc-c88-table__who">
-                      <span className="hc-c88-avatar" aria-hidden>
-                        {initials(m.name)}
-                      </span>
-                      <span className="hc-c88-table__stack">
-                        <button type="button" className="hc-c88-table__pick" aria-pressed={m.id === selected?.id} onClick={() => select(m.id)}>
-                          {m.name}
-                        </button>
-                        <span className="hc-c88-table__sub">
-                          {m.company ?? (phoneOf(m) ? null : m.contact)}
-                          {phoneOf(m) && (
-                            <>
-                              {m.company ? ' · ' : null}
-                              <a className="hc-c88-tel" href={telHref(phoneOf(m)!)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${m.name}, ${phoneOf(m)}`}>
-                                {phoneOf(m)}
-                                <span className="hc-c88-tel__icon"><Icon name="phone" size={16} aria-hidden /></span>
-                              </a>
-                            </>
-                          )}
+              {/* Review change: the rows redesigned: an initials avatar with the name and company or contact, the
+                  properties and permissions as counts with a line under each, the limit per request, and the status;
+                  the selected row has a blue bar at its left */}
+              {/* Review change: the table now uses the shared DataTable (search, sort, a Status filter, columns dragged
+                  into another order); a row shows this manager's permissions in the card */}
+              <DataTable<Manager>
+                id="property-managers"
+                label="property managers"
+                rows={managers}
+                rowKey={(m) => m.id}
+                onRowClick={(m) => select(m.id)}
+                rowClassName={(m) => `hc-c88-table__row hc-c88-table__row--body${m.id === selected?.id ? ' hc-c88-table__row--selected' : ''}`}
+                searchText={managerSearch}
+                wrapClassName="hc-c88-table"
+                tableClassName="hc-c88-dt"
+                columns={[
+                  {
+                    key: 'manager',
+                    label: 'Manager',
+                    // Review change: each column carries its width (its track in the row grid), so it moves with a dragged column
+                    width: 'minmax(180px, 1fr)',
+                    className: 'hc-c88-table__who',
+                    value: (m) => m.name,
+                    render: (m) => (
+                      <>
+                        <span className="hc-c88-avatar" aria-hidden>
+                          {initials(m.name)}
                         </span>
-                      </span>
-                    </span>
-                    <span role="cell" className="hc-c88-table__stack">
+                        <span className="hc-c88-table__stack">
+                          <button type="button" className="hc-c88-table__pick" aria-pressed={m.id === selected?.id} onClick={() => select(m.id)}>
+                            {m.name}
+                          </button>
+                          <span className="hc-c88-table__sub">
+                            {m.company ?? (phoneOf(m) ? null : m.contact)}
+                            {phoneOf(m) && (
+                              <>
+                                {m.company ? ' · ' : null}
+                                <a className="hc-c88-tel" href={telHref(phoneOf(m)!)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${m.name}, ${phoneOf(m)}`}>
+                                  {phoneOf(m)}
+                                  <span className="hc-c88-tel__icon"><Icon name="phone" size={16} aria-hidden /></span>
+                                </a>
+                              </>
+                            )}
+                          </span>
+                        </span>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'properties',
+                    label: 'Properties',
+                    width: '72px',
+                    className: 'hc-c88-table__stack',
+                    value: (m) => m.properties.length,
+                    render: (m) => (
                       <span>
                         {m.properties.length} of {all.length}
                       </span>
-                    </span>
-                    <span role="cell" className="hc-c88-table__stack" title={permSummary(m.perms)}>
-                      <span>
+                    ),
+                  },
+                  {
+                    key: 'perms',
+                    label: 'Can do',
+                    width: '64px',
+                    className: 'hc-c88-table__stack',
+                    value: (m) => PERM_ROWS.filter((r) => m.perms[r.key]).length,
+                    render: (m) => (
+                      <span title={permSummary(m.perms)}>
                         {PERM_ROWS.filter((r) => m.perms[r.key]).length} of {PERM_ROWS.length}
                       </span>
-                    </span>
-                    <span role="cell" className="hc-c88-table__stack">
-                      <span>${m.limit}</span>
-                    </span>
-                    <span role="cell">
-                      <StatusPill label={m.status} tone={m.status === 'Active' ? 'success' : 'warning'} />
-                    </span>
-                    <span role="cell" className="hc-c88-table__end">
+                    ),
+                  },
+                  { key: 'limit', label: 'Limit', width: '64px', className: 'hc-c88-table__stack', value: (m) => m.limit, render: (m) => <span>${m.limit}</span> },
+                  { key: 'status', label: 'Status', width: '104px', filter: true, value: (m) => m.status, render: (m) => <StatusPill label={m.status} tone={m.status === 'Active' ? 'success' : 'warning'} /> },
+                  {
+                    key: 'details',
+                    label: '',
+                    fixed: true,
+                    width: 'auto',
+                    className: 'hc-c88-table__end',
+                    render: (m) => (
                       <Button
                         variant="secondary"
                         size="tiny"
@@ -620,10 +660,10 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
                       >
                         Details
                       </Button>
-                    </span>
-                  </div>
-                ))}
-              </div>
+                    ),
+                  },
+                ]}
+              />
               {selected && (
                 <section className="hc-c88-card__detail" aria-label={`${selected.name}’s permissions`}>
                   {managerCard(selected)}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
@@ -84,32 +85,50 @@ export default function EmailImportReview(_: ScreenProps) {
             ))}
           </ChipGroup>
           {!state && <NeedsReviewBanner fromEmail />}
-          {state ??
-            cards.map((d) => (
-              <Card key={d.id} as="article">
-                <div className="hc-c45-card__row">
-                  <h2 className="hc-large-bold">{d.title}</h2>
-                  <StatusPill label={d.type} tone={d.tone} />
-                </div>
-                <p className="hc-small hc-muted">{d.meta}</p>
-                <p className="hc-small hc-muted">{d.suggestion}</p>
-                <div className="hc-c45-card__actions">
-                  {d.id === 'wh' ? (
-                    <>
-                      <Button onClick={() => resolve(d.id, 'kept')}>Keep</Button>
-                      <Button variant="secondary" onClick={() => resolve(d.id, 'kept')}>
-                        Link to item
+          {/* Review change: the cards through the shared DataTable's list layout: search, filter (Type, From) and Sort by */}
+          {state ?? (
+            <DataTable<Doc>
+              id="email-import-review"
+              label="documents found"
+              layout="list"
+              rows={cards}
+              rowKey={(d) => d.id}
+              searchText={(d) => [d.meta, d.suggestion].join(' ')}
+              columns={[
+                { key: 'document', label: 'Document', value: (d) => d.title, render: (d) => d.title },
+                { key: 'type', label: 'Type', filter: true, value: (d) => d.type, render: (d) => d.type },
+                { key: 'from', label: 'From', filter: true, value: (d) => d.from, render: (d) => d.from },
+                { key: 'date', label: 'Date', value: (d) => d.date, render: (d) => d.date },
+              ]}
+              renderList={(shown) =>
+                shown.map((d) => (
+                  <Card key={d.id} as="article">
+                    <div className="hc-c45-card__row">
+                      <h2 className="hc-large-bold">{d.title}</h2>
+                      <StatusPill label={d.type} tone={d.tone} />
+                    </div>
+                    <p className="hc-small hc-muted">{d.meta}</p>
+                    <p className="hc-small hc-muted">{d.suggestion}</p>
+                    <div className="hc-c45-card__actions">
+                      {d.id === 'wh' ? (
+                        <>
+                          <Button onClick={() => resolve(d.id, 'kept')}>Keep</Button>
+                          <Button variant="secondary" onClick={() => resolve(d.id, 'kept')}>
+                            Link to item
+                          </Button>
+                        </>
+                      ) : (
+                        <Button onClick={() => resolve(d.id, 'kept')}>Add item</Button>
+                      )}
+                      <Button variant="secondary" onClick={() => resolve(d.id, 'ignored')}>
+                        Ignore
                       </Button>
-                    </>
-                  ) : (
-                    <Button onClick={() => resolve(d.id, 'kept')}>Add item</Button>
-                  )}
-                  <Button variant="secondary" onClick={() => resolve(d.id, 'ignored')}>
-                    Ignore
-                  </Button>
-                </div>
-              </Card>
-            ))}
+                    </div>
+                  </Card>
+                ))
+              }
+            />
+          )}
         </div>
       </MobileShell>
     );
@@ -129,42 +148,53 @@ export default function EmailImportReview(_: ScreenProps) {
           <Button onClick={flow.goNext}>Done</Button>
         </header>
         {!state && <NeedsReviewBanner fromEmail />}
-        <div className="hc-c45-table" role="table" aria-label="Documents found">
-          <div className="hc-c45-table__head" role="row">
-            {['Document', 'Type', 'From', 'Date', 'Amount', 'Suggested item', 'Action'].map((h) => (
-              <span key={h} role="columnheader">
-                {h}
-              </span>
-            ))}
-          </div>
-          {state ? (
+        {/* Review change: the documents through the shared DataTable (a real table, styled like the grid rows in the
+            screen CSS): search, sort by any column, filter (Type, From, Suggested item) and drag columns into another
+            order. The empty, loading and error states keep the header row with the state under it. */}
+        {state ? (
+          <div className="hc-c45-table" role="table" aria-label="Documents found">
+            <div className="hc-c45-table__head" role="row">
+              {['Document', 'Type', 'From', 'Date', 'Amount', 'Suggested item', 'Action'].map((h) => (
+                <span key={h} role="columnheader">
+                  {h}
+                </span>
+              ))}
+            </div>
             <div className="hc-c45-table__state">{state}</div>
-          ) : (
-            DOCS.map((d) => (
-              <div key={d.id} className="hc-c45-table__row" role="row">
-                <span role="cell" className="hc-medium-semibold">
-                  {d.title}
-                </span>
-                <span role="cell">
-                  <StatusPill label={d.type} tone={d.tone} />
-                </span>
-                <span role="cell">{d.from}</span>
-                <span role="cell">{d.date}</span>
-                <span role="cell">{d.amount}</span>
-                <span role="cell">{d.item}</span>
-                <span role="cell">
-                  {resolved[d.id] ? (
+          </div>
+        ) : (
+          <DataTable<Doc>
+            id="email-import-review"
+            label="documents found"
+            rows={DOCS}
+            rowKey={(d) => d.id}
+            searchText={(d) => [d.meta, d.suggestion].join(' ')}
+            wrapClassName="hc-c45-dt-wrap"
+            tableClassName="hc-c45-dt"
+            columns={[
+              { key: 'document', label: 'Document', value: (d) => d.title, render: (d) => <span className="hc-medium-semibold">{d.title}</span> },
+              { key: 'type', label: 'Type', className: 'hc-c45-dt__type', filter: true, value: (d) => d.type, render: (d) => <StatusPill label={d.type} tone={d.tone} /> },
+              { key: 'from', label: 'From', className: 'hc-c45-dt__from', filter: true, value: (d) => d.from, render: (d) => d.from },
+              { key: 'date', label: 'Date', className: 'hc-c45-dt__date', value: (d) => d.date, render: (d) => d.date },
+              { key: 'amount', label: 'Amount', className: 'hc-c45-dt__amount', value: (d) => d.amount, render: (d) => d.amount },
+              { key: 'item', label: 'Suggested item', className: 'hc-c45-dt__item', filter: true, value: (d) => d.item, render: (d) => d.item },
+              {
+                key: 'action',
+                label: 'Action',
+                className: 'hc-c45-dt__action',
+                fixed: true,
+                render: (d) =>
+                  resolved[d.id] ? (
                     <StatusPill label="Kept" tone="success" />
                   ) : (
                     <Button variant="secondary" onClick={() => resolve(d.id, 'kept')}>
                       {d.action}
                     </Button>
-                  )}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
+                  ),
+              },
+            ]}
+          />
+        )}
       </div>
     </WebShell>
   );

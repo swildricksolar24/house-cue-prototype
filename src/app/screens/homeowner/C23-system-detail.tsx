@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { isValidElement, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { logActivity } from '../../prototype/activityLog';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEmbedded } from '../../shells/Embedded';
@@ -26,6 +26,7 @@ import { asDocRow, docsLinkedToItem, useLinkedDocsChanged } from './_linked-docs
 import { findItem, isAddedItem, loadItemExtras, saveItemExtras } from './_items';
 import { planTaskId, savedItemTasks } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
+import { DocumentDialog, type DocView } from './_document-dialog';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -37,6 +38,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import './C40-my-jobs.css';
 import './C79-portfolio-dashboard.css';
 import './C23-system-detail.css';
+import { DataTable } from '../../../components/DataTable/DataTable';
 
 // Review change: Overview first (the item's details and photo), then the rest
 // Review change: Upcoming (was Tasks): the appliance's upkeep from the plan and its open projects
@@ -140,6 +142,7 @@ function ItemPage(_: ScreenProps) {
   const [webEdit, setWebEdit] = useState(false);
   const addedDocs: DocRow[] = extras.docs ?? [];
   const [addingDoc, setAddingDoc] = useState(false);
+  const [docView, setDocView] = useState<DocView | null>(null);
   // Review change: edits to Brand, Model, Serial, Location and Expected Life are kept too (item extras), once the edit
   // ends: web's Done, or the phone row closing (Enter, tapping away, or a room picked). Only what changed is saved; an
   // emptied field reads "Not added". Brand and Model are also kept together as the model the lists show ("Trane XR14").
@@ -257,62 +260,70 @@ function ItemPage(_: ScreenProps) {
       r.onClick();
     }
   };
-  const itemTable = (cols: string[], rows: ItemRow[]) =>
-    device === 'mobile' ? (
-      <div className="hc-c40-tenant-list">
-        {rows.map((r) => (
-          <div
-            key={r.key}
-            className={r.onClick ? 'hc-c40-tenant-row hc-c40-tenant-row--link' : 'hc-c40-tenant-row'}
-            onClick={r.onClick}
-            onKeyDown={onRowKey(r)}
-            role={r.onClick ? 'button' : undefined}
-            tabIndex={r.onClick ? 0 : undefined}
-          >
-            {tile(r.icon)}
-            <div className="hc-c40-tenant-row__text">
-              <p className="hc-medium-semibold">{r.title}</p>
-              <p className="hc-small hc-muted">{r.mobileSub}</p>
+  // Review change: through the shared DataTable: search, sort by any column, filter (Done by, Account and the status
+  // column) and drag columns into another order; on the phone the same rows as a list, with search, filter and Sort by
+  const textOf = (n: ReactNode) => (typeof n === 'string' || typeof n === 'number' ? n : undefined);
+  const pillLabel = (n: ReactNode) => (isValidElement<{ label?: string }>(n) ? n.props.label : undefined);
+  const FILTER_COLS = ['Done by', 'Account'];
+  const itemTable = (cols: string[], rows: ItemRow[]) => (
+    <DataTable<ItemRow>
+      id={`item-${cols[0].toLowerCase()}`}
+      label={cols[0] === 'What' ? 'history' : cols[0] === 'Upcoming' ? 'upcoming items' : `${cols[0].toLowerCase()}s`}
+      layout={device === 'mobile' ? 'list' : 'table'}
+      rows={rows}
+      rowKey={(r) => r.key}
+      onRowClick={rows.some((r) => r.onClick) ? (r) => r.onClick?.() : undefined}
+      searchText={(r) => [r.sub, r.mobileSub].join(' ')}
+      wrapClassName="hc-c40-table-wrap"
+      tableClassName={`hc-c40-table hc-c23-table hc-c23-table--cols-${cols.length}`}
+      columns={[
+        {
+          key: 'name',
+          label: cols[0],
+          rowHeader: true,
+          value: (r) => r.title,
+          render: (r) => (
+            <div className="hc-c40-job-cell">
+              {tile(r.icon)}
+              <div className="hc-c40-job">
+                <span>{r.title}</span>
+                {r.sub && <span className="hc-small hc-muted">{r.sub}</span>}
+              </div>
             </div>
-            {r.pill}
-          </div>
-        ))}
-      </div>
-    ) : (
-      // Review change: the table's own border only (it sat in a card, a border around a border)
-      <div className="hc-c40-table-wrap">
-        <table className={`hc-c40-table hc-c23-table hc-c23-table--cols-${cols.length}`}>
-          <thead>
-            <tr>
-              {cols.map((c) => (
-                <th key={c} scope="col">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key} className={r.onClick ? 'hc-c40-row--link' : undefined} onClick={r.onClick} onKeyDown={onRowKey(r)} tabIndex={r.onClick ? 0 : undefined}>
-                <th scope="row">
-                  <div className="hc-c40-job-cell">
-                    {tile(r.icon)}
-                    <div className="hc-c40-job">
-                      <span>{r.title}</span>
-                      {r.sub && <span className="hc-small hc-muted">{r.sub}</span>}
-                    </div>
-                  </div>
-                </th>
-                {r.cells.map((c, i) => (
-                  <td key={i}>{c}</td>
-                ))}
-                <td>{r.pill}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
+          ),
+        },
+        ...cols.slice(1, -1).map((label, i) => ({
+          key: label.toLowerCase().replace(/\s+/g, '-'),
+          label,
+          filter: FILTER_COLS.includes(label),
+          value: (r: ItemRow) => textOf(r.cells[i]),
+          render: (r: ItemRow) => r.cells[i],
+        })),
+        { key: 'status', label: cols[cols.length - 1], filter: true, value: (r) => pillLabel(r.pill), render: (r) => r.pill },
+      ]}
+      renderList={(shown) => (
+        <div className="hc-c40-tenant-list">
+          {shown.map((r) => (
+            <div
+              key={r.key}
+              className={r.onClick ? 'hc-c40-tenant-row hc-c40-tenant-row--link' : 'hc-c40-tenant-row'}
+              onClick={r.onClick}
+              onKeyDown={onRowKey(r)}
+              role={r.onClick ? 'button' : undefined}
+              tabIndex={r.onClick ? 0 : undefined}
+            >
+              {tile(r.icon)}
+              <div className="hc-c40-tenant-row__text">
+                <p className="hc-medium-semibold">{r.title}</p>
+                <p className="hc-small hc-muted">{r.mobileSub}</p>
+              </div>
+              {r.pill}
+            </div>
+          ))}
+        </div>
+      )}
+    />
+  );
   const empty = (text: string) => <p className="hc-medium hc-muted">{text}</p>;
   const more = (label: string, code: string) => (
     <button type="button" className="hc-c23-link hc-focus-ring" onClick={() => flow.go(code)}>
@@ -417,6 +428,8 @@ function ItemPage(_: ScreenProps) {
           cells: [],
           mobileSub: d.meta,
           pill: <StatusPill label={d.tag} tone={d.tone} />,
+          // Review change: opens the document pop-up over this one (_document-dialog.tsx)
+          onClick: () => setDocView({ id: 'id' in d && typeof d.id === 'string' ? d.id : `${item.id}-${d.title}`, title: d.title, tag: d.tag, tone: d.tone, for: typeName, meta: d.meta }),
         })),
       )
     : empty('No documents for this item yet.');
@@ -696,6 +709,7 @@ function ItemPage(_: ScreenProps) {
         {warrantyPopup}
         {confirmPopup}
         {recordPopup}
+        {docView && <DocumentDialog doc={docView} onClose={() => setDocView(null)} />}
       </MobileShell>
     );
   }
@@ -775,6 +789,7 @@ function ItemPage(_: ScreenProps) {
       {warrantyPopup}
       {confirmPopup}
       {recordPopup}
+      {docView && <DocumentDialog doc={docView} onClose={() => setDocView(null)} />}
     </WebShell>
   );
 }

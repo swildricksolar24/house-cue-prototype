@@ -12,6 +12,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import './C77-permit-tracking.css';
 
 /* C77 Permit tracking — Figma batch W2 (68:1659). J1 Job in progress step 4 (mobile 217:31259, web 217:31994). No state frames. */
@@ -27,7 +28,9 @@ const STEPS: Step[] = [
   { state: 'upcoming', title: 'Closed' },
 ];
 
-const PERMITS = [
+type Permit = { project: string; permit: string; pulledBy: string; status: string };
+
+const PERMITS: Permit[] = [
   { project: 'AC replacement', permit: 'P-24-1182', pulledBy: 'Desert Air', status: 'Inspection Jun 20' },
   { project: 'Patio cover', permit: 'P-23-0711', pulledBy: 'You', status: 'Closed' },
   { project: 'Water heater swap', permit: '—', pulledBy: 'Not needed', status: '—' },
@@ -88,26 +91,21 @@ export default function PermitTracking(_: ScreenProps) {
             {fresh ? (
               empty
             ) : (
-              <table className="hc-c77-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Project</th>
-                    <th scope="col" className="hc-c77-table__permit">Permit</th>
-                    <th scope="col" className="hc-c77-table__by">Pulled by</th>
-                    <th scope="col" className="hc-c77-table__status">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PERMITS.map((p) => (
-                    <tr key={p.project}>
-                      <th scope="row">{p.project}</th>
-                      <td>{p.permit}</td>
-                      <td>{p.pulledBy}</td>
-                      <td>{p.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              // Review change: the permits table uses the shared DataTable: search, sort by a column, filter by Pulled
+              // by and Status, drag columns into another order
+              <DataTable<Permit>
+                id="permits"
+                label="permits"
+                rows={PERMITS}
+                rowKey={(p) => p.project}
+                tableClassName="hc-c77-table"
+                columns={[
+                  { key: 'project', label: 'Project', rowHeader: true, value: (p) => p.project, render: (p) => p.project },
+                  { key: 'permit', label: 'Permit', className: 'hc-c77-table__permit', value: (p) => p.permit, render: (p) => p.permit },
+                  { key: 'by', label: 'Pulled by', className: 'hc-c77-table__by', filter: true, value: (p) => p.pulledBy, render: (p) => p.pulledBy },
+                  { key: 'status', label: 'Status', className: 'hc-c77-table__status', filter: true, value: (p) => p.status, render: (p) => p.status },
+                ]}
+              />
             )}
             <div>
               <Button onClick={flow.goNext}>Add a permit</Button>

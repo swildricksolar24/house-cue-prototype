@@ -77,3 +77,7 @@
   color: var(--hc-link);
 }
 .hc-c93-table__actions { display: flex; gap: var(--hc-space-2); white-space: nowrap; }
+/* Review change: the table goes through the shared DataTable; its default cell borders give way to this table's own */
+.hc-c93-table.hc-dt__table th,
+.hc-c93-table.hc-dt__table td { border-bottom: 0; }
+.hc-c93-table.hc-dt__table thead th { font: var(--hc-type-small-bold); }

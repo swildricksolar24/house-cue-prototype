@@ -42,7 +42,8 @@
   border-top: var(--hc-hairline);
   font: var(--hc-type-medium);
 }
-.hc-c51-table td:first-child { font-weight: 600; }
+/* Review change: by column class, not position, since the shared DataTable lets the columns be dragged into another order */
+.hc-c51-table td.hc-c51-table__date { font-weight: 600; }
 
 .hc-c51-web__head {
   display: flex;
@@ -54,5 +55,5 @@
 /* Figma rows: 16px side padding, 16px between cells (widths include the 8px cell padding, border-box) */
 .hc-c51-table :is(th, td):first-child { padding-left: var(--hc-space-4); }
 .hc-c51-table :is(th, td):last-child { padding-right: var(--hc-space-4); }
-.hc-c51-table th:first-child { width: 124px; }
-.hc-c51-table th:last-child { width: 114px; }
+.hc-c51-table th.hc-c51-table__date { width: 124px; }
+.hc-c51-table th.hc-c51-table__amount { width: 114px; }

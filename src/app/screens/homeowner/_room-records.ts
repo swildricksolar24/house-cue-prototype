@@ -17,7 +17,7 @@ import { asDocRow, docsLinkedToRoom, linkedLabel } from './_linked-docs';
  */
 
 /** A document on the room's Documents tab; `itemId` when it belongs to one of the room's appliances (it opens that item) */
-export type RoomDocRow = { key: string; title: string; meta: string; tag: string; tone: TaskRowTagTone; for: string; itemId?: string };
+export type RoomDocRow = { key: string; title: string; meta: string; tag: string; tone: TaskRowTagTone; for: string; itemId?: string; /** A document added with Add Document: its id (its kept file) */ id?: string };
 
 export const docTone = (type: string): TaskRowTagTone =>
   ['Receipt', 'Warranty'].includes(type) ? 'success' : type === 'Inspection' ? 'warning' : 'info';

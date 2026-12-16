@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Icon } from '../../../components/Icon/Icon';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
@@ -60,6 +61,17 @@ const RECENT = {
     ['Email code', 'iPad app', 'Scottsdale, AZ', 'Nov 10, 7:30 PM'],
   ],
 } satisfies Record<string, [string, string, string, string][]>;
+type Recent = [string, string, string, string];
+
+/** A sign-in's time ("Today 7:40 AM", "Yesterday 5:12 PM", "Nov 12, 9:03 AM") as a number, so When sorts in time order */
+const signInTime = (when: string): number | string => {
+  const m = /^(Today|Yesterday|[A-Z][a-z]{2} \d+),? (\d+):(\d+) (AM|PM)$/.exec(when);
+  if (!m) return when;
+  const day =
+    m[1] === 'Today' ? new Date() : m[1] === 'Yesterday' ? new Date(Date.now() - 864e5) : new Date(`${m[1]}, ${new Date().getFullYear()}`);
+  day.setHours((Number(m[2]) % 12) + (m[4] === 'PM' ? 12 : 0), Number(m[3]), 0, 0);
+  return day.getTime();
+};
 
 /**
  * Review change: Manage on the Settings Sign-in card (C34) opens this dialog (was a jump to C52 Account recovery).
@@ -227,23 +239,23 @@ export function SignInDialog({
             Recent sign-ins
           </h3>
           {/* Review change: a table (method, device, location, when) instead of one line each */}
-          <div className="hc-sign-in__table" role="table" aria-labelledby="hc-sign-in-recent">
-            <div className="hc-sign-in__tr hc-sign-in__tr--head" role="row">
-              <span role="columnheader">Method</span>
-              <span role="columnheader">Device</span>
-              <span role="columnheader">Location</span>
-              <span role="columnheader">When</span>
-            </div>
-            {RECENT[landlord ? 'landlord' : 'homeowner'].map((r) => (
-              <div key={r.join('|')} className="hc-sign-in__tr" role="row">
-                {r.map((cell, i) => (
-                  <span key={i} role="cell">
-                    {cell}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
+          {/* Review change: through the shared DataTable: sort by a column and drag the columns into another order (no
+              search or filter: it's only ever the last three sign-ins) */}
+          <DataTable<Recent>
+            id="sign-in-recent"
+            label="recent sign-ins"
+            tools={false}
+            rows={RECENT[landlord ? 'landlord' : 'homeowner']}
+            rowKey={(r) => r.join('|')}
+            wrapClassName="hc-sign-in__table"
+            tableClassName="hc-sign-in__grid"
+            columns={[
+              { key: 'method', label: 'Method', className: 'hc-sign-in__col--method', value: (r) => r[0], render: (r) => r[0] },
+              { key: 'device', label: 'Device', value: (r) => r[1], render: (r) => r[1] },
+              { key: 'location', label: 'Location', value: (r) => r[2], render: (r) => r[2] },
+              { key: 'when', label: 'When', className: 'hc-sign-in__col--when', value: (r) => signInTime(r[3]), render: (r) => r[3] },
+            ]}
+          />
         </section>
       </div>
     </FormDialog>

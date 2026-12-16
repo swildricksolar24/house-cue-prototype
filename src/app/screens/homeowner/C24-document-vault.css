@@ -101,3 +101,8 @@
 .hc-c24-found li { padding: var(--hc-space-2) 0; }
 .hc-c24-found li + li { border-top: var(--hc-hairline); }
 .hc-c24-found__text { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+
+/* Review change: a row opens the document pop-up */
+.hc-c24-table__row { cursor: pointer; }
+.hc-c24-table__row:hover > * { background: var(--hc-selected); }
+.hc-c24-table__row:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }

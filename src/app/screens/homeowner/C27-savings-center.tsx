@@ -1,5 +1,6 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { Button } from '../../../components/Button/Button';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
@@ -18,6 +19,7 @@ const REBATES = [
   { id: 'rheem', name: 'Rheem water heater', amount: '$150', deadline: 'Jun 30', status: 'Needs proof', note: 'Manufacturer rebate · model match' },
   { id: 'tep', name: 'TEP smart thermostat', amount: '$75', deadline: 'Paid', status: 'Paid Nov 2', note: '' },
 ];
+type Rebate = (typeof REBATES)[number];
 
 /** Enter / Space activate a div that acts as a button */
 const onKey = (open: () => void) => (e: KeyboardEvent) => {
@@ -43,6 +45,28 @@ export default function SavingsCenter(_: ScreenProps) {
   );
   const noPriceChecks = (
     <p className="hc-medium hc-muted">No fair-price checks yet. When you get a quote, your agent compares it with the local median here.</p>
+  );
+  // Review change: the rebates through the shared DataTable: search, sort by any column, filter (Status) and drag
+  // columns into another order; on the phone (renderList) the same rebates as rows, with search, filter and Sort by
+  const rebatesTable = (list: Rebate[], renderList?: (shown: Rebate[]) => ReactNode) => (
+    <DataTable<Rebate>
+      id="savings-rebates"
+      label="rebates"
+      layout={renderList ? 'list' : 'table'}
+      renderList={renderList}
+      rows={list}
+      rowKey={(r) => r.id}
+      onRowClick={() => flow.goNext()}
+      searchText={(r) => r.note}
+      tableClassName="hc-c27-table"
+      columns={[
+        { key: 'rebate', label: 'Rebate', className: 'hc-c27-table__name', value: (r) => r.name, render: (r) => r.name },
+        { key: 'amount', label: 'Amount', className: 'hc-c27-table__amount', value: (r) => r.amount, render: (r) => r.amount },
+        // "Mar 31" sorts as a date; a paid rebate has no deadline left, so it sorts last
+        { key: 'deadline', label: 'Deadline', className: 'hc-c27-table__deadline', value: (r) => (r.deadline === 'Paid' ? null : Date.parse(`${r.deadline}, 2027`)), render: (r) => r.deadline },
+        { key: 'status', label: 'Status', className: 'hc-c27-table__status', filter: true, value: (r) => r.status, render: (r) => r.status },
+      ]}
+    />
   );
 
   if (device === 'mobile') {
@@ -74,11 +98,13 @@ export default function SavingsCenter(_: ScreenProps) {
                 </Button>
               </>
             ) : (
-              REBATES.slice(0, 2).map((r) => (
-                <div key={r.id} role="button" tabIndex={0} className="hc-c27-rowbtn hc-focus-ring" onClick={flow.goNext} onKeyDown={onKey(flow.goNext)}>
-                  <ListRow title={`${r.name} · ${r.amount}`} description={r.note} />
-                </div>
-              ))
+              rebatesTable(REBATES.slice(0, 2), (shown) =>
+                shown.map((r) => (
+                  <div key={r.id} role="button" tabIndex={0} className="hc-c27-rowbtn hc-focus-ring" onClick={flow.goNext} onKeyDown={onKey(flow.goNext)}>
+                    <ListRow title={`${r.name} · ${r.amount}`} description={r.note} />
+                  </div>
+                )),
+              )
             )}
           </Card>
           <Card>
@@ -131,26 +157,7 @@ export default function SavingsCenter(_: ScreenProps) {
                 </div>
               </Card>
             ) : (
-              <table className="hc-c27-table">
-                <thead>
-                  <tr>
-                    <th>Rebate</th>
-                    <th>Amount</th>
-                    <th>Deadline</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {REBATES.map((r) => (
-                    <tr key={r.id} tabIndex={0} onClick={flow.goNext} onKeyDown={onKey(flow.goNext)}>
-                      <td>{r.name}</td>
-                      <td>{r.amount}</td>
-                      <td>{r.deadline}</td>
-                      <td>{r.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              rebatesTable(REBATES)
             )}
           </div>
           <div className="hc-c27-web__side">

@@ -1,4 +1,5 @@
 import { Button } from '../../../components/Button/Button';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { RecordsCrumb, recordBack, recordNav, recordTab } from './_home-records';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
 import { useCurrentHome } from '../../prototype/HomeContext';
@@ -11,6 +12,7 @@ import { Card } from '../../../components/Card/Card';
 import './C51-money-saved.css';
 
 const SAVINGS = [{ date: 'Aug 30', source: 'Warranty claim · dishwasher pump', amount: '$86' }];
+type Saving = (typeof SAVINGS)[number];
 
 /** C51 Money saved — Figma mobile 218:19730, web 218:21096 (J1 Membership & credits step 5) */
 export default function MoneySaved(_: ScreenProps) {
@@ -68,24 +70,21 @@ export default function MoneySaved(_: ScreenProps) {
                 <p className="hc-small hc-muted">Annual members</p>
               </Card>
             </div>
-            <table className="hc-c51-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Source</th>
-                  <th>Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SAVINGS.map((s) => (
-                  <tr key={s.date + s.source}>
-                    <td>{s.date}</td>
-                    <td>{s.source}</td>
-                    <td>{s.amount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* Review change: through the shared DataTable: sort by any column and drag columns into another order;
+                search shows once there are two or more savings */}
+            <DataTable<Saving>
+              id="money-saved"
+              label="savings"
+              rows={SAVINGS}
+              rowKey={(s) => s.date + s.source}
+              tableClassName="hc-c51-table"
+              columns={[
+                // "Aug 30" sorts as a date in the membership year (Mar 15, 2026 to Mar 15, 2027)
+                { key: 'date', label: 'Date', className: 'hc-c51-table__date', value: (s) => Date.parse(`${s.date}, ${/^(Jan|Feb|Mar)/.test(s.date) ? 2027 : 2026}`), render: (s) => s.date },
+                { key: 'source', label: 'Source', value: (s) => s.source, render: (s) => s.source },
+                { key: 'amount', label: 'Amount', className: 'hc-c51-table__amount', value: (s) => s.amount, render: (s) => s.amount },
+              ]}
+            />
           </div>
           <Card className="hc-c51-card--gap hc-c51-web__side" gap={1}>
             <h2 className="hc-large-bold">Savings guarantee</h2>

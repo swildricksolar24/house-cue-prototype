@@ -12,6 +12,7 @@ import './Icon.css';
 // Review change: + agent (an AI sparkle, not in Figma), for the Agent menu item and Ask Agent; chat is now Messages.
 // Review change: + settings (a gear, Material style, not in Figma), for the Settings menu item.
 // Review change: + panel-collapse / panel-expand (a sidebar panel with an arrow, not in Figma), for the side menu's toggle.
+// Review change: + filter (a funnel, Material Symbols style, not in Figma), for a table's Filter button (DataTable).
 const raw = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
 
 const icons: Record<string, string> = {};
@@ -26,7 +27,7 @@ export const iconNames = Object.keys(icons).sort() as IconName[];
 export type IconName =
   | 'account' | 'agent' | 'arrow-back' | 'calendar' | 'caution' | 'clock' | 'chat' | 'check' | 'checkbox' | 'checkbox-checked' | 'close'
   | 'close-small' | 'credit-card' | 'dashboard' | 'data' | 'delete' | 'devices' | 'document' | 'dollar-sign' | 'edit'
-  | 'email' | 'error' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'location' | 'lock' | 'notification'
+  | 'email' | 'error' | 'filter' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'location' | 'lock' | 'notification'
   | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'shield' | 'star'
   | 'success' | 'tasks' | 'users' | 'visibility';
 
