@@ -1180,3 +1180,4 @@ Status: **To fix** (approved for me to change) · **Designer** (question for the
 | AD16 System audit log | Web | Change: the Export banner links to Reports and exports. The seeded Care Library rollback is now the dryer vent, so it doesn't clash with the open gas relight change on the Service catalog. | Done |
 | AD22 Feature flags and app config | Web | Change: subtitle reads "switched in Metros and coverage" (was a screen code); opened from Metro and coverage manager the breadcrumb shows it. | Done |
 | AD01 Operations overview | Web | Change: Live booking metros and the subtitle follow Metros and coverage's booking switches; the chat SLA alert's target follows Routing rules and SLA targets. | Done |
+| Back (all support and admin pages) | Web | Fix: with no earlier page in the tab, Back goes to My queue for support staff and Operations overview for admins (the live site build failed without these two home pages). | Done |
