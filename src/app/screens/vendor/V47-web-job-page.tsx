@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Icon } from '../../../components/Icon/Icon';
-import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { screenPath } from '../../prototype/journeys';
@@ -14,6 +13,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { inProSetup, ProCard, ProChip, ProKeyValues } from './_pro-signup';
+import { PhotoThumbs, type MediaPhoto } from '../homeowner/_media-dialogs';
 import './V47-web-job-page.css';
 
 /**
@@ -118,7 +118,14 @@ function V47WebJobPage(_props: ScreenProps) {
   const expired = state === 'expired';
 
   const [status, setStatus] = useState<Status>(signedOff ? 'submitted' : 'booked');
-  const [photos, setPhotos] = useState(signedOff ? 2 : 0);
+  // Review change: the photos are a list, so each can be removed until the work is sent (was only a count)
+  const [photoList, setPhotoList] = useState<MediaPhoto[]>(() => (signedOff ? [1, 2].map((n) => ({ id: `p${n}`, name: `Photo ${n}` })) : []));
+  const photos = photoList.length;
+  const nextPhoto = useRef(signedOff ? 2 : 0);
+  const addPhoto = () => {
+    nextPhoto.current += 1;
+    setPhotoList((l) => [...l, { id: `p${nextPhoto.current}`, name: `Photo ${nextPhoto.current}` }]);
+  };
   const [checked, setChecked] = useState<boolean[]>(CHECKLIST.map(() => signedOff));
   const [invoice, setInvoice] = useState('373.00');
   const [messages, setMessages] = useState<Message[]>([
@@ -225,16 +232,18 @@ function V47WebJobPage(_props: ScreenProps) {
       <div className="hc-v47-group">
         <h3 className="hc-medium-semibold">Photos</h3>
         {!submitted && <p className="hc-small hc-muted">Add at least 2 photos of the finished work.</p>}
-        <div className="hc-v47-photos">
-          {Array.from({ length: photos }, (_, i) => (
-            <ImagePlaceholder key={i} label={`Photo ${i + 1}`} height={88} />
-          ))}
-          {!submitted && photos < 6 && (
-            <button type="button" className="hc-v47-add-photo" onClick={() => setPhotos((n) => n + 1)}>
-              + Add photo
-            </button>
-          )}
-        </div>
+        <PhotoThumbs
+          photos={photoList}
+          label="Photos of the finished work"
+          onRemove={submitted ? undefined : (id) => setPhotoList((l) => l.filter((p) => p.id !== id))}
+          add={
+            !submitted && photos < 6 ? (
+              <button type="button" className="hc-v47-add-photo" onClick={addPhoto}>
+                + Add photo
+              </button>
+            ) : undefined
+          }
+        />
       </div>
       <div className="hc-v47-group">
         <h3 className="hc-medium-semibold">Checklist</h3>

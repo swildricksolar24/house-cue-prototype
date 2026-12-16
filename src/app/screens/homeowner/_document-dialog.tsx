@@ -8,6 +8,7 @@ import { vendors } from '../../data/sample';
 import { loadDocFile } from '../../prototype/docFiles';
 import { useFlow } from '../../prototype/flow';
 import { loadJson, saveJson } from '../../prototype/store';
+import { listJoin, plural } from '../../format';
 import { FormDialog } from '../../shells/EditDialog';
 import { Section } from './_add-warranty-dialog';
 import './_add-warranty-dialog.css';
@@ -40,6 +41,74 @@ type Kept = { url: string; type: string; name: string };
 
 const SHARES_KEY = 'hc-doc-shares';
 const loadShares = (): Record<string, string[]> => loadJson<Record<string, string[]>>('session', SHARES_KEY, {});
+
+/** Review change: keeps who each document is shared with (one document from its pop-up, several from the table) */
+export function shareDocuments(docs: DocView[], names: string[]) {
+  const all = loadShares();
+  for (const d of docs) all[d.id] = [...new Set([...(all[d.id] ?? []), ...names])];
+  saveJson('session', SHARES_KEY, all);
+}
+
+/**
+ * Review change: downloads the documents that have a file (added with Add Document); the sample documents have none.
+ * Returns the line to show, e.g. "Downloaded 2 documents. 3 are samples with no file to download."
+ */
+export async function downloadDocuments(docs: DocView[]): Promise<string> {
+  const files = await Promise.all(docs.map((d) => loadDocFile(d.id)));
+  let done = 0;
+  files.forEach((f, i) => {
+    if (!f) return;
+    // staggered, so the browser takes each one
+    setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = f.url;
+      a.download = f.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(f.url), 1000);
+    }, i * 250);
+    done += 1;
+  });
+  const samples = docs.length - done;
+  if (!done) return `${samples === 1 ? 'This is a sample document' : `These are ${samples} sample documents`}, so there’s no file to download. In the app this saves ${samples === 1 ? 'the PDF' : 'them as a zip'}.`;
+  return `Downloaded ${plural(done, 'document')}.${samples ? ` ${samples === 1 ? '1 is a sample' : `${samples} are samples`} with no file to download.` : ''}`;
+}
+
+/**
+ * Review change: bulk Download and Share for documents picked in a table (Documents, a room's Documents): the bar's
+ * buttons, the share pop-up, and the line saying what was done
+ */
+export function useDocBulk() {
+  const [sharing, setSharing] = useState<{ docs: DocView[]; clear: () => void } | null>(null);
+  const [note, setNote] = useState<string>();
+  const actions = (docs: DocView[], clear: () => void) => (
+    <>
+      <Button variant="secondary" size="small" leadingIcon="download" onClick={() => void downloadDocuments(docs).then(setNote)}>
+        Download
+      </Button>
+      <Button variant="secondary" size="small" leadingIcon="share" onClick={() => setSharing({ docs, clear })}>
+        Share
+      </Button>
+    </>
+  );
+  const dialog = sharing && (
+    <ShareDialog
+      docs={sharing.docs}
+      onClose={() => setSharing(null)}
+      onShare={(names) => {
+        shareDocuments(sharing.docs, names);
+        setNote(`Shared ${sharing.docs.length === 1 ? sharing.docs[0].title : `${sharing.docs.length} documents`} with ${listJoin(names)}. They get a view-only link.`);
+        sharing.clear();
+        setSharing(null);
+      }}
+    />
+  );
+  const noteLine = note && (
+    <p className="hc-small hc-doc-bulk-note" role="status">
+      {note}
+    </p>
+  );
+  return { actions, dialog, note: noteLine };
+}
 
 /** Household people and pros a document can be shared with (C35's household, the sample pros) */
 const PEOPLE = ['Jennifer Parker', 'George McFly', 'Lorraine McFly'];
@@ -261,7 +330,10 @@ function Reader({ doc, file, onClose }: { doc: DocView; file: Kept | null; onClo
 }
 
 /** Share: household members, pros or an email get a view-only link (prototype: nothing is sent) */
-function ShareDialog({ doc, onShare, onClose }: { doc: DocView; onShare: (names: string[]) => void; onClose: () => void }) {
+// Review change: shares one document (from its pop-up) or several (picked in the Documents table)
+export function ShareDialog({ docs, onShare, onClose }: { docs: DocView[]; onShare: (names: string[]) => void; onClose: () => void }) {
+  const doc = docs[0];
+  const many = docs.length > 1;
   const [picked, setPicked] = useState<string[]>([]);
   const [email, setEmail] = useState('');
   const [copied, setCopied] = useState(false);
@@ -274,8 +346,8 @@ function ShareDialog({ doc, onShare, onClose }: { doc: DocView; onShare: (names:
   };
   return (
     <FormDialog
-      title="Share Document"
-      description={doc.title}
+      title={many ? `Share ${docs.length} Documents` : 'Share Document'}
+      description={many ? (docs.length > 3 ? `${docs.slice(0, 2).map((d) => d.title).join(', ')} and ${docs.length - 2} more` : listJoin(docs.map((d) => d.title))) : doc.title}
       width="wide"
       fields={[]}
       values={{}}
@@ -335,14 +407,27 @@ function ShareDialog({ doc, onShare, onClose }: { doc: DocView; onShare: (names:
               {copied ? 'Copied' : 'Copy Link'}
             </Button>
           </div>
-          <p className="hc-small hc-muted">Anyone with the link can view this document for 7 days. They can’t change it.</p>
+          <p className="hc-small hc-muted">Anyone with the link can view {many ? 'these documents' : 'this document'} for 7 days. They can’t change {many ? 'them' : 'it'}.</p>
         </Section>
       </div>
     </FormDialog>
   );
 }
 
-export function DocumentDialog({ doc, onClose, onOpenAppliance }: { doc: DocView; onClose: () => void; onOpenAppliance?: () => void }) {
+export function DocumentDialog({
+  doc,
+  onClose,
+  onOpenAppliance,
+  siblings,
+  onGo,
+}: {
+  doc: DocView;
+  onClose: () => void;
+  onOpenAppliance?: () => void;
+  /** Review change: the documents around it (the list or table it was opened from, in its order) for Previous and Next */
+  siblings?: DocView[];
+  onGo?: (doc: DocView) => void;
+}) {
   const flow = useFlow();
   const [file, setFile] = useState<Kept | null>(null);
   const [layer, setLayer] = useState<'read' | 'share' | null>(null);
@@ -360,6 +445,12 @@ export function DocumentDialog({ doc, onClose, onOpenAppliance }: { doc: DocView
       if (url) URL.revokeObjectURL(url);
     };
   }, [doc.id]);
+  // Another document (Previous / Next) starts fresh: its own shares, no note, the pop-up itself
+  useEffect(() => {
+    setShared(loadShares()[doc.id] ?? []);
+    setNote(undefined);
+    setLayer(null);
+  }, [doc.id]);
 
   const p = parse(doc);
   const download = () => {
@@ -374,9 +465,8 @@ export function DocumentDialog({ doc, onClose, onOpenAppliance }: { doc: DocView
     setNote(`Downloaded ${file.name}`);
   };
   const share = (names: string[]) => {
-    const next = [...new Set([...shared, ...names])];
-    saveJson('session', SHARES_KEY, { ...loadShares(), [doc.id]: next });
-    setShared(next);
+    shareDocuments([doc], names);
+    setShared(loadShares()[doc.id] ?? []);
     setLayer(null);
     setNote(`Shared with ${names.join(', ')}. They get a view-only link.`);
   };
@@ -404,7 +494,16 @@ export function DocumentDialog({ doc, onClose, onOpenAppliance }: { doc: DocView
 
   // Read and Share take the pop-up's place, and closing them comes back to it (as the warranty pop-up's Edit does)
   if (layer === 'read') return <Reader doc={doc} file={file} onClose={() => setLayer(null)} />;
-  if (layer === 'share') return <ShareDialog doc={doc} onShare={share} onClose={() => setLayer(null)} />;
+  if (layer === 'share') return <ShareDialog docs={[doc]} onShare={share} onClose={() => setLayer(null)} />;
+
+  // Review change: round Previous and Next arrows on either side of the pop-up, halfway down; past the last document it
+  // starts again at the first (and back from the first goes to the last)
+  const at = siblings ? siblings.findIndex((d) => d.id === doc.id) : -1;
+  const n = siblings?.length ?? 0;
+  const sides =
+    onGo && at >= 0 && n > 1
+      ? { onPrev: () => onGo(siblings![(at - 1 + n) % n]), onNext: () => onGo(siblings![(at + 1) % n]), prevLabel: 'Previous document', nextLabel: 'Next document' }
+      : undefined;
   return (
     <>
       <FormDialog
@@ -416,6 +515,7 @@ export function DocumentDialog({ doc, onClose, onOpenAppliance }: { doc: DocView
         countsAsEdit={false}
         submitLabel="Done"
         cancelLabel={null}
+        sides={sides}
         onSave={onClose}
         onCancel={onClose}
       >

@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { loadRooms } from './_rooms';
 import { Button } from '../../../components/Button/Button';
-import { Icon } from '../../../components/Icon/Icon';
-import { DataTable } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { TaskRow, type TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
+import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { Upload } from '../../../components/Upload/Upload';
 import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { DOCUMENT_RECORDS, RecordLinks } from './_home-records';
@@ -25,7 +22,8 @@ import { NeedsReviewBanner } from './_needs-review';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { useEmbedded } from '../../shells/Embedded';
-import { DocumentDialog } from './_document-dialog';
+import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
+import { DocumentsTable, type DocTableRow } from './_documents-table';
 import './C24-document-vault.css';
 
 /** `item` and `details` are the web table's For and Details columns (review change: was one webMeta line) */
@@ -133,9 +131,21 @@ export default function DocumentVault(_: ScreenProps) {
   const homeList = homeItemsFor(fresh);
   const itemPopup = useItemPopup(listOrder(homeList));
   const viewingItem = viewing && (viewing.itemId ?? homeList.find((i) => i.name.toLowerCase() === viewing.item.toLowerCase())?.id);
+  const toView = (d: Doc): DocView => ({ id: d.id, title: d.title, tag: d.tag, tone: d.tone, for: d.item, meta: d.details });
+  // The shared documents table's row for a document, and back
+  const asTableRow = (d: Doc): DocTableRow => ({ id: d.id, title: d.title, tag: d.tag, tone: d.tone, for: d.item, details: d.details, meta: d.meta });
+  const byId = (id: string) => docs.find((d) => d.id === id) ?? null;
+  // Review change: the documents in the order the table shows them (searched, filtered, sorted), for the pop-up's
+  // Previous and Next
+  const [order, setOrder] = useState<Doc[]>([]);
+  // Review change: bulk Download and Share for the documents picked in the table (web) or after Select (phone)
+  const bulk = useDocBulk();
+  const bulkShareDialog = bulk.dialog;
   const docDialog = viewing && (
     <DocumentDialog
-      doc={{ id: viewing.id, title: viewing.title, tag: viewing.tag, tone: viewing.tone, for: viewing.item, meta: viewing.details }}
+      doc={toView(viewing)}
+      siblings={order.map(toView)}
+      onGo={(v) => setViewing(order.find((d) => d.id === v.id) ?? null)}
       onClose={() => setViewing(null)}
       onOpenAppliance={
         viewingItem
@@ -244,54 +254,19 @@ export default function DocumentVault(_: ScreenProps) {
         </Card>
       );
     return (
-      <DataTable<Doc>
+      <>
+      {/* What the last bulk Download or Share did */}
+      {bulk.note}
+      <DocumentsTable
         key={tableKey}
         id="docs-vault"
-        label="documents"
-        layout={mobile ? 'list' : 'table'}
-        rows={list}
-        rowKey={(d) => d.id}
-        onRowClick={setViewing}
-        rowClassName={() => 'hc-c24-table__row'}
-        searchText={(d) => d.meta}
-        wrapClassName="hc-c24-table-wrap"
-        tableClassName="hc-c24-table"
-        columns={[
-          {
-            key: 'document',
-            label: 'Document',
-            rowHeader: true,
-            value: (d) => d.title,
-            render: (d) => (
-              <span className="hc-c24-table__doc">
-                <span className="hc-c24-table__icon" aria-hidden>
-                  <Icon name="document" size={20} />
-                </span>
-                {d.title}
-              </span>
-            ),
-          },
-          { key: 'type', label: 'Type', className: 'hc-c24-table__type', filter: true, value: (d) => d.tag, render: (d) => <StatusPill label={d.tag} tone={d.tone} /> },
-          { key: 'for', label: 'For', className: 'hc-c24-table__for', filter: true, value: (d) => d.item, render: (d) => d.item },
-          { key: 'details', label: 'Details', value: (d) => d.details, render: (d) => <span className="hc-muted">{d.details}</span> },
-        ]}
-        renderList={(rows) => (
-          <div>
-            {rows.map((d) => (
-              <TaskRow
-                key={d.id}
-                title={d.title}
-                meta={d.meta}
-                icon="document"
-                tag={d.tag}
-                // TaskRow has no neutral tag tone; a scoped rule in the screen CSS styles it (reported as a gap)
-                tagTone={d.tone as TaskRowTagTone}
-                onClick={() => setViewing(d)}
-              />
-            ))}
-          </div>
-        )}
+        mobile={mobile}
+        rows={list.map(asTableRow)}
+        onOpen={(r) => setViewing(byId(r.id))}
+        onShownChange={(rs) => setOrder(rs.map((r) => byId(r.id)).filter((d): d is Doc => !!d))}
+        bulkActions={(picked, clear) => bulk.actions(picked.flatMap((r) => { const d = byId(r.id); return d ? [toView(d)] : []; }), clear)}
       />
+      </>
     );
   };
 
@@ -319,6 +294,7 @@ export default function DocumentVault(_: ScreenProps) {
         {addDialog}
         {importDialog}
         {docDialog}
+        {bulkShareDialog}
         {itemPopup.dialog}
       </MobileShell>
     );
@@ -356,6 +332,7 @@ export default function DocumentVault(_: ScreenProps) {
       {addDialog}
       {importDialog}
       {docDialog}
+      {bulkShareDialog}
       {itemPopup.dialog}
     </WebShell>
   );

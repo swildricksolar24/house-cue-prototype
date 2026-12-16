@@ -24,7 +24,8 @@ import { loadRoomHistory, MaterialCards, RoomPhotoDialog, saveRoomHistory, UndoR
 import { roomDocs, roomHistory, roomUpcoming } from './_room-records';
 import { planTaskId } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
-import { DocumentDialog, type DocView } from './_document-dialog';
+import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
+import { DocumentsTable } from './_documents-table';
 import type { HistoryKind } from './_item-details';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { AddDocumentDialog } from './_c24-add-document';
@@ -78,6 +79,8 @@ export default function RoomDetail(_: ScreenProps) {
   // Review change: under any name the room has gone by, so renaming it keeps its appliances
   const items = room ? itemsInRoomOf(room, fresh) : [];
   const docs = room ? roomDocs(room, items, fresh) : [];
+  // Review change: a room document's pop-up view (and its appliance, for Open Appliance); Previous and Next use the same
+  const roomDocView = (d: (typeof docs)[number]): { doc: DocView; itemId?: string } => ({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta }, itemId: d.itemId });
   const upcoming = room ? roomUpcoming(room, items, fresh) : [];
   const done = room ? roomHistory(items) : [];
   const name = room?.name ?? 'Room';
@@ -262,6 +265,8 @@ export default function RoomDetail(_: ScreenProps) {
   // and drag columns into another order; on the phone the same rows as a list, with search, filter and Sort by
   type Row = { key: string; icon: ReactNode; title: string; sub: string; cells: string[]; mobileSub: string; status: string; pill: ReactNode; onClick?: () => void };
   const FILTER_COLS = ['For', 'Done by'];
+  // Review change: bulk Download and Share for the room's documents (picked in the table, or after Select on the phone)
+  const docBulk = useDocBulk();
   const rows = (id: string, cols: string[], list: Row[]) => (
     <DataTable<Row>
       id={`room-${id}`}
@@ -372,22 +377,32 @@ export default function RoomDetail(_: ScreenProps) {
         onAction={() => setDialog('doc')}
       />
     ) : (
-      rows(
-        'documents',
-        ['Document', 'For', 'Type'],
-        docs.map((d) => ({
-          key: d.key,
-          icon: <Icon name="document" size={24} />,
-          title: d.title,
-          sub: d.meta,
-          cells: [d.for],
-          mobileSub: [d.for, d.meta].filter(Boolean).join(' · '),
-          status: d.tag,
-          pill: <StatusPill label={d.tag} tone={d.tone} />,
-          // Review change: opens the document pop-up (was the appliance, for an appliance's document); Open Appliance there
-          onClick: () => setDocView({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta }, itemId: d.itemId }),
-        })),
-      )
+      <>
+      {docBulk.note}
+      {/* Review change: the shared documents table (Document, Type, For, Details), as on Documents (was the room tabs'
+          table: Document, For, Type); a row opens the document pop-up, Open Appliance there */}
+      <DocumentsTable
+        id="room-documents"
+        mobile={mobile}
+        rows={docs.map((d) => {
+          const v = roomDocView(d).doc;
+          return { id: v.id, title: d.title, tag: d.tag, tone: d.tone, for: d.for, details: d.meta, meta: [d.for, d.meta].filter(Boolean).join(' · ') };
+        })}
+        onOpen={(r) => {
+          const d = docs.find((x) => roomDocView(x).doc.id === r.id);
+          if (d) setDocView(roomDocView(d));
+        }}
+        bulkActions={(picked, clear) =>
+          docBulk.actions(
+            picked.flatMap((r) => {
+              const d = docs.find((x) => roomDocView(x).doc.id === r.id);
+              return d ? [roomDocView(d).doc] : [];
+            }),
+            clear,
+          )
+        }
+      />
+      </>
     ),
   );
   const newJob = () => flow.go('C13', `?from=jobs&room=${encodeURIComponent(name)}`);
@@ -478,6 +493,11 @@ export default function RoomDetail(_: ScreenProps) {
   const documentDialog = docView && (
     <DocumentDialog
       doc={docView.doc}
+      siblings={docs.map((d) => roomDocView(d).doc)}
+      onGo={(v) => {
+        const d = docs.find((x) => roomDocView(x).doc.id === v.id);
+        if (d) setDocView(roomDocView(d));
+      }}
       onClose={() => setDocView(null)}
       onOpenAppliance={
         docView.itemId
@@ -548,6 +568,7 @@ export default function RoomDetail(_: ScreenProps) {
         {itemDialog}
         {recordDialog}
         {documentDialog}
+        {docBulk.dialog}
       </MobileShell>
     );
   }
@@ -579,6 +600,7 @@ export default function RoomDetail(_: ScreenProps) {
       {itemDialog}
       {recordDialog}
       {documentDialog}
+        {docBulk.dialog}
     </WebShell>
   );
 }

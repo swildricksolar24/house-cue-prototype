@@ -21,6 +21,9 @@
 }
 .hc-c23-icon-btn:hover,
 .hc-c23-icon-btn[aria-pressed='true'] { background: var(--hc-tint); color: var(--hc-text); }
+/* Review change: Live Data's tab dot: green when a device is connected, red when not */
+.hc-c23-live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hc-danger); }
+.hc-c23-live-dot--on { background: var(--hc-success); }
 .hc-c23-tabpanel { display: flex; flex-direction: column; }
 .hc-c23-tabpanel:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-md); }
 
@@ -32,6 +35,11 @@
   column-gap: var(--hc-space-6);
 }
 .hc-mobile-shell .hc-card.hc-c23-overview { display: flex; }
+/* Review change: the web Edit pencil sits in the card's top right corner; the photo starts below it */
+.hc-card.hc-c23-overview { position: relative; }
+.hc-c23-card-edit { position: absolute; top: var(--hc-space-3); right: var(--hc-space-3); }
+.hc-card.hc-c23-overview > .hc-photo-drop, .hc-card.hc-c23-overview > :last-child { margin-top: var(--hc-space-6); }
+.hc-c23-edit--type { grid-column: 1 / -1; }
 
 .hc-c23-panel {
   display: flex;

@@ -16,6 +16,7 @@ import { itemDetails } from './_item-details';
 import { loadAddedItems } from './_items';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { PhotoThumbs, type MediaPhoto } from './_media-dialogs';
 import './C25-warranties-and-claims.css';
 
 type Coverage = { id: string; title: string; mobile?: string; web: string; status: 'Active' | 'Expired' | 'Not added' };
@@ -60,7 +61,21 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
   const flow = useFlow();
   const [tab, setTab] = useState<Tab>('Coverage');
   const fileRef = useRef<HTMLInputElement>(null);
-  const [photos, setPhotos] = useState(0);
+  // Review change: the claim's photos show as thumbnails, each with Remove (was only a count on the button)
+  const [photos, setPhotos] = useState<MediaPhoto[]>([]);
+  const addPhotos = (list: FileList | null) =>
+    setPhotos((ps) => [
+      ...ps,
+      ...Array.from(list ?? [])
+        .filter((f) => f.type.startsWith('image/') || !f.type)
+        .map((f, i) => ({ id: `claim-${Date.now()}-${i}`, name: f.name, url: URL.createObjectURL(f) })),
+    ]);
+  const removePhoto = (id: string) =>
+    setPhotos((ps) => {
+      const gone = ps.find((p) => p.id === id);
+      if (gone?.url) URL.revokeObjectURL(gone.url);
+      return ps.filter((p) => p.id !== id);
+    });
   const inDispute = flow.journey.slug === 'warranty-dispute';
   // The open claim leads into the dispute flow (next step there); elsewhere it opens Issues and disputes.
   const openClaim = () => (inDispute ? flow.goNext() : flow.go('C31'));
@@ -177,9 +192,10 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
             <p className="hc-small hc-muted">
               If the pro says it isn’t covered, you can appeal for free, ask the same pro for a quote, or start a new request.
             </p>
+            <PhotoThumbs photos={photos} onRemove={removePhoto} label="Claim photos" />
             <div className="hc-c25-actions">
               <Button variant="secondary" onClick={() => fileRef.current?.click()}>
-                {photos ? `Add photos (${photos})` : 'Add photos'}
+                {photos.length ? 'Add more photos' : 'Add photos'}
               </Button>
               <Button variant="secondary" onClick={inDispute ? flow.goNext : () => flow.go('C32')}>
                 Message support
@@ -191,7 +207,10 @@ export default function WarrantiesAndClaims(_: ScreenProps) {
                 type="file"
                 accept="image/*"
                 multiple
-                onChange={(e) => setPhotos((n) => n + (e.target.files?.length ?? 0))}
+                onChange={(e) => {
+                  addPhotos(e.target.files);
+                  e.target.value = '';
+                }}
               />
             </div>
           </Card>

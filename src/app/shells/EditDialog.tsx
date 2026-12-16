@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../../components/Button/Button';
+import { Icon } from '../../components/Icon/Icon';
 import { Input } from '../../components/Input/Input';
 import { Select } from '../../components/Select/Select';
 import { DatePicker } from '../../components/DatePicker/DatePicker';
@@ -77,6 +78,9 @@ type FormDialogProps = {
   width?: 'default' | 'wide';
   /** An extra button at the start of the button row, e.g. a red "Remove Lorraine" (review change) */
   extraAction?: { label: string; onClick: () => void; variant?: 'destructive' | 'secondary' };
+  /** Review change: round Previous and Next arrows on either side of the dialog, halfway down (e.g. moving through
+   *  documents); ← and → do the same when focus isn't in a field */
+  sides?: { onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string };
   onSave: (values: Record<string, string>) => void;
   onCancel: () => void;
 };
@@ -91,7 +95,8 @@ type FormDialogProps = {
  * Connect / Sign in again / Disconnect (no fields or one; Disconnect uses a destructive Save). With no fields, focus starts
  * on Cancel.
  */
-export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', extraAction, onSave, onCancel }: FormDialogProps) {
+export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', extraAction, sides, onSave, onCancel }: FormDialogProps) {
+  const root = useRef<HTMLDivElement>(null);
   const { device } = usePrototype();
   const [draft, setDraft] = useState<Record<string, string>>(() => withOther(fields, values));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -141,9 +146,15 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
       e.stopPropagation();
       onCancel();
     }
-    // Keep Tab inside the dialog
-    if (e.key === 'Tab' && panel.current) {
-      const els = [...panel.current.querySelectorAll<HTMLElement>(`${FIELD_SELECTOR}, button:not(:disabled)`)];
+    // The side arrows: ← and → (not while typing in a field)
+    if (sides && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !(e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) {
+      e.preventDefault();
+      (e.key === 'ArrowLeft' ? sides.onPrev : sides.onNext)();
+    }
+    // Keep Tab inside the dialog (with the side arrows, when there are some)
+    const trap = sides ? root.current : panel.current;
+    if (e.key === 'Tab' && trap) {
+      const els = [...trap.querySelectorAll<HTMLElement>(`${FIELD_SELECTOR}, button:not(:disabled)`)].filter((el) => el.tabIndex >= 0);
       const i = els.indexOf(document.activeElement as HTMLElement);
       if (e.shiftKey && i <= 0) {
         e.preventDefault();
@@ -161,8 +172,9 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
   };
 
   return (
-    <div className={`hc-edit-dialog hc-edit-dialog--${device}`} onKeyDown={onKeyDown}>
+    <div ref={root} className={`hc-edit-dialog hc-edit-dialog--${device}${sides ? ' hc-edit-dialog--sides' : ''}`} onKeyDown={onKeyDown}>
       <button type="button" className="hc-edit-dialog__scrim" aria-label="Close" tabIndex={-1} onClick={onCancel} />
+      <Frame sides={sides}>
       <form ref={panel} className={`hc-edit-dialog__panel${width === 'wide' ? ' hc-edit-dialog__panel--wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="hc-edit-dialog-title" onSubmit={submit} noValidate>
         {device === 'mobile' && <span className="hc-edit-dialog__grabber" aria-hidden />}
         <DialogClose onClick={onCancel} />
@@ -256,6 +268,23 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
           </Button>
         </div>
       </form>
+      </Frame>
+    </div>
+  );
+}
+
+/** With side arrows, the dialog and its two round arrows share a frame (the arrows sit halfway down its sides) */
+function Frame({ sides, children }: { sides?: FormDialogProps['sides']; children: ReactNode }) {
+  if (!sides) return <>{children}</>;
+  return (
+    <div className="hc-edit-dialog__frame">
+      <button type="button" className="hc-edit-dialog__side hc-edit-dialog__side--prev hc-focus-ring" aria-label={sides.prevLabel} title={sides.prevLabel} onClick={sides.onPrev}>
+        <Icon name="arrow-back" size={20} />
+      </button>
+      {children}
+      <button type="button" className="hc-edit-dialog__side hc-edit-dialog__side--next hc-focus-ring" aria-label={sides.nextLabel} title={sides.nextLabel} onClick={sides.onNext}>
+        <Icon name="arrow-back" size={20} />
+      </button>
     </div>
   );
 }

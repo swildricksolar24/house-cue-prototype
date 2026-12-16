@@ -72,6 +72,43 @@
 }
 .hc-edit-dialog--mobile .hc-edit-dialog__actions > * { flex: 1 1 0; }
 
+/* Review change: round Previous / Next arrows halfway down either side of the dialog (sides). The dialog and arrows
+   share a frame sized by the dialog; the overlay is a size container so the dialog's limits still follow the screen. */
+.hc-edit-dialog--sides { container-type: size; }
+.hc-edit-dialog__frame { position: relative; display: flex; max-width: 100%; max-height: 100%; }
+.hc-edit-dialog--sides .hc-edit-dialog__panel {
+  max-width: calc(100cqw - 2 * (44px + var(--hc-space-4) + var(--hc-space-3)));
+  max-height: calc(100cqh - 2 * var(--hc-space-5));
+}
+.hc-edit-dialog__side {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--hc-border);
+  border-radius: 50%;
+  background: var(--hc-card);
+  color: var(--hc-text);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 0.15s ease;
+}
+.hc-edit-dialog__side:hover { background: var(--hc-tint); }
+.hc-edit-dialog__side--prev { right: calc(100% + var(--hc-space-4)); }
+.hc-edit-dialog__side--next { left: calc(100% + var(--hc-space-4)); }
+.hc-edit-dialog__side--next .hc-icon { transform: scaleX(-1); }
+/* Phone: the sheet is the full width, so the arrows sit in a wider padding just inside its edges */
+.hc-edit-dialog--mobile .hc-edit-dialog__frame { width: 100%; }
+.hc-edit-dialog--mobile.hc-edit-dialog--sides .hc-edit-dialog__panel { max-width: none; max-height: 92cqh; padding-inline: calc(32px + 2 * var(--hc-space-2)); }
+.hc-edit-dialog--mobile .hc-edit-dialog__side { width: 32px; height: 32px; }
+.hc-edit-dialog--mobile .hc-edit-dialog__side--prev { right: auto; left: var(--hc-space-2); }
+.hc-edit-dialog--mobile .hc-edit-dialog__side--next { left: auto; right: var(--hc-space-2); }
+
 @keyframes hc-edit-dialog-fade { from { opacity: 0; } }
 @keyframes hc-edit-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @keyframes hc-edit-dialog-up { from { transform: translateY(100%); } }

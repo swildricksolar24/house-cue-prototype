@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../Button/Button';
+import { Checkbox } from '../Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../Chip/Chip';
 import { Icon } from '../Icon/Icon';
 import { Input } from '../Input/Input';
@@ -15,9 +16,36 @@ import './DataTable.css';
  * - Filter: the columns marked `filter` get a section in the Filter menu, one chip per value, any number picked
  * - Reorder: drag a column header to a new place (or focus its header and press Alt + ← / →); the order is kept for the
  *   session per table `id`
+ * - Select (when the screen gives bulkActions): a checkbox on each row and one in the header for every row found; once
+ *   any are picked, a bar over the table says how many and shows the screen's actions for them. In the list layout a
+ *   Select button turns it on (renderList gets `pick`; wrap each row in SelectableItem), and Done turns it off.
  * The tools show once a table has two or more rows. `layout="list"` renders the rows with `renderList` (the phone
  * layouts) and keeps search, sort and filter. No Figma component yet.
  */
+/** Given to renderList while selecting (list layout): whether a row is picked, and picking it */
+export type ListPick<R> = { isPicked: (row: R) => boolean; toggle: (row: R) => void };
+
+/**
+ * A list row while selecting: a checkbox before it, and a tap anywhere on the row picks it (it doesn't open it)
+ */
+export function SelectableItem({ checked, label, onToggle, children }: { checked: boolean; label: string; onToggle: () => void; children: ReactNode }) {
+  return (
+    <div className={checked ? 'hc-dt__pick hc-dt__pick--on' : 'hc-dt__pick'}>
+      <Checkbox label={`Select ${label}`} hideLabel checked={checked} onChange={onToggle} />
+      <div
+        className="hc-dt__pick-row"
+        onClickCapture={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onToggle();
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export type DataTableColumn<R> = {
   key: string;
   label: string;
@@ -54,7 +82,7 @@ export type DataTableProps<R> = {
   searchText?: (row: R) => string;
   /** 'list' renders the found rows with `renderList` instead of a table (phones) */
   layout?: 'table' | 'list';
-  renderList?: (rows: R[]) => ReactNode;
+  renderList?: (rows: R[], pick?: ListPick<R>) => ReactNode;
   /** Classes the screen already styles its table with */
   tableClassName?: string;
   wrapClassName?: string;
@@ -67,6 +95,14 @@ export type DataTableProps<R> = {
   page?: (found: R[]) => { rows: R[]; after?: ReactNode };
   /** More attributes on a row (e.g. aria-expanded / aria-controls for a row that opens details) */
   rowProps?: (row: R) => Record<string, string | boolean | undefined>;
+  /** Told the rows found, in the order shown (searched, filtered, sorted), whenever that changes: e.g. a pop-up's
+   *  Previous and Next follow the table */
+  onShownChange?: (rows: R[]) => void;
+  /** Review change: row selection. Given the picked rows (only those still found) and a way to clear the selection,
+   *  the actions for the bar over the table (e.g. Download, Share) */
+  bulkActions?: (selected: R[], clear: () => void) => ReactNode;
+  /** A row's name for its checkbox ("Select Trane manual"); default its key */
+  rowLabel?: (row: R) => string;
 };
 
 type Sort = { key: string; dir: 1 | -1 } | null;
@@ -116,6 +152,9 @@ export function DataTable<R>({
   actions,
   page,
   rowProps,
+  onShownChange,
+  bulkActions,
+  rowLabel,
 }: DataTableProps<R>) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>(null);
@@ -185,6 +224,28 @@ export function DataTable<R>({
     }
     return list;
   }, [rows, columns, filters, query, sort, searchText]);
+
+  // Told when the rows found change (compared by key, so a new array with the same rows doesn't call it again)
+  const shownKeys = shown.map(rowKey).join('\u0000');
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  useEffect(() => {
+    onShownChange?.(shownRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownKeys]);
+
+  // Selection (table layout with bulkActions): kept by row key; only rows still found count
+  const [picked, setPicked] = useState<string[]>([]);
+  // The list layout selects only after Select is pressed (a tap otherwise opens the row)
+  const [selectMode, setSelectMode] = useState(false);
+  const listSelect = !!bulkActions && layout === 'list';
+  const selecting = !!bulkActions && (layout === 'table' || selectMode);
+  const selectedRows = selecting ? shown.filter((r) => picked.includes(rowKey(r))) : [];
+  const allPicked = selecting && shown.length > 0 && selectedRows.length === shown.length;
+  const togglePicked = (k: string) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
+  const toggleAll = () => setPicked(allPicked ? [] : shown.map(rowKey));
+  const clearPicked = () => setPicked([]);
+  const pick: ListPick<R> | undefined = listSelect && selectMode ? { isPicked: (r) => picked.includes(rowKey(r)), toggle: (r) => togglePicked(rowKey(r)) } : undefined;
 
   // The Filter menu closes on a click outside it or Esc
   useEffect(() => {
@@ -257,16 +318,32 @@ export function DataTable<R>({
                 </fieldset>
               ))}
               <div className="hc-dt__menu-foot">
-                <Button variant="link" size="small" disabled={!filterCount} onClick={() => setFilters({})}>
-                  Clear filters
-                </Button>
-                <Button size="small" onClick={() => setFilterOpen(false)}>
+                {/* Review change: "Clear" (was "Clear filters", always shown and greyed out); only there, highlighted, once a filter is picked */}
+                {filterCount > 0 && (
+                  <Button variant="secondary" size="small" className="hc-dt__clear" onClick={() => setFilters({})}>
+                    Clear
+                  </Button>
+                )}
+                <Button size="small" className="hc-dt__done" onClick={() => setFilterOpen(false)}>
                   Done
                 </Button>
               </div>
             </div>
           )}
         </div>
+      )}
+      {listSelect && rows.length > 0 && (
+        <Button
+          variant="secondary"
+          size="small"
+          aria-pressed={selectMode}
+          onClick={() => {
+            setSelectMode((m) => !m);
+            clearPicked();
+          }}
+        >
+          {selectMode ? 'Done' : 'Select'}
+        </Button>
       )}
       {layout === 'list' && columns.some(sortable) && (
         <div className="hc-dt__sortby">
@@ -312,12 +389,29 @@ export function DataTable<R>({
     </div>
   );
 
+  // The bar: shown once rows are picked (and on the phone for as long as Select is on, with Select all)
+  const bulkBar = (selectedRows.length > 0 || pick) && (
+    <div className="hc-dt__bulk" role="region" aria-label={`${selectedRows.length} ${label} selected`}>
+      <span className="hc-medium-semibold">{selectedRows.length ? `${selectedRows.length} selected` : `Tap ${label} to select them`}</span>
+      {selectedRows.length > 0 && <div className="hc-dt__bulk-actions">{bulkActions!(selectedRows, clearPicked)}</div>}
+      {pick && !allPicked ? (
+        <Button variant="link" size="small" onClick={toggleAll}>
+          Select all
+        </Button>
+      ) : (
+        <Button variant="link" size="small" onClick={clearPicked}>
+          Clear selection
+        </Button>
+      )}
+    </div>
+  );
   if (layout === 'list' && renderList)
     return (
       <div className="hc-dt hc-dt--list">
         {toolRow}
         {status}
-        {none || renderList(shown)}
+        {bulkBar}
+        {none || renderList(shown, pick)}
       </div>
     );
 
@@ -357,19 +451,33 @@ export function DataTable<R>({
     requestAnimationFrame(() => target.focus());
   };
 
+  const cols = ordered.some((c) => c.width) ? [...(selecting ? ['44px'] : []), ...ordered.map((c) => c.width ?? 'auto')] : null;
+
   return (
     <div className="hc-dt">
       {toolRow}
       {status}
+      {bulkBar}
       {none || (
         <div className={wrapClassName ?? 'hc-dt__wrap'}>
           <table
             className={['hc-dt__table', tableClassName ?? 'hc-dt__table--plain'].join(' ')}
             aria-label={label[0].toUpperCase() + label.slice(1)}
-            style={ordered.some((c) => c.width) ? ({ '--hc-dt-cols': ordered.map((c) => c.width ?? 'auto').join(' ') } as CSSProperties) : undefined}
+            style={cols ? ({ '--hc-dt-cols': cols.join(' ') } as CSSProperties) : undefined}
           >
             <thead>
               <tr>
+                {selecting && (
+                  <th scope="col" className="hc-dt__select">
+                    <Checkbox
+                      label={allPicked ? `Clear all ${label}` : `Select all ${label}`}
+                      hideLabel
+                      checked={allPicked}
+                      indeterminate={!allPicked && selectedRows.length > 0}
+                      onChange={toggleAll}
+                    />
+                  </th>
+                )}
                 {ordered.map((c) => {
                   const dir = sort?.key === c.key ? sort.dir : 0;
                   const head = sortable(c) ? (
@@ -421,7 +529,14 @@ export function DataTable<R>({
                     onClick={click}
                     onKeyDown={click ? (e) => (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && (e.preventDefault(), click()) : undefined}
                     tabIndex={click ? 0 : undefined}
+                    aria-selected={selecting ? picked.includes(rowKey(r)) : undefined}
                   >
+                    {selecting && (
+                      // a click on the box picks the row; it doesn't open it
+                      <td className="hc-dt__select" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                        <Checkbox label={`Select ${rowLabel ? rowLabel(r) : rowKey(r)}`} hideLabel checked={picked.includes(rowKey(r))} onChange={() => togglePicked(rowKey(r))} />
+                      </td>
+                    )}
                     {ordered.map((c) =>
                       c.rowHeader ? (
                         <th key={c.key} scope="row" className={c.className}>

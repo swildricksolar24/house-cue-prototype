@@ -8,6 +8,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { Icon } from '../../../components/Icon/Icon';
+import './_add-warranty-dialog.css';
 import './C75-account-standing.css';
 
 /** C75 Account standing (Suspended) — Figma mobile 218:22269, web 218:23223 (J1 Settings & account step 4) */
@@ -66,7 +68,20 @@ export default function AccountStanding(_: ScreenProps) {
           >
             <h2 className="hc-large-bold">Appeal</h2>
             <Input label="What should we know?" placeholder="Explain what happened" value={reason} onValueChange={setReason} />
-            {files.length > 0 && <p className="hc-small hc-muted">{files.join(', ')}</p>}
+            {/* Review change: each added file has a Remove (×); Add files adds more (it used to replace the list) */}
+            {files.length > 0 && (
+              <ul className="hc-warranty-form__list" aria-label="Files added">
+                {files.map((f, i) => (
+                  <li key={`${f}-${i}`}>
+                    <Icon name="document" size={20} />
+                    <span className="hc-medium">{f}</span>
+                    <button type="button" aria-label={`Remove ${f}`} title="Remove" onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))}>
+                      <Icon name="close-small" size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="hc-c75-actions">
               <input
                 ref={fileInput}
@@ -74,7 +89,11 @@ export default function AccountStanding(_: ScreenProps) {
                 aria-label="Add files"
                 multiple
                 hidden
-                onChange={(e) => setFiles(Array.from(e.target.files ?? []).map((file) => file.name))}
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []).map((file) => file.name);
+                  setFiles((fs) => [...fs, ...picked]);
+                  e.target.value = '';
+                }}
               />
               <Button variant="secondary" onClick={() => fileInput.current?.click()}>
                 Add files

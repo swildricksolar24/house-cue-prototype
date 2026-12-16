@@ -8,6 +8,18 @@
 .hc-dt__actions { margin-left: auto; display: flex; gap: var(--hc-space-2); }
 .hc-dt__count { display: flex; align-items: center; gap: var(--hc-space-2); margin: calc(-1 * var(--hc-space-1)) 0 0; min-height: 0; }
 .hc-dt__count:empty { display: none; }
+/* Review change: selection: the checkbox column, and the bar over the table once rows are picked */
+.hc-dt__select { width: 44px; }
+.hc-dt__table tr > .hc-dt__select { padding-right: 0; }
+.hc-dt__table tr[aria-selected='true'] > * { background: var(--hc-selected); }
+.hc-dt__bulk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) var(--hc-space-3); border: 1px solid var(--hc-link); border-radius: var(--hc-radius-md); background: var(--hc-info-bg); }
+.hc-dt__bulk-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); margin-right: auto; }
+.hc-dt__bulk > .hc-medium-semibold:last-of-type:nth-last-child(2) { margin-right: auto; }
+/* Phone list while selecting: a checkbox before each row; a tap on the row picks it */
+.hc-dt__pick { display: flex; align-items: center; gap: var(--hc-space-2); border-radius: var(--hc-radius-sm); }
+.hc-dt__pick--on { background: var(--hc-selected); }
+.hc-dt__pick > .hc-checkbox { flex: none; padding-left: var(--hc-space-2); }
+.hc-dt__pick-row { flex: 1; min-width: 0; cursor: pointer; }
 .hc-dt__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .hc-dt__filter { position: relative; flex: none; }
@@ -17,6 +29,8 @@
 .hc-dt__group { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; border: 0; }
 .hc-dt__group legend { margin-bottom: var(--hc-space-2); padding: 0; }
 .hc-dt__menu-foot { display: flex; justify-content: space-between; align-items: center; }
+.hc-dt__clear { border-color: var(--hc-link); color: var(--hc-link); }
+.hc-dt__done { margin-left: auto; }
 
 .hc-dt__none { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-2); padding: var(--hc-space-4); border: 1px dashed var(--hc-border); border-radius: var(--hc-radius-md); }
 .hc-dt__none p { margin: 0; }
@@ -42,3 +56,7 @@
 .hc-dt__row--link { cursor: pointer; }
 .hc-dt__row--link:hover > * { background: var(--hc-selected); }
 .hc-dt__row--link:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
+/* Phone list: "2 selected" and Select all on one line, the actions under them */
+.hc-dt--list .hc-dt__bulk { gap: var(--hc-space-2) var(--hc-space-3); }
+.hc-dt--list .hc-dt__bulk > .hc-button { margin-left: auto; }
+.hc-dt--list .hc-dt__bulk-actions { order: 3; flex-basis: 100%; margin-right: 0; }

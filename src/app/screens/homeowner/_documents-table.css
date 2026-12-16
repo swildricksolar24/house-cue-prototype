@@ -1,0 +1,57 @@
+/* Review change: the shared documents table (_documents-table.tsx), was C24's own: the same look as the C77 permit
+   table; scrolls sideways if the window is narrow */
+.hc-doc-table-wrap {
+  overflow-x: auto;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-doc-table {
+  width: 100%;
+  min-width: 620px;
+  border-spacing: 0;
+  color: var(--hc-text);
+  text-align: left;
+}
+.hc-doc-table thead th {
+  padding: var(--hc-space-2) var(--hc-space-3);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-bold);
+  white-space: nowrap;
+}
+.hc-doc-table tbody th,
+.hc-doc-table tbody td {
+  padding: var(--hc-space-3);
+  border-top: var(--hc-hairline);
+  font: var(--hc-type-medium);
+  vertical-align: middle;
+}
+.hc-doc-table tbody th { font-weight: 600; }
+.hc-doc-table tr > :first-child { padding-left: var(--hc-space-4); }
+.hc-doc-table tr > :last-child { padding-right: var(--hc-space-4); }
+.hc-doc-table__type { width: 110px; }
+.hc-doc-table__for { width: 150px; }
+.hc-doc-table__doc { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-doc-table__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-selected);
+  color: var(--hc-link);
+}
+
+/* A row opens the document pop-up */
+.hc-doc-table__row { cursor: pointer; }
+.hc-doc-table__row:hover > * { background: var(--hc-selected); }
+.hc-doc-table__row:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
+
+/* Workaround: HC/Task Row has no Neutral tag tone (Figma uses HC/Status Pill Tone=Neutral for "Permit") */
+.hc-doc-list .hc-task-row__tag--neutral {
+  border: var(--hc-hairline);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+}

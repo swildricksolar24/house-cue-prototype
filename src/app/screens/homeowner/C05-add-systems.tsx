@@ -74,6 +74,11 @@ export default function AddSystems(_: ScreenProps) {
     setPhoto({ name: file.name, url: URL.createObjectURL(file) });
     if (device === 'mobile') setStage('review');
   };
+  // Review change: an added label photo can be removed (and replaced, below)
+  const removePhoto = () => {
+    if (photo) URL.revokeObjectURL(photo.url);
+    setPhoto(null);
+  };
   const photoField = (
     <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/heic,image/*" hidden onChange={onPhoto} aria-label="Label photo" />
   );
@@ -487,8 +492,13 @@ export default function AddSystems(_: ScreenProps) {
           )}
           <div className="hc-c05-photo__actions">
             <Button variant="secondary" onClick={pickPhoto}>
-              {photo ? 'Choose another photo' : 'Upload a photo'}
+              {photo ? 'Replace' : 'Upload a photo'}
             </Button>
+            {photo && (
+              <Button variant="secondary" onClick={removePhoto}>
+                Remove
+              </Button>
+            )}
             {photo && <span className="hc-small hc-muted">{photo.name}</span>}
           </div>
           {photoField}

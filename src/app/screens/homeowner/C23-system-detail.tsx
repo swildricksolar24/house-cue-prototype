@@ -417,6 +417,9 @@ function ItemPage(_: ScreenProps) {
   // Review change: plus the documents linked to this item (or one of its jobs) with Add Document's Link To, newest first
   useLinkedDocsChanged();
   const docs = [...docsLinkedToItem(fresh, item.id).map(asDocRow), ...addedDocs, ...(details?.documents ?? [])];
+  // Review change: the pop-up's Previous and Next go through this appliance's documents, in this order
+  const docViewOf = (d: (typeof docs)[number]): DocView => ({ id: 'id' in d && typeof d.id === 'string' ? d.id : `${item.id}-${d.title}`, title: d.title, tag: d.tag, tone: d.tone, for: typeName, meta: d.meta });
+  const docSiblings = docs.map(docViewOf);
   const docsTable = docs.length
     ? itemTable(
         ['Document', 'Type'],
@@ -429,7 +432,7 @@ function ItemPage(_: ScreenProps) {
           mobileSub: d.meta,
           pill: <StatusPill label={d.tag} tone={d.tone} />,
           // Review change: opens the document pop-up over this one (_document-dialog.tsx)
-          onClick: () => setDocView({ id: 'id' in d && typeof d.id === 'string' ? d.id : `${item.id}-${d.title}`, title: d.title, tag: d.tag, tone: d.tone, for: typeName, meta: d.meta }),
+          onClick: () => setDocView(docViewOf(d)),
         })),
       )
     : empty('No documents for this item yet.');
@@ -576,6 +579,16 @@ function ItemPage(_: ScreenProps) {
     'Live Data': devicesBody,
   };
 
+  // Review change: Upcoming, History, Warranty and Documents show how many rows they hold; Live Data a dot, green
+  // when a device is connected and reading (Live), red when not (none, paused or not connected)
+  const tabCount: Partial<Record<Tab, number>> = {
+    Upcoming: upcoming.length + projectRows.length,
+    History: history.length,
+    Warranty: allWarranties.length,
+    Documents: docs.length,
+  };
+  const liveConnected = devices.some((d) => (accountState[d.platform] ?? 'Live') === 'Live');
+
   // Review change: the tabs sit at the top (the same tabs as a property's or a room's page), Overview first; each tab's
   // content is its own card under them (they were chips inside one card next to the details)
   const tabRow = (
@@ -593,6 +606,13 @@ function ItemPage(_: ScreenProps) {
           onClick={() => setTab(t)}
         >
           {t}
+          {tabCount[t] !== undefined && <span className="hc-c79-tab__count">{tabCount[t]}</span>}
+          {t === 'Live Data' && (
+            <>
+              <span className={liveConnected ? 'hc-c23-live-dot hc-c23-live-dot--on' : 'hc-c23-live-dot'} aria-hidden />
+              <span className="hc-visually-hidden">{liveConnected ? '(connected)' : '(not connected)'}</span>
+            </>
+          )}
         </button>
       ))}
     </div>
@@ -709,7 +729,7 @@ function ItemPage(_: ScreenProps) {
         {warrantyPopup}
         {confirmPopup}
         {recordPopup}
-        {docView && <DocumentDialog doc={docView} onClose={() => setDocView(null)} />}
+        {docView && <DocumentDialog doc={docView} siblings={docSiblings} onGo={setDocView} onClose={() => setDocView(null)} />}
       </MobileShell>
     );
   }
@@ -729,10 +749,35 @@ function ItemPage(_: ScreenProps) {
       <DetailRow key={key} label={label} value={shown(key)} />
     );
 
+  // Review change: Edit is a pencil (a tick while editing, which ends it) at the top right of the Overview card (was by
+  // the name, where it read as renaming); while editing, the appliance type is a dropdown at the top of the card
+  const toggleEdit = () => setWebEdit((e) => !e);
+
   // Review change: Overview: the details on the left (two to a row), the photo on the right
   const overview = (
     <Card className="hc-c23-overview" padding="large" gap={3}>
+      <button
+        type="button"
+        className="hc-c23-icon-btn hc-c23-card-edit hc-focus-ring"
+        onClick={toggleEdit}
+        aria-label={webEdit ? 'Done editing' : `Edit ${typeName} details`}
+        title={webEdit ? 'Done' : 'Edit'}
+        aria-pressed={webEdit}
+      >
+        <Icon name={webEdit ? 'check' : 'edit'} size={20} />
+      </button>
       <div className="hc-c23-facts">
+        {webEdit && (
+          <div className="hc-c23-edit hc-c23-edit--type">
+            <Select
+              label="Appliance Type"
+              placeholder=""
+              options={typeOptions.map((t) => ({ value: t, label: t }))}
+              value={typeName}
+              onValueChange={pickType}
+            />
+          </div>
+        )}
         {webField('brand', 'Brand')}
         {webField('model', 'Model')}
         {webField('serial', 'Serial')}
@@ -745,34 +790,14 @@ function ItemPage(_: ScreenProps) {
       <PhotoDrop label="Photo of the unit" height={220} value={extras.photo} onChange={savePhoto} />
     </Card>
   );
-  // Review change: Edit is a pencil (a tick while editing, which ends it); it opens Overview if another tab is showing
-  const toggleEdit = () => {
-    setTab('Overview');
-    setWebEdit((e) => !e);
-  };
-
   return (
     <WebShell nav="home">
       <div className="hc-web">
         {/* Review change: in the pop-up there's no breadcrumb or back link (× closes it), and the name is its title */}
         <div className="hc-c23-head">
-          {webEdit ? (
-            typeSelect()
-          ) : (
-            <h2 id="hc-item-dialog-title" className="hc-h2">
-              {typeName}
-            </h2>
-          )}
-          <button
-            type="button"
-            className="hc-c23-icon-btn hc-focus-ring"
-            onClick={toggleEdit}
-            aria-label={webEdit ? 'Done editing' : `Edit ${typeName}`}
-            title={webEdit ? 'Done' : 'Edit'}
-            aria-pressed={webEdit}
-          >
-            <Icon name={webEdit ? 'check' : 'edit'} size={20} />
-          </button>
+          <h2 id="hc-item-dialog-title" className="hc-h2">
+            {typeName}
+          </h2>
           <span className="hc-c23-head__spacer" />
           {/* Review change: Ask Agent (was Ask the agent) opens the agent with this item's details filled in */}
           {/* Review change: secondary, with the side menu's Agent icon */}
@@ -789,7 +814,7 @@ function ItemPage(_: ScreenProps) {
       {warrantyPopup}
       {confirmPopup}
       {recordPopup}
-      {docView && <DocumentDialog doc={docView} onClose={() => setDocView(null)} />}
+      {docView && <DocumentDialog doc={docView} siblings={docSiblings} onGo={setDocView} onClose={() => setDocView(null)} />}
     </WebShell>
   );
 }

@@ -53,6 +53,30 @@ function MediaGlyph({ kind }: { kind: MediaKind }) {
   );
 }
 
+/**
+ * Review change: photo thumbnails, each with a round Remove (×) at its top right (the Add photos dialog's list, shared
+ * so the claim photos on C25 and the pro's finished-work photos on V47 work the same). onRemove left out: no Remove
+ * (e.g. once sent). add: a last tile, e.g. an Add photo button. A photo with no file shows a placeholder.
+ */
+export function PhotoThumbs({ photos, onRemove, add, label }: { photos: MediaPhoto[]; onRemove?: (id: string) => void; add?: ReactNode; label?: string }) {
+  if (!photos.length && !add) return null;
+  return (
+    <ul className="hc-media__thumbs" aria-label={label ?? plural(photos.length, 'photo')}>
+      {photos.map((p) => (
+        <li key={p.id} className="hc-media__thumb">
+          {p.url ? <img src={p.url} alt={p.name} /> : <ImagePlaceholder label={p.name} height="100%" />}
+          {onRemove && (
+            <button type="button" className="hc-media__remove" aria-label={`Remove ${p.name}`} title="Remove" onClick={() => onRemove(p.id)}>
+              ×
+            </button>
+          )}
+        </li>
+      ))}
+      {add && <li className="hc-media__thumb hc-media__thumb--add">{add}</li>}
+    </ul>
+  );
+}
+
 const ErrorLine = ({ children }: { children?: ReactNode }) =>
   children ? (
     <p className="hc-input__error hc-media__error" role="alert">
@@ -104,26 +128,13 @@ export function PhotoDialog({ photos, onSave, onCancel }: { photos: MediaPhoto[]
           Take a photo
         </Button>
       )}
-      {list.length > 0 && (
-        <ul className="hc-media__thumbs" aria-label={`${plural(list.length, 'photo')}`}>
-          {list.map((p) => (
-            <li key={p.id} className="hc-media__thumb">
-              {p.url ? <img src={p.url} alt={p.name} /> : <ImagePlaceholder label={p.name} height="100%" />}
-              <button
-                type="button"
-                className="hc-media__remove"
-                aria-label={`Remove ${p.name}`}
-                onClick={() => {
-                  setList((l) => l.filter((x) => x.id !== p.id));
-                  setError(undefined);
-                }}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PhotoThumbs
+        photos={list}
+        onRemove={(id) => {
+          setList((l) => l.filter((x) => x.id !== id));
+          setError(undefined);
+        }}
+      />
     </FormDialog>
   );
 }

@@ -25,6 +25,8 @@
   display: block;
 }
 .hc-media__thumb .hc-image-placeholder { border-radius: 0; }
+/* The last tile (e.g. Add photo) has no fill of its own */
+.hc-media__thumb--add { background: none; }
 .hc-media__remove {
   position: absolute;
   top: 4px;
