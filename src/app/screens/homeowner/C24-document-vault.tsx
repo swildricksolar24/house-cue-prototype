@@ -137,7 +137,16 @@ export default function DocumentVault(_: ScreenProps) {
     <DocumentDialog
       doc={{ id: viewing.id, title: viewing.title, tag: viewing.tag, tone: viewing.tone, for: viewing.item, meta: viewing.details }}
       onClose={() => setViewing(null)}
-      onOpenAppliance={viewingItem ? () => (setViewing(null), itemPopup.open(viewingItem, 'documents')) : undefined}
+      onOpenAppliance={
+        viewingItem
+          ? () => {
+              // Review change: the appliance pop-up has Back to this document
+              const doc = viewing;
+              setViewing(null);
+              itemPopup.open(viewingItem, 'documents', { label: doc.title, onClick: () => setViewing(doc) });
+            }
+          : undefined
+      }
     />
   );
   const addDocument = () => setAdding(null);

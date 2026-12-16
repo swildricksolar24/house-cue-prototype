@@ -52,10 +52,42 @@ function parse(d: DocView) {
   const date = parts.find((p) => /\b(19|20)\d{2}\b/.test(p) && !/^\$/.test(p))?.replace(/^(from email|From email)\s*·?\s*/i, '');
   const pages = Number(parts.find((p) => /\d+ pages?/.test(p))?.match(/\d+/)?.[0] ?? 0);
   const size = parts.find((p) => /\d\s?(KB|MB)$/i.test(p));
-  const source = /from email/i.test(d.meta) ? 'Imported from email' : /added today/i.test(d.meta) ? 'Added by you today' : undefined;
   const from = parts.find((p) => p !== amount && p !== date && p !== size && !/pages?$|from email|added|^ends/i.test(p) && !/\b(19|20)\d{2}\b/.test(p));
   const ends = parts.find((p) => /^ends/i.test(p));
-  return { amount, date, pages, size, source, from, ends };
+  return { amount, date, pages, size, from, ends };
+}
+
+/**
+ * Review change: when and by whom a document was added. A document added with Add Document keeps its time in its id
+ * ("doc-" + the time in base 36), added by you; the sample documents get a steady made-up time on their own date
+ * (or one in 2024 when they have none), added by the pro who sent them, by the email import, or by you.
+ */
+/** Review change: the file's format for Document Type: PDF, Word, Excel or an image, from the kept file (the sample
+ *  documents are PDFs) */
+function fileFormat(file: Kept | null): string {
+  const ext = file?.name.split('.').pop()?.toLowerCase() ?? '';
+  const type = file?.type ?? '';
+  if (/^docx?$|^rtf$/.test(ext) || /word/.test(type)) return 'Word';
+  if (/^xlsx?$|^csv$/.test(ext) || /sheet|excel|csv/.test(type)) return 'Excel';
+  if (/^(jpe?g|png|heic|gif|webp)$/.test(ext) || type.startsWith('image/')) return `Image (${(ext || type.split('/')[1] || 'image').toUpperCase()})`;
+  if (/^txt$/.test(ext) || type === 'text/plain') return 'Text';
+  return 'PDF';
+}
+
+function addedInfo(d: DocView, p: ReturnType<typeof parse>): { at: string; by: string } {
+  const fmt = (t: Date) =>
+    `${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  const kept = /^doc-([0-9a-z]+)$/.exec(d.id);
+  const ms = kept ? parseInt(kept[1], 36) : NaN;
+  if (kept && ms > Date.UTC(2020, 0, 1)) return { at: fmt(new Date(ms)), by: 'You' };
+  let h = 0;
+  for (const c of d.id + d.title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const seen = p.date ? new Date(p.date) : null;
+  const base = seen && !Number.isNaN(seen.getTime()) ? seen : new Date(2024, h % 12, 1);
+  if (!p.date || !/\d{1,2},/.test(p.date)) base.setDate(1 + (h % 28));
+  base.setHours(8 + (h % 11), (h >>> 4) % 60);
+  const by = /from email/i.test(d.meta) ? 'HouseCue (from your email)' : p.from ?? 'You';
+  return { at: fmt(base), by };
 }
 
 const pageCount = (d: DocView) => {
@@ -349,16 +381,24 @@ export function DocumentDialog({ doc, onClose, onOpenAppliance }: { doc: DocView
     setNote(`Shared with ${names.join(', ')}. They get a view-only link.`);
   };
 
+  // Review change: For links to the appliance when there is one
+  const added = addedInfo(doc, p);
+  // Review change: For, Document Type (the file's format), Pages, Last Modified, Modified By, Shared With
   const details: [string, ReactNode][] = [
-    ['Type', doc.tag],
-    ['For', doc.for],
-    ...(p.date ? ([['Date', p.date]] as [string, ReactNode][]) : []),
-    ...(p.from ? ([['From', p.from]] as [string, ReactNode][]) : []),
-    ...(p.amount ? ([['Amount', p.amount]] as [string, ReactNode][]) : []),
-    ...(p.ends ? ([['Coverage', p.ends[0].toUpperCase() + p.ends.slice(1)]] as [string, ReactNode][]) : []),
+    [
+      'For',
+      onOpenAppliance ? (
+        <Button variant="link" size="small" className="hc-doc-for" onClick={onOpenAppliance}>
+          {doc.for} <span aria-hidden>→</span>
+        </Button>
+      ) : (
+        doc.for
+      ),
+    ],
+    ['Document Type', fileFormat(file)],
     ['Pages', file ? '1' : String(pageCount(doc))],
-    ...(file || p.size ? ([['File', [file?.name, p.size].filter(Boolean).join(' · ')]] as [string, ReactNode][]) : []),
-    ...(p.source ? ([['Added', p.source]] as [string, ReactNode][]) : []),
+    ['Last Modified', added.at],
+    ['Modified By', added.by],
     ['Shared With', shared.length ? shared.join(', ') : <span className="hc-muted">Only you</span>],
   ];
 
@@ -376,48 +416,55 @@ export function DocumentDialog({ doc, onClose, onOpenAppliance }: { doc: DocView
         countsAsEdit={false}
         submitLabel="Done"
         cancelLabel={null}
-        extraAction={onOpenAppliance ? { label: 'Open Appliance', variant: 'secondary', onClick: onOpenAppliance } : undefined}
         onSave={onClose}
         onCancel={onClose}
       >
         <div className="hc-doc-dialog">
-          <button type="button" className="hc-doc-preview" onClick={() => setLayer('read')} aria-label={`Read ${doc.title}`}>
-            {file ? <FilePreview file={file} /> : <DocPage doc={doc} page={1} />}
-            <span className="hc-doc-preview__hint hc-small-semibold">
-              <Icon name="visibility" size={16} /> Read
-            </span>
-          </button>
-          <div className="hc-doc-side">
-            <div className="hc-doc-actions">
-              <Button size="small" leadingIcon="visibility" onClick={() => setLayer('read')}>
-                Read
-              </Button>
-              <Button variant="secondary" size="small" leadingIcon="orders" onClick={download}>
-                Download
-              </Button>
-              <Button variant="secondary" size="small" leadingIcon="users" onClick={() => setLayer('share')}>
-                Share
-              </Button>
-              <Button variant="secondary" size="small" leadingIcon="agent" onClick={() => flow.go('C09')}>
-                Ask Agent
-              </Button>
+          <div className="hc-doc-media">
+            <button type="button" className="hc-doc-preview" onClick={() => setLayer('read')} aria-label={`Read ${doc.title}`}>
+              {file ? <FilePreview file={file} /> : <DocPage doc={doc} page={1} />}
+              <span className="hc-doc-preview__hint hc-small-semibold">
+                <Icon name="read" size={16} /> Read
+              </span>
+            </button>
+            {/* Review change: Read, Download and Share as icon buttons under the page, each named in a tip on hover or focus */}
+            <div className="hc-doc-tools" role="toolbar" aria-label="Document actions">
+              {(
+                [
+                  ['read', 'Read the document', () => setLayer('read')],
+                  ['download', 'Download', download],
+                  ['share', 'Share', () => setLayer('share')],
+                ] as const
+              ).map(([icon, tip, onClick]) => (
+                <span key={icon} className="hc-doc-tool" data-tip={tip}>
+                  <Button variant="secondary" icon={icon} aria-label={tip} onClick={onClick} />
+                </span>
+              ))}
             </div>
+          </div>
+          <div className="hc-doc-side">
             {note && (
               <p className="hc-small hc-doc-note" role="status">
                 {note}
               </p>
             )}
+            {/* Review change: the details one field a line, stacked, under a Details heading; then Ask Agent */}
             <div className="hc-warranty-form">
               <Section id="hc-doc-details" title="Details">
-                <dl className="hc-warranty-details">
+                <dl className="hc-warranty-details hc-doc-details">
                   {details.map(([k, v]) => (
-                    <div key={k} className={`hc-warranty-details__row${k === 'Shared With' || k === 'File' ? ' hc-warranty-details__row--wide' : ''}`}>
+                    <div key={k} className="hc-warranty-details__row">
                       <dt className="hc-small hc-muted">{k}</dt>
                       <dd className="hc-medium">{v}</dd>
                     </div>
                   ))}
                 </dl>
               </Section>
+            </div>
+            <div className="hc-doc-ask">
+              <Button variant="secondary" size="small" leadingIcon="agent" onClick={() => flow.go('C09')}>
+                Ask Agent
+              </Button>
             </div>
           </div>
         </div>

@@ -39,3 +39,8 @@
 .hc-item-dialog__step:disabled { color: var(--hc-text-muted); opacity: 0.5; cursor: default; }
 .hc-item-dialog__step--next .hc-icon { transform: scaleX(-1); }
 .hc-item-dialog__step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Review change: Back to the pop-up it was opened from (a document, a history entry …), above the item's title */
+.hc-item-dialog__back { display: inline-flex; align-items: center; gap: var(--hc-space-2); align-self: flex-start; max-width: calc(100% - 48px); margin: calc(-1 * var(--hc-space-2)) 0 var(--hc-space-2) calc(-1 * var(--hc-space-2)); padding: var(--hc-space-2); border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-link); font: var(--hc-type-small-semibold); cursor: pointer; }
+.hc-item-dialog__back:hover { background: var(--hc-tint); }
+.hc-item-dialog__back-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

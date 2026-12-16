@@ -1,4 +1,4 @@
-import { useEffect, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ITEM_DIALOG_STATE } from './_home-links';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -21,7 +21,12 @@ type ItemDialogProps = {
   current?: string;
   ids?: string[];
   onGo?: (id: string) => void;
+  /** Review change: opened with Open Appliance from another pop-up (a document, a history entry …): Back, named for it,
+   *  closes this and reopens that one */
+  back?: ItemBack;
 };
+
+export type ItemBack = { label: string; onClick: () => void };
 
 /**
  * Review change: opens the appliance pop-up over the page you're on (?item=<id>, ?itab=<tab> to start on a tab), for
@@ -33,7 +38,13 @@ export function useItemPopup(ids: string[]) {
   const location = useLocation();
   const navigate = useNavigate();
   const openId = params.get('item');
-  const open = (id: string, tab?: string) =>
+  const [back, setBack] = useState<ItemBack | null>(null);
+  // closed any way (×, Esc, the browser's Back): the next appliance opened starts without Back
+  useEffect(() => {
+    if (!openId) setBack(null);
+  }, [openId]);
+  const open = (id: string, tab?: string, from?: ItemBack) => {
+    setBack(from ?? null);
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -44,7 +55,9 @@ export function useItemPopup(ids: string[]) {
       },
       { state: ITEM_DIALOG_STATE },
     );
+  };
   const close = () => {
+    setBack(null);
     if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
     setParams(
       (prev) => {
@@ -66,11 +79,19 @@ export function useItemPopup(ids: string[]) {
       },
       { replace: true, state: location.state },
     );
-  const dialog = openId ? <ItemDialog current={openId} ids={ids.includes(openId) ? ids : [openId]} onGo={go} onClose={close} /> : null;
+  const dialog = openId ? (
+    <ItemDialog
+      current={openId}
+      ids={ids.includes(openId) ? ids : [openId]}
+      onGo={go}
+      onClose={close}
+      back={back ? { label: back.label, onClick: () => (close(), back.onClick()) } : undefined}
+    />
+  ) : null;
   return { open, dialog };
 }
 
-export function ItemDialog({ onClose, current, ids = [], onGo }: ItemDialogProps) {
+export function ItemDialog({ onClose, current, ids = [], onGo, back }: ItemDialogProps) {
   const { device } = usePrototype();
   const fresh = useNewUser() === 'homeowner';
   // a new appliance type renames Previous and Next
@@ -115,6 +136,12 @@ export function ItemDialog({ onClose, current, ids = [], onGo }: ItemDialogProps
       <div ref={focusOnMount} tabIndex={-1} className="hc-edit-dialog__panel hc-item-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="hc-item-dialog-title">
         {device === 'mobile' && <span className="hc-edit-dialog__grabber" aria-hidden />}
         <DialogClose onClick={onClose} />
+        {back && (
+          <button type="button" className="hc-item-dialog__back hc-focus-ring" onClick={back.onClick}>
+            <Icon name="arrow-back" size={20} />
+            <span className="hc-item-dialog__back-text">Back to {back.label}</span>
+          </button>
+        )}
         {/* key: another appliance starts on its own Overview */}
         <Embedded key={current}>
           <SystemDetail variant="" />

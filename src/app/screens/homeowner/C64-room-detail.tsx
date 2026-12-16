@@ -32,7 +32,7 @@ import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { PageTabs } from './_page-tabs';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, ITEM_DIALOG_STATE, propertiesPath } from './_home-links';
-import { ItemDialog } from './_item-dialog';
+import { ItemDialog, type ItemBack } from './_item-dialog';
 import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
@@ -189,7 +189,13 @@ export default function RoomDetail(_: ScreenProps) {
       },
       { state: ITEM_DIALOG_STATE },
     );
+  // Review change: Open Appliance from a document or record pop-up gives the appliance pop-up Back to it
+  const [itemBack, setItemBack] = useState<ItemBack | null>(null);
+  useEffect(() => {
+    if (!openItemId) setItemBack(null);
+  }, [openItemId]);
   const closeItem = () => {
+    setItemBack(null);
     if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
     setParams(
       (prev) => {
@@ -213,7 +219,15 @@ export default function RoomDetail(_: ScreenProps) {
       },
       { replace: true, state: location.state },
     );
-  const itemDialog = openItemId && <ItemDialog current={openItemId} ids={items.map((i) => i.id)} onGo={goItem} onClose={closeItem} />;
+  const itemDialog = openItemId && (
+    <ItemDialog
+      current={openItemId}
+      ids={items.map((i) => i.id)}
+      onGo={goItem}
+      onClose={closeItem}
+      back={itemBack ? { label: itemBack.label, onClick: () => (closeItem(), itemBack.onClick()) } : undefined}
+    />
+  );
   const addItem = () => setDialog('item');
 
   const noRoom = <StateBlock title="No rooms yet" body="Add rooms to track materials and finishes." actionLabel="Add Room" onAction={backToRooms} />;
@@ -465,14 +479,33 @@ export default function RoomDetail(_: ScreenProps) {
     <DocumentDialog
       doc={docView.doc}
       onClose={() => setDocView(null)}
-      onOpenAppliance={docView.itemId ? () => (setDocView(null), openItem(docView.itemId!, 'documents')) : undefined}
+      onOpenAppliance={
+        docView.itemId
+          ? () => {
+              const saved = docView;
+              setDocView(null);
+              openItem(docView.itemId!, 'documents');
+              setItemBack({ label: saved.doc.title, onClick: () => setDocView(saved) });
+            }
+          : undefined
+      }
     />
   );
   const recordDialog = record && (
     <RecordDialog
       record={record.view}
       onClose={() => setRecord(null)}
-      onOpenAppliance={record.itemId ? () => (setRecord(null), openItem(record.itemId!, record.view.kind === 'history' ? 'history' : 'upcoming')) : undefined}
+      onOpenAppliance={
+        record.itemId
+          ? () => {
+              const saved = record;
+              const v = saved.view;
+              setRecord(null);
+              openItem(saved.itemId!, v.kind === 'history' ? 'history' : 'upcoming');
+              setItemBack({ label: v.kind === 'project' ? v.job.title : v.kind === 'history' ? v.entry.title : v.title, onClick: () => setRecord(saved) });
+            }
+          : undefined
+      }
     />
   );
   const undoRow = <UndoRow note={note} top={top} onUndo={undo} />;
