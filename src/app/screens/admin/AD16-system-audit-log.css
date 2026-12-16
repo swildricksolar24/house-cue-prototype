@@ -1,0 +1,32 @@
+/* AD16 System audit log. Roomy cells come from hc-admin-table. */
+
+/* Search and the Staff menu, side by side over the chips */
+.hc-ad16-find { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--hc-space-3); align-items: end; }
+
+/* The View as user banner: its line, then Show all entries */
+.hc-ad16-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); }
+
+/* The time cell is a button that opens the entry under its row */
+.hc-ad16-time { color: inherit; font-weight: inherit; }
+.hc-ad16-table tr > :first-child { width: 1%; }
+.hc-ad16-table td:nth-child(2) { width: 22%; }
+.hc-ad16-table td:nth-child(4) { width: 30%; }
+
+/* The open entry, under its row (Figma 303:12863's card): heading and pill, the rows, the footnote, the buttons */
+.hc-ad16-detail > td { padding-top: 0; }
+.hc-ad16-detail__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-5);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad16-detail__head { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-ad16-detail__head h2 { flex: 1; margin: 0; }
+.hc-ad16-detail__body p { margin: 0; }
+.hc-ad16-detail__body .hc-support-kv dd { overflow-wrap: anywhere; }
+
+/* The open entry's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad16-detail) > * { border-bottom: 0; }

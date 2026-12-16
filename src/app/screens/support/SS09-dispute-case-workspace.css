@@ -1,0 +1,45 @@
+/* SS09 Disputes list: roomier cells than the other tables: 16px top and bottom (12 elsewhere), 24px at the table's
+   outer edges; the amount and the date stay on one line */
+.hc-ss09-table th,
+.hc-ss09-table td { padding-top: var(--hc-space-4); padding-bottom: var(--hc-space-4); }
+.hc-ss09-table tr > :first-child { padding-left: var(--hc-space-5); }
+.hc-ss09-table tr > :last-child { padding-right: var(--hc-space-5); }
+.hc-ss09-table td:nth-child(5),
+.hc-ss09-table td:nth-child(6) { white-space: nowrap; }
+/* The job and its ID under it */
+.hc-ss09-job { display: flex; flex-direction: column; gap: 2px; }
+
+/* A case: the timeline, the statement quoted under it */
+.hc-ss09-events { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-ss09-quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  margin: 0;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border-left: 3px solid var(--hc-border);
+  background: var(--hc-tint);
+  border-radius: 0 var(--hc-radius-md) var(--hc-radius-md) 0;
+}
+.hc-ss09-quote p { margin: 0; }
+
+/* Evidence: homeowner | vendor in one card, a line between */
+.hc-ss09-sides { display: grid; grid-template-columns: 1fr 1fr; }
+.hc-ss09-side { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-ss09-side + .hc-ss09-side { padding-left: var(--hc-space-5); border-left: var(--hc-hairline); }
+.hc-ss09-side:first-child { padding-right: var(--hc-space-5); }
+.hc-ss09-side p { margin: 0; }
+.hc-ss09-evidence { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-ss09-evidence > span {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  border: var(--hc-hairline);
+}
+.hc-ss09-evidence > .hc-ss09-evidence--video { background: var(--hc-primary); opacity: 0.8; }
+
+/* Recommendation: the note and Send to admin at the bottom of the card */
+.hc-ss09-send { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-4); }
+.hc-ss09-send p { margin: 0; }
+.hc-ss09-send .hc-button { flex-shrink: 0; }

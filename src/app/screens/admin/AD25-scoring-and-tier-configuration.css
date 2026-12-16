@@ -1,0 +1,18 @@
+/* AD25 Weights table: Part and Inputs share the room, Weight is a narrow column with a small number field */
+.hc-ad25-table .hc-ad25-weight { width: 96px; }
+.hc-ad25-table td.hc-ad25-weight { padding-top: var(--hc-space-2); padding-bottom: var(--hc-space-2); }
+.hc-ad25-table th[scope='row'] { white-space: nowrap; }
+.hc-ad25-total > * { font-weight: 600; }
+
+/* Save changes: the missing step on the left, the buttons on the right */
+.hc-ad25-save { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-4); }
+.hc-ad25-save > p { margin-right: auto; }
+
+/* Disputed inputs: the last column holds the Review button */
+.hc-ad25-disputes th,
+.hc-ad25-disputes td { vertical-align: middle; }
+
+/* Recent changes: one change per item, a line between them */
+.hc-ad25-changes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-ad25-change { display: flex; flex-direction: column; gap: var(--hc-space-1); padding: var(--hc-space-3) 0; }
+.hc-ad25-change + .hc-ad25-change { border-top: var(--hc-hairline); }

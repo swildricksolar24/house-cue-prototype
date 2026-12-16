@@ -1,0 +1,34 @@
+/* AD20 Promotions and savings guarantee. Roomy cells come from hc-admin-table. */
+
+/* The first cell is a button that opens the claim or promotion under its row: title, the muted line under it */
+.hc-ad20-open { color: inherit; font-weight: inherit; }
+
+/* A decided or not-eligible claim, an ended promotion: its row reads quieter */
+.hc-ad20-quiet:not(.is-current) > * { color: var(--hc-text-muted); }
+
+/* The open claim or promotion, under its row: heading, the facts in three columns, then the buttons */
+.hc-ad20-detail > td { padding-top: 0; }
+.hc-ad20-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad20-detail__body h3,
+.hc-ad20-detail__body p { margin: 0; }
+.hc-ad20-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
+.hc-ad20-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ad20-facts dd { margin: 0; }
+
+/* A decided claim: what happened, and Undo */
+.hc-ad20-act { display: flex; align-items: center; gap: var(--hc-space-4); }
+
+/* Reject a claim / End a promotion: asks first, in a card inside the open row */
+.hc-ad20-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad20-confirm .hc-support-actions { margin-top: var(--hc-space-2); }
+
+/* The open row's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad20-detail) > * { border-bottom: 0; }

@@ -1,0 +1,36 @@
+/* SS02 My queue (review change, redesign) */
+
+/* Up next: the ticket due first, its facts on the left, the linked record and Pick up on the right */
+.hc-ss02-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; overflow: hidden; }
+.hc-ss02-next__main { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; padding: var(--hc-space-5); }
+.hc-ss02-next__eyebrow { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-ss02-next__label { font-weight: 600; color: var(--hc-text-muted); }
+.hc-ss02-next__summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: var(--hc-space-1);
+}
+.hc-ss02-next__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--hc-space-4);
+  min-width: 168px;
+  padding: var(--hc-space-5);
+  border-left: var(--hc-hairline);
+  background: var(--hc-page);
+}
+.hc-ss02-next__linked { display: flex; flex-direction: column; gap: 2px; }
+
+/* The same roomy cells as the Jobs and Disputes lists (16px top and bottom, 24px at the table's outer edges) */
+.hc-ss02-table th,
+.hc-ss02-table td { padding-top: var(--hc-space-4); padding-bottom: var(--hc-space-4); }
+.hc-ss02-table tr > :first-child { padding-left: var(--hc-space-5); }
+.hc-ss02-table tr > :last-child { padding-right: var(--hc-space-5); }
+.hc-ss02-table td { white-space: nowrap; }
+
+/* A ticket: its title, then the number and who asked */
+.hc-ss02-ticket { display: flex; flex-direction: column; gap: 2px; }
+.hc-ss02-ticket .hc-muted { font-weight: 400; }

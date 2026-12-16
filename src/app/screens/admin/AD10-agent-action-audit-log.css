@@ -1,0 +1,23 @@
+/* AD10 Agent action audit log. Roomy cells come from hc-admin-table. */
+
+/* The action cell is a button that opens the action under its row: what it did, then "Home · Channel" */
+.hc-ad10-action { color: inherit; font-weight: inherit; }
+.hc-ad10-table tr:not(.hc-ad10-detail) > td:last-child { width: 1%; white-space: nowrap; }
+.hc-ad10-table thead th:first-child { width: 1%; }
+
+/* The open action, under its row: the facts in three columns, the agent's reasoning, then the buttons */
+.hc-ad10-detail > td { padding-top: 0; }
+.hc-ad10-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad10-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); margin: 0; }
+.hc-ad10-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-ad10-facts dd { margin: 0; }
+.hc-ad10-why { display: flex; flex-direction: column; gap: 2px; }
+.hc-ad10-why h3,
+.hc-ad10-why p { margin: 0; }
+
+/* A reviewed flag: what happened, and Undo */
+.hc-ad10-done { display: flex; align-items: center; gap: var(--hc-space-4); }
+.hc-ad10-done p { margin: 0; }
+
+/* The open action's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad10-detail) > * { border-bottom: 0; }

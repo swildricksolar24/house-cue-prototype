@@ -1,0 +1,5 @@
+/* SS19 Policy acknowledgement */
+.hc-ss19-rules { display: flex; flex-direction: column; gap: var(--hc-space-4); margin: 0; padding: 0; list-style: none; }
+.hc-ss19-policy { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-ss19-policy p { margin: 0; }
+.hc-ss19-accept { align-self: flex-start; }

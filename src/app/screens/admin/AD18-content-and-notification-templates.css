@@ -1,0 +1,21 @@
+/* AD18 Content and notification templates. Roomy cells come from hc-admin-table. */
+
+/* Template is a button that opens the editor under its row; Channel, Spanish and Updated stay narrow */
+.hc-ad18-title { color: inherit; font-weight: 600; }
+.hc-ad18-table td { width: 1%; }
+.hc-ad18-detail > td { width: auto; padding-top: 0; }
+
+/* The editor under a row (Figma's side card) */
+.hc-ad18-editor { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad18-editor h2 { margin: 0; }
+.hc-ad18-editor__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-4); }
+.hc-ad18-editor__actions > p { margin: 0 auto 0 0; }
+
+/* Retired price banner: its line, then Open template */
+.hc-ad18-flag { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); }
+
+/* Preview: language chips over a framed message */
+.hc-ad18-preview { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-ad18-preview p { margin: 0; }
+.hc-ad18-preview__frame { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-4); border: var(--hc-hairline); border-radius: var(--hc-radius-md); background: var(--hc-card); }
+.hc-ad18-bubble { align-self: flex-start; max-width: 32rem; padding: var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }

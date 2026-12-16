@@ -44,6 +44,10 @@ export type ConsoleSideNavProps<C extends ConsoleType = ConsoleType> = {
   active?: ConsoleNavKey[C];
   /** Override the `to` route per item key (defaults /support/<key>, /admin/<key>) */
   paths?: Partial<Record<ConsoleNavKey[C], string>>;
+  /** Items whose page isn't built yet: shown greyed out, not clickable (review change, as on the other side navs) */
+  disabled?: ConsoleNavKey[C][];
+  /** Tooltip on the greyed-out items */
+  disabledTitle?: string;
   /** Role card text; defaults per console from Figma */
   switcherLabel?: string;
   switcherValue?: string;

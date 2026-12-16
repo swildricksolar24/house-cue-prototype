@@ -244,7 +244,9 @@ function clamp(p: Pos, el: HTMLElement | null): Pos {
  * landing page (V27) and sign-up's first step (V01), and pro pages reached from a texted or emailed link with no app:
  * the web quote form (V30), web job page (V47), web payout setup (V48), claim your profile (V29) and account recovery (V51)
  */
-const SIGNED_OUT_CODES = ['C39', 'C02', 'X10', 'V27', 'V01', 'V30', 'V47', 'V48', 'V29', 'V51'];
+// Review change: the support console's staff sign-in and policy acknowledgement (SS01, SS19) too, and the admin
+// console's first super-admin bootstrap (AD29)
+const SIGNED_OUT_CODES = ['C39', 'C02', 'X10', 'V27', 'V01', 'V30', 'V47', 'V48', 'V29', 'V51', 'SS01', 'SS19', 'AD29'];
 
 function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAction[]>; labels: string[] }) {
   const { device, theme, setTheme, setDevice } = usePrototype();

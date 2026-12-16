@@ -1,0 +1,3 @@
+/* AD08 Payout release and overrides: the status pill sits over its line; the funds card's title row carries the status */
+.hc-ad08-pill { align-self: flex-start; }
+.hc-ad08-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }

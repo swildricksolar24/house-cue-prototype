@@ -1,0 +1,23 @@
+/* AD07 Payments and holdback ledger (and its AD33 / AD37 tabs): a row opened under itself (its facts, then the form),
+   and the confirm step before a money decision takes effect */
+.hc-ad07-detail > td { padding-top: 0; }
+.hc-ad07-detail__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--hc-space-5); align-items: start; }
+.hc-ad07-detail__facts,
+.hc-ad07-detail__form { display: flex; flex-direction: column; gap: var(--hc-space-3); min-width: 0; }
+.hc-ad07-detail__form p { margin: 0; }
+/* The open row's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad07-detail) > * { border-bottom: 0; }
+.hc-ad07-options { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad07-options .hc-option-card:disabled { cursor: default; opacity: 0.6; }
+
+.hc-ad07-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-3);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+}
+.hc-ad07-confirm p { margin: 0; }
+.hc-ad07-confirm .hc-support-actions { margin-top: var(--hc-space-1); }

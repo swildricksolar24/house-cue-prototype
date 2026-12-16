@@ -1,0 +1,17 @@
+/* AD21 Reports and exports. Roomy cells come from hc-admin-table. */
+
+/* Report name is a button that sets the Run a report card; the other columns stay narrow */
+.hc-ad21-title { color: inherit; font-weight: 600; }
+.hc-ad21-table td { width: 1%; }
+
+/* Run a report: option cards two by two, switches with a muted line under the label, Run report at the right */
+.hc-ad21-options { gap: var(--hc-space-2); }
+.hc-ad21-switch { display: flex; flex-direction: column; gap: 2px; }
+.hc-ad21-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-4); }
+.hc-ad21-actions > p { margin: 0 auto 0 0; }
+.hc-ad21-foot { margin: calc(-1 * var(--hc-space-3)) 0 0; }
+
+/* Exports: a heading over the table */
+.hc-ad21-exports { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad21-exports h2 { margin: 0; }
+.hc-ad21-partners { margin: calc(-1 * var(--hc-space-4)) 0 0; }

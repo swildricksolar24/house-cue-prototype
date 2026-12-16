@@ -1,0 +1,2 @@
+/* AD33 Clawbacks and freezes (a tab of AD07): the vendor cell's button reads as text */
+.hc-ad33-table .hc-admin-cell { text-align: left; }

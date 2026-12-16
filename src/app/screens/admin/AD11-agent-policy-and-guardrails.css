@@ -1,0 +1,26 @@
+/* AD11: the Verification mode banner takes the row, the Shadow mode badge sits beside it */
+.hc-ad11-mode { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-ad11-mode__banner { flex: 1 1 auto; min-width: 0; }
+.hc-ad11-mode .hc-status-pill { flex: none; }
+.hc-ad11-mode a { color: var(--hc-link); }
+
+.hc-ad11-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+
+/* A card opened from a tab on AD38 (?section=) is outlined; scrolling leaves room for the top of the page */
+.hc-ad11-card,
+.hc-ad11-group { scroll-margin-top: var(--hc-space-5); }
+.hc-ad11-card--target { outline: 2px solid var(--hc-link); outline-offset: -1px; }
+.hc-ad11-group { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad11-group--target { margin: 0 calc(-1 * var(--hc-space-2)); padding: var(--hc-space-2); border-radius: var(--hc-radius-md); outline: 2px solid var(--hc-link); }
+
+.hc-ad11-switch { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-ad11-dirty { color: var(--hc-warning); }
+
+/* Changes in this version: an outlined card so the unsaved state stands out */
+.hc-card.hc-ad11-pending { border-color: var(--hc-warning); }
+.hc-ad11-changes { display: flex; flex-direction: column; gap: var(--hc-space-1); margin: 0; padding-left: var(--hc-space-5); }
+
+/* Version history: one version per item, a line between them */
+.hc-ad11-versions { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-ad11-version { display: flex; flex-direction: column; gap: var(--hc-space-1); padding: var(--hc-space-3) 0; }
+.hc-ad11-version + .hc-ad11-version { border-top: var(--hc-hairline); }

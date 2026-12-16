@@ -1,0 +1,25 @@
+/* AD32 routing table: Ticket type takes the room */
+.hc-ad32-table thead th:nth-child(2) { width: 92px; }
+.hc-ad32-table thead th:nth-child(3) { width: 132px; }
+.hc-ad32-table thead th:nth-child(4) { width: 160px; }
+.hc-ad32-table .hc-admin-cell { align-items: flex-start; }
+.hc-ad32-type { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-ad32-table .hc-ad32-editrow > td { padding: var(--hc-space-4) var(--hc-space-5) var(--hc-space-5); }
+
+/* The editor under a row */
+.hc-ad32-editor { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad32-editor__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+
+/* Save confirmation: the list of changes */
+.hc-ad32-changes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-ad32-changes > li { display: flex; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; }
+.hc-ad32-changes > li + li { border-top: var(--hc-hairline); }
+.hc-ad32-changes > li > :last-child { text-align: right; }
+.hc-ad32-end { justify-content: flex-end; }
+
+/* Under the table: the breach target select, and the unsaved count with Discard */
+.hc-ad32-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--hc-space-4); }
+.hc-ad32-target { width: 280px; max-width: 100%; }
+.hc-ad32-unsaved { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-ad32-notes { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-ad32-notes a { color: var(--hc-link); }

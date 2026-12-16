@@ -1,0 +1,9 @@
+/* AD31 assignment: a heading over each chip row */
+.hc-ad31-group { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+
+/* Gets these tickets: one rule per line, the priority pill first */
+.hc-ad31-gets { display: flex; flex-direction: column; gap: var(--hc-space-2); padding-top: var(--hc-space-3); border-top: var(--hc-hairline); }
+.hc-ad31-rules { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }
+.hc-ad31-rules > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-ad31-link { color: var(--hc-link); }
+.hc-ad31-error { color: var(--hc-danger); }

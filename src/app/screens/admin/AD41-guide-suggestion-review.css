@@ -1,0 +1,52 @@
+/* AD41 Guide suggestion review. Roomy cells come from hc-admin-table. */
+
+/* The queue and the cluster card: a label or heading over a table */
+.hc-ad41-queue { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad41-queue h2 { margin: 0; }
+.hc-ad41-queue__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-ad41-queue__head p { margin: 0; }
+
+/* The suggestion cell is a button that opens it under its row: title, then who · role · date */
+.hc-ad41-title { color: inherit; font-weight: inherit; }
+.hc-ad41-table td:nth-child(2) { width: 1%; }
+.hc-ad41-table td:nth-child(3) { width: 1%; white-space: nowrap; }
+.hc-ad41-pills { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+
+/* The success banner: its line, then View in the System audit log */
+.hc-ad41-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); }
+
+/* The open suggestion, under its row (Figma's detail panel) */
+.hc-ad41-detail > td { padding-top: 0; }
+.hc-ad41-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad41-detail__body p { margin: 0; }
+.hc-ad41-by { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-ad41-by p { flex: 1; }
+
+/* The Care Library agent's recommendation: tinted box, heading row with its pills, the rationale */
+.hc-ad41-agent { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-4); border-radius: var(--hc-radius-sm); background: var(--hc-tint); }
+.hc-ad41-agent__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-ad41-agent__head p { flex: 1; min-width: 12rem; }
+
+/* Current | Proposed */
+.hc-ad41-diff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3); }
+.hc-ad41-diff > div { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3); border-radius: var(--hc-radius-sm); }
+.hc-ad41-diff__current { background: var(--hc-danger-bg); }
+.hc-ad41-diff__proposed { background: var(--hc-success-bg); }
+.hc-ad41-diff__label { font: var(--hc-type-small-bold); }
+.hc-ad41-diff__current .hc-ad41-diff__label { color: var(--hc-danger); }
+.hc-ad41-diff__proposed .hc-ad41-diff__label { color: var(--hc-success); }
+.hc-ad41-struck { text-decoration: line-through; }
+
+/* Edit wording */
+.hc-ad41-edit { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+
+/* Credit preview */
+.hc-ad41-credit { display: flex; flex-direction: column; gap: var(--hc-space-1); padding: var(--hc-space-3); border: var(--hc-hairline); border-radius: var(--hc-radius-sm); }
+.hc-ad41-credit__label { font: var(--hc-type-small-bold); color: var(--hc-text-muted); }
+.hc-ad41-credit__warn { color: var(--hc-warning); }
+
+/* A decided suggestion: what happened, then its buttons */
+.hc-ad41-done { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+
+/* The open suggestion's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad41-detail) > * { border-bottom: 0; }

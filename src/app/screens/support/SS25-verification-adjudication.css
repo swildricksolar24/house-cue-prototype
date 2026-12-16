@@ -1,0 +1,22 @@
+/* SS25 Verification adjudication: the case list, then the case under it (Figma: side by side at 1440) */
+.hc-ss25 { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hc-space-5); align-items: start; }
+.hc-ss25-list { overflow: hidden; padding: 0; }
+.hc-ss25-list__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: 0;
+  border-bottom: var(--hc-hairline);
+  background: none;
+  color: var(--hc-text);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-ss25-list__row:last-child { border-bottom: 0; }
+.hc-ss25-list__row:hover { background: var(--hc-tint); }
+.hc-ss25-list__row.is-current { background: var(--hc-selected); }
+.hc-ss25-verdict { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-ss25-record { align-items: center; }
+.hc-ss25-link { color: var(--hc-link); }

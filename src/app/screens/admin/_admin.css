@@ -1,0 +1,11 @@
+/* J4 Admin console: shared admin styles. The layout and tables come from ../support/_console.css.
+   Roomy tables (as on the support console's Jobs, Disputes and Money lists): 16px top and bottom, 24px at the table's
+   outer edges; amounts and dates don't wrap. Add class hc-admin-table to a hc-support-table. */
+.hc-admin-table th,
+.hc-admin-table td { padding-top: var(--hc-space-4); padding-bottom: var(--hc-space-4); }
+.hc-admin-table tr > :first-child { padding-left: var(--hc-space-5); }
+.hc-admin-table tr > :last-child { padding-right: var(--hc-space-5); }
+.hc-admin-table .hc-admin-nowrap { white-space: nowrap; }
+/* A cell with a title and a muted line under it */
+.hc-admin-cell { display: flex; flex-direction: column; gap: 2px; }
+.hc-admin-cell .hc-muted { font-weight: 400; }
