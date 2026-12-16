@@ -1,0 +1,8 @@
+/* AD36: the subtitle's page name is a link back to Scoring and tier configuration */
+.hc-ad36 .hc-support__title p a { color: var(--hc-link); }
+
+/* Decision: the two option cards stacked, Save decision with the missing step beside it */
+.hc-ad36-options { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad36-options .hc-option-card { width: 100%; }
+.hc-ad36-save { display: flex; align-items: center; gap: var(--hc-space-4); flex-wrap: wrap; }
+.hc-ad36-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }

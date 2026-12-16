@@ -1,0 +1,20 @@
+/* AD24 Agent kill switch. The form card, then (Figma's side column, stacked under it) the banners, button and note. */
+
+.hc-ad24-card h2 { margin: 0; }
+.hc-ad24-options { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad24-option { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad24-error { margin: 0; color: var(--hc-danger); }
+
+/* The two-factor code: Figma's 328px field, not the card's full width */
+.hc-ad24-code { max-width: 328px; }
+
+/* The active halts list */
+.hc-ad24-halts { display: flex; flex-direction: column; }
+
+/* The halt / release button and the logging note under it */
+.hc-ad24-submit { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-3); }
+.hc-ad24-submit p { margin: 0; }
+
+/* Add a halt, under the release card while the agent is halted */
+.hc-ad24-add { display: flex; flex-direction: column; gap: var(--hc-space-4); padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-ad24-add h2 { margin: 0; }

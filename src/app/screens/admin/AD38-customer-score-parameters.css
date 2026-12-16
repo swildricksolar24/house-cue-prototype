@@ -1,0 +1,27 @@
+/* AD38 tab row: AD11's sections as links; the current one (Customer score) is underlined like a selected tab */
+.hc-ad38-tabs .hc-support-tabs__tab { text-decoration: none; }
+.hc-ad38-tabs .hc-support-tabs__tab[aria-current='page'] { border-bottom-color: var(--hc-text); color: var(--hc-text); font-weight: 600; cursor: default; }
+
+/* Formula card: title with the version pill, rows with the old value under a changed one */
+.hc-ad38-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); flex-wrap: wrap; }
+.hc-ad38-was { display: block; margin-top: 2px; }
+.hc-ad38-edit { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3) 0; border-bottom: var(--hc-hairline); }
+.hc-ad38-edit__actions { justify-content: flex-end; }
+
+/* Vendor visibility: Figma's setting row, with the flag's state and a Change button where the switch was */
+.hc-ad38-visibility { display: flex; align-items: center; gap: var(--hc-space-4); padding: var(--hc-space-3) 0; border-bottom: var(--hc-hairline); }
+.hc-ad38-visibility__text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: var(--hc-space-1); }
+.hc-ad38-visibility__state { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: var(--hc-space-2); }
+
+/* Score history: When and By stay narrow, Change takes the room, Reason gets a fixed share */
+.hc-ad38-table th,
+.hc-ad38-table td { vertical-align: top; }
+.hc-ad38-table .hc-ad38-when { width: 64px; white-space: nowrap; }
+.hc-ad38-table .hc-ad38-by { width: 104px; white-space: nowrap; }
+.hc-ad38-table .hc-ad38-reason { width: 170px; }
+.hc-ad38-link { color: var(--hc-link); }
+
+.hc-ad38-correct { display: flex; flex-direction: column; gap: var(--hc-space-3); padding: var(--hc-space-4); border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-selected); }
+.hc-ad38-correct__actions { justify-content: flex-end; }
+
+.hc-ad38-rules { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding-left: var(--hc-space-5); }

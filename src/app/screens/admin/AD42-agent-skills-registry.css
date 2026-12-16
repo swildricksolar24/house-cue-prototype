@@ -1,0 +1,12 @@
+/* AD42 Agent skills registry: the skill cell (name with its status pill, line, halt), plan switch cells, the halt step */
+.hc-ad42-plan-col { width: 80px; }
+.hc-ad42-kill-col { width: 96px; }
+.hc-ad42-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-ad42-plan { display: inline-flex; align-items: center; gap: var(--hc-space-1); color: var(--hc-text-muted); }
+.hc-ad42-table tbody td { white-space: nowrap; }
+/* The halt confirm step, in a row under the skill */
+.hc-ad42-form-row > td { background: var(--hc-selected); }
+.hc-ad42-form { display: flex; flex-direction: column; gap: var(--hc-space-3); white-space: normal; }
+.hc-ad42-form p { margin: 0; }
+.hc-ad42-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--hc-space-3); align-items: start; }
+.hc-ad42-link { color: var(--hc-link); }

@@ -1,0 +1,17 @@
+/* AD12 metro table: Metro takes the room (name + muted line), the number columns stay narrow */
+.hc-ad12-table th[scope='col']:not(:first-child) { white-space: nowrap; }
+.hc-ad12-table td { width: 1%; white-space: nowrap; }
+.hc-ad12-table .hc-admin-cell { align-items: flex-start; }
+.hc-ad12-trades td:nth-child(2) { width: 88px; }
+.hc-ad12-trades td:nth-child(3) { width: 200px; }
+
+/* Booking card: the missing step on the left, the buttons on the right */
+.hc-ad12-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-4); }
+.hc-ad12-actions > p { margin-right: auto; }
+.hc-ad12-flags a { color: var(--hc-link); }
+
+/* Recent changes: one change per item, a line between them */
+.hc-ad12-changes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-ad12-change { display: flex; flex-direction: column; gap: var(--hc-space-1); padding: var(--hc-space-3) 0; }
+.hc-ad12-change + .hc-ad12-change { border-top: var(--hc-hairline); }
+.hc-ad12-change__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }

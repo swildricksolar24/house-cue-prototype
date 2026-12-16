@@ -7,7 +7,10 @@ import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import type { ScreenProps } from '../registry';
 import { AdminPage, adminPath, useAdminCrumb } from './_admin';
+import { killSwitchSummary, useKillSwitch } from './_agent-data';
 import { useProviders } from './_platform-data';
+import { METRO_ROWS, bookingOn, useScoringState } from './_scoring-data';
+import { useStaffState } from './_staff-data';
 import './AD01-operations-overview.css';
 
 const from = '?from=overview';
@@ -41,8 +44,6 @@ type Alert = { text: string; pill: string; tone: StatusTone; code: string };
 const ALERTS: Alert[] = [
   { text: 'Tucson · Electrical has 3 vendors (needs 5 for five quotes)', pill: 'Coverage', tone: 'danger', code: 'AD12' },
   { text: '2 holds past their release date', pill: 'Money', tone: 'danger', code: 'AD08' },
-  { text: 'Chat SLA breaches 7% (target 5%)', pill: 'Support', tone: 'warning', code: 'AD32' },
-  { text: 'Agent kill switch: off', pill: 'Normal', tone: 'success', code: 'AD24' },
 ];
 
 /** Where the admin's work is: the queues, the cases and money, the agent, and the platform's settings */
@@ -107,15 +108,41 @@ const SECTIONS: { title: string; links: { code: string; label: string; line: str
  * stays on one line in its tile.
  * Review change: the beta goals tile reads "Phoenix beta goals →" (Figma: "→ AD43", a screen code); it
  * opens Beta and rater oversight (AD43).
+ * Review change: the Live booking metros tile and the subtitle's metro line follow the booking switches in Metros and coverage (AD12); they open as Figma draws them.
+ * Review change: the chat SLA alert's target follows the breach target set in Routing rules and SLA targets (AD32); above target it's a warning.
  */
 export default function OperationsOverview(_: ScreenProps) {
   const providers = useProviders();
+  const killSwitch = killSwitchSummary(useKillSwitch());
+  // Live booking metros follow Metros and coverage (AD12): live where booking is on, plus metros gated until beta exit
+  const scoring = useScoringState();
+  // The chat SLA alert compares this week's 7% with the breach target set in Routing rules and SLA targets (AD32)
+  const breachTarget = useStaffState().breachTarget;
+  const slaAlert: Alert = {
+    text: `Chat SLA breaches 7% (target ${breachTarget})`,
+    pill: 'Support',
+    tone: 7 > parseFloat(breachTarget) ? 'warning' : 'success',
+    code: 'AD32',
+  };
+  const live = METRO_ROWS.filter((m) => bookingOn(scoring, m)).sort((x, y) => x.name.localeCompare(y.name));
+  const gated = METRO_ROWS.filter((m) => m.booking === 'gated' && !bookingOn(scoring, m));
+  const tiles = TILES.map((t) =>
+    t.code === 'AD12'
+      ? { ...t, value: String(live.length + gated.length), meta: [...live.map((m) => m.name), ...gated.map((m) => `${m.name} (gated)`)].join(' · ') }
+      : t,
+  );
+  const metroLine = [
+    live.length ? `${live.map((m) => m.name).join(' and ')} live` : 'No metro live',
+    ...gated.map((m) => `${m.name} booking gated: opens on beta exit`),
+  ].join(' · ');
   const [exported, setExported] = useState(false);
 
   const down = providers.filter((p) => !p.connected);
   const alerts: Alert[] = [
     ...down.map((p) => ({ text: `${p.name} is not connected`, pill: 'Providers', tone: 'danger' as StatusTone, code: 'AD30' })),
     ...ALERTS,
+    slaAlert,
+    { ...killSwitch, code: 'AD24' },
   ];
 
   return (
@@ -123,7 +150,7 @@ export default function OperationsOverview(_: ScreenProps) {
       active="platform"
       breadcrumb={useAdminCrumb('Operations overview')}
       title="Operations overview"
-      subtitle="Tue, Nov 18 · Phoenix live · Tucson booking gated: opens on beta exit · each tile links to its screen"
+      subtitle={`Tue, Nov 18 · ${metroLine} · each tile links to its screen`}
       actions={
         <Button variant="secondary" onClick={() => setExported(true)} disabled={exported}>
           Export snapshot
@@ -145,7 +172,7 @@ export default function OperationsOverview(_: ScreenProps) {
       </Link>
 
       <div className="hc-support__tiles">
-        {TILES.map((t) => (
+        {tiles.map((t) => (
           <Link key={t.label} to={to(t.code)} className="hc-ad01-tile">
             <StatTile label={t.label} value={unit(t.value)} meta={t.meta} />
           </Link>

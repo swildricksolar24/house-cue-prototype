@@ -1,0 +1,35 @@
+/* AD13 Service catalog and maintenance templates. Roomy cells come from hc-admin-table. */
+
+/* Proof spec: Spec, DIY band and Permit side by side, a hairline under each (Figma's detail rows) */
+.hc-ad13-spec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-4); margin: 0; }
+.hc-ad13-spec > div { display: flex; flex-direction: column; gap: 2px; padding: var(--hc-space-3) 0; border-bottom: var(--hc-hairline); }
+.hc-ad13-spec dd { margin: 0; }
+
+/* Tables: the title cell is a button that opens the row; the other cells stay narrow */
+.hc-ad13-title { color: inherit; font-weight: inherit; }
+.hc-ad13-strong { font-weight: 600; }
+.hc-ad13-pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-ad13-struck { text-decoration: line-through; color: var(--hc-text-muted); }
+.hc-ad13-detail > td { padding-top: 0; }
+
+/* The panel under an open row */
+.hc-ad13-panel { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad13-panel h3,
+.hc-ad13-panel p { margin: 0; }
+.hc-ad13-form { display: flex; flex-direction: column; gap: var(--hc-space-3); padding-top: var(--hc-space-3); border-top: var(--hc-hairline); }
+.hc-ad13-form__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-4); }
+.hc-ad13-form__actions > p { margin-right: auto; }
+
+/* Guide steps (Flush the water heater) with step 4's credit footnote */
+.hc-ad13-steps { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding-left: var(--hc-space-5); }
+.hc-ad13-credit { display: block; }
+.hc-ad13-suggestions { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-ad13-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); }
+
+/* Lists in the night confirm and the template panel */
+.hc-ad13-list { display: flex; flex-direction: column; gap: var(--hc-space-1); margin: 0; padding-left: var(--hc-space-5); }
+.hc-ad13-confirm h2 { margin: 0; }
+
+/* Template checkboxes */
+.hc-ad13-checks { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; border: 0; }
+.hc-ad13-checks legend { margin-bottom: var(--hc-space-2); padding: 0; }

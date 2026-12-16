@@ -1,0 +1,21 @@
+/* AD28 Affiliate partners. Roomy cells come from hc-admin-table. */
+
+/* The first cell is a button that opens the partner under its row: name, where its links show */
+.hc-ad28-open { color: inherit; font-weight: inherit; }
+
+/* A paused partner's row reads quieter */
+.hc-ad28-quiet:not(.is-current) > * { color: var(--hc-text-muted); }
+
+/* The open partner, under its row: Figma's link template card */
+.hc-ad28-detail > td { padding-top: 0; }
+.hc-ad28-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad28-detail__body h3,
+.hc-ad28-detail__body p { margin: 0; }
+.hc-ad28-detail__body .hc-banner { overflow-wrap: anywhere; }
+
+/* Other partner settings: a link and what it is */
+.hc-ad28-related { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }
+.hc-ad28-related > li { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--hc-space-1) var(--hc-space-3); }
+
+/* The open row's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad28-detail) > * { border-bottom: 0; }

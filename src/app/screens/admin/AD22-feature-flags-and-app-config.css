@@ -1,0 +1,32 @@
+/* AD22 flag table: Feature takes the room, each metro column is a narrow cell with an On/Off button */
+.hc-ad22-table .hc-ad22-metro { width: 104px; padding-top: var(--hc-space-2); padding-bottom: var(--hc-space-2); }
+.hc-ad22-table .hc-admin-cell { align-items: flex-start; }
+.hc-ad22-cell {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--hc-space-2);
+  margin-left: calc(-1 * var(--hc-space-2));
+  border: 1px solid transparent;
+  border-radius: var(--hc-radius-md);
+  background: none;
+  cursor: pointer;
+}
+.hc-ad22-cell:hover { background: var(--hc-tint); }
+.hc-ad22-cell[aria-pressed='true'] { border-color: var(--hc-text); background: var(--hc-card); }
+.hc-ad22-table .hc-ad22-editrow > td { padding: var(--hc-space-4) var(--hc-space-5) var(--hc-space-5); }
+
+/* The editor under a row (Figma's side card): the switch row, the reason, the buttons at the bottom right */
+.hc-ad22-editor { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad22-toggle { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-ad22-toggle__text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-ad22-editor__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-4); }
+.hc-ad22-editor__actions > p { margin-right: auto; }
+.hc-ad22-editor a,
+.hc-ad22-changes + p a { color: var(--hc-link); }
+
+/* Recent changes: one change per item, a line between them */
+.hc-ad22-changes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-ad22-change { display: flex; flex-direction: column; gap: var(--hc-space-1); padding: var(--hc-space-3) 0; }
+.hc-ad22-change + .hc-ad22-change { border-top: var(--hc-hairline); }
+.hc-ad22-change__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }

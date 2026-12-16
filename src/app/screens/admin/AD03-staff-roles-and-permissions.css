@@ -1,0 +1,19 @@
+/* AD03 staff table: the name takes the room; role and limit columns stay narrow */
+.hc-ad03-table thead th:nth-child(2) { width: 140px; }
+.hc-ad03-table thead th:nth-child(3) { width: 124px; }
+.hc-ad03-table thead th:nth-child(4) { width: 168px; }
+.hc-ad03-table .hc-admin-cell { align-items: flex-start; }
+.hc-ad03-pill { margin-top: var(--hc-space-1); }
+.hc-ad03-table .hc-ad03-editrow > td,
+.hc-ad03-matrix .hc-ad03-editrow > td { padding: var(--hc-space-4) var(--hc-space-5) var(--hc-space-5); }
+
+/* Permissions matrix: Action takes the room, five narrow role columns */
+.hc-ad03-matrix thead th:not(:first-child) { width: 92px; }
+
+/* The editor under a row: fields, the reason, then the buttons (left: other actions, right: cancel and save) */
+.hc-ad03-editor { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad03-editor__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-ad03-editor__actions { justify-content: flex-end; }
+.hc-ad03-perm-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--hc-space-3); }
+.hc-ad03-link,
+.hc-ad03-editor a { color: var(--hc-link); }

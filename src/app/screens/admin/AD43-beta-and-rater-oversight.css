@@ -1,0 +1,36 @@
+/* AD43 Beta and rater oversight */
+/* HC/Beta Badge, Shadow mode: eye icon and label on the warning tint */
+.hc-ad43-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-1) var(--hc-space-3) var(--hc-space-1) var(--hc-space-2);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-warning-bg);
+  color: var(--hc-warning);
+  font: var(--hc-type-small-semibold);
+  white-space: nowrap;
+}
+/* Shadow / Manual / Live: three equal buttons */
+.hc-ad43-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-2); }
+/* A confirm step (mode change, pausing a rater) */
+.hc-ad43-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-3);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad43-confirm p { margin: 0; }
+.hc-ad43-confirm--row { margin-top: var(--hc-space-2); font-weight: 400; }
+.hc-ad43-section { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-ad43-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-ad43-agree { font-weight: 600; white-space: nowrap; }
+.hc-ad43-action { width: 1%; white-space: nowrap; text-align: right; }
+.hc-ad43-homes { display: flex; flex-direction: column; }
+.hc-ad43-flag { display: flex; flex-direction: column; gap: var(--hc-space-3); padding-top: var(--hc-space-2); }
+.hc-ad43-flag-btn { width: 100%; margin-top: var(--hc-space-2); }
+/* A goal whose value is a word ("Inconclusive"): one type step smaller so it fits a quarter-width tile */
+.hc-ad43-tile--word .hc-stat-tile__value { font: var(--hc-type-h4); }

@@ -93,5 +93,8 @@ export const branchStates: Record<string, Branch[]> = {
   V67: [s('provisional', 'Provisional (thin trade)'), s('joined', 'Joined'), s('declined', 'Declined')],
   // J4 Admin: the fraud queue's recommendation cluster case (Figma 299:62837)
   AD26: [s('cluster', 'Recommendation cluster case')],
+  AD24: [s('halted', 'Halted + Release'), s('released', 'Released')],
+  AD22: [s('customer-score', 'Customer-score flag toggle')],
+  AD16: [s('guide-credit', 'Guide credit removed')],
   C78: [v('flag-off', 'Vendors don’t see your score yet'), v('new', 'Building your score'), v('landlord', 'Landlord account')],
 };

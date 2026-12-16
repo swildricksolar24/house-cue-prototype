@@ -1,0 +1,35 @@
+/* AD35 Data licensing. Roomy cells come from hc-admin-table. */
+
+/* The first cell is a button that opens the dataset under its row: name, version and date under it */
+.hc-ad35-open { color: inherit; font-weight: inherit; }
+
+/* An ended license's row reads quieter */
+.hc-ad35-quiet:not(.is-current) > * { color: var(--hc-text-muted); }
+
+/* The open dataset, under its row: Figma's card (facts, check, Deliver) and who left since the snapshot */
+.hc-ad35-detail > td { padding-top: 0; }
+.hc-ad35-detail__body { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-ad35-detail__body h3,
+.hc-ad35-detail__body p { margin: 0; }
+.hc-ad35-left { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-2); min-width: 0; }
+.hc-ad35-left h4 { margin: 0; }
+.hc-ad35-left ul { margin: 0; padding-left: var(--hc-space-5); color: var(--hc-text); }
+
+/* Deliver / End license: asks first, in a card inside the open row */
+.hc-ad35-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+}
+.hc-ad35-confirm .hc-support-actions { margin-top: var(--hc-space-2); }
+
+/* Other partner settings: a link and what it is */
+.hc-ad35-related { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }
+.hc-ad35-related > li { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--hc-space-1) var(--hc-space-3); }
+
+/* The open row's two rows read as one: no line between them */
+.hc-support-table tbody tr.is-current:has(+ .hc-ad35-detail) > * { border-bottom: 0; }

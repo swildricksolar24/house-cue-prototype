@@ -11,6 +11,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useDemoActions } from '../../prototype/DemoTools';
 import type { ScreenProps } from '../registry';
 import { AdminPage, adminPath, useAdminCrumb } from './_admin';
+import { logAuditEntry } from './_audit-data';
 import { DEFAULT_VIEW_AS, STATUS_PILL, usePeople, type PersonNow } from './_people-data';
 import './AD27-view-as-user.css';
 
@@ -56,6 +57,7 @@ const clock = (n: number, from: number) => `10:${String(from + n).padStart(2, '0
  * Review change: staff accounts can't be viewed as (not drawn): the page says so and goes back to User management.
  * Review change: an account that can't sign in (locked, deactivated by them or on User management, removed) shows that
  * they see the sign-in page instead of the app.
+ * Review change: starting a session writes an entry to the System audit log (AD16), shown under View as user and in that person's filtered view.
  */
 export default function ViewAsUser(_: ScreenProps) {
   const [params] = useSearchParams();
@@ -123,6 +125,20 @@ function ViewAs({ person }: { person: PersonNow }) {
     setSession({ caseRef: caseRef.trim(), reason, started: `${time} by you`, minutes: 30 });
     setLog((l) => [...l, { time, text: `Session started by you · ${reason.toLowerCase()}${caseRef.trim() ? ` · ${caseRef.trim()}` : ''}` }, { time, text: 'Viewed Home' }]);
     setTab('home');
+    // Every session is logged: it shows in the System audit log (AD16) under View as user
+    logAuditEntry({
+      action: 'View as user (30 min)',
+      object: person.type,
+      reason: caseRef.trim() || reason,
+      kinds: ['view-as'],
+      personId: person.id,
+      details: [
+        ['Account', `${person.name} · ${person.type} · ${person.metro}`],
+        ['Session reason', reason],
+        ['Viewed', 'Home · read-only'],
+      ],
+      links: [{ label: 'Open View as user', to: adminPath('AD27', `?user=${person.id}&from=system-audit`) }],
+    });
   };
   const end = () => {
     const time = add('Session ended');
