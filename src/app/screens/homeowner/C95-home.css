@@ -1,6 +1,6 @@
 /* C95 Home: the page title and address, then the tabs (styled in C79's CSS, _page-tabs.tsx) */
 .hc-c95-head { display: flex; flex-direction: column; gap: var(--hc-space-2); }
-/* Review change: the title with Shutoff Map and Home Health Certificate at the right (they wrap under it when narrow) */
+/* Review change: the title with Shutoff Map, Health Report and the settings gear at the right (they wrap under it when narrow) */
 .hc-c95-head__title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
 .hc-c95-records { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
 .hc-c95-address {
@@ -113,3 +113,19 @@
 .hc-c95-fact--active > .hc-icon { color: var(--hc-success); }
 /* Review change: a property transferred to its buyer: the records tabs are read-only */
 .hc-c95-frozen { opacity: 0.75; }
+/* Review change: the role and status under the title open their pop-ups (as the buttons at the bottom of Details) */
+.hc-c95-fact--button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.hc-c95-fact--button:hover { color: var(--hc-text); text-decoration-style: solid; }
+.hc-c95-fact--button:focus-visible { border-radius: var(--hc-radius-sm); box-shadow: var(--hc-focus-ring); outline: none; }
+/* Review change: on the phone Shutoff Map, Health Report and the settings gear stay on one row (12px side padding) */
+.hc-mobile-shell .hc-c95-records { flex-wrap: nowrap; }
+.hc-mobile-shell .hc-c95-records > button:not(:last-child) { padding-inline: var(--hc-space-3); white-space: nowrap; }

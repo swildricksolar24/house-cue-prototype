@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
-import { Icon } from '../../../components/Icon/Icon';
+import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
@@ -599,7 +599,7 @@ function PropertyPage(_: ScreenProps) {
       { replace: true },
     );
   };
-  const { home, recordsHomeId, inactive } = useCurrentHome();
+  const { home, recordsHomeId, inactive, activeHomes } = useCurrentHome();
   const fresh = useNewUser() === 'homeowner';
   // Review change: the prototype's sample rooms, appliances, plan, projects and documents belong to one property (the
   // account's first); another property's tabs are empty (they showed the first one's records), as on the all-properties
@@ -630,23 +630,67 @@ function PropertyPage(_: ScreenProps) {
   // the tabs got counts.
   const kind = types.length ? types.map((t) => t.split(' ')[0]).join(', ') : 'Type not set';
   const role = getHomeRole(fresh, home);
+  const mine = role === 'Owner';
+  // Review change: the role and the status open the same pop-ups as the buttons at the bottom of Details: your role opens
+  // Sell This Property (the owner's) or Leave This Property (someone it's shared with); Active opens Mark as Inactive, and
+  // Inactive reactivates it (as Reactivate Property does). Not while a sale is pending or done (the banner has those), and
+  // not on your only active property, which can't be sold or made inactive (the title says why)
+  const [selling, setSelling] = useState(false);
+  const [inactivating, setInactivating] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const target = { id: home.id, name, address: home.address };
+  const onlyOne = !off && activeHomes.length <= 1;
+  const onlyWhy = 'This is your only active property, so it can’t be sold or made inactive. Add another property first.';
+  const fact = (label: string, icon: IconName, text: string, extra: string, action: { label: string; run: () => void; blocked?: boolean } | null) => {
+    const body = (
+      <>
+        <Icon name={icon} size={16} />
+        <span className="hc-visually-hidden">{label}: </span>
+        {text}
+      </>
+    );
+    return action && !action.blocked ? (
+      <button type="button" className={`hc-c95-fact hc-c95-fact--button${extra}`} title={action.label} onClick={action.run}>
+        {body}
+      </button>
+    ) : (
+      <span className={`hc-c95-fact${extra}`} title={action?.blocked ? onlyWhy : label}>
+        {body}
+      </span>
+    );
+  };
+  const roleAction = !mine
+    ? { label: 'Leave This Property', run: () => setLeaving(true) }
+    : off
+      ? null
+      : { label: 'Sell This Property', run: () => setSelling(true), blocked: onlyOne };
+  const statusAction = off?.sale
+    ? null
+    : off
+      ? { label: 'Reactivate Property', run: () => reactivate(fresh, home, name) }
+      : mine
+        ? { label: 'Mark as Inactive', run: () => setInactivating(true), blocked: onlyOne }
+        : null;
   const summary = (
     <>
-      <span className="hc-c95-fact" title="Property type">
-        <Icon name="house" size={16} />
-        <span className="hc-visually-hidden">Property type: </span>
-        {kind}
-      </span>
-      <span className="hc-c95-fact" title="Your role">
-        <Icon name="account" size={16} />
-        <span className="hc-visually-hidden">Your role: </span>
-        {role}
-      </span>
-      <span className={off ? 'hc-c95-fact' : 'hc-c95-fact hc-c95-fact--active'} title="Status">
-        <Icon name={off ? 'lock' : 'success'} size={16} />
-        <span className="hc-visually-hidden">Status: </span>
-        {off?.sale ? inactiveLabel(off) : off ? `Inactive · ${inactiveLabel(off)}` : 'Active'}
-      </span>
+      {fact('Property type', 'house', kind, '', null)}
+      {fact('Your role', 'account', role, '', roleAction)}
+      {fact('Status', off ? 'lock' : 'success', off?.sale ? inactiveLabel(off) : off ? `Inactive · ${inactiveLabel(off)}` : 'Active', off ? '' : ' hc-c95-fact--active', statusAction)}
+    </>
+  );
+  const statusDialogs = (
+    <>
+      {selling && <SellDialog fresh={fresh} target={target} onDone={() => setSelling(false)} onCancel={() => setSelling(false)} />}
+      {inactivating && <InactiveDialog fresh={fresh} targets={[target]} onDone={() => setInactivating(false)} onCancel={() => setInactivating(false)} />}
+      {leaving && (
+        <LeaveDialog
+          fresh={fresh}
+          target={target}
+          role={role}
+          onDone={() => navigate(`${propertiesPath()}?removed=${encodeURIComponent(name)}`)}
+          onCancel={() => setLeaving(false)}
+        />
+      )}
     </>
   );
   // Review change: a count on every tab that lists things, the same number of rows the tab shows
@@ -745,8 +789,26 @@ function PropertyPage(_: ScreenProps) {
         </Embedded>
       ),
     },
-    { id: 'settings', label: 'Settings', content: <SettingsTab key={home.id} fresh={fresh} /> },
   ];
+  // Review change: Settings is no longer a tab: the gear after Health Report opens it as a pop-up (its changes save as
+  // they're made, so the pop-up has just Done). An old link to ?tab=settings opens Details with the pop-up open
+  const [settingsOpen, setSettingsOpen] = useState(params.get('tab') === 'settings');
+  const settingsDialog = settingsOpen && (
+    <FormDialog
+      title="Property settings"
+      description={`How your agent looks after ${name}. Changes save as you make them.`}
+      fields={[]}
+      values={{}}
+      submitLabel="Done"
+      cancelLabel={null}
+      countsAsEdit={false}
+      width="wide"
+      onSave={() => setSettingsOpen(false)}
+      onCancel={() => setSettingsOpen(false)}
+    >
+      <SettingsTab key={home.id} fresh={fresh} />
+    </FormDialog>
+  );
   // Review change: an inactive property says so above its tabs, with why, since when and Reactivate
   // Review change: a sale says where it stands instead (pending: waiting for the buyer, Cancel Sale; transferred: read-only)
   const sale = off ? off.sale : undefined;
@@ -780,7 +842,7 @@ function PropertyPage(_: ScreenProps) {
   // Review change: once transferred, the records tabs can be looked at but nothing in them can be used (inert)
   const shownTabs = transferred
     ? tabs.map((t) =>
-        t.id === 'property' || t.id === 'settings'
+        t.id === 'property'
           ? t
           : {
               ...t,
@@ -798,17 +860,23 @@ function PropertyPage(_: ScreenProps) {
       <PageTabs tabs={shownTabs} label="Home sections" />
     </>
   );
-  // Review change: Records is split up (_home-records.tsx): the Shutoff Map and Home Health Certificate open from buttons
-  // by the property's title (was its Records tab); not for a new homeowner, who has neither yet
+  // Review change: Records is split up (_home-records.tsx): the Shutoff Map and Health Report (was Home Health
+  // Certificate) open from buttons by the property's title (was its Records tab); not for a new homeowner, who has
+  // neither yet. Review change: then the gear, the property's settings (was the Settings tab), for everyone
   const flow = useFlow();
-  const recordButtons = !fresh && (
+  const recordButtons = (
     <div className="hc-c95-records">
-      <Button variant="secondary" size="small" leadingIcon="location" onClick={() => flow.go('C65')} title="Where to turn off the water, gas and power">
-        Shutoff Map
-      </Button>
-      <Button variant="secondary" size="small" leadingIcon="shield" onClick={() => flow.go('C72')} title="A shareable summary of the home’s care, for buyers or insurers">
-        Home Health Certificate
-      </Button>
+      {!fresh && (
+        <>
+          <Button variant="secondary" size="small" leadingIcon="location" onClick={() => flow.go('C65')} title="Where to turn off the water, gas and power">
+            Shutoff Map
+          </Button>
+          <Button variant="secondary" size="small" leadingIcon="shield" onClick={() => flow.go('C72')} title="A shareable summary of the home’s care, for buyers or insurers">
+            Health Report
+          </Button>
+        </>
+      )}
+      <Button variant="secondary" size="small" icon="settings" onClick={() => setSettingsOpen(true)} title="Property settings" aria-label="Property settings" />
     </div>
   );
 
@@ -820,6 +888,8 @@ function PropertyPage(_: ScreenProps) {
         <p className="hc-small hc-muted hc-c95-address">{summary}</p>
         {recordButtons}
         {tabsEl}
+        {statusDialogs}
+        {settingsDialog}
       </MobileShell>
     );
   }
@@ -839,6 +909,8 @@ function PropertyPage(_: ScreenProps) {
         </header>
         {tabsEl}
       </div>
+      {statusDialogs}
+      {settingsDialog}
     </WebShell>
   );
 }

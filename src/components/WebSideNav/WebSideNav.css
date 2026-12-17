@@ -243,10 +243,11 @@
 .hc-side-nav-wrap:hover > .hc-side-nav { scrollbar-color: var(--hc-border) transparent; }
 
 /* Review change: section labels (NavItem section: MENU, OVERVIEW, GENERAL), small bold all caps above a section's
-   first item */
+   first item. Review change: they start where the items' icons are drawn (the item's 12px padding and 1px border, plus
+   the 4px inside a 24px icon), so labels and icons make one straight line */
 .hc-side-nav__section {
   display: block;
-  padding: var(--hc-space-2) var(--hc-space-3) var(--hc-space-1);
+  padding: var(--hc-space-2) var(--hc-space-3) var(--hc-space-1) calc(var(--hc-space-3) + 5px);
   color: var(--hc-text-muted);
   font: 700 10px/14px var(--hc-font);
   letter-spacing: 0.08em;
