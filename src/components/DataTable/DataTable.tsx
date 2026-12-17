@@ -4,7 +4,6 @@ import { Checkbox } from '../Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../Chip/Chip';
 import { Icon } from '../Icon/Icon';
 import { Input } from '../Input/Input';
-import { Select } from '../Select/Select';
 import './DataTable.css';
 
 /**
@@ -12,7 +11,7 @@ import './DataTable.css';
  * same tools:
  * - Search: across every column that has a `value`, plus `searchText`
  * - Sort: click a column header (again to reverse); numbers, money ($1,240), dates and text each sort as you'd expect,
- *   empty cells last. In the list layout (phones) a Sort by menu does the same.
+ *   empty cells last. In the list layout (phones) a Sort button (a pop-over like Filter's) does the same.
  * - Filter: the columns marked `filter` get a section in the Filter menu, one chip per value, any number picked
  * - Reorder: drag a column header to a new place (or focus its header and press Alt + ← / →); the order is kept for the
  *   session per table `id`
@@ -90,6 +89,15 @@ export type DataTableProps<R> = {
   tools?: boolean;
   /** Shown at the end of the tool row (e.g. an Add button) */
   actions?: ReactNode;
+  /** Review change: shown at the start of the tool row, before the search (e.g. a By room switch) */
+  leading?: ReactNode;
+  /** Review change: shown above the tool row, in the same block (e.g. the section's title and Add button) */
+  head?: ReactNode;
+  /** Review change: the head, tools and count stay at the top while the rows scroll, at var(--hc-dt-sticky-top) */
+  sticky?: boolean;
+  /** Review change: the Sort button in the table layout too (it and the column headers share one sort); by default it's
+   *  only in the list layout, where there are no headers to click */
+  sortButton?: boolean;
   /** Paging: given the rows found (searched, filtered, sorted), the ones to show and what goes under the table (a
    *  Pagination), so search covers every page */
   page?: (found: R[]) => { rows: R[]; after?: ReactNode };
@@ -150,6 +158,10 @@ export function DataTable<R>({
   wrapClassName,
   tools = true,
   actions,
+  sortButton = false,
+  leading,
+  head,
+  sticky = false,
   page,
   rowProps,
   onShownChange,
@@ -160,6 +172,17 @@ export function DataTable<R>({
   const [sort, setSort] = useState<Sort>(null);
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [filterOpen, setFilterOpen] = useState(false);
+  // Review change: Sort is a button with a pop-over, like Filter (was a drop-down)
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sortOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) setSortOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [sortOpen]);
   const [order, setOrder] = useState<string[]>(() => loadOrder(id));
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [overKey, setOverKey] = useState<string | null>(null);
@@ -278,6 +301,7 @@ export function DataTable<R>({
   const showTools = tools && (rows.length > 1 || active);
   const toolRow = showTools && (
     <div className="hc-dt__tools">
+      {leading && <div className="hc-dt__leading">{leading}</div>}
       <div className="hc-dt__search">
         <Input label={`Search ${label}`} hideLabel type="search" placeholder="Search" value={query} onValueChange={setQuery} />
       </div>
@@ -345,25 +369,62 @@ export function DataTable<R>({
           {selectMode ? 'Done' : 'Select'}
         </Button>
       )}
-      {layout === 'list' && columns.some(sortable) && (
-        <div className="hc-dt__sortby">
-          <Select
-            label="Sort by"
-            hideLabel
-            value={sort ? `${sort.key}:${sort.dir}` : ''}
-            options={[
-              { value: '', label: 'Sort: as listed' },
-              ...columns.filter(sortable).flatMap((c) => [
-                { value: `${c.key}:1`, label: `${c.label} (A–Z, low–high)` },
-                { value: `${c.key}:-1`, label: `${c.label} (Z–A, high–low)` },
-              ]),
-            ]}
-            onValueChange={(v) => {
-              if (!v) return setSort(null);
-              const [key, dir] = v.split(':');
-              setSort({ key, dir: dir === '-1' ? -1 : 1 });
-            }}
+      {/* Review change: a Sort button (was a Sort by drop-down), where there are no column headers to click (or asked for) */}
+      {(layout === 'list' || sortButton) && columns.some(sortable) && (
+        <div className="hc-dt__filter" ref={sortRef}>
+          <Button
+            variant="secondary"
+            icon="sort"
+            className={sort ? 'hc-dt__filter-btn hc-dt__filter-btn--on' : 'hc-dt__filter-btn'}
+            aria-label={sort ? `Sort, by ${columns.find((c) => c.key === sort.key)?.label ?? ''}` : 'Sort'}
+            title="Sort"
+            aria-expanded={sortOpen}
+            aria-haspopup="dialog"
+            onClick={() => setSortOpen((o) => !o)}
+            onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && setSortOpen(false)}
           />
+          {sortOpen && (
+            <div className="hc-dt__menu" role="dialog" aria-label={`Sort ${label}`} onKeyDown={(e) => e.key === 'Escape' && setSortOpen(false)}>
+              <fieldset className="hc-dt__group">
+                <legend className="hc-small-semibold">Sort by</legend>
+                <ChipGroup aria-label="Sort by">
+                  <Chip size="small" selected={!sort} aria-pressed={!sort} onClick={() => setSort(null)}>
+                    As listed
+                  </Chip>
+                  {columns.filter(sortable).map((c) => {
+                    const on = sort?.key === c.key;
+                    return (
+                      <Chip key={c.key} size="small" selected={on} aria-pressed={on} onClick={() => setSort({ key: c.key, dir: on ? sort!.dir : 1 })}>
+                        {c.label}
+                      </Chip>
+                    );
+                  })}
+                </ChipGroup>
+              </fieldset>
+              {sort && (
+                <fieldset className="hc-dt__group">
+                  <legend className="hc-small-semibold">Order</legend>
+                  <ChipGroup aria-label="Order">
+                    {([1, -1] as const).map((dir) => (
+                      <Chip key={dir} size="small" selected={sort.dir === dir} aria-pressed={sort.dir === dir} onClick={() => setSort({ key: sort.key, dir })}>
+                        {dir === 1 ? 'A–Z, low to high' : 'Z–A, high to low'}
+                      </Chip>
+                    ))}
+                  </ChipGroup>
+                </fieldset>
+              )}
+              <div className="hc-dt__menu-foot">
+                {sort && (
+                  <Button variant="secondary" size="small" className="hc-dt__clear" onClick={() => setSort(null)}>
+                    Clear
+                  </Button>
+                )}
+                <Button size="small" className="hc-dt__done" onClick={() => setSortOpen(false)}>
+                  Done
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
       {actions && <div className="hc-dt__actions">{actions}</div>}
@@ -405,11 +466,24 @@ export function DataTable<R>({
       )}
     </div>
   );
+  // The head, tools and count, in one block (that can stay at the top)
+  const top =
+    head || sticky ? (
+      <div className={sticky ? 'hc-dt__top hc-dt__top--sticky' : 'hc-dt__top'}>
+        {head}
+        {toolRow}
+        {status}
+      </div>
+    ) : (
+      <>
+        {toolRow}
+        {status}
+      </>
+    );
   if (layout === 'list' && renderList)
     return (
       <div className="hc-dt hc-dt--list">
-        {toolRow}
-        {status}
+        {top}
         {bulkBar}
         {none || renderList(shown, pick)}
       </div>
@@ -455,8 +529,7 @@ export function DataTable<R>({
 
   return (
     <div className="hc-dt">
-      {toolRow}
-      {status}
+      {top}
       {bulkBar}
       {none || (
         <div className={wrapClassName ?? 'hc-dt__wrap'}>

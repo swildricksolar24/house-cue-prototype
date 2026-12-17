@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../../components/Button/Button';
 import { Icon } from '../../components/Icon/Icon';
 import { Input } from '../../components/Input/Input';
@@ -95,6 +96,10 @@ type FormDialogProps = {
  * Connect / Sign in again / Disconnect (no fields or one; Disconnect uses a destructive Save). With no fields, focus starts
  * on Cancel.
  */
+/** Review change: where a pop-up opened from inside another pop-up goes: a spot next to the outer one (not inside its
+ * form, which would nest one form in another), so it shows on top of it */
+const DialogHost = createContext<HTMLElement | null>(null);
+
 export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', extraAction, sides, onSave, onCancel }: FormDialogProps) {
   const root = useRef<HTMLDivElement>(null);
   const { device } = usePrototype();
@@ -110,9 +115,13 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
   }, []);
 
   const shown = fields.filter((f) => !f.showIf || f.showIf(draft));
+  const outerHost = useContext(DialogHost);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
+    // A pop-up opened from this one submits on its own (React passes its submit up to this form too)
+    if (e && e.target !== e.currentTarget) return;
     if (busy) return;
     const clean = Object.fromEntries(shown.map((f) => [f.key, (draft[f.key] ?? '').trim()]));
     const missing: Record<string, string> = {};
@@ -142,6 +151,8 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // Keys in a pop-up opened from this one are its own (React passes them up to this one too)
+    if (!root.current?.contains(e.target as Node)) return;
     if (e.key === 'Escape') {
       e.stopPropagation();
       onCancel();
@@ -171,7 +182,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
     if (errors[key]) setErrors(({ [key]: _, ...rest }) => rest);
   };
 
-  return (
+  const dialog = (
     <div ref={root} className={`hc-edit-dialog hc-edit-dialog--${device}${sides ? ' hc-edit-dialog--sides' : ''}`} onKeyDown={onKeyDown}>
       <button type="button" className="hc-edit-dialog__scrim" aria-label="Close" tabIndex={-1} onClick={onCancel} />
       <Frame sides={sides}>
@@ -271,6 +282,13 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
       </Frame>
     </div>
   );
+  const withHost = (
+    <DialogHost.Provider value={host}>
+      {dialog}
+      <div ref={setHost} className="hc-edit-dialog-host" />
+    </DialogHost.Provider>
+  );
+  return outerHost ? createPortal(withHost, outerHost) : withHost;
 }
 
 /** With side arrows, the dialog and its two round arrows share a frame (the arrows sit halfway down its sides) */

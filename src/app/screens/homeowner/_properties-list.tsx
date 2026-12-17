@@ -49,7 +49,7 @@ export function PropertiesList() {
   };
   const rowOf = (h: AccountHome) => {
     const [, plan = h.label] = h.meta.split(' · ');
-    // Review change: the role as changed with Change Role (prototype/properties.ts)
+    // Review change: your role there (prototype/properties.ts getHomeRole: from the invite)
     const role = getHomeRole(fresh, h);
     const name = propertyName(fresh, h);
     const address = `${h.address}, ${h.city}${h.zip ? ` ${h.zip}` : ''}`;

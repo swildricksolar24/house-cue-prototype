@@ -11,7 +11,8 @@ import './C40-my-jobs.css';
 /**
  * Review change: Records is split up. It was a list of six pages (its own menu item and a property tab) that was hard to
  * explain; each page now sits where people look for it:
- * - Shutoff Map and Health Report (was Home Health Certificate): the property's page (buttons by its title)
+ * - Shutoff Map (Details' Outside and Utilities, and Emergency) and Health Report (was Home Health Certificate; pinned
+ *   on Documents): the property's page
  * - Coming Replacements (C71, was Replacement Budget): Plan
  * - Permits (C77) and Improvements (C66, was Improvement Cost Log): Documents
  * - Money Saved (C51): a card on the Dashboard

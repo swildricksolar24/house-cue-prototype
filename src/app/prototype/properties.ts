@@ -72,7 +72,7 @@ export type InactiveReason = (typeof INACTIVE_REASONS)[number];
  * who did it and when, photos, warranties that transfer, rooms and appliances; not invoices, prices, messages or the
  * seller's personal documents.
  */
-export type SaleInfo = { buyer: string; email: string; closing?: string; sent: string; status: 'pending' | 'transferred'; transferredOn?: string };
+export type SaleInfo = { buyer: string; email: string; closing?: string; sent: string; status: 'pending' | 'transferred'; transferredOn?: string; /** the Health Report was shared with the buyer */ healthReport?: boolean };
 export type InactiveInfo = { reason: InactiveReason; note?: string; since: string; sale?: SaleInfo };
 const inactiveKey = (fresh: boolean) => (fresh ? 'hc-new-owner-inactive-homes' : 'hc-owner-inactive-homes');
 export const loadInactiveHomes = (fresh: boolean): Record<string, InactiveInfo> => loadJson<Record<string, InactiveInfo>>('session', inactiveKey(fresh), {});

@@ -2,9 +2,8 @@
    (tableClassName / wrapClassName); these are the defaults when a screen has none. */
 .hc-dt { display: flex; flex-direction: column; gap: var(--hc-space-3); min-width: 0; }
 .hc-dt__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
-/* Review change: the search runs the table's full width, the Filter icon (and Sort by, on phones) at its end */
+/* Review change: the search runs the table's full width, the Filter and (in the list layout) Sort icons at its end */
 .hc-dt__search { flex: 1 1 220px; min-width: 0; }
-.hc-dt__sortby { flex: 0 1 200px; min-width: 150px; }
 .hc-dt__actions { margin-left: auto; display: flex; gap: var(--hc-space-2); }
 .hc-dt__count { display: flex; align-items: center; gap: var(--hc-space-2); margin: calc(-1 * var(--hc-space-1)) 0 0; min-height: 0; }
 .hc-dt__count:empty { display: none; }
@@ -60,3 +59,12 @@
 .hc-dt--list .hc-dt__bulk { gap: var(--hc-space-2) var(--hc-space-3); }
 .hc-dt--list .hc-dt__bulk > .hc-button { margin-left: auto; }
 .hc-dt--list .hc-dt__bulk-actions { order: 3; flex-basis: 100%; margin-right: 0; }
+/* Review change: the tool row's leading control (e.g. a switch), before the search */
+.hc-dt__leading { flex: none; display: flex; align-items: center; }
+/* Review change: the head, tools and count as one block; sticky: it stays at the top (var(--hc-dt-sticky-top), e.g.
+   under a page's own sticky header) while the rows scroll under it */
+.hc-dt__top { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-dt__top--sticky { position: sticky; top: var(--hc-dt-sticky-top, 0px); z-index: 20; padding: var(--hc-space-5) 0 var(--hc-space-2); margin: calc(-1 * var(--hc-space-5)) 0 calc(-1 * var(--hc-space-2)); background: var(--hc-dt-sticky-bg, var(--hc-page)); }
+.hc-dt__top--sticky.is-stuck { box-shadow: 0 1px 0 var(--hc-border), 0 8px 12px -10px rgb(0 0 0 / 0.25); }
+/* The top padding is the page's gap above it (so the spacing is the same pinned or not): 24px on the web, 16px on the phone */
+.hc-mobile-shell .hc-dt__top--sticky { padding-top: var(--hc-space-4); margin-top: calc(-1 * var(--hc-space-4)); }

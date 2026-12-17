@@ -24,8 +24,9 @@ const KINDS = [
 ];
 
 const STEPS = [
-  '1. Shut off the water at the main: front yard, by the sidewalk (from your shutoff map).',
-  '2. Turn off power to wet areas at the breaker panel in the garage.',
+  // Review change: the places match the Shutoff Map (C65: water main in the garage, breaker panel in the laundry)
+  '1. Shut off the water at the main: garage, north wall (from your Shutoff Map).',
+  '2. Turn off power to wet areas at the breaker panel in the laundry.',
   '3. Move valuables away from the water and take photos.',
 ];
 
@@ -87,6 +88,13 @@ function HomeownerEmergency(_: ScreenProps) {
       ))}
     </div>
   );
+  const shutoffButton = (
+    <div>
+      <Button variant="secondary" size="small" leadingIcon="location" onClick={() => flow.go('C65')}>
+        Open Shutoff Map
+      </Button>
+    </div>
+  );
   const stepsCard = (
     <Card className="hc-c22-card" padding="large">
       <h2 className="hc-large-bold">Do this now</h2>
@@ -95,6 +103,8 @@ function HomeownerEmergency(_: ScreenProps) {
           {s}
         </p>
       ))}
+      {/* Review change: the Shutoff Map from here (it left the property page's title) */}
+      {shutoffButton}
     </Card>
   );
 
@@ -140,6 +150,7 @@ function HomeownerEmergency(_: ScreenProps) {
             />
           ))}
         </div>
+        {shutoffButton}
       </MobileShell>
     );
   }

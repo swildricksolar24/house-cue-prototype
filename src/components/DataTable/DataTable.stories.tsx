@@ -36,7 +36,7 @@ type Story = StoryObj<typeof meta>;
 /** Search, click a header to sort (again to reverse), Filter by For / Done by / Type, drag a header to move the column */
 export const Default: Story = {};
 
-/** The phone layout: the same rows as a list, with search, Filter and a Sort by menu */
+/** The phone layout: the same rows as a list, with search, Filter and Sort buttons */
 export const List: Story = {
   args: {
     layout: 'list',

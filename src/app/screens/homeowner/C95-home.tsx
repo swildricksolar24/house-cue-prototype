@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -38,7 +38,8 @@ import MyJobs from './C40-my-jobs';
 import PeopleAndAccess from './C35-household-and-caregiver-access';
 import { ItemDialog } from './_item-dialog';
 import { AllPropertiesPage, type AllKind } from './_all-properties';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { screenPath } from '../../prototype/journeys';
 import {
   addProvider,
   FIELD_LABELS,
@@ -387,6 +388,20 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
         {system('solar', 'Solar System')}
         {system('battery', 'Battery Backup')}
         {system('generator', 'Generator')}
+        {/* Review change: the Shutoff Map (was a button by the title), with the utilities it's about; a link, so it still
+            opens while the property is inactive (its fields are read-only then) */}
+        {!fresh && (
+          <div className="hc-c95-wide hc-c95-linkrow">
+            <Icon name="location" size={20} />
+            <span className="hc-c95-linkrow__text">
+              <span className="hc-medium-semibold">Shutoff Map</span>
+              <span className="hc-small hc-muted">Where to turn off the water, gas and power</span>
+            </span>
+            <Link className="hc-c95-linkrow__open hc-focus-ring hc-medium-semibold" to={screenPath('C65', 'homeowner')}>
+              Open
+            </Link>
+          </div>
+        )}
       </FieldGroup>
       {/* Review change: the Undo row, at the end of the tab once there's been a change this session */}
       {(top || note) && (
@@ -625,7 +640,7 @@ function PropertyPage(_: ScreenProps) {
   const items = homeItemsFor(fresh).length;
   const types = getHomeTypes(fresh, home.id);
   // Review change: under the title, each with its icon: the kind of property (the short names here: Primary, Additional,
-  // Rental; the card and the Properties table keep the full ones), your role there (Change Role on Details) and its
+  // Rental; the card and the Properties table keep the full ones), your role there (from the invite) and its
   // status (Active, or Inactive with why). The rooms, appliances, documents and projects it has were listed here before
   // the tabs got counts.
   const kind = types.length ? types.map((t) => t.split(' ')[0]).join(', ') : 'Type not set';
@@ -769,27 +784,55 @@ function PropertyPage(_: ScreenProps) {
       // Review change: Documents (was Documentation), the same as its menu item
       label: 'Documents',
       count: hasRecords ? docCount : undefined,
-      content: hasRecords ? (
-        <Embedded>
-          <DocumentVault variant="" />
-        </Embedded>
-      ) : (
-        none('No documents for this property yet.')
-      ),
-    },
-    // Review change: People, who the property is shared with (co-owners, caregivers, property managers and a long-term
-    // rental's tenants): C35 People and access, shown in the tab
-    {
-      id: 'people',
-      label: 'People',
-      count: getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length || undefined,
+      // Review change: the Health Report pinned first (was a button by the title), for a homeowner who has one
       content: (
-        <Embedded>
-          <PeopleAndAccess variant="" />
-        </Embedded>
+        <div className="hc-c95-stack">
+          {!fresh && (
+            <Card padding="large" className="hc-c95-linkrow hc-c95-linkrow--card">
+              <Icon name="shield" size={20} />
+              <span className="hc-c95-linkrow__text">
+                <span className="hc-medium-semibold">Health Report</span>
+                <span className="hc-small hc-muted">A shareable summary of the home’s care, for buyers or insurers. Share a link from it.</span>
+              </span>
+              <Link className="hc-c95-linkrow__open hc-focus-ring hc-medium-semibold" to={screenPath('C72', 'homeowner')}>
+                Open
+              </Link>
+            </Card>
+          )}
+          {hasRecords ? (
+            <Embedded>
+              <DocumentVault variant="" />
+            </Embedded>
+          ) : (
+            none('No other documents for this property yet.')
+          )}
+        </div>
       ),
     },
   ];
+  // Review change: People is no longer a tab: the people icon left of the gear (with how many people it's shared with)
+  // opens C35 People and access as a pop-up: co-owners, caregivers, property managers and a long-term rental's tenants.
+  // An old link to ?tab=people opens Details with the pop-up open
+  const peopleCount = getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length;
+  const [peopleOpen, setPeopleOpen] = useState(params.get('tab') === 'people');
+  const peopleDialog = peopleOpen && (
+    <FormDialog
+      title="People and access"
+      description={`Who ${name} is shared with, and what they can do.`}
+      fields={[]}
+      values={{}}
+      submitLabel="Done"
+      cancelLabel={null}
+      countsAsEdit={false}
+      width="wide"
+      onSave={() => setPeopleOpen(false)}
+      onCancel={() => setPeopleOpen(false)}
+    >
+      <Embedded>
+        <PeopleAndAccess variant="" />
+      </Embedded>
+    </FormDialog>
+  );
   // Review change: Settings is no longer a tab: the gear after Health Report opens it as a pop-up (its changes save as
   // they're made, so the pop-up has just Done). An old link to ?tab=settings opens Details with the pop-up open
   const [settingsOpen, setSettingsOpen] = useState(params.get('tab') === 'settings');
@@ -817,7 +860,7 @@ function PropertyPage(_: ScreenProps) {
   const inactiveBanner = sale ? (
     <Banner
       tone={transferred ? 'info' : 'warning'}
-      title={transferred ? `Transferred to ${sale.buyer} on ${sale.transferredOn}` : `Sale pending · waiting for ${sale.buyer} to accept`}
+      title={transferred ? `Transferred to ${sale.buyer} on ${sale.transferredOn}` : `Sale pending · waiting for ${sale.buyer} to accept${sale.healthReport ? ' · Health Report shared' : ''}`}
       className="hc-c95-inactive"
     >
       <span>
@@ -860,36 +903,74 @@ function PropertyPage(_: ScreenProps) {
       <PageTabs tabs={shownTabs} label="Home sections" />
     </>
   );
-  // Review change: Records is split up (_home-records.tsx): the Shutoff Map and Health Report (was Home Health
-  // Certificate) open from buttons by the property's title (was its Records tab); not for a new homeowner, who has
-  // neither yet. Review change: then the gear, the property's settings (was the Settings tab), for everyone
-  const flow = useFlow();
-  const recordButtons = (
+  // Review change: by the title, only the gear: the property's settings (was the Settings tab). The Shutoff Map is on
+  // Details (Outside and Utilities) and Emergency; the Health Report is pinned on Documents and offered when selling
+  const gear = (
     <div className="hc-c95-records">
-      {!fresh && (
-        <>
-          <Button variant="secondary" size="small" leadingIcon="location" onClick={() => flow.go('C65')} title="Where to turn off the water, gas and power">
-            Shutoff Map
-          </Button>
-          <Button variant="secondary" size="small" leadingIcon="shield" onClick={() => flow.go('C72')} title="A shareable summary of the home’s care, for buyers or insurers">
-            Health Report
-          </Button>
-        </>
-      )}
+      {/* Review change: an icon like the gear, with how many people in a badge on its corner (styled like the tabs' counts) */}
+      <span className="hc-c95-iconbadge">
+        <Button
+          variant="secondary"
+          size="small"
+          icon="users"
+          onClick={() => setPeopleOpen(true)}
+          title="People and access"
+          aria-label={peopleCount ? `People and access, ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` : 'People and access'}
+        />
+        {peopleCount > 0 && (
+          <span className="hc-c95-iconbadge__count" aria-hidden>
+            {peopleCount}
+          </span>
+        )}
+      </span>
       <Button variant="secondary" size="small" icon="settings" onClick={() => setSettingsOpen(true)} title="Property settings" aria-label="Property settings" />
     </div>
   );
+
+  // Review change: on the Appliances tab the sticky area runs from the tabs to the search bar: the tabs stick as on every
+  // page (shells.css), and the list's own head (title, switch, search) sticks right under them (--hc-dt-sticky-top, from
+  // where the tabs stick and their height). The property's header scrolls away.
+  const stick = params.get('tab') === 'appliances';
+  const topRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const top = topRef.current;
+    const box = top?.parentElement;
+    if (!stick || !top || !box) return;
+    const tabs = box.querySelector<HTMLElement>(':scope > .hc-c79-tabs');
+    const set = () => {
+      if (!tabs) return;
+      box.style.setProperty('--hc-dt-sticky-top', `${(parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight}px`);
+    };
+    // Once the list's head is pinned (right under the tabs) it gets a line and a soft shadow, so the rows going under it
+    // don't look cut off
+    const onScroll = () => {
+      const head = box.querySelector<HTMLElement>('.hc-dt__top--sticky');
+      if (head && tabs) head.classList.toggle('is-stuck', head.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom < 1);
+    };
+    set();
+    onScroll();
+    const ro = new ResizeObserver(set);
+    if (tabs) ro.observe(tabs);
+    document.addEventListener('scroll', onScroll, true);
+    return () => {
+      ro.disconnect();
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, [stick, mobile]);
 
   if (mobile) {
     // Review change: with one property the Property tab opens this page, so Back always goes up to the Properties list
     // (where Add Property is), not to the page before
     return (
       <MobileShell header={{ title: name, backTo: propertiesPath(), backInPage: single }} tab="house" className="hc-c95">
-        <p className="hc-small hc-muted hc-c95-address">{summary}</p>
-        {recordButtons}
+        <div ref={topRef} className="hc-c95-mobile-head">
+          <p className="hc-small hc-muted hc-c95-address">{summary}</p>
+          {gear}
+        </div>
         {tabsEl}
         {statusDialogs}
         {settingsDialog}
+        {peopleDialog}
       </MobileShell>
     );
   }
@@ -899,18 +980,21 @@ function PropertyPage(_: ScreenProps) {
     // are for all properties: _all-properties.tsx)
     <WebShell nav="house" className="hc-c95">
       <div className="hc-web">
-        <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />
-        <header className="hc-c95-head">
-          <div className="hc-c95-head__title">
-            <h1 className="hc-h2">{name}</h1>
-            {recordButtons}
-          </div>
-          <p className="hc-medium hc-muted hc-c95-address">{summary}</p>
-        </header>
+        <div ref={topRef} className="hc-c95-top">
+          <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />
+          <header className="hc-c95-head">
+            <div className="hc-c95-head__title">
+              <h1 className="hc-h2">{name}</h1>
+              {gear}
+            </div>
+            <p className="hc-medium hc-muted hc-c95-address">{summary}</p>
+          </header>
+        </div>
         {tabsEl}
       </div>
       {statusDialogs}
       {settingsDialog}
+      {peopleDialog}
     </WebShell>
   );
 }

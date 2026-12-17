@@ -126,6 +126,38 @@
 }
 .hc-c95-fact--button:hover { color: var(--hc-text); text-decoration-style: solid; }
 .hc-c95-fact--button:focus-visible { border-radius: var(--hc-radius-sm); box-shadow: var(--hc-focus-ring); outline: none; }
-/* Review change: on the phone Shutoff Map, Health Report and the settings gear stay on one row (12px side padding) */
-.hc-mobile-shell .hc-c95-records { flex-wrap: nowrap; }
-.hc-mobile-shell .hc-c95-records > button:not(:last-child) { padding-inline: var(--hc-space-3); white-space: nowrap; }
+/* Review change: Shutoff Map (Details) and Health Report (Documents) as a row: icon, name and what it is, Open */
+.hc-c95-linkrow { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-c95-linkrow:not(.hc-c95-linkrow--card) { padding-top: var(--hc-space-3); border-top: 1px solid var(--hc-border); }
+.hc-c95-linkrow--card { flex-direction: row; }
+.hc-c95-linkrow > svg { flex-shrink: 0; color: var(--hc-text-muted); }
+.hc-c95-linkrow__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-c95-linkrow__open { flex-shrink: 0; color: var(--hc-link, var(--hc-text)); text-decoration: underline; text-underline-offset: 3px; }
+/* Review change: on the phone the gear sits at the right of the type, role and status line */
+.hc-c95-mobile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-c95-mobile-head > p { margin: 0; }
+/* Review change: the people and settings buttons stay side by side (the facts wrap instead) */
+.hc-c95-head .hc-c95-records,
+.hc-c95-mobile-head .hc-c95-records { flex-wrap: nowrap; flex-shrink: 0; }
+/* Review change: the people button's count, a badge on its top-right corner like the tabs' counts (C79 .hc-c79-tab__count),
+   ringed in the page colour so it reads over the button's edge */
+.hc-c95-iconbadge { position: relative; display: inline-flex; margin-inline-end: var(--hc-space-2); } /* room for the badge before the gear */
+.hc-c95-iconbadge__count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 20px;
+  padding: 0 var(--hc-space-1);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-tint);
+  box-shadow: 0 0 0 2px var(--hc-page);
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-semibold);
+  text-align: center;
+  pointer-events: none;
+}
+/* Review change: the breadcrumb and header in one block (the page's gap between them kept) */
+.hc-c95-top { display: flex; flex-direction: column; gap: var(--hc-space-5); }
+/* Review change: on the Appliances tab the tabs stick (shells.css) and the list's head sticks right under them
+   (C95-home.tsx sets where; DataTable sticky). On the phone the list's head takes the phone screen's card colour. */
+.hc-mobile-shell .hc-c79-tabpanel { --hc-dt-sticky-bg: var(--hc-card); }

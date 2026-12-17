@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { usePropertyAddress } from '../../prototype/homeNickname';
-import { DataTable } from '../../../components/DataTable/DataTable';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, propertiesPath, useOpenItem } from './_home-links';
@@ -12,6 +12,7 @@ import { addItem, homeItemsFor, loadAddedItems, placesOf } from './_items';
 import { TaskIcon } from './_task-icon';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
+import { Switch } from '../../../components/Switch/Switch';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../../components/Input/Input';
@@ -33,6 +34,8 @@ import { plural } from '../../format';
 import { useEmbedded } from '../../shells/Embedded';
 import './C40-my-jobs.css';
 import './C05-add-systems.css';
+
+const VIEW_KEY = 'hc-appliances-view';
 
 // Review change: a new user has no items in their home yet (0 of 10, the sample home 7 of 10), plus the items added
 const planNoteFor = (used: number) => `Free plan: ${used} of 10 items used in this home.`;
@@ -185,11 +188,26 @@ export default function AddSystems(_: ScreenProps) {
   };
   useDemoActions(listView && !adding ? [] : [{ label: 'Homeowner Demo', onClick: fillDemo }]);
   // Review change: a room the homeowner added (e.g. Sunroom) gets its own card too
-  const groups = [...new Set(listItems.flatMap(placesOf))]
-    .map((place) => ({ place, items: listItems.filter((i) => placesOf(i).includes(place)) }))
-    .filter((g) => g.items.length > 0)
-    // Review change: rooms in alphabetical order
-    .sort((x, y) => x.place.localeCompare(y.place));
+  const groupsOf = (rows: HomeItem[]) =>
+    [...new Set(rows.flatMap(placesOf))]
+      .map((place) => ({ place, items: rows.filter((i) => placesOf(i).includes(place)) }))
+      .filter((g) => g.items.length > 0)
+      // Review change: rooms in alphabetical order
+      .sort((x, y) => x.place.localeCompare(y.place));
+  type Group = ReturnType<typeof groupsOf>[number];
+  // Review change: view as a table (every item, one row each) or as cards (one per room, the earlier layout); the
+  // choice is kept for the session. Either way one search and filter sit at the top (one DataTable over every item:
+  // the table layout, or its list layout drawing the room cards from the items found)
+  const [view, setView] = useState<'table' | 'cards'>(() => (sessionStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'cards'));
+  const pickView = (v: 'table' | 'cards') => {
+    setView(v);
+    sessionStorage.setItem(VIEW_KEY, v);
+  };
+  // Review change: a By room switch before the search (was a Table / By room pair after Sort): on, a card per room; off,
+  // the table. A switch reads as something that stays on
+  const viewToggle = (
+    <Switch className="hc-c05-byroom" label="By Room" switchPosition="end" checked={view === 'cards'} onCheckedChange={(on) => pickView(on ? 'cards' : 'table')} />
+  );
   // Review change: an item opens as a pop-up on My Home's Appliances tab (was its own page under the Dashboard)
   const openItem = useOpenItem();
   const icon = (i: HomeItem) => (
@@ -197,7 +215,7 @@ export default function AddSystems(_: ScreenProps) {
       <TaskIcon kind={i.icon} />
     </span>
   );
-  const groupHead = (g: (typeof groups)[number]) => (
+  const groupHead = (g: Group) => (
     <header className="hc-c05-room__head">
       <h2 className="hc-large-bold">{g.place}</h2>
       <span className="hc-small hc-muted">
@@ -206,21 +224,9 @@ export default function AddSystems(_: ScreenProps) {
     </header>
   );
 
-  // Review change: each room's items through the shared DataTable: search, sort by any column, filter (Where, Status)
-  // and drag columns into another order; on the phone (renderList) the same rows as a list, with search, filter and Sort by
-  const itemsTable = (g: (typeof groups)[number], renderList?: (shown: HomeItem[]) => ReactNode) => (
-    <DataTable<HomeItem>
-      id={`appliances-${g.place.toLowerCase().replace(/\s+/g, '-')}`}
-      label="items"
-      layout={renderList ? 'list' : 'table'}
-      renderList={renderList}
-      rows={g.items}
-      rowKey={(i) => i.id}
-      onRowClick={(i) => openItem(i.id)}
-      searchText={(i) => i.model}
-      wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
-      tableClassName="hc-c40-table hc-c40-table--tenant hc-c05-items-table"
-      columns={[
+  // Review change: the columns (Item, Where, Installed, Status): search, sort by any column, filter (Where, Status) and
+  // drag columns into another order
+  const columns: DataTableColumn<HomeItem>[] = [
         {
           key: 'item',
           label: 'Item',
@@ -240,15 +246,90 @@ export default function AddSystems(_: ScreenProps) {
         { key: 'where', label: 'Where', className: 'hc-c05-col--where', filter: true, value: (i) => i.where, render: (i) => i.where },
         { key: 'installed', label: 'Installed', className: 'hc-c05-col--installed', value: (i) => i.installed || null, render: (i) => itemAge(i) },
         { key: 'status', label: 'Status', filter: true, value: (i) => i.status, render: (i) => <StatusPill label={i.status} tone={i.tone} /> },
-      ]}
+  ];
+  // A room card's table: the items found there, without its own search and filter (the one at the top covers them)
+  const cardTable = (g: Group) => (
+    <DataTable<HomeItem>
+      id={`appliances-${g.place.toLowerCase().replace(/\s+/g, '-')}`}
+      label="items"
+      tools={false}
+      rows={g.items}
+      rowKey={(i) => i.id}
+      onRowClick={(i) => openItem(i.id)}
+      wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
+      tableClassName="hc-c40-table hc-c40-table--tenant hc-c05-items-table"
+      columns={columns}
+    />
+  );
+  // The phone's rows: icon, name, place and year under it, status pill on the right
+  const rowsList = (rows: HomeItem[]) => (
+    <div className="hc-c40-tenant-list">
+      {rows.map((i) => (
+        <div key={i.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => openItem(i.id)} role="button" tabIndex={0}>
+          {icon(i)}
+          <div className="hc-c40-tenant-row__text">
+            <p className="hc-medium-semibold">{i.name}</p>
+            <p className="hc-small hc-muted">{i.installed ? `${i.where} · ${i.installed}` : i.where}</p>
+          </div>
+          <StatusPill label={i.status} tone={i.tone} />
+        </div>
+      ))}
+    </div>
+  );
+  // Cards: one per room, from the items found (an item in two rooms is in both cards)
+  const roomCards = (rows: HomeItem[]) => (
+    <div className="hc-c05-rooms">
+      {groupsOf(rows).map((g) =>
+        device === 'mobile' ? (
+          <section key={g.place} className="hc-c05-room hc-c05-room--mobile">
+            {groupHead(g)}
+            {rowsList(g.items)}
+          </section>
+        ) : (
+          <Card key={g.place} className="hc-c05-room" padding="large" gap={3}>
+            {groupHead(g)}
+            {cardTable(g)}
+          </Card>
+        ),
+      )}
+    </div>
+  );
+  // Review change: the title and Add Appliance, in the table's head: they, the switch and the search stay at the top
+  // while the items scroll (under the property page's own header)
+  const titleHead = (
+    <header className="hc-c05-web__head">
+      {device === 'mobile' ? <h2 className="hc-h4">Appliances</h2> : embedded ? <h2 className="hc-h3">Appliances</h2> : <h1 className="hc-h2">Appliances</h1>}
+      <Button size={device === 'mobile' ? 'small' : undefined} onClick={() => setAddOpen(true)}>
+        Add Appliance
+      </Button>
+    </header>
+  );
+  // The one search and filter, over every item; the phone's Table view is one list of rows (no rooms)
+  const appliances = (
+    <DataTable<HomeItem>
+      id="appliances-all"
+      label="appliances"
+      layout={view === 'table' && device !== 'mobile' ? 'table' : 'list'}
+      renderList={view === 'cards' ? roomCards : rowsList}
+      rows={listItems}
+      rowKey={(i) => i.id}
+      onRowClick={(i) => openItem(i.id)}
+      searchText={(i) => `${i.model} ${i.where}`}
+      wrapClassName="hc-c40-table-wrap"
+      tableClassName="hc-c40-table hc-c40-table--tenant hc-c05-items-table"
+      columns={columns}
+      leading={viewToggle}
+      head={titleHead}
+      sticky
+      sortButton
     />
   );
 
   const noItems = (
     <StateBlock
-      title="No items yet"
+      title="No appliances yet"
       body="Add your systems and appliances to track their care."
-      actionLabel="Add an item"
+      actionLabel="Add Appliance"
       onAction={() => setAddOpen(true)}
     />
   );
@@ -260,34 +341,14 @@ export default function AddSystems(_: ScreenProps) {
     if (device === 'mobile') {
       return (
         <MobileShell
-          header={{ title: 'Systems and appliances' }}
+          header={{ title: 'Appliances' }}
           tab="home"
-          bottom={<BottomActions primaryLabel="Add an item" onPrimary={() => setAddOpen(true)} />}
+          bottom={embedded ? undefined : <BottomActions primaryLabel="Add Appliance" onPrimary={() => setAddOpen(true)} />}
         >
-          {groups.length === 0 && noItems}
-          {groups.map((g) => (
-            <section key={g.place} className="hc-c05-room hc-c05-room--mobile">
-              {groupHead(g)}
-              {/* The Jobs rows: icon, name, place and year under it, status pill on the right */}
-              {/* Review change: through the shared DataTable's list layout: search, filter and Sort by */}
-              {itemsTable(g, (shown) => (
-                <div className="hc-c40-tenant-list">
-                  {shown.map((i) => (
-                    <div key={i.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => openItem(i.id)} role="button" tabIndex={0}>
-                      {icon(i)}
-                      <div className="hc-c40-tenant-row__text">
-                        <p className="hc-medium-semibold">{i.name}</p>
-                        <p className="hc-small hc-muted">
-                          {i.installed ? `${i.where} · ${i.installed}` : i.where}
-                        </p>
-                      </div>
-                      <StatusPill label={i.status} tone={i.tone} />
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </section>
-          ))}
+          {/* Review change: on the property's Appliances tab, the title and Add Appliance at the top (in the table's
+              head when there are items), as on the web (was the button at the end of the list) */}
+          {embedded && listItems.length === 0 && titleHead}
+          {listItems.length === 0 ? noItems : appliances}
           {addDialog}
         </MobileShell>
       );
@@ -295,22 +356,10 @@ export default function AddSystems(_: ScreenProps) {
     return (
       <WebShell nav="home">
         <div className="hc-web">
-          <div className="hc-c05-web__title">
-            <header className="hc-c05-web__head">
-              {/* Review change: on the Home page's Appliances tab, a section title (h2) */}
-              {embedded ? <h2 className="hc-h3">Systems and appliances</h2> : <h1 className="hc-h2">Systems and appliances</h1>}
-              <Button onClick={() => setAddOpen(true)}>Add an item</Button>
-            </header>
-          </div>
-          {/* One card per room, each with the Jobs table format (C40-my-jobs.css): Item (icon, name, model under it) ·
-              Where · Installed · Status; fixed column widths so the columns line up from card to card */}
-          {groups.length === 0 && noItems}
-          {groups.map((g) => (
-            <Card key={g.place} className="hc-c05-room" padding="large" gap={3}>
-              {groupHead(g)}
-              {itemsTable(g)}
-            </Card>
-          ))}
+          {/* Review change: Appliances (was Systems and appliances); on the Home page's Appliances tab, a section title
+              (h2). With items it's in the table's head (sticky) */}
+          {listItems.length === 0 && <div className="hc-c05-web__title">{titleHead}</div>}
+          {listItems.length === 0 ? noItems : appliances}
         </div>
         {addDialog}
       </WebShell>

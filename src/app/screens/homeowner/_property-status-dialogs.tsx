@@ -135,6 +135,7 @@ export function LeaveDialog({ fresh, target, role, onDone, onCancel }: { fresh: 
 }
 
 /** Review change: Sell This Property (Details tab): who's buying, then the property is a pending sale (properties.ts SaleInfo) */
+const SHARE_REPORT = 'Share it with the buyer';
 export function SellDialog({ fresh, target, onDone, onCancel }: { fresh: boolean; target: StatusTarget; onDone: () => void; onCancel: () => void }) {
   return (
     <FormDialog
@@ -144,14 +145,16 @@ export function SellDialog({ fresh, target, onDone, onCancel }: { fresh: boolean
         { key: 'buyer', label: 'Buyer’s Name', field: { kind: 'text', placeholder: 'First and last name' } },
         { key: 'email', label: 'Buyer’s Email', field: { kind: 'email', placeholder: 'name@example.com' }, validate: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? undefined : 'Enter an email like name@example.com.') },
         { key: 'closing', label: 'Closing Date', field: { kind: 'date' }, optional: true },
+        // Review change: the Health Report goes with the invite unless you say not to
+        { key: 'report', label: 'Health Report', field: { kind: 'select', options: [SHARE_REPORT, 'Don’t share it'] }, otherField: false },
       ]}
-      values={{ buyer: '', email: '', closing: '' }}
+      values={{ buyer: '', email: '', closing: '', report: SHARE_REPORT }}
       submitLabel="Send Transfer Invite"
       countsAsEdit={false}
       width="wide"
       onSave={(v) => {
         const closing = v.closing ? new Date(`${v.closing}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined;
-        setHomeInactive(fresh, target.id, { reason: 'Sold', since: today(), sale: { buyer: v.buyer.trim(), email: v.email.trim(), closing, sent: today(), status: 'pending' } });
+        setHomeInactive(fresh, target.id, { reason: 'Sold', since: today(), sale: { buyer: v.buyer.trim(), email: v.email.trim(), closing, sent: today(), status: 'pending', healthReport: v.report === SHARE_REPORT } });
         logActivity({ category: 'home', title: 'Started a home transfer', detail: `${v.buyer.trim()} · ${target.address}` });
         onDone();
       }}

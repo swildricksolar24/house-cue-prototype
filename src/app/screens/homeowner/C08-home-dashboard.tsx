@@ -40,7 +40,7 @@ export default function HomeDashboard(_: ScreenProps) {
   // Review change: the home's nickname (My Home, Property tab) shows in place of the address under the greeting when set
   const nickname = useHomeNickname();
   // "Owner · Member · 14 items" → label "Owner"
-  // Review change: the role as changed with Change Role on the property (prototype/properties.ts)
+  // Review change: your role on the property (prototype/properties.ts getHomeRole: from the invite; Change Role is gone)
   const role = getHomeRole(useNewUser() === 'homeowner', home);
   const flow = useFlow();
   // Review change: steps saved in the setup flow count as done (sample data + saved steps)

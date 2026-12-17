@@ -51,3 +51,8 @@
   align-items: center;
   gap: var(--hc-space-3);
 }
+/* Review change: the By room switch, before the search: its label on one line */
+.hc-c05-byroom { white-space: nowrap; }
+.hc-c05-rooms { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+/* Review change: on the phone the By Room switch has a line of its own above the search, Filter and Sort */
+.hc-mobile-shell .hc-dt__leading:has(.hc-c05-byroom) { flex-basis: 100%; }

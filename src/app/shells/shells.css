@@ -391,12 +391,12 @@ h1 {
    the pop-up's panel in a pop-up. It sits on what's behind it (page or card colour), drawn 8px past its edges with a
    shadow so content passes under it, without changing the layout. Carousel dots (C01) are left alone. */
 :where(.hc-web-shell__main, .hc-mobile-shell__body, .hc-edit-dialog__panel) [role='tablist']:not(.hc-c01-dots) {
-  --hc-sticky-bg: var(--hc-page);
   position: sticky;
   top: var(--hc-space-2);
   z-index: 5;
-  background: var(--hc-sticky-bg);
-  box-shadow: 0 0 0 var(--hc-space-2) var(--hc-sticky-bg);
+  /* The page colour unless the rule below (card screens, cards, pop-ups) sets --hc-sticky-bg */
+  background: var(--hc-sticky-bg, var(--hc-page));
+  box-shadow: 0 0 0 var(--hc-space-2) var(--hc-sticky-bg, var(--hc-page));
 }
 :where(.hc-web-shell--card, .hc-mobile-shell--card, .hc-card, .hc-edit-dialog__panel) [role='tablist'] { --hc-sticky-bg: var(--hc-card); }
 /* Scroll areas with top padding: stick inside the padding (8px from the edge) */

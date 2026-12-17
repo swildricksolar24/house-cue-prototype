@@ -8,6 +8,7 @@ import { setSignedInAs, useAccounts } from '../prototype/accounts';
 import { useCurrentHome } from '../prototype/HomeContext';
 import { screenPath, stepPath } from '../prototype/journeys';
 import { useManagedPlacement } from '../prototype/managedPlacement';
+import { usePrototype } from '../prototype/PrototypeContext';
 import {
   NEW_PEOPLE,
   addAccount,
@@ -37,7 +38,8 @@ import './AccountSwitcher.css';
  *   company); under one, the properties it manages, when you accepted a property manager invite for it
  * Then Add your home (if you have none), Add a Pro business (always), and See all accounts, the same list on its own
  * page (Choose an account, /accounts). Review change: then two shortcuts, Account settings (the open account's Account
- * page: C34, or V24 for a Pro business) and Sign out.
+ * page: C34, or V24 for a Pro business) and Sign out. Review change: Dark Mode or Light Mode first (whichever isn't on);
+ * the three in title case (Account Settings, Sign Out).
  * - Web: at the top of the side menu (homeowner, landlord and pro), opening a menu under it
  * - Phone: a card at the top of the Account tab, opening a bottom sheet
  * Prototype: the demo people (Marty, Biff, Jordan) can add accounts; a new user who just signed up has only theirs.
@@ -224,6 +226,7 @@ export function useMyAccounts() {
 function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => void }) {
   const navigate = useNavigate();
   const me = useMyAccounts();
+  const { theme, setTheme } = usePrototype();
   const go = (path: string) => {
     onDone();
     navigate(path);
@@ -321,6 +324,16 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
         </button>
       )}
       <div className="hc-account-menu__divider" role="separator" />
+      {/* Review change: Dark Mode or Light Mode, whichever isn't on; the menu stays open so the switch shows at once */}
+      <button
+        type="button"
+        role="menuitem"
+        className="hc-account-menu__item hc-account-menu__item--plain"
+        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      >
+        <Icon name={theme === 'dark' ? 'light-mode' : 'dark-mode'} size={20} />
+        <span className="hc-account-menu__name">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+      </button>
       <button
         type="button"
         role="menuitem"
@@ -328,7 +341,7 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
         onClick={() => go(me.side === 'pro' ? screenPath('V24', 'pro') : screenPath('C34', me.side === 'landlord' ? 'landlord' : 'homeowner'))}
       >
         <Icon name="settings" size={20} />
-        <span className="hc-account-menu__name">Account settings</span>
+        <span className="hc-account-menu__name">Account Settings</span>
       </button>
       <button
         type="button"
@@ -340,7 +353,7 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
         }}
       >
         <Icon name="arrow-back" size={20} />
-        <span className="hc-account-menu__name">Sign out</span>
+        <span className="hc-account-menu__name">Sign Out</span>
       </button>
     </>
   );

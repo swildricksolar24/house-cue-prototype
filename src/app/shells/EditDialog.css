@@ -123,3 +123,5 @@
 
 /* Review change: a drop-down and its Other field (shown when Other is picked) */
 .hc-edit-dialog__select { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+/* Review change: a pop-up opened from inside another goes here, next to the outer one (EditDialog.tsx DialogHost) */
+.hc-edit-dialog-host { display: contents; }

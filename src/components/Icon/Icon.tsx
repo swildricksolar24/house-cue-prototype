@@ -13,6 +13,9 @@ import './Icon.css';
 // Review change: + settings (a gear, Material style, not in Figma), for the Settings menu item.
 // Review change: + panel-collapse / panel-expand (a sidebar panel with an arrow, not in Figma), for the side menu's toggle.
 // Review change: + filter (a funnel, Material Symbols style, not in Figma), for a table's Filter button (DataTable).
+// Review change: + dark-mode (a crescent moon) and light-mode (a sun), Material style, not in Figma, for the account
+// menu's Dark Mode / Light Mode item.
+// Review change: + sort (an up and a down arrow, Material swap_vert, not in Figma), for a list's Sort button (DataTable).
 // Review change: + share (three linked dots), download (an arrow into a tray) and read (an open book), Material style, not
 // in Figma, for the document pop-up's icon buttons.
 const raw = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
@@ -28,9 +31,9 @@ export const iconNames = Object.keys(icons).sort() as IconName[];
 
 export type IconName =
   | 'account' | 'agent' | 'arrow-back' | 'calendar' | 'caution' | 'clock' | 'chat' | 'check' | 'checkbox' | 'checkbox-checked' | 'close'
-  | 'close-small' | 'credit-card' | 'dashboard' | 'data' | 'delete' | 'devices' | 'download' | 'document' | 'dollar-sign' | 'edit'
-  | 'email' | 'error' | 'filter' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'location' | 'lock' | 'notification'
-  | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'read' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'share' | 'shield' | 'star'
+  | 'close-small' | 'credit-card' | 'dark-mode' | 'dashboard' | 'data' | 'delete' | 'devices' | 'download' | 'document' | 'dollar-sign' | 'edit'
+  | 'email' | 'error' | 'filter' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'light-mode' | 'location' | 'lock' | 'notification'
+  | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'read' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'share' | 'shield' | 'sort' | 'star'
   | 'success' | 'tasks' | 'users' | 'visibility';
 
 export type IconProps = {
