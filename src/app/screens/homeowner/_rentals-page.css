@@ -1,0 +1,32 @@
+/* A homeowner's rentals: the Dashboard card and the menu's Rentals page (_rentals-page.tsx, review change) */
+.hc-rentals-card__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-rentals-card__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  width: 100%;
+  padding: var(--hc-space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--hc-border);
+  background: transparent;
+  color: var(--hc-text);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-rentals-card__list > li:first-child .hc-rentals-card__row { border-top: 0; }
+.hc-rentals-card__row:hover .hc-medium-semibold { color: var(--hc-link); }
+.hc-rentals-card__row:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
+.hc-rentals-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hc-radius-md);
+  color: var(--hc-info);
+  background: var(--hc-info-bg);
+}
+.hc-rentals-card__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-rentals-page .hc-web { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-rentals-page__name { display: flex; flex-direction: column; }

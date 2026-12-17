@@ -19,7 +19,13 @@ export type NavItem<K extends string = string> = {
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 /** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
-export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'settings' | 'help' | 'agent' | 'jobs' | 'account';
+export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'rentals' | 'appliances' | 'plan' | 'documents' | 'settings' | 'help' | 'agent' | 'jobs' | 'account';
+
+/**
+ * Review change: Rentals, in the homeowner's web menu under Property, only once two or more of their properties are
+ * rentals (WebShell adds it; screens/homeowner/_rentals-page.tsx)
+ */
+export const homeownerRentalsItem: NavItem<HomeownerNavKey> = { key: 'rentals', label: 'Rentals', icon: 'users', to: '/rentals', webOnly: true };
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
 export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account';

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import type { AccountHome } from '../data/sample';
+import { demoAccount, homeowner, landlord, landlordDemoAccount, pro, type AccountHome } from '../data/sample';
 import type { ScreenState } from './PrototypeContext';
 import { createSignal, loadJson, loadText, saveJson, saveText } from './store';
 
@@ -13,7 +13,7 @@ export type NewUserRole = 'homeowner' | 'landlord' | 'tenant' | 'pro';
 
 type NewPerson = { firstName: string; lastName: string; email: string; phone: string; business?: string };
 
-export const NEW_PEOPLE: Record<NewUserRole, NewPerson> = {
+const BASE_PEOPLE: Record<NewUserRole, NewPerson> = {
   homeowner: { firstName: 'Lorraine', lastName: 'Baines', email: 'lorraine@example.com', phone: '602-555-0119' },
   landlord: {
     firstName: 'Emmett',
@@ -32,6 +32,83 @@ export const NEW_PEOPLE: Record<NewUserRole, NewPerson> = {
   },
 };
 
+/**
+ * Review change: the person behind a new user. An account added to someone already signed in (Add your home / Add a Pro
+ * business, below) belongs to that person, so it uses their name, email and phone; a new user who signed up is their
+ * own invented person (BASE_PEOPLE).
+ */
+export const NEW_PEOPLE: Record<NewUserRole, NewPerson> = {
+  get homeowner() {
+    return addedAccountPerson('homeowner') ?? BASE_PEOPLE.homeowner;
+  },
+  get landlord() {
+    return BASE_PEOPLE.landlord;
+  },
+  get tenant() {
+    return BASE_PEOPLE.tenant;
+  },
+  get pro() {
+    return addedAccountPerson('pro') ?? BASE_PEOPLE.pro;
+  },
+};
+
+/**
+ * Review change: switching accounts. One person (one sign-in) can have more than one account: the demo homeowner can add
+ * a Pro business, the demo pro or landlord can add their home. The added account starts empty like a new user's, but it
+ * belongs to the person signed in (signedInAs stays theirs). It's "new" only on its own side of the app (/pro/… for a
+ * Pro business, /homeowner/… for a home), so the person's first account keeps its sample data. One added account at a
+ * time; any sign-in or sign-out ends it. sessionStorage, prototype only.
+ */
+export type AccountOwner = 'homeowner' | 'landlord' | 'pro';
+export type AddedAccountRole = 'homeowner' | 'pro';
+export type AddedAccount = { owner: AccountOwner; role: AddedAccountRole; business?: string };
+const ADDED_KEY = 'hc-added-account';
+/** Add a Pro business was picked: the pro sign-up (V01) is open for this person, not yet finished */
+const ADDING_KEY = 'hc-adding-account';
+
+export const getAddedAccount = () => loadJson<AddedAccount | null>('session', ADDED_KEY, null);
+export const getAddingAccount = () => loadJson<AddedAccount | null>('session', ADDING_KEY, null);
+
+/** The demo person who owns an account (Marty, Biff or Jordan) */
+export function accountOwnerPerson(owner: AccountOwner): NewPerson {
+  if (owner === 'landlord')
+    return { firstName: landlord.firstName, lastName: landlord.lastName, email: landlord.email, phone: landlordDemoAccount.phone };
+  if (owner === 'pro') return { firstName: pro.firstName, lastName: pro.lastName, email: pro.email, phone: pro.mobile };
+  return { firstName: homeowner.firstName, lastName: homeowner.lastName, email: homeowner.email, phone: demoAccount.phone };
+}
+
+function addedAccountPerson(role: AddedAccountRole): NewPerson | null {
+  const a = getAddedAccount() ?? getAddingAccount();
+  return a && a.role === role ? { ...accountOwnerPerson(a.owner), business: a.business } : null;
+}
+
+/** Add a Pro business: remember who's adding it while the pro sign-up (V01) is filled in */
+export function beginAddAccount(owner: AccountOwner, role: AddedAccountRole) {
+  saveJson('session', ADDING_KEY, { owner, role });
+  signal.emit();
+}
+
+/** The added account exists (Add your home, or V01's Continue for a Pro business): it starts empty, as theirs */
+export function addAccount(owner: AccountOwner, role: AddedAccountRole, business?: string) {
+  resetNewUser(role);
+  saveJson('session', ADDED_KEY, { owner, role, business: business?.trim() || undefined });
+  saveText('session', KEY, role);
+  if (role === 'homeowner') {
+    const p = accountOwnerPerson(owner);
+    saveJson('session', OWNER_PROFILE_KEY, { firstName: p.firstName, lastName: p.lastName, email: p.email, phone: p.phone });
+  }
+  signal.emit();
+}
+
+/** The first part of the page's path (homeowner, landlord, tenant, pro…), without the site's base */
+export function pathSide(): string | null {
+  if (typeof window === 'undefined') return null;
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  let p = window.location.pathname;
+  if (base && p.startsWith(base)) p = p.slice(base.length);
+  return p.split('/')[1] || null;
+}
+
 /** The new users' buttons on the shortcuts panel (the current users' are "<Role> Demo") */
 export const NEW_USER_LABEL: Record<NewUserRole, string> = {
   homeowner: 'New homeowner',
@@ -47,10 +124,21 @@ const KEY = 'hc-new-user';
 const BUSINESS_KEY = 'hc-new-user-business';
 const signal = createSignal();
 
-function read(): NewUserRole | null {
+function readRaw(): NewUserRole | null {
   const v = loadText('session', KEY);
   return v === 'homeowner' || v === 'landlord' || v === 'tenant' || v === 'pro' ? v : null;
 }
+
+/** Review change: an added account (above) is new only on its own side of the app */
+function read(): NewUserRole | null {
+  const v = readRaw();
+  if (!v) return null;
+  const added = getAddedAccount();
+  return added && added.role === v && pathSide() !== v ? null : v;
+}
+
+/** The new user whichever side of the app is open (the account switcher) */
+export const getRawNewUser = readRaw;
 
 /** Signed up as a new user of this role (call after setSignedInAs, which clears it) */
 export function startNewUser(role: NewUserRole) {
@@ -62,6 +150,9 @@ export function startNewUser(role: NewUserRole) {
 export function clearNewUser() {
   saveText('session', KEY, null);
   saveText('session', BUSINESS_KEY, null);
+  // Review change: and an account added to the person signed in (or being added)
+  saveText('session', ADDED_KEY, null);
+  saveText('session', ADDING_KEY, null);
   // the new pro's setup steps (vendor/_pro-signup.tsx)
   saveText('session', 'hc-pro-setup', null);
   saveText('session', HOME_KEY, null);

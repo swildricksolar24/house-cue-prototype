@@ -59,6 +59,9 @@ import {
 import { homeItemsFor, listOrder, setSystemItem, type SystemKey, useItemsChanged } from './_items';
 import { getSavedHome } from './_onboarding';
 import { PageTabs, type PageTab } from './_page-tabs';
+import { RentalTab } from './_rental-tab';
+import { RentalsPage } from './_rentals-page';
+import { endAllTenants, isRental, RENTAL_TYPE, tenantsOf, useRentalsChanged, waitingCount } from '../../prototype/rentals';
 import { loadRooms } from './_rooms';
 import './C79-portfolio-dashboard.css';
 import './C95-home.css';
@@ -143,10 +146,18 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
   // kept with the property (prototype/properties.ts); a change saves at once and joins the Undo list
   const [types, setTypes] = useState<string[]>(() => getHomeTypes(fresh, home.id));
   const [typeError, setTypeError] = useState(false);
+  // Review change: taking Rental Property off a property with tenants first asks to end their access (stopRenting holds
+  // the types it would then have)
+  const [stopRenting, setStopRenting] = useState<string[] | null>(null);
+  const renters = tenantsOf(fresh, home.id);
   const toggleType = (t: string) => {
     const next = types.includes(t) ? types.filter((x) => x !== t) : PROPERTY_TYPES.filter((x) => x === t || types.includes(x));
     if (!next.length) return setTypeError(true);
     setTypeError(false);
+    if (t === RENTAL_TYPE && types.includes(t) && renters.length) return setStopRenting(next);
+    applyTypes(next);
+  };
+  const applyTypes = (next: string[]) => {
     const list = [...history, { label: 'Property Type', before: saved, types }].slice(-50);
     setHomeTypes(fresh, home.id, next);
     setTypes(next);
@@ -399,6 +410,24 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
           </p>
         )}
       </div>
+      {stopRenting && (
+        <FormDialog
+          title="Stop renting this property?"
+          description={`${renters.map((r) => r.name).join(', ')} ${renters.length === 1 ? 'loses' : 'lose'} access: they can no longer report issues or see the property in HouseCue. The Rental tab goes away; its units and past requests come back if you make it a rental again.`}
+          fields={[]}
+          values={{}}
+          submitLabel="Stop Renting"
+          submitVariant="destructive"
+          countsAsEdit={false}
+          width="wide"
+          onSave={() => {
+            endAllTenants(fresh, home.id);
+            applyTypes(stopRenting);
+            setStopRenting(null);
+          }}
+          onCancel={() => setStopRenting(null)}
+        />
+      )}
       {changingRole && (
         <FormDialog
           title="Change Role"
@@ -519,6 +548,8 @@ export default function Home(props: ScreenProps) {
   // Review change: the menu's Appliances, Documents and Records: that kind of record for all properties (?all=<kind>)
   const all = params.get('all');
   if (all === 'appliances' || all === 'documents') return <AllPropertiesPage kind={all as AllKind} />;
+  // Review change: the menu's Rentals (two or more rental properties)
+  if (all === 'rentals') return <RentalsPage />;
   if (!params.get('tab') && !params.get('item')) return <PropertiesList />;
   return <PropertyPage {...props} />;
 }
@@ -573,6 +604,7 @@ function PropertyPage(_: ScreenProps) {
   // has. Another property is opened from Properties (the breadcrumb, or back on the phone)
   const name = usePropertyName();
   usePropertiesChanged();
+  useRentalsChanged();
   useOwnerJobs();
   const mobile = device === 'mobile';
   const rooms = loadRooms(fresh).length;
@@ -679,6 +711,17 @@ function PropertyPage(_: ScreenProps) {
         none('No documents for this property yet.')
       ),
     },
+    // Review change: a rental property's tenants, their requests, its approval limit and move-outs (_rental-tab.tsx)
+    ...(isRental(fresh, home.id)
+      ? [
+          {
+            id: 'rental',
+            label: 'Rental',
+            count: off ? undefined : waitingCount(fresh, home.id) || undefined,
+            content: off ? none('Rental tools are off while this property is inactive. Reactivate it to have tenants again.') : <RentalTab key={home.id} fresh={fresh} />,
+          },
+        ]
+      : []),
     { id: 'settings', label: 'Settings', content: <SettingsTab key={home.id} fresh={fresh} /> },
   ];
   // Review change: an inactive property says so above its tabs, with why, since when and Reactivate

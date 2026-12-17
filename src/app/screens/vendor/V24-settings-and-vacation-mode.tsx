@@ -7,6 +7,7 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { Switch } from '../../../components/Switch/Switch';
+import { AccountSwitcherCard } from '../../shells/AccountSwitcher';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
@@ -240,6 +241,8 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
     return (
       <ProAppMobilePage appTitle="Settings">
         <h1 className="hc-visually-hidden">Settings</h1>
+        {/* Review change: the account switcher at the top of the Account tab */}
+        <AccountSwitcherCard />
         {setupCard}
         {deactivatedBanner}
         {vacationSwitch}

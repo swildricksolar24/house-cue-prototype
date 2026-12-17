@@ -1,0 +1,186 @@
+/* Account switcher (AccountSwitcher.tsx, review change): the account at the top of the side menu (web) and of the
+   Account tab (phone), and the menu of your accounts */
+
+/* Avatar: initials of the account, tinted by kind */
+.hc-account-avatar {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--hc-radius-pill);
+  font: var(--hc-type-small-bold);
+  color: var(--hc-text);
+  background: var(--hc-tint);
+}
+.hc-account-avatar--large { width: 44px; height: 44px; font: var(--hc-type-medium-bold); }
+.hc-account-avatar--homeowner { background: var(--hc-info-bg); color: var(--hc-info); }
+.hc-account-avatar--pro { background: var(--hc-yellow-bg); color: var(--hc-text); }
+.hc-account-avatar--landlord { background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-account-avatar--shared,
+.hc-account-avatar--add { background: var(--hc-fill-10); color: var(--hc-text-muted); }
+/* Something new on another account */
+.hc-account-avatar__dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--hc-card);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-danger);
+}
+
+/* Web: the side menu's account card */
+.hc-account-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  width: 100%;
+  margin-bottom: var(--hc-space-3);
+  padding: var(--hc-space-2) var(--hc-space-3);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-account-switcher:hover,
+.hc-account-switcher.is-open { background: var(--hc-fill-10); }
+.hc-account-switcher:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
+.hc-account-switcher--collapsed {
+  justify-content: center;
+  width: auto;
+  align-self: center;
+  padding: var(--hc-space-1);
+  border-color: transparent;
+  background: transparent;
+}
+.hc-account-switcher__text { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.hc-account-switcher__name {
+  overflow: hidden;
+  font: var(--hc-type-medium-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hc-account-switcher__detail {
+  overflow: hidden;
+  font: var(--hc-type-small);
+  color: var(--hc-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hc-account-switcher__caret { flex-shrink: 0; color: var(--hc-text-muted); }
+
+/* The menu of accounts (web dropdown and phone sheet) */
+.hc-account-menu {
+  display: flex;
+  flex-direction: column;
+  color: var(--hc-text);
+}
+.hc-account-menu--dropdown {
+  position: fixed;
+  z-index: 960; /* over the phone-width ☰ menu (950) */
+  width: 300px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: var(--hc-space-1);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-card);
+  box-shadow: 0 8px 24px var(--hc-fill-20);
+  animation: hc-account-drop 0.15s ease;
+}
+.hc-account-menu__me {
+  display: flex;
+  flex-direction: column;
+  padding: var(--hc-space-2);
+  border-bottom: 1px solid var(--hc-border);
+}
+.hc-account-menu__label {
+  margin: 0;
+  padding: var(--hc-space-3) var(--hc-space-2) var(--hc-space-1);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-account-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  width: 100%;
+  padding: var(--hc-space-2);
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: transparent;
+  color: var(--hc-text);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.hc-account-menu__item:hover { background: var(--hc-fill-10); }
+.hc-account-menu__item:focus-visible { background: var(--hc-fill-10); box-shadow: inset 0 0 0 2px var(--hc-info); }
+.hc-account-menu__text { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.hc-account-menu__name { font: var(--hc-type-medium-semibold); }
+.hc-account-menu__item.is-current .hc-account-menu__name { color: var(--hc-link); }
+.hc-account-menu__detail { font: var(--hc-type-small); color: var(--hc-text-muted); }
+.hc-account-menu__check { display: inline-flex; flex-shrink: 0; color: var(--hc-link); }
+.hc-account-menu__news {
+  flex-shrink: 0;
+  padding: 2px var(--hc-space-2);
+  border-radius: var(--hc-radius-pill);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-on-primary);
+  background: var(--hc-danger);
+}
+.hc-account-menu__go { flex-shrink: 0; color: var(--hc-text-muted); transform: rotate(180deg); }
+.hc-account-menu__divider { height: 1px; margin: var(--hc-space-1) 0; background: var(--hc-border); }
+
+/* Phone: the card at the top of the Account tab */
+.hc-account-card {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}
+.hc-account-card__text { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+
+/* Phone: the bottom sheet (fixed = pinned to the phone frame, which is the containing block) */
+.hc-account-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.hc-account-sheet__scrim { position: absolute; inset: 0; background: var(--hc-scrim); }
+.hc-account-sheet__panel {
+  position: relative;
+  max-height: 85%;
+  overflow-y: auto;
+  padding: var(--hc-space-3) var(--hc-space-4) calc(var(--hc-space-5) + var(--hc-space-6)); /* home indicator */
+  border-radius: var(--hc-radius-xl) var(--hc-radius-xl) 0 0;
+  background: var(--hc-card);
+  animation: hc-account-up 0.25s ease;
+}
+.hc-account-sheet__grabber {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: var(--hc-space-2);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-border-strong);
+}
+
+@keyframes hc-account-drop { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes hc-account-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .hc-account-menu--dropdown,
+  .hc-account-sheet__panel { animation: none !important; }
+}

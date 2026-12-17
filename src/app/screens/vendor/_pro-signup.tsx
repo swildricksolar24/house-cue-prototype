@@ -16,6 +16,7 @@ import { screenPath, stepPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { NOT_BUILT } from '../../shells/navPaths';
 import { WebShell } from '../../shells/WebShell';
+import { AccountSwitcher } from '../../shells/AccountSwitcher';
 import { Card } from '../../../components/Card/Card';
 import { DataTable } from '../../../components/DataTable/DataTable';
 import './_pro-signup.css';
@@ -592,6 +593,10 @@ export function ProAppWebPage({
           paths={paths}
           // Review change: a new pro sees the business they joined with
           switcherValue={getNewProBusiness() ?? undefined}
+          // Review change: the account switcher (shells/AccountSwitcher.tsx) in place of the Business card: the business,
+          // and your home account if you have one
+          hideSwitcher
+          lead={<AccountSwitcher />}
           disabled={proNavDisabled(navActive)}
           disabledTitle={NOT_BUILT}
           // Review change: opens Today (V08), the pro's home, keeping ?from= (it opened the go-live checklist and dropped

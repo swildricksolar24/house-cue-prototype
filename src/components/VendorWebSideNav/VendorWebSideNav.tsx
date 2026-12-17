@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { SideNavFooterItem, SideNavShell } from '../WebSideNav/WebSideNav';
 import { vendorNavItems, type VendorNavKey } from '../VendorTabBar/VendorTabBar';
 import './VendorWebSideNav.css';
@@ -14,6 +15,10 @@ export type VendorWebSideNavProps = {
   switcherLabel?: string;
   switcherValue?: string;
   onSwitcherClick?: () => void;
+  /** Review change: hide the business switcher card (the app shows its account switcher in `lead` instead) */
+  hideSwitcher?: boolean;
+  /** Row(s) above the first item */
+  lead?: ReactNode;
   /** Help row pinned at the bottom. Default route "/vendor/help" */
   helpTo?: string;
   onHelp?: () => void;

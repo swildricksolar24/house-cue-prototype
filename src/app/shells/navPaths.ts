@@ -33,6 +33,8 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   // a property's own tabs are on its page under Property
   appliances: 'C95?all=appliances',
   documents: 'C95?all=documents',
+  // Review change: a homeowner's rentals (two or more rental properties: _rentals-page.tsx)
+  rentals: 'C95?all=rentals',
   plan: 'C11',
   agent: 'C09',
   jobs: 'C40',

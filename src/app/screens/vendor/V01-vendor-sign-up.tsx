@@ -3,7 +3,7 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { setSignedInAs } from '../../prototype/accounts';
-import { NEW_PEOPLE, newPersonName, setNewProBusiness } from '../../prototype/newUser';
+import { addAccount, getAddingAccount, NEW_PEOPLE, newPersonName, setNewProBusiness } from '../../prototype/newUser';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
@@ -35,9 +35,13 @@ const LANGUAGES = ['English', 'Spanish'];
 export default function VendorSignUp(_: ScreenProps) {
   const { device } = usePrototype();
   const nav = useProNav();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [mobile, setMobile] = useState('');
+  // Review change: Add a Pro business (the account switcher) opens this page for someone already signed in: their name,
+  // email and phone are filled in, so they add only the business; Continue adds it to their accounts (they stay signed in
+  // as themselves) instead of signing in a new pro
+  const [adding] = useState(getAddingAccount);
+  const [name, setName] = useState(() => (adding ? newPersonName('pro') : ''));
+  const [email, setEmail] = useState(() => (adding ? NEW_PEOPLE.pro.email : ''));
+  const [mobile, setMobile] = useState(() => (adding ? NEW_PEOPLE.pro.phone : ''));
   const [business, setBusiness] = useState('');
   const [businessPhone, setBusinessPhone] = useState('');
   const [website, setWebsite] = useState('');
@@ -60,6 +64,10 @@ export default function VendorSignUp(_: ScreenProps) {
     },
   ]);
 
+  const heading = adding ? 'Add a Pro business' : 'Join HouseCue as a pro';
+  const subtitle = adding
+    ? 'It’s part of your HouseCue sign-in: switch between your home and your business anytime. Joining is free.'
+    : 'Joining is free. You choose Free or Pro later.';
   const filled = (v: string) => v.trim().length > 0;
   const phoneOk = (v: string) => v.replace(/\D/g, '').length >= 10;
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
@@ -71,7 +79,8 @@ export default function VendorSignUp(_: ScreenProps) {
   // the rest of the sign-up is on the Account page now, and a new pro lands on Today (V08), like a current pro; "Finish setting up" there opens the checklist
   const navigate = useNavigate();
   const join = () => {
-    setSignedInAs('pro');
+    if (adding) addAccount(adding.owner, 'pro', business);
+    else setSignedInAs('pro');
     startProSetup();
     setNewProBusiness(business);
     navigate(`${screenPath('V08', 'pro')}?from=signin`);
@@ -123,7 +132,7 @@ export default function VendorSignUp(_: ScreenProps) {
           />
         }
       >
-        <h1 className="hc-h3">Join HouseCue as a pro</h1>
+        <h1 className="hc-h3">{heading}</h1>
         {nameInput}
         {emailInput('We email you a one-time code. No passwords.')}
         {mobileInput}
@@ -136,7 +145,7 @@ export default function VendorSignUp(_: ScreenProps) {
   }
 
   return (
-    <ProWebPage title="Join HouseCue as a pro" subtitle="Joining is free. You choose Free or Pro later.">
+    <ProWebPage title={heading} subtitle={subtitle}>
       <ProStack
         actions={
           <>

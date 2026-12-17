@@ -1,0 +1,49 @@
+/* Rental tab of a homeowner's rental property (_rental-tab.tsx, review change) */
+.hc-rental { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-rental__cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--hc-space-4); align-items: start; }
+.hc-rental__col { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
+@media (max-width: 900px) {
+  .hc-rental__cols { grid-template-columns: minmax(0, 1fr); }
+}
+/* Phone: one column */
+.hc-mobile-shell .hc-rental__cols { grid-template-columns: minmax(0, 1fr); }
+
+.hc-rental__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-rental__head > h2 { margin: 0; }
+.hc-rental__sub { margin: var(--hc-space-2) 0 0; }
+.hc-rental__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-rental__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) 0;
+  border-top: 1px solid var(--hc-border);
+}
+.hc-rental__row--plain { padding: var(--hc-space-2) 0; }
+.hc-rental__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-rental__pill { margin-left: var(--hc-space-2); vertical-align: middle; }
+.hc-rental__avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--hc-radius-pill);
+  font: var(--hc-type-small-bold);
+  color: var(--hc-info);
+  background: var(--hc-info-bg);
+}
+.hc-rental__avatar--vacant { color: var(--hc-text-muted); background: var(--hc-fill-10); }
+
+.hc-rental__request {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) 0;
+  border-top: 1px solid var(--hc-border);
+}
+.hc-rental__request > p { margin: 0; }
+.hc-rental__request-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-rental__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }
+.hc-rental__note { display: inline-flex; align-items: center; gap: var(--hc-space-1); margin: 0; color: var(--hc-success); }
