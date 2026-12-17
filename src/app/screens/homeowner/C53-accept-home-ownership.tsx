@@ -28,6 +28,15 @@ export default function AcceptHomeOwnership(_: ScreenProps) {
     </>
   );
 
+  // Review change: what comes with the home record when you become its owner (also a buyer's, after a sale: Sell This
+  // Property, C95), and what stays with the previous owner
+  const included = (
+    <div className="hc-c53-details">
+      <MetricRow label="You get" value="Every job, who did it and when, photos, warranties that transfer, rooms and appliances" className="hc-c53-wrap" />
+      <MetricRow label="Not included" value="The previous owner’s invoices, prices, messages and personal documents" className="hc-c53-wrap" />
+    </div>
+  );
+
   if (device === 'mobile') {
     return (
       <MobileShell
@@ -50,6 +59,7 @@ export default function AcceptHomeOwnership(_: ScreenProps) {
           <MetricRow label="" value="Approve bookings up to $300" />
           <MetricRow label="" value="View documents · be the vendor contact" className="hc-c53-wrap" />
         </div>
+        {included}
         {controls}
       </MobileShell>
     );
@@ -69,6 +79,7 @@ export default function AcceptHomeOwnership(_: ScreenProps) {
             value="Manage requests, approve bookings up to $300, view documents, be the vendor contact"
             className="hc-c53-wrap"
           />
+          {included}
           {controls}
           <Button className="hc-c53-cta" onClick={flow.goNext} disabled={!agreed}>
             Accept and continue

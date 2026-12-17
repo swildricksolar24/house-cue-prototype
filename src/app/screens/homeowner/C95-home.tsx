@@ -11,8 +11,10 @@ import { useFlow } from '../../prototype/flow';
 import { useCurrentHome, useSingleProperty } from '../../prototype/HomeContext';
 import { logActivity } from '../../prototype/activityLog';
 import { usePropertyName } from '../../prototype/homeNickname';
-import { getHomeRole, getHomeTypes, PROPERTY_ROLES, PROPERTY_TYPES, setHomeRole, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
-import { inactiveLabel, InactiveDialog, reactivateHomes, RemoveDialog } from './_property-status-dialogs';
+import { getHomeRole, getHomeTypes, PROPERTY_TYPES, RENTAL_TYPES, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
+import { getPeople, usePeopleChanged } from '../../prototype/propertyPeople';
+import { completeSale, inactiveLabel, InactiveDialog, LeaveDialog, reactivateHomes, RemoveDialog, SellDialog } from './_property-status-dialogs';
+import { useDemoActions } from '../../prototype/DemoTools';
 import { FormDialog } from '../../shells/EditDialog';
 import { Banner } from '../../../components/Banner/Banner';
 import './_properties.css';
@@ -33,6 +35,7 @@ import DocumentVault from './C24-document-vault';
 import RoomsMaterials from './C63-rooms-materials';
 import MaintenanceCalendar, { usePlanTasks } from './C11-maintenance-calendar';
 import MyJobs from './C40-my-jobs';
+import PeopleAndAccess from './C35-household-and-caregiver-access';
 import { ItemDialog } from './_item-dialog';
 import { AllPropertiesPage, type AllKind } from './_all-properties';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -113,9 +116,12 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
   // made inactive (HouseCue needs a home), so both buttons are off then, with why under them.
   const [removing, setRemoving] = useState(false);
   const [inactivating, setInactivating] = useState(false);
-  // Review change: Change Role, first of the buttons at the bottom: Owner, Renter or Caregiver (what a change means is
-  // still to be worked out); off while the property is inactive, like the rest of Details
-  const [changingRole, setChangingRole] = useState(false);
+  // Review change: Change Role is gone (your role comes from the invite). On a property shared with you, the only button
+  // at the bottom is Leave This Property
+  const mine = getHomeRole(fresh, home) === 'Owner';
+  const [leaving, setLeaving] = useState(false);
+  // Review change: Sell This Property, first of the owner's buttons (properties.ts SaleInfo)
+  const [selling, setSelling] = useState(false);
   const off = inactive[home.id];
   const onlyOne = !off && activeHomes.length <= 1;
   const target = { id: home.id, name: propName, address: home.address };
@@ -151,10 +157,14 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
   const [stopRenting, setStopRenting] = useState<string[] | null>(null);
   const renters = tenantsOf(fresh, home.id);
   const toggleType = (t: string) => {
-    const next = types.includes(t) ? types.filter((x) => x !== t) : PROPERTY_TYPES.filter((x) => x === t || types.includes(x));
+    // Review change: one rental kind at a time (picking Short-Term Rental takes off Long-Term Rental, and back)
+    const swapsRental = RENTAL_TYPES.includes(t);
+    const next = types.includes(t)
+      ? types.filter((x) => x !== t)
+      : PROPERTY_TYPES.filter((x) => x === t || (types.includes(x) && !(swapsRental && RENTAL_TYPES.includes(x))));
     if (!next.length) return setTypeError(true);
     setTypeError(false);
-    if (t === RENTAL_TYPE && types.includes(t) && renters.length) return setStopRenting(next);
+    if (types.includes(RENTAL_TYPE) && !next.includes(RENTAL_TYPE) && renters.length) return setStopRenting(next);
     applyTypes(next);
   };
   const applyTypes = (next: string[]) => {
@@ -389,24 +399,32 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
       )}
       </fieldset>
       <div className="hc-c95-remove">
-        <Button variant="secondary" onClick={() => setChangingRole(true)} disabled={!!off}>
-          Change Role
-        </Button>
-        {off ? (
+        {!mine ? (
+          <Button variant="destructive" onClick={() => setLeaving(true)}>
+            Leave This Property
+          </Button>
+        ) : off?.sale?.status === 'transferred' ? null : off ? (
           <Button variant="secondary" onClick={() => reactivate(fresh, home, propName)}>
-            Reactivate Property
+            {off.sale ? 'Cancel Sale' : 'Reactivate Property'}
           </Button>
         ) : (
-          <Button variant="secondary" onClick={() => setInactivating(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
-            Mark as Inactive
+          <>
+            <Button variant="secondary" onClick={() => setSelling(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+              Sell This Property
+            </Button>
+            <Button variant="secondary" onClick={() => setInactivating(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+              Mark as Inactive
+            </Button>
+          </>
+        )}
+        {mine && (
+          <Button variant="destructive" onClick={() => setRemoving(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+            Remove Property
           </Button>
         )}
-        <Button variant="destructive" onClick={() => setRemoving(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
-          Remove Property
-        </Button>
-        {onlyOne && (
+        {mine && onlyOne && (
           <p id="hc-c95-remove-why" className="hc-small hc-muted hc-c95-remove__why">
-            This is your only active property, so it can’t be made inactive or removed. Add another property first.
+            This is your only active property, so it can’t be sold, made inactive or removed here. Add another property first.
           </p>
         )}
       </div>
@@ -428,21 +446,14 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
           onCancel={() => setStopRenting(null)}
         />
       )}
-      {changingRole && (
-        <FormDialog
-          title="Change Role"
-          description={`Your role at ${propName}.`}
-          fields={[{ key: 'role', label: 'Role', field: { kind: 'select', options: [...PROPERTY_ROLES] }, otherField: false }]}
-          values={{ role: getHomeRole(fresh, home) }}
-          submitLabel="Change Role"
-          countsAsEdit={false}
-          onSave={(v) => {
-            setHomeRole(fresh, home.id, v.role);
-            logActivity({ category: 'home', title: `Changed role to ${v.role}`, detail: home.address });
-            setNote(`Role changed to ${v.role}`);
-            setChangingRole(false);
-          }}
-          onCancel={() => setChangingRole(false)}
+      {selling && <SellDialog fresh={fresh} target={target} onDone={() => setSelling(false)} onCancel={() => setSelling(false)} />}
+      {leaving && (
+        <LeaveDialog
+          fresh={fresh}
+          target={target}
+          role={getHomeRole(fresh, home)}
+          onDone={() => navigate(`${propertiesPath()}?removed=${encodeURIComponent(propName)}`)}
+          onCancel={() => setLeaving(false)}
         />
       )}
       {inactivating && <InactiveDialog fresh={fresh} targets={[target]} onDone={() => setInactivating(false)} onCancel={() => setInactivating(false)} />}
@@ -605,6 +616,7 @@ function PropertyPage(_: ScreenProps) {
   const name = usePropertyName();
   usePropertiesChanged();
   useRentalsChanged();
+  usePeopleChanged();
   useOwnerJobs();
   const mobile = device === 'mobile';
   const rooms = loadRooms(fresh).length;
@@ -631,7 +643,7 @@ function PropertyPage(_: ScreenProps) {
       <span className={off ? 'hc-c95-fact' : 'hc-c95-fact hc-c95-fact--active'} title="Status">
         <Icon name={off ? 'lock' : 'success'} size={16} />
         <span className="hc-visually-hidden">Status: </span>
-        {off ? `Inactive · ${inactiveLabel(off)}` : 'Active'}
+        {off?.sale ? inactiveLabel(off) : off ? `Inactive · ${inactiveLabel(off)}` : 'Active'}
       </span>
     </>
   );
@@ -722,10 +734,43 @@ function PropertyPage(_: ScreenProps) {
           },
         ]
       : []),
+    // Review change: People, who the property is shared with (co-owners, caregivers, property managers and a long-term
+    // rental's tenants): C35 People and access, shown in the tab
+    {
+      id: 'people',
+      label: 'People',
+      count: getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length || undefined,
+      content: (
+        <Embedded>
+          <PeopleAndAccess variant="" />
+        </Embedded>
+      ),
+    },
     { id: 'settings', label: 'Settings', content: <SettingsTab key={home.id} fresh={fresh} /> },
   ];
   // Review change: an inactive property says so above its tabs, with why, since when and Reactivate
-  const inactiveBanner = off && (
+  // Review change: a sale says where it stands instead (pending: waiting for the buyer, Cancel Sale; transferred: read-only)
+  const sale = off ? off.sale : undefined;
+  const transferred = sale?.status === 'transferred';
+  useDemoActions(sale?.status === 'pending' ? [{ label: 'Buyer Accepts Transfer', onClick: () => completeSale(fresh, { id: home.id, name, address: home.address }) }] : []);
+  const inactiveBanner = sale ? (
+    <Banner
+      tone={transferred ? 'info' : 'warning'}
+      title={transferred ? `Transferred to ${sale.buyer} on ${sale.transferredOn}` : `Sale pending · waiting for ${sale.buyer} to accept`}
+      className="hc-c95-inactive"
+    >
+      <span>
+        {transferred
+          ? 'It’s theirs now and read-only for you: its records stay here for your taxes and warranty claims, with your invoices and messages for it. Nothing can be added or changed.'
+          : `We invited ${sale.email} on ${sale.sent}${sale.closing ? ` (closing ${sale.closing})` : ''}. Until they accept, it’s read-only for you, but you can still add documents.`}
+      </span>
+      {!transferred && (
+        <Button variant="secondary" size="small" onClick={() => reactivate(fresh, home, name)}>
+          Cancel Sale
+        </Button>
+      )}
+    </Banner>
+  ) : off && (
     <Banner tone="warning" title={`Inactive · ${inactiveLabel(off)} · since ${off.since}`} className="hc-c95-inactive">
       <span>Its records are kept. The agent, reminders and upkeep are off for it, and it doesn’t count toward your plan.</span>
       <Button variant="secondary" size="small" onClick={() => reactivate(fresh, home, name)}>
@@ -733,10 +778,25 @@ function PropertyPage(_: ScreenProps) {
       </Button>
     </Banner>
   );
+  // Review change: once transferred, the records tabs can be looked at but nothing in them can be used (inert)
+  const shownTabs = transferred
+    ? tabs.map((t) =>
+        t.id === 'property' || t.id === 'settings'
+          ? t
+          : {
+              ...t,
+              content: (
+                <div className="hc-c95-frozen" inert>
+                  {t.content}
+                </div>
+              ),
+            },
+      )
+    : tabs;
   const tabsEl = (
     <>
       {inactiveBanner}
-      <PageTabs tabs={tabs} label="Home sections" />
+      <PageTabs tabs={shownTabs} label="Home sections" />
     </>
   );
   // Review change: Records is split up (_home-records.tsx): the Shutoff Map and Home Health Certificate open from buttons

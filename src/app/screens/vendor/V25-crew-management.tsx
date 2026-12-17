@@ -6,6 +6,8 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { Input } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { Select } from '../../../components/Select/Select';
+import { SettingRow } from '../../../components/SettingRow/SettingRow';
+import { getTechQuoteLimit, PRO_PERM_ROWS, ROLE_PRO_PERMS, setTechQuoteLimit, TECH_QUOTE_LIMITS, useProTeamChanged, type ProPerms } from '../../prototype/proTeam';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
@@ -15,7 +17,9 @@ import { useDemoActions } from '../../prototype/DemoTools';
 import './V25-crew-management.css';
 
 type Role = 'Owner' | 'Office' | 'Technician';
-type Member = { id: string; name: string; role: Role; background: string; jobs: string; phone: string };
+type Member = { id: string; name: string; role: Role; background: string; jobs: string; phone: string; perms?: ProPerms };
+const permsOf = (m: Member) => m.perms ?? ROLE_PRO_PERMS[m.role];
+const limitLabel = (n: number) => (n ? `Up to $${n.toLocaleString('en-US')}` : 'Office reviews every quote');
 
 /** As drawn. Review change: Ana's invite is dated Nov 14 (Figma: Jan 6, after the prototype's Nov 18) */
 const TEAM: Member[] = [
@@ -25,7 +29,7 @@ const TEAM: Member[] = [
 ];
 
 const ROLE_HELP: Record<Exclude<Role, 'Owner'>, string> = {
-  Technician: 'Technicians see only jobs assigned to them, check in and complete them.',
+  Technician: 'Technicians see only jobs assigned to them, check in, upload quotes and invoices from the field, and complete them.',
   Office: 'Office staff handle quotes, schedule and messages. They don’t see payouts.',
 };
 const ROLE_OPTIONS = [
@@ -47,6 +51,11 @@ const ROLE_OPTIONS = [
  * Ana's invite date (see TEAM); Office gets its own role note (the phone's "Quotes, schedule, messages"); on the phone
  * Invite a team member opens the invite form in place. Open question in the note (technician background checks:
  * required or owner decides) not decided here. States: ?state=invite (the invite form open on the phone).
+ * Review change: each member's panel has their permissions (send quotes, send invoices, manage the schedule, see
+ * payouts, manage the team, change business settings), set from their role and changeable one by one
+ * (prototype/proTeam.ts); a role change starts them over from the new role's. And Technicians' quotes: up to what
+ * amount a quote a technician uploads from the field (V12) goes straight to the homeowner; above it, the office
+ * reviews it first.
  */
 export default function CrewManagement(_: ScreenProps) {
   const { device, screenState } = usePrototype();
@@ -96,6 +105,25 @@ export default function CrewManagement(_: ScreenProps) {
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
 
   const member = team.find((m) => m.id === selected) ?? null;
+  useProTeamChanged();
+  const techLimit = getTechQuoteLimit();
+  const setPerm = (m: Member, key: keyof ProPerms, on: boolean) =>
+    setTeam((t) => t.map((x) => (x.id === m.id ? { ...x, perms: { ...permsOf(x), [key]: on } } : x)));
+  const limitCard = (
+    <ProCard title="Technicians’ quotes">
+      <Select
+        label="Send to the homeowner without review"
+        placeholder=""
+        options={TECH_QUOTE_LIMITS.map((n) => ({ value: String(n), label: limitLabel(n) }))}
+        value={String(techLimit)}
+        onValueChange={(v) => {
+          setTechQuoteLimit(Number(v));
+          setNotice({ title: 'Technicians’ quotes saved', body: Number(v) ? `Quotes up to $${Number(v).toLocaleString('en-US')} go straight to the homeowner; above that, the office reviews them.` : 'The office reviews every quote a technician uploads.' });
+        }}
+      />
+      <p className="hc-small hc-muted">For quotes your technicians upload from a job. Above this amount, office staff review the quote before it goes out.</p>
+    </ProCard>
+  );
 
   const sendInvite = () => {
     const who = contact.trim();
@@ -110,7 +138,7 @@ export default function CrewManagement(_: ScreenProps) {
   };
 
   const changeRole = (m: Member, r: Exclude<Role, 'Owner'>) => {
-    setTeam((t) => t.map((x) => (x.id === m.id ? { ...x, role: r } : x)));
+    setTeam((t) => t.map((x) => (x.id === m.id ? { ...x, role: r, perms: ROLE_PRO_PERMS[r] } : x)));
     setNotice({ title: `${m.name} is now ${r === 'Office' ? 'office staff' : 'a technician'}`, body: ROLE_HELP[r] });
   };
 
@@ -169,6 +197,18 @@ export default function CrewManagement(_: ScreenProps) {
             value={member.role}
             onValueChange={(v) => changeRole(member, v as Exclude<Role, 'Owner'>)}
           />
+          <div className="hc-v25-perms">
+            <h3 className="hc-medium-semibold">Permissions</h3>
+            {PRO_PERM_ROWS.map((r) => (
+              <SettingRow
+                key={r.key}
+                title={r.title}
+                description={r.description}
+                checked={permsOf(member)[r.key]}
+                onCheckedChange={(on) => setPerm(member, r.key, on)}
+              />
+            ))}
+          </div>
           {confirmRemove ? (
             <>
               <Banner tone="warning" title={member.jobs === 'Invite sent' ? `Cancel the invite to ${member.name}?` : `Remove ${member.name}?`}>
@@ -227,11 +267,12 @@ export default function CrewManagement(_: ScreenProps) {
         <ProCard title="Roles">
           <ProKeyValues
             rows={[
-              { key: 'Office', value: 'Quotes, schedule, messages' },
-              { key: 'Technician', value: 'Assigned jobs only' },
+              { key: 'Office', value: 'Quotes, invoices, schedule, messages' },
+              { key: 'Technician', value: 'Assigned jobs; uploads quotes and invoices' },
             ]}
           />
         </ProCard>
+        {limitCard}
         {inviting ? (
           <ProCard title="Invite">{inviteForm}</ProCard>
         ) : (
@@ -274,6 +315,7 @@ export default function CrewManagement(_: ScreenProps) {
           <div id="hc-v25-invite">
             <ProCard title="Invite">{inviteForm}</ProCard>
           </div>
+          {limitCard}
           <Banner tone="info">Removing a technician reassigns their open jobs and ends access at once.</Banner>
         </div>
       </div>

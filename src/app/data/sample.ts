@@ -316,13 +316,13 @@ export const sampleInvites: Record<InviteRole, SampleInvite> = {
     from: 'Biff Tannen',
     // Review change: the business name parts read the saved name (Settings › Business name)
     get description() {
-      return `Biff Tannen (owner, ${getCompanyName()}) invited you to help manage their rentals on HouseCue.`;
+      return `Biff Tannen (owner, ${getCompanyName()}) invited you to be the property manager of their rentals on HouseCue.`;
     },
     get place() {
       return getCompanyName();
     },
-    placeMeta: 'Your role: Co-manager · 5 properties · 9 doors · valid for 14 days',
-    roleLabel: 'Co-manager',
+    placeMeta: 'Your role: Property manager · 5 properties · 9 doors · valid for 14 days',
+    roleLabel: 'Property manager',
     can: ['See every property, tenant request and project', 'Approve repairs up to $500', 'Message tenants and pros'],
     needsLabel: 'Needs Biff’s OK',
     needsOk: ['Repairs over $500', 'Add or remove properties', 'Change payment methods'],

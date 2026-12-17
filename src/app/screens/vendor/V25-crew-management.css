@@ -30,3 +30,6 @@
   cursor: pointer;
 }
 
+/* Review change: a member's permissions in their panel */
+.hc-v25-perms { display: flex; flex-direction: column; gap: var(--hc-space-1); padding-top: var(--hc-space-2); border-top: var(--hc-hairline); }
+.hc-v25-perms > h3 { margin: 0; }

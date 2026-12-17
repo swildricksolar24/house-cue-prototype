@@ -7,8 +7,12 @@ import { StatusPill, type StatusTone } from '../../../components/StatusPill/Stat
 import { logActivity } from '../../prototype/activityLog';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import {
+  CLEANING_PRICE,
   extraUnitCost,
   getRental,
+  isShortTermRental,
+  TURNOVER_STEPS,
+  type Stay,
   LIMIT_OPTIONS,
   MOVE_OUT_STEPS,
   today,
@@ -29,7 +33,9 @@ import './_rental-tab.css';
  *   agent approves them
  * - Approval limit: one per property
  * - Move-out and turnover (as C87): a short checklist per move-out; finishing it leaves the unit vacant
- * Maintenance only (no rent or lease amounts). Managers, a business name and per-door billing are a rental company's.
+ * Maintenance only (no rent or lease amounts). Review change: that's the Long-Term Rental's tab; a Short-Term Rental's
+ * (ShortTermTab) has its stays and the turnover cleaning between them, and the same approval limit. Co-hosts, cleaners
+ * and property managers are shared on the People tab.
  */
 
 const URGENCY_TONE: Record<RequestUrgency, StatusTone> = { Urgent: 'danger', Soon: 'warning', Routine: 'info' };
@@ -58,6 +64,12 @@ type Dialog =
   | { kind: 'decline'; request: RentalRequest };
 
 export function RentalTab({ fresh }: { fresh: boolean }) {
+  const { home } = useCurrentHome();
+  useRentalsChanged();
+  return isShortTermRental(fresh, home.id) ? <ShortTermTab fresh={fresh} /> : <LongTermTab fresh={fresh} />;
+}
+
+function LongTermTab({ fresh }: { fresh: boolean }) {
   const { home } = useCurrentHome();
   useRentalsChanged();
   const rental = getRental(fresh, home.id);
@@ -403,6 +415,159 @@ export function RentalTab({ fresh }: { fresh: boolean }) {
             setDialog(null);
           }}
           onCancel={() => setDialog(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Review change: a Short-Term Rental's tab (like Airbnb). Stays (added here; a link to the booking calendar is for
+ * later), each with the turnover cleaning after its check-out: Book Cleaning books it (the agent's usual cleaner), Mark
+ * Done once it's cleaned. What happens between every stay, and the approval limit for repairs.
+ */
+function ShortTermTab({ fresh }: { fresh: boolean }) {
+  const { home } = useCurrentHome();
+  const rental = getRental(fresh, home.id);
+  const stays = rental.stays ?? [];
+  const [adding, setAdding] = useState(false);
+  const [editingLimit, setEditingLimit] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const update = (change: Parameters<typeof updateRental>[2], done: string, activity: string) => {
+    updateRental(fresh, home.id, change);
+    setNote(done);
+    logActivity({ category: 'home', title: activity, detail: home.address });
+  };
+  const setCleaning = (id: string, cleaning: Stay['cleaning']) =>
+    update(
+      (r) => ({ ...r, stays: (r.stays ?? []).map((s) => (s.id === id ? { ...s, cleaning } : s)) }),
+      cleaning === 'booked' ? 'Cleaning booked for check-out day' : 'Turnover marked done',
+      cleaning === 'booked' ? 'Booked a turnover cleaning' : 'Finished a turnover',
+    );
+  const CLEANING: Record<Stay['cleaning'], { label: string; tone: StatusTone }> = {
+    needed: { label: 'Cleaning to book', tone: 'warning' },
+    booked: { label: 'Cleaning booked', tone: 'info' },
+    done: { label: 'Turnover done', tone: 'success' },
+  };
+
+  return (
+    <div className="hc-rental">
+      {note && (
+        <p className="hc-small hc-rental__note" role="status">
+          <Icon name="success" size={16} /> {note}
+        </p>
+      )}
+      <div className="hc-rental__cols">
+        <div className="hc-rental__col">
+          <Card padding="large" className="hc-rental__card">
+            <div className="hc-rental__head">
+              <h2 className="hc-large-bold">Stays and turnovers</h2>
+              <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => setAdding(true)}>
+                Add a Stay
+              </Button>
+            </div>
+            {stays.length === 0 && <p className="hc-medium hc-muted">No stays yet. Add your bookings to plan the cleaning between them.</p>}
+            <ul className="hc-rental__list">
+              {stays.map((s) => (
+                <li key={s.id} className="hc-rental__row">
+                  <span className="hc-rental__avatar hc-rental__avatar--vacant" aria-hidden>
+                    <Icon name="calendar" size={16} />
+                  </span>
+                  <span className="hc-rental__text">
+                    <span className="hc-medium-semibold">
+                      {s.guest}
+                      <StatusPill label={CLEANING[s.cleaning].label} tone={CLEANING[s.cleaning].tone} className="hc-rental__pill" />
+                    </span>
+                    <span className="hc-small hc-muted">
+                      {s.checkIn} – {s.checkOut} · turnover on check-out day
+                    </span>
+                  </span>
+                  {s.cleaning === 'needed' && (
+                    <Button size="small" onClick={() => setCleaning(s.id, 'booked')}>
+                      Book Cleaning
+                    </Button>
+                  )}
+                  {s.cleaning === 'booked' && (
+                    <Button variant="link" size="small" onClick={() => setCleaning(s.id, 'done')}>
+                      Mark Done
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="hc-small hc-muted">
+              Cleaning is about {money(CLEANING_PRICE)} a turnover. Linking your booking calendar is coming later.
+            </p>
+          </Card>
+        </div>
+        <div className="hc-rental__col">
+          <Card padding="large" className="hc-rental__card">
+            <h2 className="hc-large-bold">Between every stay</h2>
+            <ul className="hc-rental__steps">
+              {TURNOVER_STEPS.map((t) => (
+                <li key={t} className="hc-medium">
+                  <Icon name="success" size={16} /> {t}
+                </li>
+              ))}
+            </ul>
+            <p className="hc-small hc-muted">Share the property with your co-host on the People tab (as a property manager), so they can follow the turnovers too.</p>
+          </Card>
+          <Card padding="large" className="hc-rental__card">
+            <div className="hc-rental__head">
+              <h2 className="hc-large-bold">Approval limit</h2>
+              <Button variant="link" size="small" onClick={() => setEditingLimit(true)}>
+                Edit
+              </Button>
+            </div>
+            <p className="hc-h3">{rental.limit ? money(rental.limit) : 'Ask every time'}</p>
+            <p className="hc-small hc-muted">
+              {rental.limit
+                ? `Your agent approves repairs and cleanings for this property up to ${money(rental.limit)}. Above that, it asks you.`
+                : 'Your agent asks you about every repair and cleaning for this property.'}
+            </p>
+          </Card>
+        </div>
+      </div>
+
+      {adding && (
+        <FormDialog
+          title="Add a stay"
+          description="Your agent plans the turnover cleaning for the check-out day."
+          fields={[
+            { key: 'guest', label: 'Guest Name', field: { kind: 'text', placeholder: 'Okafor family' } },
+            { key: 'checkIn', label: 'Check-In', field: { kind: 'date' } },
+            { key: 'checkOut', label: 'Check-Out', field: { kind: 'date' } },
+          ]}
+          values={{ guest: '', checkIn: '', checkOut: '' }}
+          submitLabel="Add Stay"
+          countsAsEdit={false}
+          onSave={(v) => {
+            update(
+              (r) => ({
+                ...r,
+                stays: [...(r.stays ?? []), { id: `stay-${Date.now()}`, guest: v.guest.trim(), checkIn: fromIso(v.checkIn), checkOut: fromIso(v.checkOut), cleaning: 'needed' }],
+              }),
+              `Stay added for ${v.guest.trim()}`,
+              'Added a short-term stay',
+            );
+            setAdding(false);
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      )}
+      {editingLimit && (
+        <FormDialog
+          title="Approval limit"
+          description="For this property only. Your agent approves a repair or cleaning up to this amount and books it; above it, it asks you first. Urgent safety issues always reach you right away."
+          fields={[{ key: 'limit', label: 'Approve Up To', field: { kind: 'select', options: LIMIT_OPTIONS.map((n) => (n === 0 ? 'Ask me every time' : money(n))) } }]}
+          values={{ limit: rental.limit === 0 ? 'Ask me every time' : money(rental.limit) }}
+          submitLabel="Save"
+          onSave={(v) => {
+            const n = v.limit.startsWith('$') ? Number(v.limit.replace(/\D/g, '')) : 0;
+            update((r) => ({ ...r, limit: n }), `Approval limit set to ${n ? money(n) : 'ask every time'}`, 'Changed a rental’s approval limit');
+            setEditingLimit(false);
+          }}
+          onCancel={() => setEditingLimit(false)}
         />
       )}
     </div>

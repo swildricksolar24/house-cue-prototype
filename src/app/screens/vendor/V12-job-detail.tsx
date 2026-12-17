@@ -14,6 +14,7 @@ import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
 import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProCol, ProCols, ProKeyValues, ProNotLivePage, useProFrom } from './_pro-signup';
 import './V12-job-detail.css';
+import { FieldPaperwork } from './_field-paperwork';
 
 /** The two jobs V12 draws (?job=): the water heater repair (default) and the rental kitchen sink (?job=sink / ?state=rental) */
 export const PRO_JOBS = {
@@ -168,6 +169,7 @@ function JobDetail(_: ScreenProps) {
           <p className="hc-small hc-muted">
             Tenant confirms first, then the landlord signs off. 72 h auto-approve runs from the tenant’s confirmation.
           </p>
+          <FieldPaperwork job={job} by="You" />
         </ProAppMobilePage>
       );
     }
@@ -219,6 +221,7 @@ function JobDetail(_: ScreenProps) {
               </div>
             </ProCard>
             {completion}
+            <FieldPaperwork job={job} by="You" />
           </ProCol>
         </ProCols>
       </ProAppWebPage>
@@ -302,6 +305,7 @@ function JobDetail(_: ScreenProps) {
           {row('Your contract', 'Copperwick Pipe terms.pdf')}
           {row('Messages', 'Pat L. · 9:12 AM', to('V15'))}
         </div>
+        <FieldPaperwork job={job} by="You" />
         <Link className="hc-v12-link hc-focus-ring hc-medium-semibold" to={to('V34')}>
           Cancel this job
         </Link>
@@ -356,6 +360,7 @@ function JobDetail(_: ScreenProps) {
         </ProCol>
         <ProCol>
           {assistantPanel}
+          <FieldPaperwork job={job} by="You" />
           <ProCard title="Home record shared with you">
             <ListRow title="Garage" description="Concrete floor · shut-off on north wall" />
             <ListRow title="Materials" description="PEX supply lines (2019)" />

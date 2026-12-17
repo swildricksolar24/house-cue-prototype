@@ -91,15 +91,15 @@ export default function MarketingLanding(_: ScreenProps) {
   // Review change: mobile has no top bar, so a ☰ menu next to the logo opens the same signed-out pages
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
-  // Review change: landlords' way in. The landlord sign-up is its own journey (/landlord/portfolio/2); hidden when
-  // this landing page is already the landlord journey's first step.
+  // Review change: you sign up as a homeowner or a pro. Rentals are part of the home account (a property's type), so
+  // "Managing rentals?" opens Who uses HouseCue like Get started (was the landlord sign-up, /landlord/portfolio/2, which
+  // stays only as a reference in the journey map). Hidden on the old landlord journey's own first step.
   const landlordJourney = flow.journey.slug === 'landlord-portfolio';
-  const startLandlord = () => navigate(stepPath('landlord-portfolio', 2));
   const landlordLink = !landlordJourney && (
     <p className="hc-small hc-muted">
-      Managing rentals?{' '}
-      <button type="button" className="hc-medium-semibold hc-link hc-c39-text-btn" onClick={startLandlord}>
-        Start here
+      Own rentals? They’re part of your home account.{' '}
+      <button type="button" className="hc-medium-semibold hc-link hc-c39-text-btn" onClick={() => openWho()}>
+        Get started
       </button>
     </p>
   );

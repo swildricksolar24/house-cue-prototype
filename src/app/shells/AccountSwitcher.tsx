@@ -3,37 +3,68 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../components/Icon/Icon';
 import { Button } from '../../components/Button/Button';
-import { accountHomes, homeowner, landlord, pro } from '../data/sample';
+import { homeowner, landlord, pro, sampleInvites } from '../data/sample';
 import { useAccounts } from '../prototype/accounts';
+import { useCurrentHome } from '../prototype/HomeContext';
 import { screenPath, stepPath } from '../prototype/journeys';
+import { useManagedPlacement } from '../prototype/managedPlacement';
 import {
   NEW_PEOPLE,
   addAccount,
   beginAddAccount,
   getAddedAccount,
+  getAddedAccounts,
   getRawNewUser,
   newHomeowner,
+  openAccount,
   useNewUser,
   type AccountOwner,
+  type AddedAccount,
   type AddedAccountRole,
 } from '../prototype/newUser';
+import { getHomeRole } from '../prototype/properties';
+import { playTenantAs } from '../prototype/tenantInvite';
+import { withCompany } from '../prototype/portfolio';
 import './AccountSwitcher.css';
 
 /**
- * Review change (not in Figma): the account switcher. One person signs in once and can have more than one account: a
- * home account, a Pro business, a rental company. The switcher lists them (a count of what's new on the others), lets
- * you add the kind you don't have, and links to homes and rentals others shared with you (Choose an account).
+ * Review change (not in Figma): the account switcher. One person signs in once and can have more than one account.
+ * Review change: the list is in three sections, so you click the exact account you want:
+ * - Owned: your home account (your own properties)
+ * - Shared: each property someone shared with you (as a co-owner, caregiver, property manager or tenant), and invites
+ *   waiting
+ * - Pro: each of your Pro businesses (you can have several, e.g. an electric company and a property management
+ *   company); under one, the properties it manages, when you accepted a property manager invite for it
+ * Then Add your home (if you have none), Add a Pro business (always), and See all accounts, the same list on its own
+ * page (Choose an account, /accounts).
  * - Web: at the top of the side menu (homeowner, landlord and pro), opening a menu under it
  * - Phone: a card at the top of the Account tab, opening a bottom sheet
- * Prototype: the demo people (Marty, Biff, Jordan) can add one account; a new user who just signed up has only theirs.
+ * Prototype: the demo people (Marty, Biff, Jordan) can add accounts; a new user who just signed up has only theirs.
  */
 
-type Kind = AccountOwner;
-export type MyAccount = { id: string; kind: Kind; name: string; detail: string; initials: string; path: string; news: number };
+type Kind = AccountOwner | 'shared';
+type Section = 'owned' | 'shared' | 'pro';
+export type MyAccount = {
+  id: string;
+  kind: Kind;
+  section: Section;
+  name: string;
+  detail: string;
+  initials: string;
+  news: number;
+  /** Opens it: switches the open account if needed, then goes there */
+  open: () => string;
+  /** The added account it is (none for the person's own) */
+  added?: AddedAccount;
+  /** Listed under the account before it (a property a Pro business manages) */
+  sub?: boolean;
+  icon?: IconName;
+};
 
-const KIND_ICON: Record<Kind, IconName> = { homeowner: 'home', pro: 'service', landlord: 'dashboard' };
+const KIND_ICON: Record<Kind, IconName> = { homeowner: 'home', pro: 'service', landlord: 'dashboard', shared: 'users' };
 /** What's new on the demo accounts (prototype numbers); an account just added has nothing yet */
-const DEMO_NEWS: Record<Kind, number> = { homeowner: 2, pro: 3, landlord: 1 };
+const DEMO_NEWS: Record<AccountOwner, number> = { homeowner: 2, pro: 3, landlord: 1 };
+const SECTION_LABEL: Record<Section, string> = { owned: 'Owned', shared: 'Shared with you', pro: 'Pro' };
 
 const initialsOf = (name: string) =>
   name
@@ -43,23 +74,26 @@ const initialsOf = (name: string) =>
     .map((w) => w[0].toUpperCase())
     .join('');
 
-const pathFor = (kind: Kind) =>
+const pathFor = (kind: AccountOwner) =>
   kind === 'pro' ? `${screenPath('V08', 'pro')}?from=signin` : kind === 'landlord' ? screenPath('C79', 'landlord') : screenPath('C08', 'homeowner');
 
 const ADD_OPTIONS: Record<AddedAccountRole, { label: string; detail: string }> = {
   homeowner: { label: 'Add your home', detail: 'Your own home’s records, upkeep and pros' },
-  pro: { label: 'Add a Pro business', detail: 'Get jobs and payouts as a pro, apart from your home' },
+  pro: { label: 'Add a Pro business', detail: 'Get jobs and payouts as a pro, apart from your home. You can have more than one.' },
 };
 
-/** The signed-in person's accounts, which one is open, what they can add; null where there's no switcher (tenant) */
+/** The signed-in person's accounts, which one is open, what they can add */
 export function useMyAccounts() {
   const { pathname } = useLocation();
   const { signedInAs, joined, invites } = useAccounts();
+  const { homes, setHomeId } = useCurrentHome();
+  const placement = useManagedPlacement();
   useNewUser();
   const side = pathname.split('/')[1];
-  const added = getAddedAccount();
+  const active = getAddedAccount();
+  const addedList = getAddedAccounts();
   // A new user who signed up (not an account added to a demo person)
-  const signedUpNew = added ? null : getRawNewUser();
+  const signedUpNew = addedList.length || active ? null : getRawNewUser();
   const fresh = signedUpNew === signedInAs;
 
   const personName = (() => {
@@ -72,33 +106,124 @@ export function useMyAccounts() {
   })();
   const email = signedInAs === 'homeowner' ? (fresh ? newHomeowner().email : homeowner.email) : fresh ? NEW_PEOPLE[signedInAs].email : signedInAs === 'pro' ? pro.email : landlord.email;
 
-  const account = (kind: Kind, isNew: boolean, business?: string): MyAccount => {
-    const name =
-      kind === 'homeowner' ? personName : kind === 'pro' ? (isNew ? business || 'Your Pro business' : pro.business) : landlord.company;
-    const homes = isNew ? 1 : accountHomes.length;
-    const detail =
-      kind === 'homeowner' ? `Home · ${homes} ${homes === 1 ? 'property' : 'properties'}` : kind === 'pro' ? 'Pro business' : 'Rental company';
-    return { id: kind, kind, name, detail, initials: initialsOf(name), path: pathFor(kind), news: isNew ? 0 : DEMO_NEWS[kind] };
+  // Your own properties (not the ones shared with you)
+  const ownedCount = homes.filter((h) => getHomeRole(false, h) === 'Owner').length;
+  const account = (kind: AccountOwner, isNew: boolean, added?: AddedAccount, business?: string): MyAccount => {
+    const name = kind === 'homeowner' ? personName : kind === 'pro' ? (isNew ? business || 'Your Pro business' : pro.business) : landlord.company;
+    const homesN = isNew ? 1 : ownedCount;
+    const detail = kind === 'homeowner' ? `Home · ${homesN} ${homesN === 1 ? 'property' : 'properties'}` : kind === 'pro' ? 'Pro business' : 'Rental company';
+    return {
+      id: added?.id ?? kind,
+      kind,
+      section: kind === 'pro' ? 'pro' : 'owned',
+      name,
+      detail,
+      initials: initialsOf(name),
+      news: isNew ? 0 : DEMO_NEWS[kind],
+      added,
+      open: () => {
+        openAccount(added ?? null);
+        return pathFor(kind);
+      },
+    };
   };
 
-  const accounts: MyAccount[] = [account(signedInAs, fresh, fresh && signedInAs === 'pro' ? (NEW_PEOPLE.pro.business ?? '') : undefined)];
-  if (added) accounts.push(account(added.role, true, added.business));
-  const current = accounts.find((a) => a.kind === side) ?? null;
-  // Add the kinds you don't have yet: demo people only, one added account at a time
-  const canAdd = (['homeowner', 'pro'] as AddedAccountRole[]).filter(
-    (k) => !fresh && !added && !accounts.some((a) => a.kind === k),
-  );
-  // Homes and rentals others shared with Marty (Choose an account)
-  const shared = signedInAs === 'homeowner' && !fresh ? joined.length + invites.length : 0;
-  const othersNew = accounts.filter((a) => a !== current).reduce((n, a) => n + a.news, 0);
-  return { signedInAs, personName, email, accounts, current, canAdd, shared, othersNew, side };
+  const own = account(signedInAs, fresh, undefined, fresh && signedInAs === 'pro' ? (NEW_PEOPLE.pro.business ?? '') : undefined);
+  const addedAccounts = addedList.map((a) => account(a.role, true, a, a.business));
+  const mine = [own, ...addedAccounts];
+
+  // Shared with you: properties on your home account with another role, and accounts joined by invite
+  const shared: MyAccount[] = [];
+  if (signedInAs === 'homeowner' && !fresh) {
+    homes
+      .filter((h) => getHomeRole(false, h) !== 'Owner')
+      .forEach((h) => {
+        const role = getHomeRole(false, h);
+        shared.push({
+          id: `shared-${h.id}`,
+          kind: 'shared',
+          section: 'shared',
+          name: h.address,
+          detail: `${role} · ${h.city}`,
+          initials: '',
+          news: 0,
+          icon: 'home',
+          open: () => {
+            openAccount(null);
+            setHomeId(h.id);
+            return `${screenPath('C95', 'homeowner')}?tab=property`;
+          },
+        });
+      });
+    joined
+      .filter((a) => a.role !== 'homeowner' && !(a.role === 'landlord' && placement && placement !== 'personal'))
+      .forEach((a) =>
+        shared.push({
+          id: `joined-${a.id}`,
+          kind: 'shared',
+          section: 'shared',
+          name: a.role === 'landlord' ? withCompany(a.title) : sampleInvites.tenant.properties[0].address,
+          detail: a.role === 'landlord' ? `Property manager · ${sampleInvites.landlord.properties.length} properties` : 'Tenant · your rental',
+          initials: '',
+          news: 0,
+          icon: a.role === 'landlord' ? 'dashboard' : 'home',
+          open: () => {
+            openAccount(null);
+            if (a.role === 'tenant') {
+              playTenantAs({ propertyId: 'roosevelt', tenantId: 'marty', name: `${homeowner.firstName} ${homeowner.lastName}`, email: homeowner.email, unit: 'A', short: '1418 E Roosevelt St', city: 'Phoenix' });
+              return screenPath('C84', 'tenant');
+            }
+            return screenPath('C79', 'landlord');
+          },
+        }),
+      );
+  }
+  const waiting = signedInAs === 'homeowner' && !fresh ? invites.length : 0;
+
+  // Pro: each business, and under the one you chose, the rentals you manage for Biff
+  const managed = joined.find((a) => a.role === 'landlord');
+  const pros: MyAccount[] = mine
+    .filter((a) => a.kind === 'pro')
+    .flatMap((a) =>
+      managed && placement && placement === (a.added?.id ?? 'pro')
+        ? [
+            a,
+            {
+              id: `managed-${a.id}`,
+              kind: 'shared' as const,
+              section: 'pro' as const,
+              name: withCompany(managed.title),
+              detail: `Managed by ${a.name} · ${sampleInvites.landlord.properties.length} properties`,
+              initials: '',
+              news: 0,
+              sub: true,
+              icon: 'dashboard' as const,
+              open: () => {
+                openAccount(a.added ?? null);
+                return screenPath('C79', 'landlord');
+              },
+            },
+          ]
+        : [a],
+    );
+
+  const accounts: MyAccount[] = [...mine.filter((a) => a.kind !== 'pro'), ...shared, ...pros];
+  // The open one: on this side of the app, the added account that's open, else your own
+  const current =
+    mine.find((a) => a.kind === side && (active ? a.added?.id === active.id || (!a.added && active.role !== side) : !a.added)) ??
+    mine.find((a) => a.kind === side) ??
+    null;
+  // Add your home if you have none; a Pro business always (demo people only: a new user has just theirs)
+  const canAdd = (['homeowner', 'pro'] as AddedAccountRole[]).filter((k) => !fresh && (k === 'pro' || !mine.some((a) => a.kind === k)));
+  const othersNew = mine.filter((a) => a !== current).reduce((n, a) => n + a.news, 0);
+  return { signedInAs, personName, email, accounts, mine, current, canAdd, waiting, othersNew, side };
 }
 
 /** The list inside the web menu and the phone sheet */
 function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => void }) {
   const navigate = useNavigate();
   const me = useMyAccounts();
-  const open = (path: string) => {
+  const go = (path: string) => {
     onDone();
     navigate(path);
   };
@@ -114,6 +239,35 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
     beginAddAccount(me.signedInAs, 'pro');
     navigate(stepPath('pro-sign-up', 2, 'pro'));
   };
+  const item = (a: MyAccount) => {
+    const current = a === me.current;
+    return (
+      <button
+        key={a.id}
+        type="button"
+        role="menuitemradio"
+        aria-checked={current}
+        className={['hc-account-menu__item', current && 'is-current', a.sub && 'hc-account-menu__item--sub'].filter(Boolean).join(' ')}
+        onClick={() => (current ? onDone() : go(a.open()))}
+      >
+        <span className={`hc-account-avatar hc-account-avatar--${a.kind}`} aria-hidden>
+          {a.initials || <Icon name={a.icon ?? KIND_ICON[a.kind]} size={16} />}
+        </span>
+        <span className="hc-account-menu__text">
+          <span className="hc-account-menu__name">{a.name}</span>
+          <span className="hc-account-menu__detail">{a.detail}</span>
+        </span>
+        {current ? (
+          <span className="hc-account-menu__check" aria-label="Open now">
+            <Icon name="check" size={20} />
+          </span>
+        ) : (
+          a.news > 0 && <span className="hc-account-menu__news">{a.news} new</span>
+        )}
+      </button>
+    );
+  };
+  const sections = (['owned', 'shared', 'pro'] as Section[]).filter((s) => me.accounts.some((a) => a.section === s) || (s === 'shared' && me.waiting > 0));
   return (
     <>
       <div className="hc-account-menu__me">
@@ -121,64 +275,49 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
         <span className="hc-medium-semibold">{me.personName}</span>
         <span className="hc-small hc-muted">{me.email}</span>
       </div>
-      <p className="hc-account-menu__label" aria-hidden>
-        Your accounts
-      </p>
-      {me.accounts.map((a) => {
-        const current = a === me.current;
-        return (
-          <button
-            key={a.id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={current}
-            className={['hc-account-menu__item', current && 'is-current'].filter(Boolean).join(' ')}
-            onClick={() => (current ? onDone() : open(a.path))}
-          >
-            <span className={`hc-account-avatar hc-account-avatar--${a.kind}`} aria-hidden>
-              {a.initials || <Icon name={KIND_ICON[a.kind]} size={16} />}
-            </span>
-            <span className="hc-account-menu__text">
-              <span className="hc-account-menu__name">{a.name}</span>
-              <span className="hc-account-menu__detail">{a.detail}</span>
-            </span>
-            {current ? (
-              <span className="hc-account-menu__check" aria-label="Open now">
-                <Icon name="check" size={20} />
+      {sections.map((s) => (
+        <div key={s} role="group" aria-label={SECTION_LABEL[s]}>
+          <p className="hc-account-menu__label" aria-hidden>
+            {SECTION_LABEL[s]}
+          </p>
+          {me.accounts.filter((a) => a.section === s).map(item)}
+          {s === 'shared' && me.waiting > 0 && (
+            <button type="button" role="menuitem" className="hc-account-menu__item" onClick={() => go('/accounts')}>
+              <span className="hc-account-avatar hc-account-avatar--shared" aria-hidden>
+                <Icon name="email" size={16} />
               </span>
-            ) : (
-              a.news > 0 && <span className="hc-account-menu__news">{a.news} new</span>
-            )}
-          </button>
-        );
-      })}
-      {me.shared > 0 && (
-        <button type="button" role="menuitem" className="hc-account-menu__item" onClick={() => open('/accounts')}>
-          <span className="hc-account-avatar hc-account-avatar--shared" aria-hidden>
+              <span className="hc-account-menu__text">
+                <span className="hc-account-menu__name">
+                  {me.waiting} {me.waiting === 1 ? 'invite' : 'invites'} waiting
+                </span>
+                <span className="hc-account-menu__detail">Accept or decline them</span>
+              </span>
+            </button>
+          )}
+        </div>
+      ))}
+      <div className="hc-account-menu__divider" role="separator" />
+      {me.canAdd.map((k) => (
+        <button key={k} type="button" role="menuitem" className="hc-account-menu__item" onClick={() => add(k)}>
+          <span className="hc-account-avatar hc-account-avatar--add" aria-hidden>
+            <Icon name="plus" size={16} />
+          </span>
+          <span className="hc-account-menu__text">
+            <span className="hc-account-menu__name">{ADD_OPTIONS[k].label}</span>
+            <span className="hc-account-menu__detail">{ADD_OPTIONS[k].detail}</span>
+          </span>
+        </button>
+      ))}
+      {me.signedInAs !== 'landlord' && (
+        <button type="button" role="menuitem" className="hc-account-menu__item" onClick={() => go('/accounts')}>
+          <span className="hc-account-avatar hc-account-avatar--add" aria-hidden>
             <Icon name="users" size={16} />
           </span>
           <span className="hc-account-menu__text">
-            <span className="hc-account-menu__name">Shared with you</span>
-            <span className="hc-account-menu__detail">Homes and rentals others invited you to</span>
+            <span className="hc-account-menu__name">See all accounts</span>
+            <span className="hc-account-menu__detail">Every account and property, on one page</span>
           </span>
-          <Icon name="arrow-back" size={16} className="hc-account-menu__go" />
         </button>
-      )}
-      {me.canAdd.length > 0 && (
-        <>
-          <div className="hc-account-menu__divider" role="separator" />
-          {me.canAdd.map((k) => (
-            <button key={k} type="button" role="menuitem" className="hc-account-menu__item" onClick={() => add(k)}>
-              <span className="hc-account-avatar hc-account-avatar--add" aria-hidden>
-                <Icon name="plus" size={16} />
-              </span>
-              <span className="hc-account-menu__text">
-                <span className="hc-account-menu__name">{ADD_OPTIONS[k].label}</span>
-                <span className="hc-account-menu__detail">{ADD_OPTIONS[k].detail}</span>
-              </span>
-            </button>
-          ))}
-        </>
       )}
     </>
   );

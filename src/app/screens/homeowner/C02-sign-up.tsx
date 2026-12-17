@@ -223,7 +223,9 @@ export default function SignUp(_: ScreenProps) {
   // sign-up. A demo account fills in its sign in.
   useDemoActions(
     stage === 'email'
-      ? ACCOUNT_KEYS.flatMap((k) => {
+      ? // Review change: no landlord sign-up any more (rentals are on the home account): the landlord's fill-ins show only
+        // on the old landlord journey's own sign-in, kept as a reference
+        ACCOUNT_KEYS.filter((k) => k !== 'landlord' || routeKey === 'landlord').flatMap((k) => {
           const a = ACCOUNTS[k];
           return [
             {

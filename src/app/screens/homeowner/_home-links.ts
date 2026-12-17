@@ -8,7 +8,7 @@ import { screenPath } from '../../prototype/journeys';
  * (C24) on their own.
  */
 // Review change: Plan and Projects ('jobs') tabs after Appliances: each property's own upkeep and projects
-export type HomeTab = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'documents' | 'settings';
+export type HomeTab = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'documents' | 'rental' | 'people' | 'settings';
 
 /** My Home on one of its tabs, with any extra search ("&add=1") */
 export const homeTab = (tab: HomeTab, extra = '') => `${screenPath('C95', 'homeowner')}?tab=${tab}${extra}`;

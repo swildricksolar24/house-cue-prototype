@@ -61,8 +61,13 @@ export const NEW_PEOPLE: Record<NewUserRole, NewPerson> = {
  */
 export type AccountOwner = 'homeowner' | 'landlord' | 'pro';
 export type AddedAccountRole = 'homeowner' | 'pro';
-export type AddedAccount = { owner: AccountOwner; role: AddedAccountRole; business?: string };
+export type AddedAccount = { id?: string; owner: AccountOwner; role: AddedAccountRole; business?: string };
+/** The added account that's open now (null: the person's own account is) */
 const ADDED_KEY = 'hc-added-account';
+/** Review change: every account added this session (a person can have several Pro businesses, e.g. an electric company
+ *  and a property management company); the switcher lists them all */
+const ADDED_LIST_KEY = 'hc-added-accounts';
+export const getAddedAccounts = () => loadJson<AddedAccount[]>('session', ADDED_LIST_KEY, []);
 /** Add a Pro business was picked: the pro sign-up (V01) is open for this person, not yet finished */
 const ADDING_KEY = 'hc-adding-account';
 
@@ -90,12 +95,35 @@ export function beginAddAccount(owner: AccountOwner, role: AddedAccountRole) {
 
 /** The added account exists (Add your home, or V01's Continue for a Pro business): it starts empty, as theirs */
 export function addAccount(owner: AccountOwner, role: AddedAccountRole, business?: string) {
+  // The accounts added before stay (resetNewUser clears the new user's keys, the added accounts with them)
+  const before = getAddedAccounts();
   resetNewUser(role);
-  saveJson('session', ADDED_KEY, { owner, role, business: business?.trim() || undefined });
+  saveJson('session', ADDED_LIST_KEY, before);
+  const account: AddedAccount = { id: `${role}-${Date.now().toString(36)}`, owner, role, business: business?.trim() || undefined };
+  saveJson('session', ADDED_KEY, account);
+  saveJson('session', ADDED_LIST_KEY, [...getAddedAccounts(), account]);
   saveText('session', KEY, role);
+  saveText('session', ADDING_KEY, null);
   if (role === 'homeowner') {
     const p = accountOwnerPerson(owner);
     saveJson('session', OWNER_PROFILE_KEY, { firstName: p.firstName, lastName: p.lastName, email: p.email, phone: p.phone });
+  }
+  signal.emit();
+}
+
+/**
+ * Review change: open one of the person's accounts from the switcher: an added one (it becomes the open added account,
+ * with its business name), or null for their own (no added account open). Prototype: every added Pro business starts
+ * empty and shares the new pro's sample state; only its name differs.
+ */
+export function openAccount(added: AddedAccount | null) {
+  if (added) {
+    saveJson('session', ADDED_KEY, added);
+    saveText('session', KEY, added.role);
+    if (added.role === 'pro') saveText('session', BUSINESS_KEY, added.business ?? null);
+  } else if (getAddedAccount()) {
+    saveText('session', ADDED_KEY, null);
+    saveText('session', KEY, null);
   }
   signal.emit();
 }
@@ -152,6 +180,7 @@ export function clearNewUser() {
   saveText('session', BUSINESS_KEY, null);
   // Review change: and an account added to the person signed in (or being added)
   saveText('session', ADDED_KEY, null);
+  saveText('session', ADDED_LIST_KEY, null);
   saveText('session', ADDING_KEY, null);
   // the new pro's setup steps (vendor/_pro-signup.tsx)
   saveText('session', 'hc-pro-setup', null);

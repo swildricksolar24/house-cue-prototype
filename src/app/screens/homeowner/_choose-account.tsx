@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Button } from '../../../components/Button/Button';
@@ -13,6 +14,9 @@ import { WebShell } from '../../shells/WebShell';
 import { WebCard } from './_onboarding';
 import './_choose-account.css';
 import { useCompanyName, withCompany } from '../../prototype/portfolio';
+import { setManagedPlacement, useManagedPlacement } from '../../prototype/managedPlacement';
+import { useMyAccounts } from '../../shells/AccountSwitcher';
+import { FormDialog } from '../../shells/EditDialog';
 
 /**
  * A row with no `open` is disabled (review change): no flow in the prototype yet, or access that has ended. `note`
@@ -27,9 +31,13 @@ type Row = {
   tag?: { label: string; tone: StatusTone };
   note?: string;
 };
+type Section = 'owned' | 'shared' | 'pro';
 type Group = {
   id: string;
   role: InviteRole;
+  /** Review change: Owned, Shared with you or Pro */
+  section: Section;
+  icon?: IconName;
   title: string;
   meta: string;
   isNew: boolean;
@@ -40,9 +48,14 @@ type Group = {
   avatar?: string;
 };
 
-const ROLES: InviteRole[] = ['homeowner', 'landlord', 'tenant'];
-const ROLE_NAME: Record<InviteRole, string> = { homeowner: 'Homeowner', landlord: 'Landlord', tenant: 'Tenant' };
 const ROLE_ICON: Record<InviteRole, IconName> = { homeowner: 'home', landlord: 'dashboard', tenant: 'home' };
+// Review change: the sections, as in the account switcher
+const SECTIONS: { id: Section; name: string; icon: IconName }[] = [
+  { id: 'owned', name: 'Owned', icon: 'home' },
+  { id: 'shared', name: 'Shared with you', icon: 'users' },
+  { id: 'pro', name: 'Pro', icon: 'service' },
+];
+const OWN_ACCOUNT = 'My own account (Shared with you)';
 
 /**
  * Choose an account (review change, not in Figma; route /accounts): after accepting an invite and signing in, pick
@@ -66,6 +79,11 @@ export function ChooseAccount() {
   // Review change: re-render when the business name changes (it appears in the landlord account and invites)
   useCompanyName();
   const isLandlord = signedInAs === 'landlord';
+  const mine = useMyAccounts();
+  const placement = useManagedPlacement();
+  const myPros = mine.mine.filter((a) => a.kind === 'pro');
+  // Review change: accepting the property manager invite asks where its properties go
+  const [placing, setPlacing] = useState(false);
   // Review change: the signed-in person, shown at the top (Marty, or Biff after the landlord sign in / Landlord Demo)
   const me = isLandlord
     ? { first: landlord.firstName, last: landlord.lastName, email: landlord.email, role: `Landlord · owner of ${landlord.company}` }
@@ -94,6 +112,7 @@ export function ChooseAccount() {
     {
       id: 'biff-portfolio',
       role: 'landlord',
+      section: 'owned',
       title: landlord.company,
       meta: 'Your portfolio · owner · 5 properties · 9 doors',
       isNew: false,
@@ -114,6 +133,7 @@ export function ChooseAccount() {
     {
       id: 'own',
       role: 'homeowner',
+      section: 'owned',
       // Review change: the person (name, avatar) moved to the "Signed in as" card at the top
       title: 'Your homes',
       meta: `${ownHomes.length} homes you own`,
@@ -124,8 +144,9 @@ export function ChooseAccount() {
     {
       id: 'household',
       role: 'homeowner',
-      title: 'Household member',
-      meta: 'Homes other owners invited you to',
+      section: 'shared',
+      title: 'Homes shared with you',
+      meta: 'Homes other owners invited you to, with your role',
       isNew: false,
       rows: [
         ...joinedHomes.map<Row>((h) => {
@@ -150,12 +171,15 @@ export function ChooseAccount() {
     ...joined
       .filter((a) => a.role !== 'homeowner')
       .map<Group>((a) => {
+        const managedBy = a.role === 'landlord' && placement && placement !== 'personal' ? myPros.find((p) => (p.added?.id ?? 'pro') === placement) : undefined;
         return {
           id: a.id,
           role: a.role,
+          // Review change: the rentals you manage sit under the Pro business you picked, else under Shared with you
+          section: managedBy ? 'pro' : 'shared',
           // Review change: joined accounts keep a copy of their name; show the saved business name instead
           title: a.role === 'landlord' ? withCompany(a.title) : 'Your rental',
-          meta: withCompany(a.meta),
+          meta: managedBy ? `Property manager · managed by ${managedBy.name}` : withCompany(a.meta),
           isNew: a.id === newId,
           // The portfolio itself stays one click away (C79)
           action: a.role === 'landlord' ? { label: 'Open portfolio', onClick: () => go(screenPath('C79', 'landlord')) } : undefined,
@@ -180,7 +204,19 @@ export function ChooseAccount() {
         };
       }),
   ];
-  const groups = isLandlord ? landlordGroups : homeownerGroups;
+  // Review change: your Pro businesses, each one click away
+  const proGroups: Group[] = myPros.map((p) => ({
+    id: `pro-${p.id}`,
+    role: 'landlord',
+    section: 'pro',
+    icon: 'service',
+    title: p.name,
+    meta: p.detail,
+    isNew: false,
+    action: { label: 'Open business', onClick: () => go(p.open()) },
+    rows: [],
+  }));
+  const groups = [...(isLandlord ? landlordGroups : homeownerGroups), ...proGroups];
 
   // Review change: who's signed in, at the top of the page: avatar, name, email and role, a Signed in tag, Sign out
   const signedIn = (
@@ -205,17 +241,35 @@ export function ChooseAccount() {
     </section>
   );
 
-  // Review change: one section per kind of account, in this order; a kind you have no account for isn't shown
-  const list = ROLES.filter((role) => groups.some((g) => g.role === role) || invites.includes(role)).map((role) => (
-    <section key={role} className="hc-choose-account__role" aria-labelledby={`hc-choose-account-${role}`}>
-      <h2 id={`hc-choose-account-${role}`} className="hc-h4 hc-choose-account__role-title">
-        <Icon name={ROLE_ICON[role]} size={20} />
-        {ROLE_NAME[role]}
+  // Review change: Owned, Shared with you (and invites waiting) and Pro, as in the account switcher; an empty one isn't shown
+  const list = SECTIONS.filter((s) => groups.some((g) => g.section === s.id) || (s.id === 'shared' && invites.length > 0)).map((s) => (
+    <section key={s.id} className="hc-choose-account__role" aria-labelledby={`hc-choose-account-${s.id}`}>
+      <h2 id={`hc-choose-account-${s.id}`} className="hc-h4 hc-choose-account__role-title">
+        <Icon name={s.icon} size={20} />
+        {s.name}
       </h2>
-      {groups.filter((g) => g.role === role).map(renderGroup)}
-      {invites.includes(role) && renderInvite(role)}
+      {groups.filter((g) => g.section === s.id).map(renderGroup)}
+      {s.id === 'shared' && invites.map(renderInvite)}
     </section>
   ));
+  const placeDialog = placing && (
+    <FormDialog
+      title="Where should these properties go?"
+      description={`You’re accepting ${sampleInvites.landlord.from}’s invite to be the property manager of ${sampleInvites.landlord.place}. Keep the properties under your own account, or under your property management business on HouseCue.${myPros.length ? '' : ' To keep them under a business, add it first with Add a Pro business in the account menu.'}`}
+      fields={[{ key: 'where', label: 'Put Them Under', field: { kind: 'select', options: [OWN_ACCOUNT, ...myPros.map((p) => p.name)] }, otherField: false }]}
+      values={{ where: OWN_ACCOUNT }}
+      submitLabel="Accept invite"
+      countsAsEdit={false}
+      width="wide"
+      onSave={(v) => {
+        const pro = myPros.find((p) => p.name === v.where);
+        setManagedPlacement(pro ? (pro.added?.id ?? 'pro') : 'personal');
+        acceptInvite('landlord');
+        setPlacing(false);
+      }}
+      onCancel={() => setPlacing(false)}
+    />
+  );
 
   function renderInvite(role: InviteRole) {
     const invite = sampleInvites[role];
@@ -243,7 +297,7 @@ export function ChooseAccount() {
           <Button variant="secondary" size="small" onClick={() => declineInvite(role)}>
             Decline
           </Button>
-          <Button size="small" onClick={() => acceptInvite(role)}>
+          <Button size="small" onClick={() => (role === 'landlord' ? setPlacing(true) : acceptInvite(role))}>
             Accept invite
           </Button>
         </div>
@@ -288,7 +342,7 @@ export function ChooseAccount() {
                 title={r.open ? undefined : (r.note ?? 'Not in the prototype yet')}
               >
                 <span className="hc-choose-account__icon" aria-hidden>
-                  <Icon name={ROLE_ICON[g.role]} size={20} />
+                  <Icon name={g.icon ?? ROLE_ICON[g.role]} size={20} />
                 </span>
                 <span className="hc-choose-account__text">
                   <span className="hc-medium-semibold">
@@ -322,6 +376,7 @@ export function ChooseAccount() {
         <h1 className="hc-h3">Where do you want to go?</h1>
         <p className="hc-medium hc-muted">{intro}</p>
         {list}
+        {placeDialog}
       </MobileShell>
     );
   }
@@ -333,6 +388,7 @@ export function ChooseAccount() {
         <h1 className="hc-h2">Choose an account</h1>
         <p className="hc-large hc-muted">{intro}</p>
         {list}
+        {placeDialog}
       </WebCard>
     </WebShell>
   );

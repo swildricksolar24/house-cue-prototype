@@ -184,3 +184,6 @@
   .hc-account-menu--dropdown,
   .hc-account-sheet__panel { animation: none !important; }
 }
+/* Review change: a property a Pro business manages, under that business */
+.hc-account-menu__item--sub { padding-left: var(--hc-space-8); }
+.hc-account-menu { max-height: min(80vh, 640px); overflow-y: auto; }

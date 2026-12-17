@@ -1,7 +1,8 @@
 import { FormDialog } from '../../shells/EditDialog';
 import { logActivity } from '../../prototype/activityLog';
-import { removeHome, setHomeInactive, type InactiveInfo, type InactiveReason } from '../../prototype/properties';
+import { loadInactiveHomes, removeHome, setHomeInactive, type InactiveInfo, type InactiveReason } from '../../prototype/properties';
 import { endAllTenants, tenantsOf } from '../../prototype/rentals';
+import { getPeople, removeAllPeople } from '../../prototype/propertyPeople';
 
 /**
  * Review change: the confirmations for Mark as Inactive and Remove Property, for one property (its Details tab) or many
@@ -16,23 +17,25 @@ const what = (list: StatusTarget[]) => (list.length === 1 ? list[0].name : `${li
 
 /** Review change: a rental's tenants lose access when it's made inactive or removed: " Jennifer Parker loses access." */
 function tenantNote(fresh: boolean, list: StatusTarget[]) {
-  const people = list.flatMap((t) => tenantsOf(fresh, t.id).map((x) => x.name));
-  return people.length ? ` Tenants lose access: ${people.join(', ')}.` : '';
+  const people = list.flatMap((t) => [...getPeople(fresh, t.id).map((p) => `${p.name} ${p.lastName}`), ...tenantsOf(fresh, t.id).map((x) => x.name)]);
+  return people.length ? ` Everyone it’s shared with loses access: ${people.join(', ')}.` : '';
 }
 
 const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** Why a property is inactive, e.g. "Sold", or what was typed for Other */
-export const inactiveLabel = (i: InactiveInfo) => (i.reason === 'Other' && i.note ? i.note : i.reason);
+export const inactiveLabel = (i: InactiveInfo) =>
+  i.sale ? (i.sale.status === 'pending' ? 'Sale pending' : `Transferred to ${i.sale.buyer}`) : i.reason === 'Other' && i.note ? i.note : i.reason;
 
-/** Mark as Inactive: why (Sold, No longer managing, Other), then each one is marked with that reason and today's date */
+/** Mark as Inactive: why (No longer managing, Other; review change: a sale has its own flow, Sell This Property), then
+ *  each one is marked with that reason and today's date */
 export function InactiveDialog({ fresh, targets, onDone, onCancel }: { fresh: boolean; targets: StatusTarget[]; onDone: () => void; onCancel: () => void }) {
   const many = targets.length > 1;
   return (
     <FormDialog
       title={`Mark ${what(targets)} as inactive?`}
-      description={`${many ? `${names(targets)}: for homes` : 'For a home'} you’ve sold or no longer manage. ${many ? 'Their' : 'Its'} records are kept and you can still add documents. The agent, reminders and upkeep stop for ${many ? 'them' : 'it'}, and ${many ? 'they' : 'it'} no longer ${many ? 'count' : 'counts'} toward your plan from your next bill. You can reactivate ${many ? 'them' : 'it'} at any time from Properties.${tenantNote(fresh, targets)}`}
-      fields={[{ key: 'reason', label: 'Why Is It Inactive?', field: { kind: 'select', options: ['Sold', 'No longer managing', 'Other'] } }]}
+      description={`${many ? `${names(targets)}: for homes` : 'For a home'} you no longer manage (selling one? Use Sell This Property on its Details tab, which hands it to the buyer). ${many ? 'Their' : 'Its'} records are kept and you can still add documents. The agent, reminders and upkeep stop for ${many ? 'them' : 'it'}, and ${many ? 'they' : 'it'} no longer ${many ? 'count' : 'counts'} toward your plan from your next bill. You can reactivate ${many ? 'them' : 'it'} at any time from Properties.${tenantNote(fresh, targets)}`}
+      fields={[{ key: 'reason', label: 'Why Is It Inactive?', field: { kind: 'select', options: ['No longer managing', 'Other'] } }]}
       values={{ reason: '' }}
       submitLabel="Mark as Inactive"
       countsAsEdit={false}
@@ -44,6 +47,7 @@ export function InactiveDialog({ fresh, targets, onDone, onCancel }: { fresh: bo
         for (const t of targets) {
           setHomeInactive(fresh, t.id, info);
           endAllTenants(fresh, t.id);
+          removeAllPeople(fresh, t.id);
           logActivity({ category: 'home', title: 'Marked a property inactive', detail: `${inactiveLabel(info)} · ${t.address}` });
         }
         onDone();
@@ -83,6 +87,7 @@ export function RemoveDialog({
       onSave={() => {
         for (const t of targets) {
           endAllTenants(fresh, t.id);
+          removeAllPeople(fresh, t.id);
           removeHome(fresh, t.id);
           logActivity({ category: 'home', title: 'Removed a property', detail: t.address });
         }
@@ -96,8 +101,71 @@ export function RemoveDialog({
 
 /** Reactivate: no confirmation (nothing is lost) */
 export function reactivateHomes(fresh: boolean, targets: StatusTarget[]) {
-  for (const t of targets) {
+  const all = loadInactiveHomes(fresh);
+  // A property that was transferred to its buyer can't come back
+  for (const t of targets.filter((x) => all[x.id]?.sale?.status !== 'transferred')) {
     setHomeInactive(fresh, t.id, null);
     logActivity({ category: 'home', title: 'Reactivated a property', detail: `${t.name} · ${t.address}` });
   }
+}
+
+/**
+ * Review change: Leave This Property, on a property shared with you (a co-owner, caregiver or property manager): it
+ * comes off your list and you lose access; to come back you'd need a new invite. The owner is told.
+ */
+export function LeaveDialog({ fresh, target, role, onDone, onCancel }: { fresh: boolean; target: StatusTarget; role: string; onDone: () => void; onCancel: () => void }) {
+  return (
+    <FormDialog
+      title="Leave this property?"
+      description={`You’re a ${role.toLowerCase()} at ${target.address}. Once you leave, you can’t see it or help with it in HouseCue, and its owner is told. To come back, you’d need a new invite.`}
+      fields={[]}
+      values={{}}
+      submitLabel="Leave Property"
+      submitVariant="destructive"
+      countsAsEdit={false}
+      width="wide"
+      onSave={() => {
+        removeHome(fresh, target.id);
+        logActivity({ category: 'home', title: 'Left a shared property', detail: target.address });
+        onDone();
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
+
+/** Review change: Sell This Property (Details tab): who's buying, then the property is a pending sale (properties.ts SaleInfo) */
+export function SellDialog({ fresh, target, onDone, onCancel }: { fresh: boolean; target: StatusTarget; onDone: () => void; onCancel: () => void }) {
+  return (
+    <FormDialog
+      title={`Sell ${target.name}`}
+      description={`We’ll invite the buyer to take over the home on HouseCue. They get its records: every job, who did it and when, photos, warranties that transfer, rooms and appliances. Not your invoices, prices, messages or personal documents. Until they accept, it’s Sale pending: read-only for you, you can still add documents, and you can cancel the sale. When they accept, it’s theirs and everyone it’s shared with loses access.`}
+      fields={[
+        { key: 'buyer', label: 'Buyer’s Name', field: { kind: 'text', placeholder: 'First and last name' } },
+        { key: 'email', label: 'Buyer’s Email', field: { kind: 'email', placeholder: 'name@example.com' }, validate: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? undefined : 'Enter an email like name@example.com.') },
+        { key: 'closing', label: 'Closing Date', field: { kind: 'date' }, optional: true },
+      ]}
+      values={{ buyer: '', email: '', closing: '' }}
+      submitLabel="Send Transfer Invite"
+      countsAsEdit={false}
+      width="wide"
+      onSave={(v) => {
+        const closing = v.closing ? new Date(`${v.closing}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined;
+        setHomeInactive(fresh, target.id, { reason: 'Sold', since: today(), sale: { buyer: v.buyer.trim(), email: v.email.trim(), closing, sent: today(), status: 'pending' } });
+        logActivity({ category: 'home', title: 'Started a home transfer', detail: `${v.buyer.trim()} · ${target.address}` });
+        onDone();
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
+
+/** Review change: the buyer accepted the transfer (prototype: the helper menu's Buyer Accepts): it's theirs now */
+export function completeSale(fresh: boolean, target: StatusTarget) {
+  const info = loadInactiveHomes(fresh)[target.id];
+  if (!info?.sale) return;
+  setHomeInactive(fresh, target.id, { ...info, sale: { ...info.sale, status: 'transferred', transferredOn: today() } });
+  removeAllPeople(fresh, target.id);
+  endAllTenants(fresh, target.id);
+  logActivity({ category: 'home', title: 'Home transferred to its buyer', detail: `${info.sale.buyer} · ${target.address}` });
 }

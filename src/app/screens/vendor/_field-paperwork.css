@@ -1,0 +1,5 @@
+/* Quote and invoice from the field (_field-paperwork.tsx, review change) */
+.hc-field-doc { display: flex; align-items: flex-start; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-field-doc > svg { flex-shrink: 0; margin-top: 2px; color: var(--hc-text-muted); }
+.hc-field-doc__text { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-field-doc__actions { display: flex; flex-shrink: 0; gap: var(--hc-space-2); }

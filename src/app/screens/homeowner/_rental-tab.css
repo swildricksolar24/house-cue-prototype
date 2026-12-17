@@ -47,3 +47,6 @@
 .hc-rental__request-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
 .hc-rental__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }
 .hc-rental__note { display: inline-flex; align-items: center; gap: var(--hc-space-1); margin: 0; color: var(--hc-success); }
+.hc-rental__steps { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }
+.hc-rental__steps > li { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-rental__steps svg { color: var(--hc-success); }

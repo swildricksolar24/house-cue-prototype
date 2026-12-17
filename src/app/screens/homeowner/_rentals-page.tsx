@@ -8,7 +8,7 @@ import { useCurrentHome } from '../../prototype/HomeContext';
 import { usePropertiesChanged } from '../../prototype/properties';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useNewUser } from '../../prototype/newUser';
-import { getRental, isRental, useRentalsChanged } from '../../prototype/rentals';
+import { getRental, isRental, isShortTermRental, useRentalsChanged, waitingCount, waitingLabel } from '../../prototype/rentals';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { propertyName } from '../../prototype/homeNickname';
@@ -22,7 +22,18 @@ import './_rentals-page.css';
  *   table of them; a row opens that property's Rental tab
  */
 
-type Row = { home: AccountHome; name: string; units: number; tenants: string[]; waiting: number; limit: number };
+type Row = {
+  home: AccountHome;
+  name: string;
+  kind: 'Short-term' | 'Long-term';
+  units: number;
+  tenants: string[];
+  /** Short-term: the next check-out */
+  next?: string;
+  waiting: number;
+  waitingText: string;
+  limit: number;
+};
 
 /** The account's active rental properties, with what the Rental tab shows */
 export function useRentalRows(): Row[] {
@@ -34,12 +45,17 @@ export function useRentalRows(): Row[] {
     .filter((h) => isRental(fresh, h.id))
     .map((h) => {
       const r = getRental(fresh, h.id);
+      const short = isShortTermRental(fresh, h.id);
+      const waiting = waitingCount(fresh, h.id);
       return {
         home: h,
         name: propertyName(fresh, h),
+        kind: short ? 'Short-term' : 'Long-term',
         units: r.units.length,
-        tenants: r.units.flatMap((u) => (u.tenant ? [u.tenant.name] : [])),
-        waiting: r.requests.filter((q) => q.status === 'waiting').length,
+        tenants: short ? [] : r.units.flatMap((u) => (u.tenant ? [u.tenant.name] : [])),
+        next: short ? (r.stays ?? []).find((s) => s.cleaning !== 'done')?.checkOut : undefined,
+        waiting,
+        waitingText: waitingLabel(fresh, h.id, waiting),
         limit: r.limit,
       };
     });
@@ -56,7 +72,10 @@ function useOpenRental() {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const summary = (r: Row) =>
-  `${plural(r.units, 'unit')} · ${r.tenants.length ? plural(r.tenants.length, 'tenant') : 'no tenants'}`;
+  r.kind === 'Short-term'
+    ? `Short-term · ${r.next ? `next check-out ${r.next.replace(/, \d{4}$/, '')}` : 'no stays coming up'}`
+    : `Long-term · ${plural(r.units, 'unit')} · ${r.tenants.length ? plural(r.tenants.length, 'tenant') : 'no tenants'}`;
+const occupancy = (r: Row) => (r.kind === 'Short-term' ? (r.next ? `Next check-out ${r.next}` : 'No stays') : r.tenants.join(', ') || 'No tenants');
 
 /** Dashboard: your rentals, when you have any */
 export function RentalsCard() {
@@ -77,7 +96,7 @@ export function RentalsCard() {
                 <span className="hc-medium-semibold">{r.name}</span>
                 <span className="hc-small hc-muted">{summary(r)}</span>
               </span>
-              {r.waiting > 0 && <StatusPill label={`${r.waiting} waiting`} tone="danger" />}
+              {r.waiting > 0 && <StatusPill label={r.waitingText} tone="danger" />}
             </button>
           </li>
         ))}
@@ -106,13 +125,14 @@ export function RentalsPage() {
         </span>
       ),
     },
+    { key: 'kind', label: 'Type', value: (r) => r.kind, filter: true, render: (r) => r.kind },
     { key: 'units', label: 'Units', value: (r) => r.units, render: (r) => r.units },
-    { key: 'tenants', label: 'Tenants', value: (r) => r.tenants.join(', ') || 'None', render: (r) => r.tenants.join(', ') || <span className="hc-muted">None</span> },
+    { key: 'tenants', label: 'Tenants or Stays', value: occupancy, render: (r) => occupancy(r) },
     {
       key: 'waiting',
-      label: 'Requests Waiting',
+      label: 'Needs You',
       value: (r) => r.waiting,
-      render: (r) => (r.waiting ? <StatusPill label={`${r.waiting} waiting`} tone="danger" /> : <span className="hc-muted">None</span>),
+      render: (r) => (r.waiting ? <StatusPill label={r.waitingText} tone="danger" /> : <span className="hc-muted">Nothing</span>),
     },
     { key: 'limit', label: 'Approval Limit', value: (r) => r.limit, render: (r) => (r.limit ? `$${r.limit.toLocaleString('en-US')}` : 'Asks every time') },
   ];
@@ -136,7 +156,7 @@ export function RentalsPage() {
                   <span className="hc-medium-semibold">{r.name}</span>
                   <span className="hc-small hc-muted">{summary(r)}</span>
                 </span>
-                {r.waiting > 0 && <StatusPill label={`${r.waiting} waiting`} tone="danger" />}
+                {r.waiting > 0 && <StatusPill label={r.waitingText} tone="danger" />}
               </button>
             </li>
           ))}

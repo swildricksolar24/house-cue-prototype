@@ -10,7 +10,17 @@ import { NEW_USER_LABEL } from '../prototype/newUser';
 import { Dialog } from '../screens/homeowner/_onboarding';
 import './WhoUsesDialog.css';
 
-type User = { icon: IconName; name: string; body: string; role?: DemoRole; demo?: string; note?: string; staff?: { label: string; to: string } };
+type User = {
+  icon: IconName;
+  name: string;
+  body: string;
+  role?: DemoRole;
+  demo?: string;
+  /** The new user's button, when not "New <role>" */
+  newLabel?: string;
+  note?: string;
+  staff?: { label: string; to: string };
+};
 
 /**
  * Review change: "Who uses HouseCue" (the six users from the prototype's old home page) as a pop-up, opened by Get
@@ -22,6 +32,11 @@ type User = { icon: IconName; name: string; body: string; role?: DemoRole; demo?
  *   demoUser.ts, as the panel's buttons did). Admins have one button, Admin, which opens the staff sign-in for the admin console (J4).
  * - Review change: Support team has one button, Support agent, which opens the staff console's sign-in (SS01, J3); the
  *   helper menu's Fill in 6-digit code and Support Demo get through sign-in and the policy.
+ * - Review change: you sign up as a homeowner or a pro (either can add the other account later, from the account
+ *   switcher). The Landlords card is gone: rentals (short- and long-term) are property types on the home account. The
+ *   Tenants card is Tenants and caregivers: they join a home only by the owner's invite (Open an invite plays the
+ *   tenant's invite email; Current tenant signs in as the demo tenant). The old landlord journey stays in the journey
+ *   map as a reference.
  * - A button closes the pop-up first. × and Close shut it. Web: 3 x 2 cards; phone: stacked, the pop-up scrolls.
  */
 export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: () => void }) {
@@ -37,30 +52,25 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
     {
       icon: 'home',
       name: 'Homeowners',
-      body: 'Keep your home’s record and a maintenance plan, and let your agent get pros booked, always with your OK.',
+      body: 'Keep a record and a maintenance plan for your home, a second home or your rentals, and let your agent get pros booked, always with your OK.',
       role: 'homeowner',
       demo: 'Current homeowner',
     },
     {
-      icon: 'dashboard',
-      name: 'Landlords',
-      body: 'Keep every rental maintained. Tenants report issues and you approve the work, across one home or a whole portfolio.',
-      role: 'landlord',
-      demo: 'Current landlord',
+      icon: 'service',
+      name: 'Pros',
+      body: 'Get job requests from homeowners’ agents, send quotes and get paid when the work is signed off. Bring your team.',
+      role: 'pro',
+      demo: 'Current pro',
     },
     {
       icon: 'users',
-      name: 'Tenants',
-      body: 'Report an issue, choose when a pro can come in, and confirm when the project’s done.',
+      name: 'Tenants and caregivers',
+      body: 'Join a home when its owner invites you: report issues, choose when a pro can come in and follow the work.',
+      note: 'By invitation only',
       role: 'tenant',
       demo: 'Current tenant',
-    },
-    {
-      icon: 'service',
-      name: 'Pros',
-      body: 'Get job requests from homeowners’ agents, send quotes and get paid when the work is signed off.',
-      role: 'pro',
-      demo: 'Current pro',
+      newLabel: 'Open an invite',
     },
     {
       icon: 'help',
@@ -110,11 +120,12 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
               {u.role ? (
                 <>
                   <Button size="small" onClick={() => start(u.role!, 'new')}>
-                    {NEW_USER_LABEL[u.role]}
+                    {u.newLabel ?? NEW_USER_LABEL[u.role]}
                   </Button>
                   <Button variant="secondary" size="small" onClick={() => start(u.role!, 'current')}>
                     {u.demo}
                   </Button>
+                  {u.note && <p className="hc-small hc-muted hc-who__note">{u.note}</p>}
                 </>
               ) : u.staff ? (
                 <>

@@ -111,3 +111,5 @@
 .hc-c95-fact { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
 .hc-c95-fact > .hc-icon { flex-shrink: 0; }
 .hc-c95-fact--active > .hc-icon { color: var(--hc-success); }
+/* Review change: a property transferred to its buyer: the records tabs are read-only */
+.hc-c95-frozen { opacity: 0.75; }
