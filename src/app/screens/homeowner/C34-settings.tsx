@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
@@ -14,7 +13,7 @@ import { useManagers } from './_managers';
 import { setCompanyName, useCompanyName } from '../../prototype/portfolio';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
-import { AccountSwitcherCard } from '../../shells/AccountSwitcher';
+import { AccountSwitcherCard, useMyAccounts } from '../../shells/AccountSwitcher';
 import { setSignedInAs } from '../../prototype/accounts';
 import { SIDE_NAV_MODES, setSideNavMode, useSideNavMode, type SideNavMode } from '../../prototype/sideNavMode';
 import { WebShell } from '../../shells/WebShell';
@@ -67,12 +66,12 @@ function SettingsPage(_: ScreenProps) {
             : { ...homeowner, phone: demoAccount.phone };
   const { home } = useCurrentHome();
   const role = isLandlord ? 'landlord' : isTenant ? 'tenant' : 'homeowner';
-  // Review change: on web the homeowner's Account is split in two menu items: Account (Profile, Billing, Activity Log)
-  // and Settings (?view=settings: sign-in, connected accounts, privacy, your data). The phone and the landlord's and
-  // tenant's Account keep everything on one page.
+  // Review change: the homeowner's web Account and Settings are one menu item again (Account), one page in two groups:
+  // You (the same in every account you switch to: profile, sign-in, connected accounts, appearance, privacy, your data)
+  // and This account (changes when you switch: billing), then the Activity Log tab. An old Settings link
+  // (?view=settings) opens the same page.
   const isOwner = role === 'homeowner';
-  const [params] = useSearchParams();
-  const settingsView = isOwner && params.get('view') === 'settings';
+  const openAccount = useMyAccounts().current;
   // Billing opened from the homeowner's Account says Back to account
   const billingFrom = isOwner ? '?from=account' : '?from=settings';
   const [pros, setPros] = useState(true);
@@ -342,7 +341,6 @@ function SettingsPage(_: ScreenProps) {
       <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
       {/* Review change: no Export my data for tenants */}
       {!isTenant && exportRow}
-      {!isLandlord && !isTenant && deactivateHomeRow}
       <DetailRow
         label="Deactivate account"
         value="You can reactivate any time"
@@ -400,36 +398,47 @@ function SettingsPage(_: ScreenProps) {
     </Card>
   );
 
-  // Review change: the homeowner's web Settings page (the Settings menu item): sign-in, connected accounts, appearance,
-  // privacy and your data, no tabs
-  if (settingsView)
-    return (
-      <WebShell role={role} nav="settings" className="hc-c34">
-        <div className="hc-web">
-          <h1 className="hc-h2">Settings</h1>
-          <div className="hc-web__cols">
-            <div className="hc-c34-web__col hc-web__col">
-              {signInCard}
-              {connectedCard}
-            </div>
-            <div className="hc-c34-web__col hc-web__col">
-              {appearanceCard}
-              {privacyCard}
-            </div>
-            <div className="hc-c34-web__col hc-web__col">{accountCard}</div>
-          </div>
-        </div>
-        {dialogs}
-      </WebShell>
-    );
-
-  // Review change: the homeowner's web Account: Profile and Billing (the rest moved to Settings), then Log out
+  // Review change: the homeowner's web Account, in two groups: You, then This account (billing), then Log out
   const ownerAccount = (
     <>
-      <div className="hc-web__cols">
-        <div className="hc-c34-web__col hc-web__col">{profileCard}</div>
-        <div className="hc-c34-web__col hc-web__col">{billingCard}</div>
-      </div>
+      <section className="hc-c34-group" aria-labelledby="hc-c34-you">
+        <div className="hc-c34-group__head">
+          <h2 id="hc-c34-you" className="hc-h3">You</h2>
+          <p className="hc-small hc-muted">The same in every account you switch to.</p>
+        </div>
+        <div className="hc-web__cols">
+          <div className="hc-c34-web__col hc-web__col">
+            {profileCard}
+            {signInCard}
+          </div>
+          <div className="hc-c34-web__col hc-web__col">
+            {connectedCard}
+            {appearanceCard}
+          </div>
+          <div className="hc-c34-web__col hc-web__col">
+            {privacyCard}
+            {accountCard}
+          </div>
+        </div>
+      </section>
+      <section className="hc-c34-group" aria-labelledby="hc-c34-this">
+        <div className="hc-c34-group__head">
+          <h2 id="hc-c34-this" className="hc-h3">This account</h2>
+          <p className="hc-small hc-muted">
+            {openAccount ? `${openAccount.name} · ${openAccount.detail}. ` : ''}Changes when you switch accounts; Activity Log shows this account’s activity.
+          </p>
+        </div>
+        <div className="hc-web__cols">
+          <div className="hc-c34-web__col hc-web__col">{billingCard}</div>
+          <div className="hc-c34-web__col hc-web__col">
+            <Card padding="large" gap={1}>
+              <h2 className="hc-large-bold">Your home</h2>
+              {deactivateHomeRow}
+            </Card>
+          </div>
+          <div className="hc-c34-web__col hc-web__col" />
+        </div>
+      </section>
       {logOut}
     </>
   );
@@ -470,7 +479,7 @@ function SettingsPage(_: ScreenProps) {
     <WebShell role={role} nav="account" className="hc-c34">
       <div className="hc-web">
         <h1 className="hc-h2">Account</h1>
-        {withTabs(webSettings, isOwner ? 'Profile' : 'Settings')}
+        {withTabs(webSettings)}
       </div>
       {dialogs}
     </WebShell>

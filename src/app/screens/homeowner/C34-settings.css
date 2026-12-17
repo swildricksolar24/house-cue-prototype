@@ -80,3 +80,9 @@
 .hc-c34-log__error { margin: 0; color: var(--hc-danger); }
 .hc-c34-log__actions { display: flex; justify-content: flex-end; gap: var(--hc-space-3); }
 .hc-mobile-shell .hc-c34-log__actions > .hc-button { flex: 1 1 0; }
+
+/* Review change: the homeowner's web Account in two groups, You and This account */
+.hc-c34-group { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-c34-group + .hc-c34-group { margin-top: var(--hc-space-4); }
+.hc-c34-group__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--hc-space-1) var(--hc-space-3); }
+.hc-c34-group__head > * { margin: 0; }

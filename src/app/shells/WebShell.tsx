@@ -161,7 +161,8 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // page that is also a setup step. Review change: the homeowner's Settings is its own menu item now, so theirs sit under
   // Settings; a page opened from their Account (?from=account, e.g. Billing) sits under Account
   const from = new URLSearchParams(useLocation().search).get('from');
-  const fromNav = from === 'settings' ? (r === 'homeowner' ? 'settings' : 'account') : from === 'account' ? 'account' : null;
+  // Review change: Settings and Account are one menu item again (Account)
+  const fromNav = from === 'settings' || from === 'account' ? 'account' : null;
   const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromNav ? (fromNav as RoleNavKey[R]) : nav;
   // Review change: a homeowner with one property gets the shorter menu (homeownerSinglePropertyMenu): Property above Find a
   // Pro, no Overview section; Property opens that property's page. The all-properties Appliances, Plan, Projects and

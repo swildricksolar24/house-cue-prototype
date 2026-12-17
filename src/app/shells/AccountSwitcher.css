@@ -187,3 +187,6 @@
 /* Review change: a property a Pro business manages, under that business */
 .hc-account-menu__item--sub { padding-left: var(--hc-space-8); }
 .hc-account-menu { max-height: min(80vh, 640px); overflow-y: auto; }
+/* Review change: Account settings and Sign out, icon and label only */
+.hc-account-menu__item--plain { gap: var(--hc-space-3); padding-top: var(--hc-space-2); padding-bottom: var(--hc-space-2); }
+.hc-account-menu__item--plain > svg { flex-shrink: 0; margin: 0 8px; color: var(--hc-text-muted); }

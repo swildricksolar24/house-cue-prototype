@@ -19,7 +19,7 @@ export type NavItem<K extends string = string> = {
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 /** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
-export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'settings' | 'help' | 'agent' | 'jobs' | 'account';
+export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'help' | 'agent' | 'jobs' | 'account';
 
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
@@ -56,8 +56,8 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     // Review change: Records is gone from the menu (split up, screens/homeowner/_home-records.tsx); the separator is after Documents
     { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true, dividerAfter: true },
     // Review change: Settings (split out of Account) and Help above Account, web menu only, after a separator
-    { key: 'settings', label: 'Settings', icon: 'settings', to: '/settings', webOnly: true, section: 'General' },
-    { key: 'help', label: 'Help', icon: 'help', to: '/help', webOnly: true },
+    // Review change: no Settings item: Account holds the settings too (C34)
+    { key: 'help', label: 'Help', icon: 'help', to: '/help', webOnly: true, section: 'General' },
     { key: 'account', label: 'Account', icon: 'account', to: '/account' },
   ],
   landlord: [
@@ -81,7 +81,7 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
  */
 export const homeownerSinglePropertyMenu: NavItem<HomeownerNavKey>[] = (() => {
   const get = (k: HomeownerNavKey) => roleNavItems.homeowner.find((i) => i.key === k)!;
-  return [get('home'), get('agent'), get('messages'), { ...get('house'), section: undefined }, get('findPro'), get('settings'), get('help'), get('account')];
+  return [get('home'), get('agent'), get('messages'), { ...get('house'), section: undefined }, get('findPro'), get('help'), get('account')];
 })();
 
 /** Applies a `paths` override ({ key: '/route' }) to a nav config. */

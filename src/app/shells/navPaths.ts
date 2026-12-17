@@ -36,8 +36,7 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   plan: 'C11',
   agent: 'C09',
   jobs: 'C40',
-  // Review change: Settings is the Account page's settings on their own (C34 ?view=settings); Help opens C32
-  settings: 'C34?view=settings',
+  // Review change: Help opens C32 (no Settings item: Account, C34, holds the settings too)
   help: 'C32',
   account: 'C34',
 });

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../components/Icon/Icon';
 import { Button } from '../../components/Button/Button';
 import { homeowner, landlord, pro, sampleInvites } from '../data/sample';
-import { useAccounts } from '../prototype/accounts';
+import { setSignedInAs, useAccounts } from '../prototype/accounts';
 import { useCurrentHome } from '../prototype/HomeContext';
 import { screenPath, stepPath } from '../prototype/journeys';
 import { useManagedPlacement } from '../prototype/managedPlacement';
@@ -36,7 +36,8 @@ import './AccountSwitcher.css';
  * - Pro: each of your Pro businesses (you can have several, e.g. an electric company and a property management
  *   company); under one, the properties it manages, when you accepted a property manager invite for it
  * Then Add your home (if you have none), Add a Pro business (always), and See all accounts, the same list on its own
- * page (Choose an account, /accounts).
+ * page (Choose an account, /accounts). Review change: then two shortcuts, Account settings (the open account's Account
+ * page: C34, or V24 for a Pro business) and Sign out.
  * - Web: at the top of the side menu (homeowner, landlord and pro), opening a menu under it
  * - Phone: a card at the top of the Account tab, opening a bottom sheet
  * Prototype: the demo people (Marty, Biff, Jordan) can add accounts; a new user who just signed up has only theirs.
@@ -319,6 +320,28 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
           </span>
         </button>
       )}
+      <div className="hc-account-menu__divider" role="separator" />
+      <button
+        type="button"
+        role="menuitem"
+        className="hc-account-menu__item hc-account-menu__item--plain"
+        onClick={() => go(me.side === 'pro' ? screenPath('V24', 'pro') : screenPath('C34', me.side === 'landlord' ? 'landlord' : 'homeowner'))}
+      >
+        <Icon name="settings" size={20} />
+        <span className="hc-account-menu__name">Account settings</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        className="hc-account-menu__item hc-account-menu__item--plain"
+        onClick={() => {
+          setSignedInAs(null);
+          go(screenPath('C39', 'homeowner'));
+        }}
+      >
+        <Icon name="arrow-back" size={20} />
+        <span className="hc-account-menu__name">Sign out</span>
+      </button>
     </>
   );
 }
