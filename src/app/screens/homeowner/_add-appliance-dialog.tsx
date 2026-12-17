@@ -33,7 +33,7 @@ const EMPTY: Values = { room: '', type: '', name: '', brand: '', model: '', seri
 /**
  * Review change: Add Appliance as a pop-up over the page you're on (a room's Appliances tab, My Home's Appliances tab),
  * so adding one doesn't take you away. From a room the room is set and the types are the ones common there; elsewhere
- * Room comes first and the whole Care Library list is offered. The item is kept like one from the Systems and
+ * the whole Care Library list is offered, and Room is optional and last (no room: Whole home). The item is kept like one from the Systems and
  * appliances form (_items.ts addItem).
  * Review change: Scan the Label at the top: a photo of the serial plate or label (taken on the phone, chosen on the web)
  * and the agent fills in the appliance, brand, model and serial for you to check before adding.
@@ -96,12 +96,13 @@ export function AddApplianceDialog({ room, onSaved, onCancel }: { room?: string;
       title={room ? `Add Appliance to ${room}` : 'Add Appliance'}
       submitLabel="Add Appliance"
       fields={[
-        ...(room || rooms.length === 0 ? [] : [{ key: 'room', label: 'Room', field: { kind: 'select' as const, options: rooms } }]),
         { key: 'type', label: 'Appliance', field: { kind: 'select', options: types }, otherField: false },
         { key: 'name', label: 'Appliance Name', field: { kind: 'text', placeholder: 'e.g. Wine fridge' }, showIf: (v) => v.type === 'Other' },
         { key: 'brand', label: 'Brand', field: { kind: 'select', options: BRANDS } },
         { key: 'model', label: 'Model', field: { kind: 'text', placeholder: 'e.g. NL-50G-T2' } },
         { key: 'serial', label: 'Serial', field: { kind: 'text', placeholder: 'On the label' }, optional: true },
+        // Review change: Room isn't needed, so it's optional and at the end
+        ...(room || rooms.length === 0 ? [] : [{ key: 'room', label: 'Room', field: { kind: 'select' as const, options: rooms }, optional: true }]),
       ]}
       values={values}
       busy={scan === 'reading'}

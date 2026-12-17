@@ -941,11 +941,15 @@ function PropertyPage(_: ScreenProps) {
       if (!tabs) return;
       box.style.setProperty('--hc-dt-sticky-top', `${(parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight}px`);
     };
-    // Once the list's head is pinned (right under the tabs) it gets a line and a soft shadow, so the rows going under it
-    // don't look cut off
+    // Once scrolling pins the list's head it gets a line and a soft shadow, so the rows going under it don't look cut
+    // off. At rest it already sits right under the tabs, so "pinned" means it has moved down inside its list (it's the
+    // list's first child: at rest its top is the list's top plus its own margin).
     const onScroll = () => {
       const head = box.querySelector<HTMLElement>('.hc-dt__top--sticky');
-      if (head && tabs) head.classList.toggle('is-stuck', head.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom < 1);
+      const list = head?.parentElement;
+      if (!head || !list) return;
+      const moved = head.getBoundingClientRect().top - list.getBoundingClientRect().top - (parseFloat(getComputedStyle(head).marginTop) || 0);
+      head.classList.toggle('is-stuck', moved > 0.5);
     };
     set();
     onScroll();

@@ -141,7 +141,8 @@ export default function AddSystems(_: ScreenProps) {
     device === 'mobile'
       ? { name: category && category !== 'Other' ? category : 'Water Heater', brand: 'Northline', model: 'NL-50G-T2', serial: 'Q1018 4512 3', room, installed: 2018 }
       : { name: category, brand, model: model.trim(), serial, room };
-  const complete = (device === 'mobile' || (!!category && !!brand && !!model.trim())) && (!!room || noRooms);
+  // Review change: Room is optional (no room: Whole home)
+  const complete = device === 'mobile' || (!!category && !!brand && !!model.trim());
   // In the setup flow the item is kept when the step's Save passes its checks (Save item or the bar's Save)
   const keepRef = useRef<() => void>(() => {});
   keepRef.current = () => {
@@ -152,19 +153,14 @@ export default function AddSystems(_: ScreenProps) {
     window.addEventListener(SETUP_SAVED_EVENT, onSaved);
     return () => window.removeEventListener(SETUP_SAVED_EVENT, onSaved);
   }, []);
-  // Review change: a stepped form: Room first, then Category, then Brand, then Model and Serial; each is greyed out
-  // (with "Choose a … first" under it) until the one before it is chosen. With no rooms yet it starts at Category. In
-  // the setup flow a greyed-out field still counts as missing (data-setup-required). Phone: Room comes before the item
-  // type chips, which wait for it.
-  const roomDone = !!room || noRooms;
-  const roomCategories = categoriesFor(room);
-  const quickPicks = quickPicksFor(room);
-  // A new room keeps the category if it's common there too, else clears it
-  const pickRoom = (r: string) => {
-    setRoom(r);
-    if (category && !categoriesFor(r).includes(category) && !quickPicksFor(r).includes(category)) setCategory('');
-  };
-  const brandOpen = roomDone && !!category;
+  // Review change: a stepped form: Category, then Brand, then Model and Serial; each is greyed out (with "Choose a …
+  // first" under it) until the one before it is chosen. In the setup flow a greyed-out field still counts as missing
+  // (data-setup-required). Room is optional and last, so the types are the whole Care Library list (they no longer
+  // narrow to the room's). Phone: the item type chips, then Room.
+  const roomCategories = categoriesFor('');
+  const quickPicks = quickPicksFor('');
+  const pickRoom = setRoom;
+  const brandOpen = !!category;
   const modelOpen = brandOpen && !!brand;
   const saveItem = () => {
     if (fromSetup) return requestSetupSave();
@@ -382,9 +378,9 @@ export default function AddSystems(_: ScreenProps) {
             <DetailRow label="Serial · please check" value="Q1018 4512 3" actionDisabled />
             <DetailRow label="Made · from serial" value="October 2018" actionDisabled />
           </div>
-          {/* Review change: the room starts unchosen for everyone */}
+          {/* Review change: the room starts unchosen for everyone; it's optional */}
           <Select
-            label="Room" required
+            label="Room"
             hideLabel
             placeholder={roomPlaceholder}
             options={roomOptions}
@@ -429,16 +425,6 @@ export default function AddSystems(_: ScreenProps) {
           Upload a photo
         </Button>
         {photoField}
-        {/* Review change: stepped, like web: the room first, then the item type */}
-        <Select
-          label="Room" required
-          placeholder={roomPlaceholder}
-          options={roomOptions}
-          disabled={noRooms}
-          helper={roomHelper}
-          value={room}
-          onValueChange={pickRoom}
-        />
         <ChipGroup role="radiogroup" aria-label="Item type">
           {quickPicks.map((c) => (
             <Chip
@@ -446,14 +432,14 @@ export default function AddSystems(_: ScreenProps) {
               role="radio"
               aria-checked={category === c}
               selected={category === c}
-              disabled={!roomDone}
               onClick={() => setCategory(c)}
             >
               {c}
             </Chip>
           ))}
         </ChipGroup>
-        {!roomDone && <p className="hc-small hc-muted">Choose a room first.</p>}
+        {/* Review change: Room is optional, after the item type */}
+        <Select label="Room" placeholder={roomPlaceholder} options={roomOptions} disabled={noRooms} helper={roomHelper} value={room} onValueChange={pickRoom} />
         {/* Review change: in the setup flow its Cancel / Save bar replaces the bottom actions, so they sit here instead */}
         {fromSetup && (
           <div className="hc-c05-inline-actions">
@@ -487,23 +473,12 @@ export default function AddSystems(_: ScreenProps) {
             done, next step); from the list it goes back to the list. */}
         <Card className="hc-c05-card" padding="large" gap={3}>
           <h2 className="hc-large-bold">Pick from the Care Library</h2>
-          {/* Review change: Room comes first; every dropdown in this form shows its label (Room, Category, Brand) */}
+          {/* Review change: every dropdown in this form shows its label (Category, Brand, Room) */}
           {/* Review change: the form starts blank for everyone: nothing chosen in the dropdowns, model and serial
               empty with the sample answers as placeholders (Homeowner Demo in the helper menu fills them in) */}
           <Select
-            label="Room" required
-            placeholder={roomPlaceholder}
-            options={roomOptions}
-            disabled={noRooms}
-            helper={roomHelper}
-            value={room}
-            onValueChange={pickRoom}
-          />
-          <Select
             label="Category" required
             placeholder="Choose a category"
-            disabled={!roomDone}
-            helper={roomDone ? undefined : 'Choose a room first.'}
             data-setup-required
             // Review change: options show just the category ("Water heater"), no "Category:" prefix
             options={roomCategories.map((c) => ({ value: c, label: c }))}
@@ -531,6 +506,8 @@ export default function AddSystems(_: ScreenProps) {
             data-setup-required
           />
           <Input label="Serial number" data-setup-optional placeholder="e.g. Q1018 4512 3" value={serial} onValueChange={setSerial} disabled={!modelOpen} />
+          {/* Review change: Room is optional and last (no room: Whole home) */}
+          <Select label="Room" data-setup-optional placeholder={roomPlaceholder} options={roomOptions} disabled={noRooms} helper={roomHelper} value={room} onValueChange={pickRoom} />
         </Card>
         <Card className="hc-c05-card" padding="large" gap={3}>
           <h2 className="hc-large-bold">Or upload a label photo</h2>
