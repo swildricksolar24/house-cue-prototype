@@ -4,13 +4,16 @@ import { useCurrentHome } from './HomeContext';
 import { useNewUser } from './newUser';
 
 /**
- * Review change: rental tools on the home account. A rental property gets a Rental tab (screens/homeowner/_rental-tab.tsx):
- * - Long-Term Rental: its units and tenants, tenant requests, the approval limit (one per property) and move-outs
- * - Short-Term Rental (like Airbnb): its stays and the turnover between them (cleaning to book), and the approval limit
+ * Review change: rentals on the home account, with no tab or page of their own. What a rental needs lives where the
+ * same thing lives for any property:
+ * - its work is projects (the Projects tab, screens/homeowner/_rental-projects.tsx): a long-term rental's tenant
+ *   requests and move-out turnovers, a short-term rental's turnover cleanings
+ * - a long-term rental's units are on Details, its tenants on People (invited to a vacant unit)
+ * - the approval limit (one per property) is in Settings
  * Maintenance only (no rent or lease amounts). Billed like any home on the plan, plus $2 a month for each unit after
- * the first. Co-hosts, cleaners and property managers are shared on the property (People tab). Kept for the tab
- * (sessionStorage), the new homeowner's apart. Prototype only: 4410 Pine Ridge Rd (long-term) has the sample tenant
- * and requests, 5530 E Saguaro Dr (short-term) the sample stays; any other rental starts empty.
+ * the first. Kept for the tab (sessionStorage), the new homeowner's apart. Prototype only: 4410 Pine Ridge Rd
+ * (long-term) has the sample tenant and requests, 5530 E Saguaro Dr (short-term) the sample cleanings; any other rental
+ * starts empty.
  */
 export const RENTAL_TYPE = LONG_TERM_RENTAL;
 export const EXTRA_UNIT_PRICE = 2;
@@ -29,13 +32,13 @@ export type RentalRequest = {
   /** waiting = over the limit, asks you; auto = the agent approved it under your limit */
   status: 'waiting' | 'approved' | 'declined' | 'auto';
 };
-/** A short-term stay; cleaning is the turnover after its check-out */
-export type Stay = { id: string; guest: string; checkIn: string; checkOut: string; cleaning: 'needed' | 'booked' | 'done' };
+/** A short-term rental's turnover cleaning, on a guest's check-out day */
+export type Turnover = { id: string; date: string; /** the guest checking out */ after?: string; status: 'needed' | 'booked' | 'done' };
 export const TURNOVER_STEPS = ['Clean and restock', 'Check for damage', 'Change the door code'];
 export const CLEANING_PRICE = 140;
 export type MoveOutStep = { label: string; done: boolean };
 export type MoveOut = { id: string; unitId: string; tenant: string; date: string; steps: MoveOutStep[] };
-export type Rental = { units: RentalUnit[]; requests: RentalRequest[]; moveOuts: MoveOut[]; limit: number; stays?: Stay[] };
+export type Rental = { units: RentalUnit[]; requests: RentalRequest[]; moveOuts: MoveOut[]; limit: number; turnovers?: Turnover[] };
 
 export const MOVE_OUT_STEPS = ['Final walkthrough', 'Cleaning and repairs', 'Deposit check'];
 export const LIMIT_OPTIONS = [0, 100, 250, 500, 1000];
@@ -70,10 +73,10 @@ function sample(fresh: boolean, homeId: string): Rental {
       requests: [],
       moveOuts: [],
       limit: 150,
-      stays: [
-        { id: 'chen', guest: 'Chen family', checkIn: 'Dec 15, 2026', checkOut: 'Dec 19, 2026', cleaning: 'booked' },
-        { id: 'okafor', guest: 'Okafor family', checkIn: 'Dec 20, 2026', checkOut: 'Dec 27, 2026', cleaning: 'needed' },
-        { id: 'rivera', guest: 'Sam Rivera', checkIn: 'Dec 30, 2026', checkOut: 'Jan 3, 2027', cleaning: 'needed' },
+      turnovers: [
+        { id: 'chen', date: 'Dec 19, 2026', after: 'Chen family', status: 'booked' },
+        { id: 'okafor', date: 'Dec 27, 2026', after: 'Okafor family', status: 'needed' },
+        { id: 'rivera', date: 'Jan 3, 2027', after: 'Sam Rivera', status: 'needed' },
       ],
     };
   return { units: [{ id: 'main', name: 'Main house' }], requests: [], moveOuts: [], limit: 250 };
@@ -100,17 +103,24 @@ export const updateRental = (fresh: boolean, homeId: string, change: (r: Rental)
 export const tenantsOf = (fresh: boolean, homeId: string): Tenant[] =>
   isLongTermRental(fresh, homeId) ? getRental(fresh, homeId).units.flatMap((u) => (u.tenant ? [u.tenant] : [])) : [];
 
-/** What waits for you: a long-term rental's tenant requests over the limit, a short-term one's cleanings to book */
-export const waitingCount = (fresh: boolean, homeId: string) =>
-  isLongTermRental(fresh, homeId)
-    ? getRental(fresh, homeId).requests.filter((r) => r.status === 'waiting').length
-    : isShortTermRental(fresh, homeId)
-      ? (getRental(fresh, homeId).stays ?? []).filter((s) => s.cleaning === 'needed').length
-      : 0;
+/** A rental's projects that wait for you: tenant requests over the limit, cleanings to book */
+export type RentalWaiting = { title: string; detail: string };
+export function waitingFor(fresh: boolean, homeId: string): RentalWaiting[] {
+  const r = getRental(fresh, homeId);
+  if (isLongTermRental(fresh, homeId))
+    return r.requests.filter((q) => q.status === 'waiting').map((q) => ({ title: q.title, detail: `Tenant request · $${q.quote}, over your $${r.limit} limit` }));
+  if (isShortTermRental(fresh, homeId))
+    return (r.turnovers ?? []).filter((t) => t.status === 'needed').map((t) => ({ title: `Turnover cleaning · ${t.date}`, detail: 'To book' }));
+  return [];
+}
 
-/** "1 request" / "2 cleanings to book" */
-export const waitingLabel = (fresh: boolean, homeId: string, n: number) =>
-  isShortTermRental(fresh, homeId) ? `${n} ${n === 1 ? 'cleaning' : 'cleanings'} to book` : `${n} waiting`;
+/** How many projects a rental adds to its Projects tab (the rows _rental-projects.tsx shows) */
+export function rentalProjectCount(fresh: boolean, homeId: string): number {
+  const r = getRental(fresh, homeId);
+  if (isLongTermRental(fresh, homeId)) return r.requests.length + r.moveOuts.length;
+  if (isShortTermRental(fresh, homeId)) return (r.turnovers ?? []).length;
+  return 0;
+}
 
 /** Ends every tenant's access (they stop renting, it's inactive or removed); their past requests stay */
 export function endAllTenants(fresh: boolean, homeId: string) {
@@ -124,13 +134,13 @@ export function extraUnitCost(units: number): string | null {
   return extra > 0 ? `$${extra * EXTRA_UNIT_PRICE}/mo for ${extra} extra ${extra === 1 ? 'unit' : 'units'}` : null;
 }
 
-/** How many of the account's active properties are rentals (the menu shows Rentals from two) */
-export function useRentalCount(): number {
+/** Every active rental with projects waiting for you (the Dashboard's note) */
+export function useRentalsWaiting(): { homeId: string; address: string; items: RentalWaiting[] }[] {
   const { activeHomes } = useCurrentHome();
   const fresh = useNewUser() === 'homeowner';
   usePropertiesChanged();
   useRentalsChanged();
-  return activeHomes.filter((h) => isRental(fresh, h.id)).length;
+  return activeHomes.map((h) => ({ homeId: h.id, address: h.address, items: waitingFor(fresh, h.id) })).filter((x) => x.items.length);
 }
 
 export const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });

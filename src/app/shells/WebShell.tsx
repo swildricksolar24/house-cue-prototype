@@ -3,9 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Logo } from '../../components/Logo/Logo';
 import { Radio } from '../../components/Radio/Radio';
-import { homeownerRentalsItem, homeownerSinglePropertyMenu, roleNavItems, type AppRole, type NavItem, type RoleNavKey } from '../../components/TabBar/TabBar';
+import { homeownerSinglePropertyMenu, roleNavItems, type AppRole, type NavItem, type RoleNavKey } from '../../components/TabBar/TabBar';
 import { useSingleProperty } from '../prototype/HomeContext';
-import { useRentalCount } from '../prototype/rentals';
 import { WebSideNav } from '../../components/WebSideNav/WebSideNav';
 import { WebTopBar, type WebTopBarType } from '../../components/WebTopBar/WebTopBar';
 import { AGENT_PAUSED, useAgentPaused } from '../prototype/agentPaused';
@@ -170,13 +169,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const singleProperty = useSingleProperty();
   const single = r === 'homeowner' && singleProperty;
   const menuPaths = useMenuPaths(r);
-  // Review change: Rentals under Property once two or more active properties are rentals (prototype/rentals.ts)
-  const rentalCount = useRentalCount();
-  const baseItems = (single ? homeownerSinglePropertyMenu : roleNavItems[r]) as NavItem<RoleNavKey[R]>[];
-  const navItems =
-    r === 'homeowner' && !single && rentalCount >= 2
-      ? baseItems.flatMap((i) => (i.key === 'house' ? [i, homeownerRentalsItem as unknown as NavItem<RoleNavKey[R]>] : [i]))
-      : baseItems;
+  const navItems = (single ? homeownerSinglePropertyMenu : roleNavItems[r]) as NavItem<RoleNavKey[R]>[];
   const highlight = (single && ['appliances', 'plan', 'jobs', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
   // Setup steps: Save turns on once something on the page is edited
   const setupEdits = useSetupEdits();

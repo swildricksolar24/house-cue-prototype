@@ -62,9 +62,9 @@ import {
 import { homeItemsFor, listOrder, setSystemItem, type SystemKey, useItemsChanged } from './_items';
 import { getSavedHome } from './_onboarding';
 import { PageTabs, type PageTab } from './_page-tabs';
-import { RentalTab } from './_rental-tab';
-import { RentalsPage } from './_rentals-page';
-import { endAllTenants, isRental, RENTAL_TYPE, tenantsOf, useRentalsChanged, waitingCount } from '../../prototype/rentals';
+import { RentalProjects } from './_rental-projects';
+import { ApprovalLimitCard, RentalUnits } from './_rental-setup';
+import { endAllTenants, isRental, RENTAL_TYPE, rentalProjectCount, tenantsOf, useRentalsChanged } from '../../prototype/rentals';
 import { loadRooms } from './_rooms';
 import './C79-portfolio-dashboard.css';
 import './C95-home.css';
@@ -327,6 +327,8 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
           )}
         </div>
       </FieldGroup>
+      {/* Review change: a long-term rental's units (_rental-setup.tsx); its tenants are on People */}
+      <RentalUnits fresh={fresh} disabled={!!off} />
       <FieldGroup title="Address">
         <Input className="hc-c95-wide" label="Street Address" required placeholder="e.g. 2218 W Palm Ln" {...text('street')} />
         {/* Review change: a second line for an apartment, suite or unit */}
@@ -431,7 +433,7 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
       {stopRenting && (
         <FormDialog
           title="Stop renting this property?"
-          description={`${renters.map((r) => r.name).join(', ')} ${renters.length === 1 ? 'loses' : 'lose'} access: they can no longer report issues or see the property in HouseCue. The Rental tab goes away; its units and past requests come back if you make it a rental again.`}
+          description={`${renters.map((r) => r.name).join(', ')} ${renters.length === 1 ? 'loses' : 'lose'} access: they can no longer report issues or see the property in HouseCue. Its units and past requests come back if you make it a long-term rental again.`}
           fields={[]}
           values={{}}
           submitLabel="Stop Renting"
@@ -533,6 +535,8 @@ function SettingsTab({ fresh }: { fresh: boolean }) {
         {toggle('preferPast', 'Prefer pros you’ve used before')}
         {toggle('askBeforeEntry', 'Ask before anyone comes in while you’re away')}
       </Card>
+      {/* Review change: a rental's approval limit (_rental-setup.tsx) */}
+      <ApprovalLimitCard fresh={fresh} />
       {/* Review change: no descriptions on this tab; the two pages are plain links */}
       <Card padding="large" gap={3}>
         <h3 className="hc-large-bold">More agent settings</h3>
@@ -559,8 +563,6 @@ export default function Home(props: ScreenProps) {
   // Review change: the menu's Appliances, Documents and Records: that kind of record for all properties (?all=<kind>)
   const all = params.get('all');
   if (all === 'appliances' || all === 'documents') return <AllPropertiesPage kind={all as AllKind} />;
-  // Review change: the menu's Rentals (two or more rental properties)
-  if (all === 'rentals') return <RentalsPage />;
   if (!params.get('tab') && !params.get('item')) return <PropertiesList />;
   return <PropertyPage {...props} />;
 }
@@ -698,17 +700,25 @@ function PropertyPage(_: ScreenProps) {
         none('Nothing planned for this property yet.')
       ),
     },
+    // Review change: a rental's own projects (tenant requests, move-outs, turnover cleanings: _rental-projects.tsx) come
+    // first, above the property's other projects
     {
       id: 'jobs',
       label: 'Projects',
-      count: hasRecords ? projectCount : undefined,
-      content: hasRecords ? (
-        <Embedded>
-          <MyJobs variant="" />
-        </Embedded>
-      ) : (
-        none('No projects for this property yet.')
-      ),
+      count: (hasRecords ? projectCount : 0) + rentalProjectCount(fresh, home.id) || undefined,
+      content:
+        hasRecords || isRental(fresh, home.id) ? (
+          <div className="hc-c95-stack">
+            <RentalProjects key={home.id} fresh={fresh} />
+            {hasRecords && (
+              <Embedded>
+                <MyJobs variant="" />
+              </Embedded>
+            )}
+          </div>
+        ) : (
+          none('No projects for this property yet.')
+        ),
     },
     {
       id: 'documents',
@@ -723,17 +733,6 @@ function PropertyPage(_: ScreenProps) {
         none('No documents for this property yet.')
       ),
     },
-    // Review change: a rental property's tenants, their requests, its approval limit and move-outs (_rental-tab.tsx)
-    ...(isRental(fresh, home.id)
-      ? [
-          {
-            id: 'rental',
-            label: 'Rental',
-            count: off ? undefined : waitingCount(fresh, home.id) || undefined,
-            content: off ? none('Rental tools are off while this property is inactive. Reactivate it to have tenants again.') : <RentalTab key={home.id} fresh={fresh} />,
-          },
-        ]
-      : []),
     // Review change: People, who the property is shared with (co-owners, caregivers, property managers and a long-term
     // rental's tenants): C35 People and access, shown in the tab
     {

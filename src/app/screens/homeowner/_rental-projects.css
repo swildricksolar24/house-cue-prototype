@@ -1,0 +1,22 @@
+/* A rental's projects on its Projects tab (_rental-projects.tsx, review change) */
+.hc-rental__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-rental__head > h2 { margin: 0; }
+.hc-rental__note { display: inline-flex; align-items: center; gap: var(--hc-space-1); margin: 0; color: var(--hc-success); }
+.hc-rental__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  padding: var(--hc-space-3) 0;
+  border-top: 1px solid var(--hc-border);
+}
+.hc-rental__item > p { margin: 0; }
+.hc-rental__item--done { opacity: 0.7; }
+.hc-rental__item-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-rental__pills { display: inline-flex; flex-wrap: wrap; gap: var(--hc-space-1); }
+.hc-rental__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); margin-top: var(--hc-space-1); }
+/* Details: the units of a long-term rental */
+.hc-rental-units { display: flex; flex-direction: column; grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
+.hc-rental-units > li { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; border-top: 1px solid var(--hc-border); }
+.hc-rental-units__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-rental-units__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2); grid-column: 1 / -1; }
+.hc-rental-units__foot > p { margin: 0; }

@@ -11,7 +11,7 @@ import { useCurrentHome } from '../../prototype/HomeContext';
 import { useHomeNickname } from '../../prototype/homeNickname';
 import { newHomeowner, useNewUser } from '../../prototype/newUser';
 import { getHomeRole } from '../../prototype/properties';
-import { RentalsCard } from './_rentals-page';
+import { RentalsWaitingNote } from './_rental-projects';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -169,8 +169,8 @@ export default function HomeDashboard(_: ScreenProps) {
         {/* Review change: the tenant Home's Requests and visits (same data, same UI; was Due soon, no See plan link),
             above the setup checklist */}
         <RequestsVisitsCard owner device="mobile" />
-        {/* Review change: your rentals' tenants and requests waiting, when any property is a rental */}
-        <RentalsCard />
+        {/* Review change: a note when a rental's projects wait for you (tenant requests, cleanings to book) */}
+        <RentalsWaitingNote />
         <h2 className="hc-large-bold">Your Home</h2>
         {homeTiles}
         {moneySaved}
@@ -245,8 +245,8 @@ export default function HomeDashboard(_: ScreenProps) {
               {homeTiles}
             </Card>
             <RequestsVisitsCard owner device="web" />
-            {/* Review change: your rentals' tenants and requests waiting, when any property is a rental */}
-            <RentalsCard />
+            {/* Review change: a note when a rental's projects wait for you (tenant requests, cleanings to book) */}
+            <RentalsWaitingNote />
             {moneySaved}
             {checklist}
           </div>

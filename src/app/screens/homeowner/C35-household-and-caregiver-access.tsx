@@ -26,6 +26,7 @@ import {
   type ShareRole,
 } from '../../prototype/propertyPeople';
 import { endAllTenants, getRental, isLongTermRental, updateRental, useRentalsChanged } from '../../prototype/rentals';
+import { TenantInviteDialog, vacantUnits } from './_rental-setup';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useEmbedded } from '../../shells/Embedded';
 import { FormDialog } from '../../shells/EditDialog';
@@ -88,7 +89,7 @@ const ROLE_NOTE: Record<Exclude<ShareRole, 'Tenant'>, string> = {
 /**
  * One dialog per person (Edit at the right of their row): their details, role and permissions (the five switches and
  * Spend limit), plus "Remove <name>". The same dialog invites someone ("Invite someone"). Review change: the roles are
- * Co-owner, Caregiver and Property manager (tenants are invited to a unit on the Rental tab); a new role's permissions
+ * Co-owner, Caregiver and Property manager (a long-term rental's tenants are invited to a vacant unit with Invite Tenant); a new role's permissions
  * start from that role's (prototype/propertyPeople.ts ROLE_PERMS) unless you change a switch. Checks: a name, an email
  * in the right format that isn't already on this property, and a role.
  */
@@ -203,6 +204,8 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
   const mine = myRole === 'Owner';
   const [editingId, setEditingId] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
+  // Review change: a long-term rental's tenants are invited here, to a vacant unit (units are on Details)
+  const [invitingTenant, setInvitingTenant] = useState<{ unitId?: string } | null>(null);
   const [turningOff, setTurningOff] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -217,6 +220,18 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
       })
     : [];
   const others: Member[] = [...people.map((p): Member => ({ ...p, icon: 'users' })), ...tenants];
+  const vacant = mine && !off ? vacantUnits(fresh, home.id) : [];
+  const tenantDialog = invitingTenant && (
+    <TenantInviteDialog
+      fresh={fresh}
+      unitId={invitingTenant.unitId}
+      onDone={(name) => {
+        setNote(`Invite sent to ${name}`);
+        setInvitingTenant(null);
+      }}
+      onCancel={() => setInvitingTenant(null)}
+    />
+  );
   const list: Member[] = [{ id: 'me', name: me.firstName, lastName: me.lastName, email: me.email, role: 'Owner', icon: 'account', owner: true }, ...others];
   const editing = others.find((m) => m.id === editingId);
   const emailsOf = (exceptId?: string) => list.filter((m) => m.id !== exceptId).map((m) => m.email.toLowerCase());
@@ -339,6 +354,26 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
           </div>
         );
       })}
+      {/* Review change: a long-term rental's vacant units, each with Invite Tenant */}
+      {vacant.map((u) => (
+        <div key={`vacant-${u.id}`} className="hc-c35-member-row">
+          <div className="hc-c35-member">
+            <span className="hc-c35-member__icon">
+              <Icon name="home" size={24} />
+            </span>
+            <span className="hc-c35-member__text">
+              <span className="hc-c35-member__name">
+                <span className="hc-medium-semibold">{u.name}</span>
+                <StatusPill label="Vacant" />
+              </span>
+              <span className="hc-small hc-muted">{u.note ?? 'No tenant yet'}</span>
+            </span>
+          </div>
+          <Button variant="secondary" size="small" onClick={() => setInvitingTenant({ unitId: u.id })}>
+            Invite Tenant
+          </Button>
+        </div>
+      ))}
     </div>
   );
 
@@ -365,7 +400,7 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
         ? 'Sharing is off while this property is inactive.'
         : nobody
           ? 'Only you have access. Invite a co-owner, a caregiver or a property manager.'
-          : `Use Edit to change someone’s role or what they can do.${isLongTermRental(fresh, home.id) ? ' Invite tenants to a unit on the Rental tab.' : ''}`}
+          : 'Use Edit to change someone’s role or what they can do.'}
     </p>
   );
   const status = note && (
@@ -421,6 +456,7 @@ export default function HouseholdAndCaregiverAccess(_: ScreenProps) {
     <>
       {memberDialog}
       {inviteDialog}
+      {tenantDialog}
       {turnOffDialog}
       {leaveDialog}
     </>
