@@ -972,7 +972,7 @@ function PropertyPage(_: ScreenProps) {
   // request (C22), which finds a 24/7 pro now. Not on an inactive property. Review change: on the web it's at the end of
   // the breadcrumb row, apart from the everyday icons by the title (was before them); on the phone, still before them.
   const emergency = !off && (
-    <Button variant="secondary" size="small" leadingIcon="caution" className="hc-c95-emergency__button" onClick={() => navigate(screenPath('C22', 'homeowner'))}>
+    <Button variant="secondary" size="small" leadingIcon="warning" className="hc-c95-emergency__button" onClick={() => navigate(screenPath('C22', 'homeowner'))}>
       Report Emergency
     </Button>
   );

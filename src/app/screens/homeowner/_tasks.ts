@@ -55,7 +55,23 @@ export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'With a 
 export type LinkKind = 'Appliance' | 'Project' | 'Service plan' | 'Document' | 'Budget item';
 /** `type`: what the record is, in a word, when the kind alone says too little (a Document is a Manual, Warranty…) */
 export type TaskLink = { kind: LinkKind; id: string; ref?: string; title: string; detail?: string; to: string; added?: boolean; type?: string };
-export type HistoryWhat = 'Done' | 'Skipped' | 'Snoozed' | 'Turned off' | 'Turned on' | 'Schedule changed' | 'Priority changed' | 'Added';
+/** Review change (task page): edits, notes, files and links are logged too, so History is the task's whole story */
+export type HistoryWhat =
+  | 'Done'
+  | 'Skipped'
+  | 'Snoozed'
+  | 'Turned off'
+  | 'Turned on'
+  | 'Schedule changed'
+  | 'Priority changed'
+  | 'Added'
+  | 'Edited'
+  | 'Notes changed'
+  | 'Files changed'
+  | 'Linked'
+  | 'Unlinked';
+/** Review change: History's filter: what was done to the task, and what was changed about it */
+export const HISTORY_DONE: HistoryWhat[] = ['Done', 'Skipped', 'Snoozed', 'Turned off', 'Turned on', 'Added'];
 export type HistoryEntry = { date: string; what: HistoryWhat; by?: string; note?: string; project?: TaskLink; stamp?: string };
 
 export type Task = {
@@ -319,6 +335,12 @@ const SAMPLE_EXTRAS: Extra[] = [
 /* ---------- what's saved for the visit ---------- */
 
 type TaskState = {
+  /** Review change: Edit Task changes these too (a maintenance plan task's name and notes are yours to change) */
+  title?: string;
+  type?: TaskType;
+  system?: string;
+  icon?: TaskIconKind;
+  notes?: string;
   due?: string | null;
   repeat?: Repeat | null;
   snoozed?: string;
@@ -372,6 +394,9 @@ const repeatEnds = (t: Task, next: string) => {
 export function completeTask(fresh: boolean, t: Task, stamp?: string) {
   if (stamp && (allState(fresh)[t.id]?.history ?? []).some((h) => h.stamp === stamp)) return;
   markTaskDone(t.id);
+  // Review change: the next time starts with no steps ticked
+  const steps = allSteps(fresh);
+  if (steps[t.id]) saveJson('session', stepsKey(fresh), { ...steps, [t.id]: [] });
   patch(fresh, t.id, (s) => {
     const next = t.repeat ? addRepeat(t.repeat.from === 'done' || !t.due ? TODAY : t.due, t.repeat) : s.due;
     // Review change: a repeat with an end stops once the next one would fall after it, or it's been done or skipped enough times
@@ -401,17 +426,71 @@ export function setPriority(fresh: boolean, t: Task, priority: TaskPriority) {
   if (priority === t.priority) return;
   patch(fresh, t.id, (s) => withEntry({ ...s, priority }, { date: TODAY, what: 'Priority changed', by: you, note: `${t.priority} to ${priority}` }));
 }
+/** "Added manual.pdf" / "Removed 2 files" / "Replaced photo.jpg" (review change: logged in History) */
+const filesNote = (before: TaskAttachment[], after: TaskAttachment[]) => {
+  const added = after.filter((a) => !before.some((b) => b.id === a.id));
+  const removed = before.filter((b) => !after.some((a) => a.id === b.id));
+  const replaced = after.filter((a) => before.some((b) => b.id === a.id && (b.name !== a.name || b.url !== a.url)));
+  const say = (verb: string, list: TaskAttachment[]) => (list.length === 1 ? `${verb} ${list[0].name}` : `${verb} ${list.length} files`);
+  return [added.length && say('Added', added), removed.length && say('Removed', removed), replaced.length && say('Replaced', replaced)].filter(Boolean).join(' · ');
+};
 export function setAttachments(fresh: boolean, t: Task, attachments: TaskAttachment[]) {
-  patch(fresh, t.id, (s) => ({ ...s, attachments }));
+  const note = filesNote(t.attachments, attachments);
+  patch(fresh, t.id, (s) => (note ? withEntry({ ...s, attachments }, { date: TODAY, what: 'Files changed', by: you, note }) : { ...s, attachments }));
+}
+/** Review change: the task's notes, changed on its Notes & Files tab */
+export function setNotes(fresh: boolean, t: Task, notes: string) {
+  const next = notes.trim();
+  if (next === (t.notes ?? '')) return;
+  patch(fresh, t.id, (s) => withEntry({ ...s, notes: next }, { date: TODAY, what: 'Notes changed', by: you, note: next ? undefined : 'Cleared' }));
+}
+/** Review change: Edit Task (the Add Task pop-up, filled in): one save, each kind of change logged */
+export type TaskEdit = { title: string; type: TaskType; system: string; icon: TaskIconKind; notes: string; attachments: TaskAttachment[]; due: string | null; repeat: Repeat | null; remind: number | null; priority: TaskPriority };
+export function editTask(fresh: boolean, t: Task, e: TaskEdit) {
+  const changed = [
+    e.title !== t.title && 'name',
+    e.type !== t.type && 'type',
+    e.system !== t.system && 'appliance',
+  ].filter(Boolean) as string[];
+  const notesChanged = e.notes.trim() !== (t.notes ?? '');
+  const scheduleChanged = e.due !== t.due || JSON.stringify(e.repeat) !== JSON.stringify(t.repeat) || (e.due ? e.remind : null) !== (t.due ? (t.remind ?? null) : null);
+  const files = filesNote(t.attachments, e.attachments);
+  patch(fresh, t.id, (s) => {
+    let next: TaskState = { ...s, title: e.title, type: e.type, system: e.system, icon: e.icon, notes: e.notes.trim(), attachments: e.attachments, priority: e.priority };
+    if (scheduleChanged) next = { ...next, due: e.due, repeat: e.repeat, remind: e.remind, snoozed: undefined, ended: false, doneOnce: false };
+    const entries: HistoryEntry[] = [
+      changed.length > 0 && { date: TODAY, what: 'Edited' as const, by: you, note: `Changed the ${changed.join(', ')}` },
+      notesChanged && { date: TODAY, what: 'Notes changed' as const, by: you, note: e.notes.trim() ? undefined : 'Cleared' },
+      files && { date: TODAY, what: 'Files changed' as const, by: you, note: files },
+      scheduleChanged && { date: TODAY, what: 'Schedule changed' as const, by: you, note: `${e.due ? `Due ${dayLabel(e.due)}` : 'No due date'} · ${repeatLong(e.repeat, e.due)}` },
+      e.priority !== t.priority && { date: TODAY, what: 'Priority changed' as const, by: you, note: `${t.priority} to ${e.priority}` },
+    ].filter(Boolean) as HistoryEntry[];
+    return entries.reduce(withEntry, next);
+  });
+}
+
+/* ---------- a task's steps, ticked off as you go (review change; saved for the visit, cleared when it's done) ---------- */
+
+const stepsKey = (fresh: boolean) => `hc-task-steps${fresh ? '-new' : ''}`;
+const allSteps = (fresh: boolean) => loadJson<Record<string, number[]>>('session', stepsKey(fresh), {});
+export function useStepsDone(id: string) {
+  signal.useChanges();
+  const fresh = useNewUser() === 'homeowner';
+  const done = allSteps(fresh)[id] ?? [];
+  const save = (list: number[]) => {
+    saveJson('session', stepsKey(fresh), { ...allSteps(fresh), [id]: list });
+    signal.emit();
+  };
+  return { done, toggle: (i: number) => save(done.includes(i) ? done.filter((x) => x !== i) : [...done, i]), reset: () => save([]) };
 }
 export function setTaskOff(fresh: boolean, t: Task, off: boolean) {
   patch(fresh, t.id, (s) => withEntry({ ...s, off }, { date: TODAY, what: off ? 'Turned off' : 'Turned on', by: you }));
 }
 export function linkTask(fresh: boolean, id: string, link: TaskLink) {
-  patch(fresh, id, (s) => ({ ...s, links: [...(s.links ?? []).filter((l) => linkKey(l) !== linkKey(link)), { ...link, added: true }], unlinked: (s.unlinked ?? []).filter((k) => k !== linkKey(link)) }));
+  patch(fresh, id, (s) => withEntry({ ...s, links: [...(s.links ?? []).filter((l) => linkKey(l) !== linkKey(link)), { ...link, added: true }], unlinked: (s.unlinked ?? []).filter((k) => k !== linkKey(link)) }, { date: TODAY, what: 'Linked', by: you, note: linkLabel(link) }));
 }
 export function unlinkTask(fresh: boolean, id: string, link: TaskLink) {
-  patch(fresh, id, (s) => ({ ...s, links: (s.links ?? []).filter((l) => linkKey(l) !== linkKey(link)), unlinked: [...(s.unlinked ?? []), linkKey(link)] }));
+  patch(fresh, id, (s) => withEntry({ ...s, links: (s.links ?? []).filter((l) => linkKey(l) !== linkKey(link)), unlinked: [...(s.unlinked ?? []), linkKey(link)] }, { date: TODAY, what: 'Unlinked', by: you, note: linkLabel(link) }));
 }
 export function addTask(fresh: boolean, t: Omit<CustomTask, 'id' | 'created'>) {
   const id = `task-${Date.now()}`;
@@ -476,7 +555,8 @@ export function useTasks() {
     const s = state[base.id] ?? {};
     const job = jobs.find((j) => j.task === base.id);
     const project = job && ownerProject(job);
-    const appliance = base.system ? applianceLink(base.system, fresh) : undefined;
+    const system = s.system ?? base.system;
+    const appliance = system ? applianceLink(system, fresh) : undefined;
     const links = [...(appliance ? [appliance] : []), ...base.links, ...(project ? [project] : []), ...(s.links ?? [])].filter(
       (l, i, all) => !(s.unlinked ?? []).includes(linkKey(l)) && all.findIndex((x) => linkKey(x) === linkKey(l)) === i,
     );
@@ -487,6 +567,13 @@ export function useTasks() {
     const status = statusOf(draft);
     return {
       ...base,
+      title: s.title ?? base.title,
+      type: s.type ?? base.type,
+      system,
+      icon: s.icon ?? base.icon,
+      // An edited type gets its own glyph (a chat for a follow-up, a bell for a reminder)
+      glyph: s.type ? (s.type === 'Follow-up' ? 'chat' : s.type === 'Reminder' ? 'notification' : system ? undefined : 'tasks') : base.glyph,
+      notes: s.notes !== undefined ? s.notes || undefined : base.notes,
       ref: refNumber('T', base.id),
       due,
       repeat,
@@ -502,7 +589,8 @@ export function useTasks() {
       safety: !!base.safety,
       links,
       project,
-      history: [...(s.history ?? []), ...(base.history ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1)),
+      // Newest first; on the same day, the latest change first (as saved)
+      history: [...(s.history ?? []), ...(base.history ?? [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
     };
   };
 

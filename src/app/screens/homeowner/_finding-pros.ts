@@ -263,6 +263,15 @@ export function taskOrigin(params: URLSearchParams) {
     ];
     return { parent: 'Properties', parentTo: propertiesPath(), nav: 'house' as const, trail, carry: `&item=${item.id}${viaList ? '&items=1' : ''}` };
   }
+  // Review change: a task opened from a property's Tasks tab stays under Property in the menu:
+  // Properties / <address> / Tasks / <task> (it showed under Tasks, the all-properties list)
+  if (params.get('from') === 'property') {
+    const trail: Crumb[] = [
+      { label: propertyAddressNow(), to: homeTab('property') },
+      { label: 'Tasks', to: homeTab('plan') },
+    ];
+    return { parent: 'Properties', parentTo: propertiesPath(), nav: 'house' as const, trail, carry: '&from=property' };
+  }
   if (params.get('from') === 'home') return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home' as const, trail: [] as Crumb[], carry: '&from=home' };
   // Review change: a saved job opened from My jobs (prototype/ownerJobs.ts) keeps My jobs as its start
   if (params.get('from') === 'jobs') return { parent: 'My projects', parentTo: screenPath('C40'), nav: 'jobs' as const, trail: [] as Crumb[], carry: '&from=jobs' };

@@ -114,7 +114,8 @@ function TasksScreen(_: ScreenProps) {
     </Banner>
   );
 
-  const open = (t: Task) => flow.go('C12', `?task=${t.id}`);
+  // Review change: from a property's Tasks tab the task page stays under Property (from=property: taskOrigin)
+  const open = (t: Task) => flow.go('C12', `?task=${t.id}${onProperty ? '&from=property' : ''}`);
   const pill = (t: Task) => <StatusPill label={t.status} tone={t.tone} />;
   // Review change: the task's priority dot before its reference number (no Priority column: the table has to fit)
   const sub = (t: Task) => (

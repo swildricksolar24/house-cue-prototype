@@ -2,7 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 /** `intro`: a line at the top of the tab's panel, before its content (review change: Explainer mode's snippet) */
-export type PageTab = { id: string; label: string; count?: number; content: ReactNode; intro?: ReactNode };
+/** Review change: the count can be text, e.g. a task's steps "2/5" */
+export type PageTab = { id: string; label: string; count?: number | string; content: ReactNode; intro?: ReactNode };
 
 /**
  * Review change: the tab row and tab content on a property's page and a unit's page (styles in C79's CSS). The chosen
@@ -55,7 +56,7 @@ export function PageTabs({ tabs, label }: { tabs: PageTab[]; label: string }) {
               }}
             >
               {t.label}
-              {t.count !== undefined && t.count > 0 && <span className="hc-c79-tab__count">{t.count}</span>}
+              {t.count !== undefined && (typeof t.count === 'string' || t.count > 0) && <span className="hc-c79-tab__count">{t.count}</span>}
             </button>
           );
         })}

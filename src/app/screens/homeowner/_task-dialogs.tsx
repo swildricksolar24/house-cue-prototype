@@ -6,6 +6,7 @@ import { useExplainer } from '../../shells/Explainer';
 import {
   addTask,
   dayLabel,
+  editTask,
   iconForSystem,
   linkKey,
   linkLabel,
@@ -177,6 +178,77 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
           attachments: readExtras(v.extras).attachments,
         });
         onSaved(id, v.title);
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
+
+/* ---------- Edit task (task page) ---------- */
+
+const TYPE_LABEL: Record<TaskType, string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Upkeep' };
+
+/**
+ * Review change (task page): Edit Task is the Add Task pop-up, filled in: the same headline, What and When, and the summary
+ * by its buttons, so a task is changed where it was set up. A maintenance plan task keeps its type and appliance (the plan
+ * set them); its name, notes, files, dates and priority are yours to change. Each kind of change is logged in History.
+ */
+export function EditTaskDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: boolean; onDone: (message: string) => void; onCancel: () => void }) {
+  const typeHelp = useExplainer('field-task-type');
+  const priorityHelp = useExplainer('field-task-priority');
+  const dueHelp = useExplainer('field-due');
+  const fromHelp = useExplainer('field-repeat-from');
+  const upkeep = task.type === 'Upkeep';
+  return (
+    <FormDialog
+      title="Edit Task"
+      submitLabel="Save Changes"
+      width="xwide"
+      sections={[
+        { id: 'what', title: 'What' },
+        { id: 'when', title: 'When' },
+      ]}
+      fields={[
+        { key: 'title', label: 'What Needs Doing', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
+        ...(upkeep
+          ? []
+          : ([
+              { key: 'type', label: 'Type', section: 'what', field: { kind: 'custom', render: (value, onChange) => <TypeButtons value={value} onChange={onChange} explain={!!typeHelp} /> } },
+              { key: 'system', label: 'Appliance or System', section: 'what', field: { kind: 'select', options: ['None', ...SYSTEM_NAMES(fresh)] }, optional: true, otherField: false },
+            ] as FormDialogField[])),
+        { key: 'extras', label: 'Notes and Attachments', section: 'what', optional: true, field: { kind: 'custom', render: (value, onChange) => <NotesAndAttachments value={value} onChange={onChange} /> } },
+        { ...dueField(dueHelp), section: 'when' },
+        { ...remindField, section: 'when' },
+        { key: 'priority', label: 'Priority', section: 'when', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} help={priorityHelp} /> } },
+        { ...repeatField(fromHelp), section: 'when' },
+      ]}
+      values={{
+        title: task.title,
+        type: TYPE_LABEL[task.type],
+        system: task.system || 'None',
+        extras: JSON.stringify({ notes: task.notes ?? '', attachments: task.attachments }),
+        due: task.due ?? '',
+        remind: remindLabel(task.remind),
+        priority: task.priority,
+        repeat: repeatValue(task.repeat),
+      }}
+      summary={addTaskSummary}
+      onSave={(v) => {
+        const x = readExtras(v.extras);
+        const system = upkeep ? task.system : v.system && v.system !== 'None' ? v.system : '';
+        editTask(fresh, task, {
+          title: v.title.trim() || task.title,
+          type: upkeep ? 'Upkeep' : (TYPES[v.type] ?? task.type),
+          system,
+          icon: upkeep || system === task.system ? task.icon : system ? iconForSystem(system, fresh) : 'wrench',
+          notes: x.notes,
+          attachments: x.attachments,
+          due: v.due || null,
+          repeat: readRepeat(v.repeat),
+          remind: readRemind(v),
+          priority: (v.priority || task.priority) as TaskPriority,
+        });
+        onDone('Saved your changes.');
       }}
       onCancel={onCancel}
     />
