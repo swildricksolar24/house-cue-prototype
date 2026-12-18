@@ -175,3 +175,8 @@
 .hc-c95-mobile-head:has(.hc-c95-emergency__button) > p { flex: 1 1 100%; }
 .hc-c95-mobile-head:has(.hc-c95-emergency__button) .hc-c95-records { flex: 1 1 100%; }
 .hc-c95-mobile-head .hc-c95-emergency__button { flex: 1 1 auto; }
+
+/* Review change: a tab's Explainer mode snippet (PageTab intro) keeps the web page's 24px above the next block, so the
+   Appliances and Tasks lists' pinned head (which reaches 24px up to cover what scrolls under it) doesn't cut it off */
+.hc-c95 .hc-c79-tabpanel > .hc-explainer { margin-bottom: var(--hc-space-2); }
+.hc-mobile-shell.hc-c95 .hc-c79-tabpanel > .hc-explainer { margin-bottom: 0; }

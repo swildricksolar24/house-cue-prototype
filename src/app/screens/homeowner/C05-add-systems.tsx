@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { TabTitle } from '../../shells/Explainer';
 import { usePropertyAddress } from '../../prototype/homeNickname';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { Navigate, useSearchParams } from 'react-router-dom';
@@ -294,7 +295,9 @@ export default function AddSystems(_: ScreenProps) {
   // while the items scroll (under the property page's own header)
   const titleHead = (
     <header className="hc-c05-web__head">
-      {device === 'mobile' ? <h2 className="hc-h4">Appliances</h2> : embedded ? <h2 className="hc-h3">Appliances</h2> : <h1 className="hc-h2">Appliances</h1>}
+      <TabTitle>
+        {device === 'mobile' ? <h2 className="hc-h4">Appliances</h2> : embedded ? <h2 className="hc-h3">Appliances</h2> : <h1 className="hc-h2">Appliances</h1>}
+      </TabTitle>
       <Button size={device === 'mobile' ? 'small' : undefined} onClick={() => setAddOpen(true)}>
         Add Appliance
       </Button>

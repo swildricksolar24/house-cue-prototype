@@ -1,0 +1,254 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Button } from '../../../components/Button/Button';
+import { Icon } from '../../../components/Icon/Icon';
+import { useFlow } from '../../prototype/flow';
+import { createSignal, loadJson, saveJson } from '../../prototype/store';
+import { addDays, TODAY } from './_tasks';
+import './_task-suggestions.css';
+
+/**
+ * Review change: the agent's suggestions for a property, in one list shared by
+ * - the suggestion box (TaskSuggestions) on each page a suggestion is about: Tasks, and Appliances or Budget for some.
+ *   One at a time, each with its action, Snooze (back in a week) and Skip (was Ignore); with more than one, Previous and
+ *   Next and "1 of 3" (wrapping round). The X hides the box on that page only (for the visit): the suggestions stay in
+ * - the Suggestions button (SuggestionsButton) in the property's header, by People: an agent icon with how many are
+ *   waiting, opening every one with its buttons, and at the bottom what's snoozed or skipped, to bring back.
+ * Snooze or Skip in either place takes it out of both. Kept for the visit (sessionStorage). Sample suggestions until the
+ * agent makes them.
+ */
+export type SuggestionPage = 'plan' | 'appliances' | 'budget';
+type Suggestion = { id: string; title: string; body: string; action: string; go: 'project' | 'service-plan' | 'savings'; pages: SuggestionPage[] };
+
+const SUGGESTIONS: Suggestion[] = [
+  {
+    id: 'bundle-hvac',
+    title: 'Bundle 2 HVAC tasks?',
+    body: 'Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.',
+    action: 'Ask',
+    go: 'project',
+    pages: ['plan'],
+  },
+  {
+    id: 'service-plan-ac',
+    title: 'Put your AC care on a service plan?',
+    body: 'Your AC needs a pro twice a year. A service plan books both visits for you, usually for less.',
+    action: 'View',
+    go: 'service-plan',
+    pages: ['plan', 'appliances'],
+  },
+  {
+    id: 'bundle-plumbing',
+    title: 'Bundle 2 plumbing tasks?',
+    body: 'Flushing the water heater and testing the main shutoff are both due in January. One plumber can do both in one visit.',
+    action: 'Ask',
+    go: 'project',
+    pages: ['plan'],
+  },
+  {
+    id: 'rebate-heat-pump',
+    title: 'Claim the $300 heat pump rebate?',
+    body: 'Your new heat pump qualifies, and the utility’s deadline is Jan 31. I can fill in the claim from your invoice.',
+    action: 'View',
+    go: 'savings',
+    pages: ['budget'],
+  },
+];
+
+// Skipped: gone until brought back; snoozed: back in a week (in TODAY's terms, so for the visit here); closed: the pages
+// whose box the X hid. All in sessionStorage.
+const IGNORED = 'hc-task-suggestions-ignored';
+const SNOOZED = 'hc-task-suggestions-snoozed';
+const CLOSED = 'hc-task-suggestions-closed-pages';
+const signal = createSignal();
+const ignored = () => loadJson<string[]>('session', IGNORED, []);
+const snoozed = () => loadJson<Record<string, string>>('session', SNOOZED, {});
+const closed = () => loadJson<SuggestionPage[]>('session', CLOSED, []);
+const isSnoozed = (id: string) => {
+  const until = snoozed()[id];
+  return !!until && until > TODAY;
+};
+function skip(id: string) {
+  saveJson('session', IGNORED, [...new Set([...ignored(), id])]);
+  signal.emit();
+}
+function snooze(id: string) {
+  saveJson('session', SNOOZED, { ...snoozed(), [id]: addDays(TODAY, 7) });
+  signal.emit();
+}
+/** Back in the list (from snoozed or skipped) */
+function restore(id: string) {
+  saveJson('session', IGNORED, ignored().filter((x) => x !== id));
+  const later = { ...snoozed() };
+  delete later[id];
+  saveJson('session', SNOOZED, later);
+  signal.emit();
+}
+function closeOn(page: SuggestionPage) {
+  saveJson('session', CLOSED, [...new Set([...closed(), page])]);
+  signal.emit();
+}
+const pending = () => SUGGESTIONS.filter((s) => !ignored().includes(s.id) && !isSnoozed(s.id));
+const held = () => SUGGESTIONS.filter((s) => ignored().includes(s.id) || isSnoozed(s.id));
+
+/** Its action: Ask opens New project (`project`, its search), View the service plans (C69) or Savings (C27) */
+function useRun(project: string) {
+  const flow = useFlow();
+  return (s: Suggestion) => (s.go === 'service-plan' ? flow.go('C69') : s.go === 'savings' ? flow.go('C27') : flow.go('C13', project));
+}
+
+function Actions({ s, project }: { s: Suggestion; project: string }) {
+  const run = useRun(project);
+  return (
+    <div className="hc-task-suggest__actions">
+      <Button size="small" onClick={() => run(s)}>
+        {s.action}
+      </Button>
+      <Button size="small" variant="secondary" title="Remind me in a week" onClick={() => snooze(s.id)}>
+        Snooze
+      </Button>
+      <Button size="small" variant="secondary" onClick={() => skip(s.id)}>
+        Skip
+      </Button>
+    </div>
+  );
+}
+
+/** The box on a page (`page`: which suggestions are about it); `project`: the New project search for Ask */
+export function TaskSuggestions({ project, page = 'plan' }: { project: string; page?: SuggestionPage }) {
+  signal.useChanges();
+  const shown = pending().filter((s) => s.pages.includes(page));
+  const [at, setAt] = useState(0);
+  if (shown.length === 0 || closed().includes(page)) return null;
+  const i = Math.min(at, shown.length - 1);
+  const s = shown[i];
+  const many = shown.length > 1;
+  return (
+    <section className="hc-task-suggest" aria-label="Suggestions" aria-roledescription="carousel">
+      <div className="hc-task-suggest__top">
+        <span className="hc-task-suggest__label hc-small">
+          <Icon name="agent" size={16} />
+          Suggestion
+        </span>
+        {many && (
+          <div className="hc-task-suggest__pager">
+            <Button variant="tertiary" size="small" icon="arrow-back" aria-label="Previous suggestion" onClick={() => setAt((i - 1 + shown.length) % shown.length)} />
+            <span className="hc-small hc-muted" aria-live="polite">
+              {i + 1} of {shown.length}
+            </span>
+            <Button
+              variant="tertiary"
+              size="small"
+              icon="arrow-back"
+              className="hc-task-suggest__next"
+              aria-label="Next suggestion"
+              onClick={() => setAt((i + 1) % shown.length)}
+            />
+          </div>
+        )}
+        <Button
+          variant="tertiary"
+          size="small"
+          icon="close"
+          className="hc-task-suggest__close"
+          aria-label="Hide suggestions here"
+          title="Hide here (they stay under Suggestions at the top)"
+          onClick={() => closeOn(page)}
+        />
+      </div>
+      <div className="hc-task-suggest__body">
+        <p className="hc-small hc-task-suggest__text">
+          <strong>{s.title}</strong> {s.body}
+        </p>
+        <Actions s={s} project={project} />
+      </div>
+    </section>
+  );
+}
+
+/** The Suggestions button in the property's header and its panel */
+export function SuggestionsButton({ project }: { project: string }) {
+  signal.useChanges();
+  const [open, setOpen] = useState(false);
+  const [showHeld, setShowHeld] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+  const list = pending();
+  const back = held();
+  const skippedN = back.filter((s) => ignored().includes(s.id)).length;
+  const snoozedN = back.length - skippedN;
+  const heldLine = [snoozedN && `${snoozedN} snoozed`, skippedN && `${skippedN} skipped`].filter(Boolean).join(' · ');
+  const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+  return (
+    <span className="hc-suggest-menu__anchor" ref={ref} onKeyDown={onKey}>
+      <span className="hc-c95-iconbadge">
+      <Button
+        variant="secondary"
+        size="small"
+        icon="agent"
+        title="Suggestions"
+        aria-label={list.length ? `Suggestions, ${list.length} waiting` : 'Suggestions'}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((o) => !o)}
+      />
+      {list.length > 0 && (
+        <span className="hc-c95-iconbadge__count" aria-hidden>
+          {list.length}
+        </span>
+      )}
+      </span>
+      {open && (
+        <div className="hc-suggest-menu" role="dialog" aria-label="Suggestions">
+          <div className="hc-suggest-menu__head">
+            <h2 className="hc-body-bold">Suggestions</h2>
+            <Button variant="tertiary" size="small" icon="close" className="hc-suggest-menu__close" aria-label="Close" onClick={() => setOpen(false)} />
+          </div>
+          {list.length === 0 ? (
+            <p className="hc-small hc-muted">Nothing waiting. New suggestions from the agent show up here.</p>
+          ) : (
+            <ul className="hc-suggest-menu__list">
+              {list.map((s) => (
+                <li key={s.id} className="hc-suggest-menu__item">
+                  <p className="hc-small">
+                    <strong>{s.title}</strong> {s.body}
+                  </p>
+                  <Actions s={s} project={project} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {back.length > 0 && (
+            <div className="hc-suggest-menu__held">
+              <button type="button" className="hc-suggest-menu__toggle hc-small" aria-expanded={showHeld} onClick={() => setShowHeld((v) => !v)}>
+                {heldLine}
+                <Icon name="arrow-back" size={16} className={showHeld ? 'is-open' : undefined} />
+              </button>
+              {showHeld && (
+                <ul className="hc-suggest-menu__list">
+                  {back.map((s) => (
+                    <li key={s.id} className="hc-suggest-menu__item hc-suggest-menu__item--held">
+                      <p className="hc-small">
+                        <strong>{s.title}</strong>{' '}
+                        <span className="hc-muted">{ignored().includes(s.id) ? 'Skipped' : `Snoozed until ${new Date(`${snoozed()[s.id]}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}</span>
+                      </p>
+                      <Button size="small" variant="secondary" onClick={() => restore(s.id)}>
+                        Bring Back
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </span>
+  );
+}

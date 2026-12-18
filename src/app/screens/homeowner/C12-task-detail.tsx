@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { Explainer, ExplainedTitle } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
@@ -21,7 +21,7 @@ import type { ScreenProps } from '../registry';
 import { findPlanTask } from './_saved-tasks';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
-import { countedLabel, dayLabel, linkKey, linkLabel, repeatLabel, unlinkTask, useTask, type LinkKind } from './_tasks';
+import { countedLabel, dayLabel, linkKey, linkLabel, linkType, repeatLabel, unlinkTask, useTask, type LinkKind } from './_tasks';
 import { TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import './C12-task-detail.css';
@@ -146,6 +146,12 @@ function Task() {
     </p>
   );
   const pageNote = <Explainer k="task-page" />;
+  const metaBlock = (
+    <div className="hc-explained">
+      {meta}
+      {pageNote}
+    </div>
+  );
 
   // The item card (maintenance plan tasks): the item's name as its title, its model, time and cost
   const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
@@ -187,10 +193,11 @@ function Task() {
       : 'Someday (no due date)';
   const scheduleCard = (
     <Card className={['hc-c12-card hc-c12-card--rows', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-schedule-title">
-      <h2 id="hc-c12-schedule-title" className="hc-large-bold">
-        Schedule
-      </h2>
-      <Explainer k="task-schedule" />
+      <ExplainedTitle k="task-schedule">
+        <h2 id="hc-c12-schedule-title" className="hc-large-bold">
+          Schedule
+        </h2>
+      </ExplainedTitle>
       <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.off ? 'Turned off' : dueValue} />
       <DetailRow icon={<Icon name="schedule" size={20} />} label="Repeats" value={t.repeat ? `${repeatLabel(t.repeat)} · ${countedLabel(t.repeat).toLowerCase()}` : 'Once'} />
       <DetailRow
@@ -226,14 +233,15 @@ function Task() {
   const linkedCard = (
     <Card className={['hc-c12-card', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-linked-title">
       <div className="hc-c12-card-head">
-        <h2 id="hc-c12-linked-title" className="hc-large-bold">
-          Linked
-        </h2>
+        <ExplainedTitle k="task-linked">
+          <h2 id="hc-c12-linked-title" className="hc-large-bold">
+            Linked
+          </h2>
+        </ExplainedTitle>
         <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => setDialog('link')}>
           Link to…
         </Button>
       </div>
-      <Explainer k="task-linked" />
       {t.links.length === 0 ? (
         <p className="hc-medium hc-muted">Not linked to anything yet.</p>
       ) : (
@@ -245,7 +253,7 @@ function Task() {
               </span>
               <button type="button" className="hc-c12-link__body hc-focus-ring" onClick={() => navigate(l.to)}>
                 <span className="hc-small hc-muted">
-                  {l.kind}
+                  {linkType(l)}
                   {l.ref ? ` · ${l.ref}` : ''}
                 </span>
                 <span className="hc-medium-semibold">{l.title}</span>
@@ -268,10 +276,11 @@ function Task() {
 
   const historyCard = (
     <Card className={['hc-c12-card', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-history-title">
-      <h2 id="hc-c12-history-title" className="hc-large-bold">
-        History
-      </h2>
-      <Explainer k="task-history" />
+      <ExplainedTitle k="task-history">
+        <h2 id="hc-c12-history-title" className="hc-large-bold">
+          History
+        </h2>
+      </ExplainedTitle>
       {t.history.length === 0 ? (
         <p className="hc-medium hc-muted">Nothing yet. Each time it’s done, skipped or snoozed shows here.</p>
       ) : (
@@ -312,10 +321,11 @@ function Task() {
     );
   const stepsCard = d && (
     <Card className={['hc-c12-card hc-c12-steps', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-steps-title">
-      <h2 id="hc-c12-steps-title" className="hc-large-bold">
-        Steps
-      </h2>
-      <Explainer k="task-steps" />
+      <ExplainedTitle k="task-steps">
+        <h2 id="hc-c12-steps-title" className="hc-large-bold">
+          Steps
+        </h2>
+      </ExplainedTitle>
       <ol className="hc-c12-steps__list">
         {d.steps.map((s) => (
           <li key={s} className="hc-medium">
@@ -351,8 +361,7 @@ function Task() {
       <MobileShell header={{ title: 'Task' }} bottom={<BottomActions primaryLabel={main.label} onPrimary={main.onClick} />}>
         <h1 className="hc-h3">{t.title}</h1>
         <div className="hc-c12-row">{pills}</div>
-        {meta}
-        {pageNote}
+        {metaBlock}
         {noteBanner}
         {detailsCard}
         {scheduleCard}
@@ -382,8 +391,7 @@ function Task() {
           <h1 className="hc-h2">{t.title}</h1>
           {pills}
         </div>
-        {meta}
-        {pageNote}
+        {metaBlock}
         {noteBanner}
         <div className="hc-c12-web__cols">
           <div className="hc-c12-web__main">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TabTitle } from '../../shells/Explainer';
 import { Button } from '../../../components/Button/Button';
 import { DataTable } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
@@ -205,7 +206,13 @@ export default function RoomsMaterials(_: ScreenProps) {
         <header className="hc-c63-web__head">
           <div>
             {/* Review change: on the Home page's Rooms tab (C95), a section title (h2) */}
-            {embedded ? <h2 className="hc-h3">Rooms and Materials</h2> : <h1 className="hc-h2">Rooms and Materials</h1>}
+            {embedded ? (
+              <TabTitle>
+                <h2 className="hc-h3">Rooms and Materials</h2>
+              </TabTitle>
+            ) : (
+              <h1 className="hc-h2">Rooms and Materials</h1>
+            )}
           </div>
           <Button onClick={addRoom}>Add Room</Button>
         </header>

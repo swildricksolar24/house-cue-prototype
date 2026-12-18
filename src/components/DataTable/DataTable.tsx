@@ -12,7 +12,9 @@ import './DataTable.css';
  * - Search: across every column that has a `value`, plus `searchText`
  * - Sort: click a column header (again to reverse); numbers, money ($1,240), dates and text each sort as you'd expect,
  *   empty cells last. In the list layout (phones) a Sort button (a pop-over like Filter's) does the same.
- * - Filter: the columns marked `filter` get a section in the Filter menu, one chip per value, any number picked
+ * - Filter: the columns marked `filter` get a section in the Filter menu, one chip per value, any number picked; a
+ *   column with `ranges` (e.g. due dates: Next 7 days, Next 30 days…, which overlap) offers them instead, one at a time
+ *   (Any time by default), each with its count, and the chosen one shows under the tools with an × to remove it
  * - Reorder: drag a column header to a new place (or focus its header and press Alt + ← / →); the order is kept for the
  *   session per table `id`
  * - Select (when the screen gives bulkActions): a checkbox on each row and one in the header for every row found; once
@@ -45,6 +47,9 @@ export function SelectableItem({ checked, label, onToggle, children }: { checked
   );
 }
 
+/** One choice in a column's single-choice filter: its label and which rows it keeps */
+export type DataTableRange<R> = { label: string; test: (row: R) => boolean };
+
 export type DataTableColumn<R> = {
   key: string;
   label: string;
@@ -56,6 +61,8 @@ export type DataTableColumn<R> = {
   sortable?: boolean;
   /** Offer this column in the Filter menu (default false: use it for types, statuses, rooms, people) */
   filter?: boolean;
+  /** Review change: with filter, pick one of these instead of chips per value (they may overlap, e.g. date ranges) */
+  ranges?: DataTableRange<R>[];
   /** Render the cell as the row's header (<th scope="row">), usually the name column */
   rowHeader?: boolean;
   /** Extra class on the column's header and cells (widths, alignment) */
@@ -171,6 +178,8 @@ export function DataTable<R>({
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>(null);
   const [filters, setFilters] = useState<Record<string, string[]>>({});
+  // Review change: the range picked per ranged column (by label); none: Any time
+  const [ranged, setRanged] = useState<Record<string, string>>({});
   const [filterOpen, setFilterOpen] = useState(false);
   // Review change: Sort is a button with a pop-over, like Filter (was a drop-down)
   const [sortOpen, setSortOpen] = useState(false);
@@ -231,6 +240,10 @@ export function DataTable<R>({
         const col = columns.find((c) => c.key === key);
         if (col?.value && !picked.includes(asText(col.value(r)))) return false;
       }
+      for (const [key, choice] of Object.entries(ranged)) {
+        const range = columns.find((c) => c.key === key)?.ranges?.find((x) => x.label === choice);
+        if (range && !range.test(r)) return false;
+      }
       if (!q) return true;
       const text = [...columns.map((c) => (c.value ? asText(c.value(r)) : '')), searchText?.(r) ?? ''].join(' ').toLowerCase();
       return q.split(/\s+/).every((w) => text.includes(w));
@@ -246,7 +259,7 @@ export function DataTable<R>({
       });
     }
     return list;
-  }, [rows, columns, filters, query, sort, searchText]);
+  }, [rows, columns, filters, ranged, query, sort, searchText]);
 
   // Told when the rows found change (compared by key, so a new array with the same rows doesn't call it again)
   const shownKeys = shown.map(rowKey).join('\u0000');
@@ -286,12 +299,20 @@ export function DataTable<R>({
     setSort(next);
     setAnnounce(next ? `Sorted by ${c.label}, ${next.dir === 1 ? 'ascending' : 'descending'}` : 'Sort cleared');
   };
-  const filterCount = Object.values(filters).reduce((n, v) => n + v.length, 0);
+  const filterCount = Object.values(filters).reduce((n, v) => n + v.length, 0) + Object.keys(ranged).length;
   const active = !!query.trim() || filterCount > 0;
   const clearAll = () => {
     setQuery('');
     setFilters({});
+    setRanged({});
   };
+  const pickRange = (key: string, choice: string | null) =>
+    setRanged((r) => {
+      const next = { ...r };
+      if (choice) next[key] = choice;
+      else delete next[key];
+      return next;
+    });
   const togglePick = (key: string, v: string) =>
     setFilters((f) => {
       const cur = f[key] ?? [];
@@ -329,6 +350,22 @@ export function DataTable<R>({
               {filterCols.map((c) => (
                 <fieldset key={c.key} className="hc-dt__group">
                   <legend className="hc-small-semibold">{c.label}</legend>
+                  {c.ranges ? (
+                    <ChipGroup aria-label={c.label} role="radiogroup">
+                      <Chip size="small" role="radio" aria-checked={!ranged[c.key]} selected={!ranged[c.key]} onClick={() => pickRange(c.key, null)}>
+                        Any time
+                      </Chip>
+                      {c.ranges.map((x) => {
+                        const on = ranged[c.key] === x.label;
+                        const n = rows.filter(x.test).length;
+                        return (
+                          <Chip key={x.label} size="small" role="radio" aria-checked={on} selected={on} className={n ? undefined : 'hc-dt__chip--none'} onClick={() => pickRange(c.key, x.label)}>
+                            {x.label} <span className="hc-dt__chip-count">{n}</span>
+                          </Chip>
+                        );
+                      })}
+                    </ChipGroup>
+                  ) : (
                   <ChipGroup aria-label={c.label}>
                     {valuesOf(c).map((v) => {
                       const on = (filters[c.key] ?? []).includes(v);
@@ -339,12 +376,21 @@ export function DataTable<R>({
                       );
                     })}
                   </ChipGroup>
+                  )}
                 </fieldset>
               ))}
               <div className="hc-dt__menu-foot">
                 {/* Review change: "Clear" (was "Clear filters", always shown and greyed out); only there, highlighted, once a filter is picked */}
                 {filterCount > 0 && (
-                  <Button variant="secondary" size="small" className="hc-dt__clear" onClick={() => setFilters({})}>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    className="hc-dt__clear"
+                    onClick={() => {
+                      setFilters({});
+                      setRanged({});
+                    }}
+                  >
                     Clear
                   </Button>
                 )}
@@ -466,17 +512,32 @@ export function DataTable<R>({
       )}
     </div>
   );
+  // Review change: the range picked in a ranged filter, under the tools, with an × to go back to Any time
+  const rangeTags = Object.keys(ranged).length > 0 && (
+    <div className="hc-dt__picked">
+      {Object.entries(ranged).map(([key, choice]) => {
+        const col = columns.find((c) => c.key === key);
+        return (
+          <Chip key={key} size="small" selected className="hc-dt__picked-chip" aria-label={`Remove filter: ${col?.label}, ${choice}`} onClick={() => pickRange(key, null)}>
+            {col?.label}: {choice} <span aria-hidden>×</span>
+          </Chip>
+        );
+      })}
+    </div>
+  );
   // The head, tools and count, in one block (that can stay at the top)
   const top =
     head || sticky ? (
       <div className={sticky ? 'hc-dt__top hc-dt__top--sticky' : 'hc-dt__top'}>
         {head}
         {toolRow}
+        {rangeTags}
         {status}
       </div>
     ) : (
       <>
         {toolRow}
+        {rangeTags}
         {status}
       </>
     );

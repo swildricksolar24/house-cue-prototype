@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { ExplainedTitle } from '../../shells/Explainer';
 import { usePropertyAddress } from '../../prototype/homeNickname';
 import { homeTab, itemPath, propertiesPath } from './_home-links';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -441,14 +441,15 @@ function WebLayout({ chat, composer, side, onLog, crumbs }: { chat: ReactNode; c
     <div className="hc-web">
       {crumbs}
       <header className="hc-c09-web__head">
-        <h1 className="hc-h2">Agent</h1>
+        <ExplainedTitle k="agent">
+          <h1 className="hc-h2">Agent</h1>
+        </ExplainedTitle>
         {onLog && (
           <Button variant="secondary" onClick={onLog}>
             Memory and activity log
           </Button>
         )}
       </header>
-      <Explainer k="agent" />
       <div className="hc-web__cols">
         <Card className="hc-c09-card--chat" padding="large" gap={0}>
           {chat}

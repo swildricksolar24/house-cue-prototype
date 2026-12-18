@@ -21,48 +21,15 @@
   flex-shrink: 0;
 }
 
-
-/* "This year": three stat tiles stretched across the column (review change) */
-.hc-c11-year { display: flex; flex-direction: column; gap: var(--hc-space-3); }
-.hc-c11-year__tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--hc-space-4);
-}
 /* Review change: "DIY" tile on a blue background (info tokens, light and dark) */
-.hc-stat-tile.hc-c11-year__diy {
-  border-color: var(--hc-info);
-  background: var(--hc-info-bg);
-}
 /* Emphasised numbers (review change): Heading 1 size, ExtraBold */
-.hc-c11-year .hc-stat-tile__value {
-  font: var(--hc-type-h1);
-  letter-spacing: -0.01em;
-  color: var(--hc-text);
-}
-.hc-c11-year .hc-stat-tile__meta { margin-top: calc(-1 * var(--hc-space-1)); }
+
 /* Review change: the card on the phone: tighter padding and gaps, the four tiles two by two */
-.hc-c11-year--mobile { padding: var(--hc-space-4); }
-.hc-c11-year--mobile .hc-c11-year__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-2); }
-.hc-c11-year--mobile .hc-stat-tile { padding: var(--hc-space-3); }
-.hc-c11-year--mobile .hc-stat-tile__value { font: var(--hc-type-h2); }
+
 /* "Due this month" wraps to two lines on the phone: the label takes the spare height, so the numbers line up */
-.hc-c11-year--mobile .hc-stat-tile__label { flex: 1; }
 /* Review change: "Due this month" tile on a red background (danger tokens, light and dark) */
-.hc-stat-tile.hc-c11-year__due {
-  border-color: var(--hc-danger);
-  background: var(--hc-danger-bg);
-}
 /* Review change: "Done" tile on a green background (success tokens, light and dark) */
-.hc-stat-tile.hc-c11-year__done {
-  border-color: var(--hc-success);
-  background: var(--hc-success-bg);
-}
 /* Review change: "Skipped" tile on a yellow background (--hc-yellow tokens, light and dark) */
-.hc-stat-tile.hc-c11-year__skipped {
-  border-color: var(--hc-yellow);
-  background: var(--hc-yellow-bg);
-}
 
 /* Review change: the planned jobs are Jobs-style tables (C40-my-jobs.css), one per month, edge to edge across the card;
    12px between a month's title and its table, and space above the next month */
@@ -188,14 +155,52 @@
 .hc-mobile-shell .hc-dt__leading:has(.hc-c11-viewswitch) { flex-basis: 100%; }
 .hc-c11-cals { display: flex; flex-direction: column; gap: var(--hc-space-4); }
 
-/* Review change: Tasks (replaces Plan): Task · Type · Linked to · Due · Repeats · Status; five This year tiles (Snoozed
-   on a neutral background); New project and Add task side by side on the phone */
-.hc-c11-year__tiles:has(.hc-c11-year__snoozed) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.hc-c11-year--mobile .hc-c11-year__tiles:has(.hc-c11-year__snoozed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hc-c11-year--mobile .hc-c11-year__due { grid-column: 1 / -1; }
+/* Review change: Tasks (replaces Plan): Task · Type · Linked to · Due · Repeats · Status; Add Task across the
+   phone (no This year tiles or New project) */
+
 .hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--task { width: 34%; min-width: 190px; }
-.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--linked { width: 24%; }
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--linked { width: 16%; }
 .hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--repeats { white-space: nowrap; }
 .hc-c11-linked { display: flex; flex-direction: column; min-width: 0; }
 .hc-c11-linked > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hc-c11-mobile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hc-space-2); }
+.hc-c11-mobile-actions { display: grid; grid-template-columns: 1fr; gap: var(--hc-space-2); }
+
+/* Review change: on a property's Tasks tab on the phone the screen's pieces sit in the plain Embedded wrapper (no gap),
+   so the banners, Add Task and the suggestion box keep the phone's 16px under them; the list's pinned head reaches
+   16px up and would otherwise cover the suggestion box's bottom */
+.hc-embedded > .hc-banner,
+.hc-embedded > .hc-c11-mobile-actions,
+.hc-embedded > .hc-task-suggest { margin-bottom: var(--hc-space-4); }
+
+/* Review change: one calendar with Day, Week, 2 Weeks and Month (_month-calendar.tsx CalendarView) */
+.hc-cal-view { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-cal-view__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); }
+.hc-cal-view__title { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
+.hc-cal-view__title > * { margin: 0; }
+.hc-cal-view__nav { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-cal-view__next svg { transform: rotate(180deg); }
+.hc-cal-view__spans { flex-wrap: nowrap; }
+.hc-mobile-shell .hc-cal-view__title { flex-basis: 100%; }
+.hc-mobile-shell .hc-cal-view__spans { order: 3; flex-basis: 100%; }
+.hc-mobile-shell .hc-cal-view__nav { order: 2; }
+.hc-cal-view__time { display: block; font-weight: 400; }
+/* A day's number opens that day */
+button.hc-c11-cal__num { padding: 0 var(--hc-space-1); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button.hc-c11-cal__num:hover { background: var(--hc-fill-10); }
+.hc-c11-cal__day.is-today button.hc-c11-cal__num:hover { background: var(--hc-text); }
+button.hc-c11-cal__num:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+/* Week and 2 Weeks: taller days */
+.hc-c11-cal--weeks:not(.hc-c11-cal--compact) .hc-c11-cal__day { min-height: 160px; }
+/* Day: all day, then by the hour */
+.hc-cal-day { display: flex; flex-direction: column; border: var(--hc-hairline); border-radius: var(--hc-radius-md); overflow: hidden; }
+.hc-cal-day__row { display: grid; grid-template-columns: 72px minmax(0, 1fr); min-height: 44px; border-bottom: var(--hc-hairline); }
+.hc-cal-day__row:last-child { border-bottom: 0; }
+.hc-cal-day__row--allday { background: var(--hc-tint); }
+.hc-cal-day__hour { padding: var(--hc-space-2); border-right: var(--hc-hairline); text-align: right; }
+.hc-cal-day__slot { display: flex; flex-direction: column; gap: var(--hc-space-1); padding: var(--hc-space-1); min-width: 0; }
+.hc-cal-day__row--allday .hc-cal-day__slot > .hc-muted { padding: var(--hc-space-1); }
+.hc-cal-day .hc-c11-cal__job { -webkit-line-clamp: 3; }
+
+/* Review change: Tasks' From column: where a task came from, as an icon */
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--from { width: 64px; white-space: nowrap; }
+.hc-c11-from { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text-muted); }

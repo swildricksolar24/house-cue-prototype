@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { Explainer, ExplainedTitle } from '../../shells/Explainer';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -357,8 +357,9 @@ export default function HelpAndContactSupport(_: ScreenProps) {
   return (
     <WebShell nav="help">
       <div className="hc-web">
-        <h1 className="hc-h2">Help</h1>
-        <Explainer k="help" />
+        <ExplainedTitle k="help">
+          <h1 className="hc-h2">Help</h1>
+        </ExplainedTitle>
         {emergency}
         {search('Search help in English or Spanish')}
         <div className="hc-web__cols">

@@ -26,9 +26,25 @@ export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
 export type Repeat = { every: number; unit: RepeatUnit; from: 'done' | 'fixed' };
 export type TaskType = 'Upkeep' | 'Your task' | 'Reminder' | 'Follow-up';
 export type TaskSource = 'Maintenance plan' | 'Added by you' | 'Suggested by a pro' | 'Suggested by the Agent' | 'From a project';
+/** Review change: where a task came from, in a word (the Tasks list's From column and filter), and its icon */
+export const SOURCE_SHORT: Record<TaskSource, string> = {
+  'Maintenance plan': 'HouseCue',
+  'Added by you': 'You',
+  'Suggested by a pro': 'A pro',
+  'Suggested by the Agent': 'Agent',
+  'From a project': 'Project',
+};
+export const SOURCE_ICON: Record<TaskSource, 'house' | 'account' | 'service' | 'agent' | 'tasks'> = {
+  'Maintenance plan': 'house',
+  'Added by you': 'account',
+  'Suggested by a pro': 'service',
+  'Suggested by the Agent': 'agent',
+  'From a project': 'tasks',
+};
 export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'With a pro' | 'Someday' | 'Turned off';
 export type LinkKind = 'Appliance' | 'Project' | 'Service plan' | 'Document' | 'Budget item';
-export type TaskLink = { kind: LinkKind; id: string; ref?: string; title: string; detail?: string; to: string; added?: boolean };
+/** `type`: what the record is, in a word, when the kind alone says too little (a Document is a Manual, Warranty…) */
+export type TaskLink = { kind: LinkKind; id: string; ref?: string; title: string; detail?: string; to: string; added?: boolean; type?: string };
 export type HistoryWhat = 'Done' | 'Skipped' | 'Snoozed' | 'Turned off' | 'Turned on' | 'Schedule changed' | 'Added';
 export type HistoryEntry = { date: string; what: HistoryWhat; by?: string; note?: string; project?: TaskLink; stamp?: string };
 
@@ -140,17 +156,17 @@ const SERVICE_PLANS: TaskLink[] = [
   { kind: 'Service plan', id: 'glasswing', ref: 'SP-1043', title: 'Glasswing Pools · Monthly', detail: 'Paused · $95/mo', to: plans() },
 ];
 const DOCUMENTS: TaskLink[] = [
-  { kind: 'Document', id: 'wh-warranty', title: 'Rheem water heater warranty', detail: 'Water Heater · ends Jun 2026', to: homeTab('documents') },
-  { kind: 'Document', id: 'manual', title: 'Trane XR14 owner’s manual', detail: 'AC / Heat Pump', to: homeTab('documents') },
-  { kind: 'Document', id: 'insurance', title: 'Home insurance policy', detail: 'Ends Jan 15, 2027', to: homeTab('documents') },
-  { kind: 'Document', id: 'dishwasher-warranty', title: 'Bosch dishwasher warranty', detail: 'Dishwasher · ends Feb 2027', to: homeTab('documents') },
-  { kind: 'Document', id: 'ac-invoice', title: 'AC tune-up invoice', detail: 'Zephyrline HVAC · Mar 12, 2025', to: homeTab('documents') },
-  { kind: 'Document', id: 'inspection', title: 'Home inspection report', detail: 'Mar 2023', to: homeTab('documents') },
+  { kind: 'Document', type: 'Warranty', id: 'wh-warranty', title: 'Rheem water heater warranty', detail: 'Water Heater · ends Jun 2026', to: homeTab('documents') },
+  { kind: 'Document', type: 'Manual', id: 'manual', title: 'Trane XR14 owner’s manual', detail: 'AC / Heat Pump', to: homeTab('documents') },
+  { kind: 'Document', type: 'Policy', id: 'insurance', title: 'Home insurance policy', detail: 'Ends Jan 15, 2027', to: homeTab('documents') },
+  { kind: 'Document', type: 'Warranty', id: 'dishwasher-warranty', title: 'Bosch dishwasher warranty', detail: 'Dishwasher · ends Feb 2027', to: homeTab('documents') },
+  { kind: 'Document', type: 'Invoice', id: 'ac-invoice', title: 'AC tune-up invoice', detail: 'Zephyrline HVAC · Mar 12, 2025', to: homeTab('documents') },
+  { kind: 'Document', type: 'Report', id: 'inspection', title: 'Home inspection report', detail: 'Mar 2023', to: homeTab('documents') },
 ].map((d): TaskLink => ({ ...d, kind: 'Document', ref: refNumber('D', d.id) }));
 const BUDGET_ITEMS: TaskLink[] = [
-  { kind: 'Budget item', id: 'srp-rebate', title: 'SRP AC rebate', detail: '$400 · needs the AHRI certificate', to: homeTab('budget') },
-  { kind: 'Budget item', id: 'rheem-rebate', title: 'Rheem water heater rebate', detail: '$150 · needs proof of purchase', to: homeTab('budget') },
-  { kind: 'Budget item', id: 'replace-water-heater', title: 'Water heater replacement', detail: 'Coming replacement · about 2028', to: homeTab('budget') },
+  { kind: 'Budget item', type: 'Rebate', id: 'srp-rebate', title: 'SRP AC rebate', detail: '$400 · needs the AHRI certificate', to: homeTab('budget') },
+  { kind: 'Budget item', type: 'Rebate', id: 'rheem-rebate', title: 'Rheem water heater rebate', detail: '$150 · needs proof of purchase', to: homeTab('budget') },
+  { kind: 'Budget item', type: 'Replacement', id: 'replace-water-heater', title: 'Water heater replacement', detail: 'Coming replacement · about 2028', to: homeTab('budget') },
 ].map((b): TaskLink => ({ ...b, kind: 'Budget item', ref: refNumber('B', b.id) }));
 
 const applianceLink = (name: string, fresh: boolean): TaskLink | undefined => {
@@ -186,6 +202,8 @@ export function useLinkables(): Record<LinkKind, TaskLink[]> {
   };
 }
 export const linkKey = (l: Pick<TaskLink, 'kind' | 'id'>) => `${l.kind}:${l.id}`;
+/** Review change: what a link is, in a word: Project, Service Plan, Appliance, or the document's or budget item's type */
+export const linkType = (l: TaskLink) => l.type ?? (l.kind === 'Service plan' ? 'Service Plan' : l.kind === 'Budget item' ? 'Budget' : l.kind);
 export const linkLabel = (l: TaskLink) => [l.ref, l.title].filter(Boolean).join(' · ');
 
 /* ---------- the sample tasks' extra facts ---------- */

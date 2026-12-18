@@ -206,3 +206,4 @@
 .hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__main > :first-child { order: 0; }
 .hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__side > * { order: 1; }
 .hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__main > .hc-c12-web__actions { order: 3; width: auto; }
+.hc-c12-card-head > .hc-explained { flex: 1 1 0; }

@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { Explainer, ExplainedTitle } from '../../shells/Explainer';
 import { Banner } from '../../../components/Banner/Banner';
 import { DataTable } from '../../../components/DataTable/DataTable';
 import { Button } from '../../../components/Button/Button';
@@ -78,8 +78,13 @@ export default function SavingsCenter(_: ScreenProps) {
     return (
       <MobileShell header={{ title: 'Savings center' }} tab="house" background="page">
         <div className="hc-c27-stack">
-          {embedded && <h2 className="hc-h3">Savings</h2>}
-          <Explainer k="savings" />
+          {embedded ? (
+            <ExplainedTitle k="savings">
+              <h2 className="hc-h3">Savings</h2>
+            </ExplainedTitle>
+          ) : (
+            <Explainer k="savings" />
+          )}
           <div className="hc-c27-row">
             <Card className="hc-c27-card--stat" as="div">
               <p className="hc-small hc-muted">Saved this year</p>

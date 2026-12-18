@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { Explainer, TabExplainerProvider } from '../../shells/Explainer';
+import { SuggestionsButton, TaskSuggestions } from './_task-suggestions';
 import type { ExplainerKey } from '../../explainers';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
@@ -740,6 +741,8 @@ function PropertyPage(_: ScreenProps) {
   const projectCount = useProjectCount();
   const docCount = homeDocCount(fresh);
 
+  // How many titles on the open tab took its Explainer mode snippet (TabTitle)
+  const [tabTitled, setTabTitled] = useState(0);
   const tabs: PageTab[] = [
     // Review change: Details (was Property, the same as the menu item); the URL keeps ?tab=property
     { id: 'property', label: 'Details', content: <PropertyTab key={home.id} fresh={fresh} /> },
@@ -923,7 +926,25 @@ function PropertyPage(_: ScreenProps) {
   );
   // Review change: once transferred, the records tabs can be looked at but nothing in them can be used (inert)
   // Review change: Explainer mode: a snippet at the top of each tab saying what it's for
-  const explained = tabs.map((t) => ({ ...t, intro: <Explainer k={`tab-${t.id}` as ExplainerKey} /> }));
+  // Review change: under the tab's own title when it has one (TabTitle), else at the top of the tab
+  const explained = tabs.map((t) => {
+    const k = `tab-${t.id}` as ExplainerKey;
+    return {
+      ...t,
+      // Review change: the suggestion box on the tabs some suggestions are about (Tasks has its own, above its title)
+      intro: (
+        <>
+          {hasRecords && !off && (t.id === 'appliances' || t.id === 'budget') && <TaskSuggestions project="?from=plan&prop=plan" page={t.id} />}
+          {tabTitled > 0 ? null : <Explainer k={k} />}
+        </>
+      ),
+      content: (
+        <TabExplainerProvider k={k} setTitled={setTabTitled}>
+          {t.content}
+        </TabExplainerProvider>
+      ),
+    };
+  });
   const shownTabs = transferred
     ? explained.map((t) =>
         t.id === 'property'
@@ -956,6 +977,9 @@ function PropertyPage(_: ScreenProps) {
           Report Emergency
         </Button>
       )}
+      {/* Review change: the agent's suggestions for the property (_task-suggestions.tsx), with how many are waiting; the
+          same list as the suggestion boxes on Tasks, Appliances and Budget */}
+      {hasRecords && !off && <SuggestionsButton project="?from=plan&prop=plan" />}
       {/* Review change: an icon like the gear, with how many people in a badge on its corner (styled like the tabs' counts) */}
       <span className="hc-c95-iconbadge">
         <Button

@@ -68,3 +68,8 @@
 .hc-dt__top--sticky.is-stuck { box-shadow: 0 1px 0 var(--hc-border), 0 8px 12px -10px rgb(0 0 0 / 0.25); }
 /* The top padding is the page's gap above it (so the spacing is the same pinned or not): 24px on the web, 16px on the phone */
 .hc-mobile-shell .hc-dt__top--sticky { padding-top: var(--hc-space-4); margin-top: calc(-1 * var(--hc-space-4)); }
+
+/* Review change: a ranged filter's counts, its empty choices, and the chosen range under the tools */
+.hc-dt__chip-count { margin-left: var(--hc-space-1); color: var(--hc-text-muted); font-weight: 400; }
+.hc-dt__chip--none { opacity: 0.6; }
+.hc-dt__picked { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }

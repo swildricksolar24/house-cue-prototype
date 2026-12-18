@@ -1,12 +1,13 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon } from '../../../components/Icon/Icon';
+import { TaskSuggestions } from './_task-suggestions';
+import { TabTitle } from '../../shells/Explainer';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
-import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { Switch } from '../../../components/Switch/Switch';
@@ -17,16 +18,16 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { AllPropertiesPage } from './_all-properties';
-import { MonthCalendar } from './_month-calendar';
+import { CalendarView } from './_month-calendar';
 import { AddTaskDialog, TaskTile } from './_task-dialogs';
-import { completeTask, dayLabel, linkLabel, repeatLabel, shownDue, toDate, useTasks, type Task } from './_tasks';
+import { completeTask, dayLabel, linkType, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
+import { dateRanges } from '../../dateRanges';
 import './C40-my-jobs.css';
 import './C11-maintenance-calendar.css';
 
 export { MONTHS, MONTH_INDEX, yearOf, usePlanTasks, type Month, type PlanTask } from './_plan-tasks';
 
 type View = 'list' | 'calendar';
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** C11 Maintenance calendar (Plan tab) — Figma mobile 216:14971, web 216:16496 (J1 Home record step 1). States 110:4451… on B2. */
 /**
@@ -57,15 +58,9 @@ const dueText = (t: Task) => {
   if (!d) return 'Someday';
   return t.snoozed ? `${dayLabel(d)} (snoozed)` : dayLabel(d);
 };
-const monthOf = (t: Task) => {
-  const d = shownDue(t);
-  if (!d) return 'Someday';
-  const date = toDate(d);
-  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
-};
 
 function TasksScreen(_: ScreenProps) {
-  // On a property's Tasks tab, New project starts under that property (breadcrumb, Cancel back to the tab)
+  // On a property's Tasks tab, a suggestion's Ask starts the project under that property (breadcrumb, Cancel back to the tab)
   const onProperty = useSearchParams()[0].get('tab') === 'plan';
   const newProject = onProperty ? '?from=plan&prop=plan' : '?from=plan';
   const embeddedHere = useEmbedded();
@@ -87,7 +82,7 @@ function TasksScreen(_: ScreenProps) {
       },
       { replace: true },
     );
-  const { tasks, all, stats, fresh } = useTasks();
+  const { tasks, all, fresh } = useTasks();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
 
@@ -135,21 +130,36 @@ function TasksScreen(_: ScreenProps) {
       ),
     },
     { key: 'type', label: 'Type', filter: true, value: (t) => t.type, render: (t) => t.type },
+    // Review change: where it came from (HouseCue's maintenance plan, you, a pro, the agent, a project), as an icon with
+    // its name on hover; filtered by it
+    {
+      key: 'from',
+      label: 'From',
+      className: 'hc-c11-col--from',
+      filter: true,
+      value: (t) => SOURCE_SHORT[t.source],
+      render: (t) => (
+        <span className="hc-c11-from" title={`From: ${t.source}`} aria-label={`From: ${t.source}`} role="img">
+          <Icon name={SOURCE_ICON[t.source]} size={16} />
+        </span>
+      ),
+    },
     {
       key: 'linked',
       label: 'Linked to',
       className: 'hc-c11-col--linked',
       filter: true,
+      // Review change: what it is first (Project, Manual, Service Plan…), its number under it; filtered by what it is
       value: (t) => {
         const l = linkedTo(t);
-        return l ? linkLabel(l) : 'Nothing';
+        return l ? linkType(l) : 'Nothing';
       },
       render: (t) => {
         const l = linkedTo(t);
         return l ? (
-          <span className="hc-c11-linked">
-            <span>{l.ref ?? l.kind}</span>
-            <span className="hc-small hc-muted">{l.title}</span>
+          <span className="hc-c11-linked" title={l.title}>
+            <span>{linkType(l)}</span>
+            {l.ref && <span className="hc-small hc-muted">{l.ref}</span>}
           </span>
         ) : (
           <span className="hc-muted">—</span>
@@ -162,8 +172,10 @@ function TasksScreen(_: ScreenProps) {
       key: 'due',
       label: 'Due',
       className: 'hc-c11-col--due',
+      // Review change: filtered by a range (Overdue, Next 7 days… Next year, Someday), one at a time; sorted by date
       filter: true,
-      value: monthOf,
+      ranges: dateRanges<Task>((t) => (shownDue(t) ? toDate(shownDue(t)!) : null), toDate(TODAY), { overdue: (t) => t.status === 'Overdue', someday: true }),
+      value: (t) => shownDue(t) ?? '',
       render: (t) => (
         <span className="hc-c11-linked">
           <span>{dueText(t)}</span>
@@ -184,7 +196,7 @@ function TasksScreen(_: ScreenProps) {
               <p className="hc-medium-semibold">{t.title}</p>
               <p className="hc-small hc-muted">
                 {dueText(t)} · {t.system || t.type}
-                {l ? ` · ${l.ref ?? l.title}` : ''}
+                {l ? ` · ${[linkType(l), l.ref].filter(Boolean).join(' ')}` : ''}
               </p>
             </div>
             {pill(t)}
@@ -194,36 +206,23 @@ function TasksScreen(_: ScreenProps) {
     </div>
   );
 
-  // Calendar view: a card per month that has any of the tasks found, grouped by year (Someday tasks aren't on it)
+  // Calendar view: one calendar (Day, Week, 2 Weeks, Month; _month-calendar.tsx) of the tasks found, opening on today's
+  // month (was a card per month); Someday tasks aren't on it
   const calendars = (shown: Task[]) => {
-    const keys = [...new Set(shown.map((t) => shownDue(t)?.slice(0, 7)).filter((k): k is string => !!k))].sort();
-    if (!keys.length) return <p className="hc-medium hc-muted">Nothing with a due date matches.</p>;
-    const someday = shown.filter((t) => !shownDue(t)).length;
+    const dated = shown.filter((t) => shownDue(t));
+    const someday = shown.length - dated.length;
     return (
       <div className="hc-c11-cals">
-        {keys.map((k, i) => {
-          const [y, m] = k.split('-').map(Number);
-          const list = shown.filter((t) => shownDue(t)?.startsWith(k));
-          return (
-            <Fragment key={k}>
-              {(i === 0 || keys[i - 1].slice(0, 4) !== k.slice(0, 4)) && (
-                <h2 className={['hc-c11-yearbreak hc-medium-semibold', i === 0 && 'hc-c11-yearbreak--first'].filter(Boolean).join(' ')}>{y}</h2>
-              )}
-              <Card className={['hc-c11-card--table', mobile && 'hc-c11-card--mobile'].filter(Boolean).join(' ')} aria-label={`${MONTH_NAMES[m - 1]} ${y}`} padding="large" gap={1}>
-                <h3 className="hc-large-bold">{MONTH_NAMES[m - 1]}</h3>
-                <MonthCalendar
-                  year={y}
-                  month={m - 1}
-                  mobile={mobile}
-                  noun="task"
-                  entries={list.map((t) => ({ id: t.id, title: t.title, day: toDate(shownDue(t)!).getDate(), tone: t.status === 'Overdue' ? 'danger' : t.type === 'Reminder' || t.type === 'Follow-up' ? 'success' : undefined, hint: `${t.ref} · ${t.title}` }))}
-                  onOpen={(id) => open(list.find((t) => t.id === id)!)}
-                  renderPicked={(ids) => rowsList(list.filter((t) => ids.includes(t.id)))}
-                />
-              </Card>
-            </Fragment>
-          );
-        })}
+        <Card className={['hc-c11-card--table', mobile && 'hc-c11-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={1}>
+          <CalendarView
+            mobile={mobile}
+            today={toDate(TODAY)}
+            noun="task"
+            entries={dated.map((t) => ({ id: t.id, title: t.title, date: toDate(shownDue(t)!), tone: t.status === 'Overdue' ? 'danger' : t.type === 'Reminder' || t.type === 'Follow-up' ? 'success' : undefined, hint: `${t.ref} · ${t.title}` }))}
+            onOpen={(id) => open(dated.find((t) => t.id === id)!)}
+            renderPicked={(ids) => rowsList(dated.filter((t) => ids.includes(t.id)))}
+          />
+        </Card>
         {someday > 0 && <p className="hc-small hc-muted">{someday === 1 ? '1 task has' : `${someday} tasks have`} no due date (Someday). Turn Calendar off to see them.</p>}
       </div>
     );
@@ -231,7 +230,9 @@ function TasksScreen(_: ScreenProps) {
   const viewSwitch = (
     <Switch className="hc-c05-byroom hc-c11-viewswitch" label="Calendar" switchPosition="end" checked={view === 'calendar'} onCheckedChange={(on) => setView(on ? 'calendar' : 'list')} />
   );
-  const table = (
+  // Review change: like Appliances, the title and Add Task are the list's head, so they stick with the Calendar switch,
+  // search, Filter and Sort while the tasks scroll (the suggestion box sits above, out of the way)
+  const table = (head: ReactNode) => (
     <DataTable<Task>
       id="tasks-all"
       label="tasks"
@@ -240,17 +241,18 @@ function TasksScreen(_: ScreenProps) {
       rows={tasks}
       rowKey={(t) => t.id}
       onRowClick={open}
-      searchText={(t) => `${t.ref} ${t.system} ${t.type} ${t.links.map((l) => `${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
+      searchText={(t) => `${t.ref} ${t.system} ${t.type} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
       wrapClassName="hc-c40-table-wrap"
       tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
       columns={columns}
       leading={viewSwitch}
+      head={head}
       sticky
       sortButton
     />
   );
 
-  const sections = (): ReactNode => {
+  const sections = (head?: ReactNode): ReactNode => {
     if (screenState === 'loading')
       return (
         <>
@@ -278,25 +280,12 @@ function TasksScreen(_: ScreenProps) {
           onAction={() => setScreenState('default')}
         />
       );
-    return table;
+    return table(head);
   };
 
-  // This year: done and skipped this year, and what's snoozed, with a pro and due this month now
-  const yearCard = (
-    <Card className={['hc-c11-year', mobile && 'hc-c11-year--mobile'].filter(Boolean).join(' ')} padding="large" gap={1} aria-labelledby="hc-c11-year-title">
-      <h2 id="hc-c11-year-title" className="hc-large-bold">
-        This year
-      </h2>
-      <Explainer k="this-year" />
-      <div className="hc-c11-year__tiles">
-        <StatTile label="Done" value={String(stats.done)} meta={stats.done === 1 ? 'task' : 'tasks'} className="hc-c11-year__done" />
-        <StatTile label="Skipped" value={String(stats.skipped)} meta={stats.skipped === 1 ? 'task' : 'tasks'} className="hc-c11-year__skipped" />
-        <StatTile label="Snoozed" value={String(stats.snoozed)} meta={stats.snoozed === 1 ? 'task' : 'tasks'} className="hc-c11-year__snoozed" />
-        <StatTile label="With a pro" value={String(stats.withPro)} meta={stats.withPro === 1 ? 'task' : 'tasks'} className="hc-c11-year__diy" />
-        <StatTile label="Due this month" value={String(stats.dueThisMonth)} meta={stats.dueThisMonth === 1 ? 'task' : 'tasks'} className="hc-c11-year__due" />
-      </div>
-    </Card>
-  );
+  // Review change: no This year summary (was Done, Skipped, Snoozed, With a pro, Due this month); suggestions (bundling,
+  // service plans) in a box you can act on, ignore or page through (_task-suggestions.tsx)
+  const suggestions = !fresh && screenState === 'default' && <TaskSuggestions project={newProject} />;
   const addDialog = adding && (
     <AddTaskDialog
       fresh={fresh}
@@ -309,13 +298,24 @@ function TasksScreen(_: ScreenProps) {
   );
   const buttons = (
     <>
-      <Button variant="secondary" fullWidth={mobile} onClick={() => flow.go('C13', newProject)}>
-        New project
-      </Button>
+      {/* Review change: no New project here (a pro is hired from a task or a suggestion); Add Task in title case */}
       <Button fullWidth={mobile} onClick={() => setAdding(true)}>
-        Add task
+        Add Task
       </Button>
     </>
+  );
+
+  const header = (
+    <header className={['hc-c11-web__head', allView && 'hc-c11-web__head--end'].filter(Boolean).join(' ')}>
+      {allView ? null : embeddedHere ? (
+        <TabTitle>
+          <h2 className="hc-h3">Tasks</h2>
+        </TabTitle>
+      ) : (
+        <h1 className="hc-h2">Tasks</h1>
+      )}
+      <div className="hc-c11-web__actions">{buttons}</div>
+    </header>
   );
 
   if (mobile) {
@@ -323,9 +323,15 @@ function TasksScreen(_: ScreenProps) {
       <MobileShell header={{ title: 'Tasks', showBack: false }} tab="plan">
         {doneBanner}
         {addedBanner}
-        <div className="hc-c11-mobile-actions">{buttons}</div>
-        {yearCard}
-        {sections()}
+        {suggestions}
+        {screenState === 'default' ? (
+          sections(<div className="hc-c11-mobile-actions">{buttons}</div>)
+        ) : (
+          <>
+            <div className="hc-c11-mobile-actions">{buttons}</div>
+            {sections()}
+          </>
+        )}
         {addDialog}
       </MobileShell>
     );
@@ -334,20 +340,19 @@ function TasksScreen(_: ScreenProps) {
   return (
     <WebShell nav="plan">
       <div className="hc-web">
-        <header className={['hc-c11-web__head', allView && 'hc-c11-web__head--end'].filter(Boolean).join(' ')}>
-          {allView ? null : embeddedHere ? <h2 className="hc-h3">Tasks</h2> : <h1 className="hc-h2">Tasks</h1>}
-          <div className="hc-c11-web__actions">{buttons}</div>
-        </header>
         {doneBanner}
         {addedBanner}
-        {yearCard}
-        {!fresh && screenState === 'default' && (
-          <Banner title="Bundle 2 HVAC tasks?">
-            Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.
-            {/* Opens nothing yet: one project for both tasks comes with the Projects work */}
-          </Banner>
+        {suggestions}
+        {screenState === 'default' ? (
+          sections(header)
+        ) : (
+          <>
+            {header}
+            <Card padding="large" gap={1}>
+              {sections()}
+            </Card>
+          </>
         )}
-        {screenState === 'default' ? sections() : <Card padding="large" gap={1}>{sections()}</Card>}
       </div>
       {addDialog}
     </WebShell>

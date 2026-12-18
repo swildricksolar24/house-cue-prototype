@@ -134,3 +134,4 @@
 
 /* Review change (accessibility): the sheet takes focus when it opens (for Esc); no focus ring on the sheet itself */
 .hc-c09-sheet:focus { outline: none; }
+.hc-c09-web__head > .hc-explained { flex: 1; }

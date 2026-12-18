@@ -28,7 +28,6 @@ export const EXPLAINERS = {
   'tab-budget': 'What this home is likely to cost you, and the rebates and savings you can claim.',
   'tab-documents': 'Receipts, warranties, manuals and permits for this home, kept together.',
   // Cards
-  'this-year': 'How your upkeep is going this year, and what needs you this month.',
   'coming-replacements': 'Things likely to need replacing soon, and roughly what to set aside for them.',
   savings: 'Rebates, credits and discounts you can claim for this home.',
   'task-page': 'One thing your home needs, when it’s due, and what it’s linked to.',

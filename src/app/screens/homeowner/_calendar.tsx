@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { dateRanges } from '../../dateRanges';
 import { Explainer } from '../../shells/Explainer';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
@@ -12,10 +12,9 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { utilityPaths } from '../../shells/navPaths';
 import { WebShell } from '../../shells/WebShell';
-import { plural } from '../../format';
 import { shownDue, toDate, TODAY, useTasks } from './_tasks';
 import { TaskTile } from './_task-dialogs';
-import { MonthCalendar } from './_month-calendar';
+import { CalendarView } from './_month-calendar';
 import { TaskIcon, jobIconKind } from './_task-icon';
 import { useListedJobs } from './_tenant-jobs-list';
 import type { TenantJob } from './_tenant-jobs';
@@ -23,7 +22,7 @@ import './C40-my-jobs.css';
 import './_calendar.css';
 
 type Kind = 'Task' | 'Project' | 'Follow-up' | 'Reminder';
-type CalItem = { id: string; title: string; detail: string; kind: Kind; date: Date; status: string; tone: StatusTone; glyph: ReactNode; to: string };
+type CalItem = { id: string; title: string; detail: string; kind: Kind; date: Date; hour?: number; endHour?: number; status: string; tone: StatusTone; glyph: ReactNode; to: string };
 
 const MONTHS3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateValue = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -43,11 +42,21 @@ function projectDate(j: TenantJob): Date | null {
   return new Date(year, mi, Number(m[2]));
 }
 
+/** A visit's hours from its date line ("Thu Nov 20, 8–10 AM", "Fri Dec 5, 9–11 AM", "Mon 1 PM"); none: all day */
+function projectHours(j: TenantJob): { hour?: number; endHour?: number } {
+  const text = `${j.when ?? ''} ${j.next}`;
+  const to24 = (h: number, m: string) => (h % 12) + (/pm/i.test(m) ? 12 : 0);
+  const range = text.match(/\b(\d{1,2})(?::\d\d)?\s*(AM|PM)?\s*[–-]\s*(\d{1,2})(?::\d\d)?\s*(AM|PM)\b/i);
+  if (range) return { hour: to24(Number(range[1]), range[2] ?? range[4]), endHour: to24(Number(range[3]), range[4]) };
+  const one = text.match(/\b(\d{1,2})(?::\d\d)?\s*(AM|PM)\b/i);
+  return one ? { hour: to24(Number(one[1]), one[2]) } : {};
+}
+
 /**
  * Review change: Calendar (homeowner web menu, after Messages; C95 ?all=calendar): everything with a day, in one place:
  * the Plan's tasks (C11 usePlanTasks), projects with a date (_tenant-jobs-list.tsx useListedJobs; a DIY job that's a
- * Plan task shows once, as the task), follow-ups with pros and reminders (sample). A month at a time (Previous, Today,
- * Next) on the shared calendar (_month-calendar.tsx); a Calendar switch off (?view=list) lists them all instead. One
+ * Plan task shows once, as the task), follow-ups with pros and reminders (sample). One calendar, by Day (with visits at
+ * their hours), Week, 2 Weeks or Month (_month-calendar.tsx); a Calendar switch off (?view=list) lists them all instead. One
  * search, Filter (Type, Status) and Sort cover both. Each item opens its page.
  */
 export function CalendarPage() {
@@ -80,7 +89,7 @@ export function CalendarPage() {
       const date = projectDate(j);
       if (!date) return [];
       const to = j.href ?? (j.id === 'emergency' ? utilityPaths.emergency : `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(j.id)}&from=jobs`);
-      return [{ id: `job-${j.id}`, title: j.title, detail: j.vendor ?? 'No pro yet', kind: 'Project', date, status: j.status, tone: j.tone, glyph: <TaskIcon kind={j.icon ?? jobIconKind(j.title)} />, to }];
+      return [{ id: `job-${j.id}`, title: j.title, detail: j.vendor ?? 'No pro yet', kind: 'Project', date, ...projectHours(j), status: j.status, tone: j.tone, glyph: <TaskIcon kind={j.icon ?? jobIconKind(j.title)} />, to }];
     });
   const items = [...taskItems, ...projectItems].sort((a, b) => a.date.getTime() - b.date.getTime());
 
@@ -96,8 +105,6 @@ export function CalendarPage() {
       { replace: true },
     );
   const today = toDate(TODAY);
-  const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
-  const step = (by: number) => setCursor(({ y, m }) => ({ y: y + Math.floor((m + by) / 12), m: (((m + by) % 12) + 12) % 12 }));
 
   const tile = (i: CalItem) => (
     <span className="hc-c40-job-icon" aria-hidden>
@@ -123,7 +130,8 @@ export function CalendarPage() {
       ),
     },
     { key: 'type', label: 'Type', filter: true, value: (i) => i.kind, render: (i) => i.kind },
-    { key: 'date', label: 'Date', className: 'hc-cal-col--date', value: (i) => dateValue(i.date), render: (i) => dateShort(i.date) },
+    // Review change: filtered by a range (Earlier, Next 7 days… Next year), one at a time
+    { key: 'date', label: 'Date', className: 'hc-cal-col--date', filter: true, ranges: dateRanges<CalItem>((i) => i.date, today, { earlier: true }), value: (i) => dateValue(i.date), render: (i) => dateShort(i.date) },
     { key: 'status', label: 'Status', filter: true, value: (i) => i.status, render: pill },
   ];
   const rowsList = (shown: CalItem[]) => (
@@ -142,43 +150,18 @@ export function CalendarPage() {
       ))}
     </div>
   );
-  // A month at a time, from what the search and filter found
-  const month = (found: CalItem[]) => {
-    const list = found.filter((i) => i.date.getFullYear() === cursor.y && i.date.getMonth() === cursor.m);
-    const name = new Date(cursor.y, cursor.m, 1).toLocaleString('en-US', { month: 'long' });
-    return (
-      <Card padding="large" gap={3} className="hc-cal-month">
-        <header className="hc-cal-month__head">
-          <div>
-            <h2 className="hc-large-bold">
-              {name} {cursor.y}
-            </h2>
-            <p className="hc-small hc-muted">{list.length ? `${plural(list.length, 'item')} this month` : 'Nothing this month'}</p>
-          </div>
-          <div className="hc-cal-month__nav">
-            <Button variant="secondary" size="small" onClick={() => step(-1)}>
-              Previous
-            </Button>
-            <Button variant="secondary" size="small" onClick={() => setCursor({ y: today.getFullYear(), m: today.getMonth() })}>
-              Today
-            </Button>
-            <Button variant="secondary" size="small" onClick={() => step(1)}>
-              Next
-            </Button>
-          </div>
-        </header>
-        <MonthCalendar
-          key={`${cursor.y}-${cursor.m}`}
-          year={cursor.y}
-          month={cursor.m}
-          mobile={mobile}
-          entries={list.map((i) => ({ id: i.id, title: i.title, day: i.date.getDate(), tone: i.tone === 'danger' ? 'danger' : i.kind === 'Reminder' || i.kind === 'Follow-up' ? 'success' : undefined, hint: `${i.kind} · ${i.title} · ${i.detail}` }))}
-          onOpen={(id) => navigate(list.find((i) => i.id === id)!.to)}
-          renderPicked={(ids) => rowsList(list.filter((i) => ids.includes(i.id)))}
-        />
-      </Card>
-    );
-  };
+  // One calendar (Day, Week, 2 Weeks, Month; _month-calendar.tsx) of what the search and filter found
+  const month = (found: CalItem[]) => (
+    <Card padding="large" gap={3} className="hc-cal-month">
+      <CalendarView
+        mobile={mobile}
+        today={today}
+        entries={found.map((i) => ({ id: i.id, title: i.title, date: i.date, hour: i.hour, endHour: i.endHour, tone: i.tone === 'danger' ? 'danger' : i.kind === 'Reminder' || i.kind === 'Follow-up' ? 'success' : undefined, hint: `${i.kind} · ${i.title} · ${i.detail}` }))}
+        onOpen={(id) => navigate(found.find((i) => i.id === id)!.to)}
+        renderPicked={(ids) => rowsList(found.filter((i) => ids.includes(i.id)))}
+      />
+    </Card>
+  );
   const table = (
     <DataTable<CalItem>
       id="calendar-all"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { Explainer, ExplainedTitle } from '../../shells/Explainer';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -255,12 +255,13 @@ export function PropertiesList() {
     <WebShell nav="house">
       <div className="hc-web">
         <header className="hc-properties-head">
-          <h1 className="hc-h2">Properties</h1>
+          <ExplainedTitle k="properties">
+            <h1 className="hc-h2">Properties</h1>
+          </ExplainedTitle>
           <Button leadingIcon="plus" onClick={() => setAdding(true)}>
             Add Property
           </Button>
         </header>
-        <Explainer k="properties" />
         {noteBanner}
         {table(activeRows, true)}
         {inactiveSection}

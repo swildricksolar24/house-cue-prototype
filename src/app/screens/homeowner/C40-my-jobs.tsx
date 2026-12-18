@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Explainer } from '../../shells/Explainer';
+import { ExplainedTitle, TabTitle } from '../../shells/Explainer';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
@@ -173,11 +173,18 @@ function ProjectsScreen(_: ScreenProps) {
     <WebShell nav="jobs">
       <div className="hc-web">
         <header className={['hc-c40-web__head', allView && 'hc-c40-web__head--end'].filter(Boolean).join(' ')}>
-          {allView ? null : embedded ? <h2 className="hc-h3">Projects</h2> : <h1 className="hc-h2">My projects</h1>}
+          {allView ? null : embedded ? (
+            <TabTitle>
+              <h2 className="hc-h3">Projects</h2>
+            </TabTitle>
+          ) : (
+            <ExplainedTitle k="projects">
+              <h1 className="hc-h2">My projects</h1>
+            </ExplainedTitle>
+          )}
           {/* Review change: "New job" (was New request, then New Job) opens the New job page (C13 ?from=jobs; was a dialog over My jobs) */}
           <Button onClick={() => flow.go('C13', newProject)}>New project</Button>
         </header>
-        {!embedded && <Explainer k="projects" />}
         {stateContent ? (
           <Card padding="large" gap={1}>
             <div className="hc-c40-stack">{stateContent}</div>
