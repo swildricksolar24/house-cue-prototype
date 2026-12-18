@@ -19,7 +19,7 @@ type EditField =
   | { kind: 'date'; placeholder?: string }
   | { kind: 'text' | 'number' | 'email' | 'password'; placeholder?: string }
   /** Review change: a control the screen draws itself (e.g. the repeat picker), given its value, a setter and the form so far */
-  | { kind: 'custom'; render: (value: string, onChange: (v: string) => void, values: Record<string, string>) => ReactNode };
+  | { kind: 'custom'; render: (value: string, onChange: (v: string) => void, values: Record<string, string>, error?: string) => ReactNode };
 
 export type FormDialogField = {
   key: string;
@@ -37,6 +37,8 @@ export type FormDialogField = {
   otherField?: false;
   /** Review change: a line under the field (e.g. an Explainer mode snippet, shells/Explainer.tsx) */
   helper?: string;
+  /** Review change: which of the dialog's `sections` it goes in (none: above them, full width) */
+  section?: string;
 };
 
 /** Review change: the drop-downs that get the Other field */
@@ -79,8 +81,10 @@ type FormDialogProps = {
   busy?: boolean;
   /** Extra check before saving (e.g. a file was chosen); return false to keep the dialog open */
   beforeSave?: () => boolean;
-  /** Web width: default 440px; "wide" 600px for longer forms (e.g. a person with permissions) */
-  width?: 'default' | 'wide';
+  /** Web width: default 440px; "wide" 600px for longer forms (e.g. a person with permissions); "xwide" 880px (sections side by side) */
+  width?: 'default' | 'wide' | 'xwide';
+  /** Review change: headed groups of fields (FormDialogField.section), side by side on the web, one after the other on a phone */
+  sections?: { id: string; title: string }[];
   /** An extra button at the start of the button row, e.g. a red "Remove Lorraine" (review change) */
   extraAction?: { label: string; onClick: () => void; variant?: 'destructive' | 'secondary' };
   /** Review change: round Previous and Next arrows on either side of the dialog, halfway down (e.g. moving through
@@ -104,7 +108,7 @@ type FormDialogProps = {
  * form, which would nest one form in another), so it shows on top of it */
 const DialogHost = createContext<HTMLElement | null>(null);
 
-export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', extraAction, sides, onSave, onCancel }: FormDialogProps) {
+export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, extraAction, sides, onSave, onCancel }: FormDialogProps) {
   const root = useRef<HTMLDivElement>(null);
   const { device } = usePrototype();
   const [draft, setDraft] = useState<Record<string, string>>(() => withOther(fields, values));
@@ -186,32 +190,10 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
     if (errors[key]) setErrors(({ [key]: _, ...rest }) => rest);
   };
 
-  const dialog = (
-    <div ref={root} className={`hc-edit-dialog hc-edit-dialog--${device}${sides ? ' hc-edit-dialog--sides' : ''}`} onKeyDown={onKeyDown}>
-      <button type="button" className="hc-edit-dialog__scrim" aria-label="Close" tabIndex={-1} onClick={onCancel} />
-      <Frame sides={sides}>
-      <form ref={panel} className={`hc-edit-dialog__panel${width === 'wide' ? ' hc-edit-dialog__panel--wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="hc-edit-dialog-title" onSubmit={submit} noValidate>
-        {device === 'mobile' && <span className="hc-edit-dialog__grabber" aria-hidden />}
-        <DialogClose onClick={onCancel} />
-        <div className="hc-edit-dialog__head">
-          {titleAside ? (
-            <div className="hc-edit-dialog__title-row">
-              <h2 id="hc-edit-dialog-title" className="hc-h4">
-                {titleCase(title)}
-              </h2>
-              {titleAside}
-            </div>
-          ) : (
-            <h2 id="hc-edit-dialog-title" className="hc-h4">
-              {titleCase(title)}
-            </h2>
-          )}
-          {description && <p className="hc-medium hc-muted">{description}</p>}
-        </div>
-        {children}
-        {shown.map((f) =>
+  // One field (a section's fields go in its column when there are sections)
+  const renderField = (f: FormDialogField) =>
           f.field.kind === 'custom' ? (
-            <Fragment key={f.key}>{f.field.render(draft[f.key] ?? '', change(f.key), draft)}</Fragment>
+            <Fragment key={f.key}>{f.field.render(draft[f.key] ?? '', change(f.key), draft, errors[f.key])}</Fragment>
           ) : f.field.kind === 'date' ? (
             <DatePicker
               key={f.key}
@@ -258,7 +240,45 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
               helper={f.helper}
               error={errors[f.key]}
             />
-          ),
+          );
+
+  const dialog = (
+    <div ref={root} className={`hc-edit-dialog hc-edit-dialog--${device}${sides ? ' hc-edit-dialog--sides' : ''}`} onKeyDown={onKeyDown}>
+      <button type="button" className="hc-edit-dialog__scrim" aria-label="Close" tabIndex={-1} onClick={onCancel} />
+      <Frame sides={sides}>
+      <form ref={panel} className={['hc-edit-dialog__panel', width !== 'default' && `hc-edit-dialog__panel--${width}`, sections && 'hc-edit-dialog__panel--sections'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby="hc-edit-dialog-title" onSubmit={submit} noValidate>
+        {device === 'mobile' && <span className="hc-edit-dialog__grabber" aria-hidden />}
+        <DialogClose onClick={onCancel} />
+        <div className="hc-edit-dialog__head">
+          {titleAside ? (
+            <div className="hc-edit-dialog__title-row">
+              <h2 id="hc-edit-dialog-title" className="hc-h4">
+                {titleCase(title)}
+              </h2>
+              {titleAside}
+            </div>
+          ) : (
+            <h2 id="hc-edit-dialog-title" className="hc-h4">
+              {titleCase(title)}
+            </h2>
+          )}
+          {description && <p className="hc-medium hc-muted">{description}</p>}
+        </div>
+        {children}
+        {sections ? (
+          <>
+            {shown.filter((f) => !f.section).map(renderField)}
+            <div className="hc-edit-dialog__sections">
+              {sections.map((sec) => (
+                <section key={sec.id} className="hc-edit-dialog__section" aria-label={sec.title}>
+                  <h3 className="hc-small-semibold hc-edit-dialog__section-title">{sec.title}</h3>
+                  {shown.filter((f) => f.section === sec.id).map(renderField)}
+                </section>
+              ))}
+            </div>
+          </>
+        ) : (
+          shown.map(renderField)
         )}
         {after}
         <div className="hc-edit-dialog__actions">

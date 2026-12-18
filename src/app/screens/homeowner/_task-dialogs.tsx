@@ -26,6 +26,7 @@ import {
 } from './_tasks';
 import { TaskIcon } from './_task-icon';
 import { readRepeat, repeatValue, RepeatPicker } from './_repeat-picker';
+import { DueChips, NotesField, RemindChips, TitleField, TypeButtons } from './_task-fields';
 
 /**
  * Review change: the Tasks pop-ups (docs/tasks-and-projects.md): Add task (on Tasks), and on a task's page Snooze, Skip
@@ -57,10 +58,16 @@ const repeatField = (fromHelp?: string): FormDialogField => ({
 const remindField: FormDialogField = {
   key: 'remind',
   label: 'Remind Me',
-  field: { kind: 'select', options: REMIND_OPTIONS.map((o) => o.label) },
+  field: { kind: 'custom', render: (value, onChange) => <RemindChips value={value} onChange={onChange} /> },
   showIf: (v) => !!v.due,
-  otherField: false,
 };
+/** Review change: the due date as quick picks (Today, This Weekend, Next Week, Next Month, Someday, Pick a Date…) */
+const dueField = (helper?: string): FormDialogField => ({
+  key: 'due',
+  label: 'Due',
+  optional: true,
+  field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} helper={helper} /> },
+});
 const readRemind = (v: Record<string, string>) => (v.due ? (REMIND_OPTIONS.find((o) => o.label === v.remind)?.days ?? null) : null);
 
 const safetyNote = (t: Task) =>
@@ -83,27 +90,34 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
   const linkables = useLinkables();
   const projects = linkables.Project;
   const typeHelp = useExplainer('field-task-type');
+  // Review change (design pass): the task as a headline, then What (type, project, appliance, notes) and When (due,
+  // reminder, repeats) side by side on the web (FormDialog sections; 880px), one after the other on a phone
   const dueHelp = useExplainer('field-due');
   const fromHelp = useExplainer('field-repeat-from');
   return (
     <FormDialog
       title="Add Task"
       submitLabel="Add Task"
-      width="wide"
+      width="xwide"
+      sections={[
+        { id: 'what', title: 'What' },
+        { id: 'when', title: 'When' },
+      ]}
       fields={[
-        { key: 'title', label: 'What Needs Doing', field: { kind: 'text', placeholder: 'e.g. Clean the range hood filter' } },
-        { key: 'type', label: 'Type', field: { kind: 'select', options: Object.keys(TYPES) }, helper: typeHelp },
+        { key: 'title', label: 'What Needs Doing', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
+        { key: 'type', label: 'Type', section: 'what', field: { kind: 'custom', render: (value, onChange) => <TypeButtons value={value} onChange={onChange} explain={!!typeHelp} /> } },
         {
           key: 'project',
           label: 'Project',
           field: { kind: 'select', options: projects.map(linkLabel) },
+          section: 'what',
           showIf: (v) => v.type === 'Follow-up',
         },
-        { key: 'system', label: 'Appliance or System', field: { kind: 'select', options: ['None', ...SYSTEM_NAMES(fresh)] }, optional: true, otherField: false },
-        { key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true, helper: dueHelp },
-        remindField,
-        repeatField(fromHelp),
-        { key: 'notes', label: 'Notes', field: { kind: 'text', placeholder: 'Anything to remember' }, optional: true },
+        { key: 'system', label: 'Appliance or System', section: 'what', field: { kind: 'select', options: ['None', ...SYSTEM_NAMES(fresh)] }, optional: true, otherField: false },
+        { key: 'notes', label: 'Notes', section: 'what', optional: true, field: { kind: 'custom', render: (value, onChange) => <NotesField value={value} onChange={onChange} /> } },
+        { ...dueField(dueHelp), section: 'when' },
+        { ...remindField, section: 'when' },
+        { ...repeatField(fromHelp), section: 'when' },
       ]}
       values={{ title: '', type: 'Task', project: '', system: '', due: '', remind: '1 day before', repeat: repeatValue(null), notes: '' }}
       after={
@@ -165,7 +179,7 @@ export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: Task
       <FormDialog
         title="Change Schedule"
         width="wide"
-        fields={[{ key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true, helper: dueHelp }, remindField, repeatField(fromHelp)]}
+        fields={[dueField(dueHelp), remindField, repeatField(fromHelp)]}
         values={{ due: task.due ?? '', remind: remindLabel(task.remind), repeat: repeatValue(task.repeat) }}
         onSave={(v) => {
           const repeat = readRepeat(v.repeat);

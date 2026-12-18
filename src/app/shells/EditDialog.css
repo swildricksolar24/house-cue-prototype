@@ -125,3 +125,27 @@
 .hc-edit-dialog__select { display: flex; flex-direction: column; gap: var(--hc-space-3); }
 /* Review change: a pop-up opened from inside another goes here, next to the outer one (EditDialog.tsx DialogHost) */
 .hc-edit-dialog-host { display: contents; }
+
+/* Review change: extra wide (880px) and headed sections (sections prop), side by side on the web */
+.hc-edit-dialog__panel--xwide { width: 880px; }
+.hc-edit-dialog__sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-6); align-items: start; }
+.hc-edit-dialog__section { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
+.hc-edit-dialog__section-title { margin: 0; padding-bottom: var(--hc-space-2); border-bottom: var(--hc-hairline); color: var(--hc-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.hc-edit-dialog--mobile .hc-edit-dialog__sections { grid-template-columns: minmax(0, 1fr); }
+/* Phone: a form with sections opens full height */
+.hc-edit-dialog--mobile .hc-edit-dialog__panel--sections { height: 92%; }
+/* Review change: the buttons stay at the bottom while a long form scrolls (a line above them once it does) */
+.hc-edit-dialog__actions {
+  position: sticky;
+  bottom: calc(-1 * var(--hc-space-6));
+  z-index: 2;
+  margin: var(--hc-space-2) calc(-1 * var(--hc-space-6)) calc(-1 * var(--hc-space-6));
+  padding: var(--hc-space-4) var(--hc-space-6) var(--hc-space-6);
+  background: var(--hc-card);
+}
+.hc-edit-dialog__panel--sections .hc-edit-dialog__actions { border-top: var(--hc-hairline); }
+.hc-edit-dialog--mobile .hc-edit-dialog__actions {
+  bottom: calc(-1 * (var(--hc-space-5) + var(--hc-space-6)));
+  margin: var(--hc-space-2) calc(-1 * var(--hc-space-5)) calc(-1 * (var(--hc-space-5) + var(--hc-space-6)));
+  padding: var(--hc-space-4) var(--hc-space-5) calc(var(--hc-space-5) + var(--hc-space-6));
+}

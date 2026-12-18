@@ -37,3 +37,11 @@
 .hc-edit-dialog--mobile .hc-repeat__every { flex-wrap: wrap; }
 .hc-edit-dialog--mobile .hc-repeat__every > .hc-repeat__segments { flex-basis: 100%; }
 .hc-repeat__times { display: flex; align-items: center; gap: var(--hc-space-2); }
+
+/* Review change (design pass): one look with the rest of the form: no boxes, the settings as rows with a line between
+   them; the switch is a plain row; the summary on top, in a soft panel */
+.hc-repeat { gap: 0; }
+.hc-repeat__box { padding: var(--hc-space-3) 0; border: 0; border-top: var(--hc-hairline); border-radius: 0; background: none; }
+.hc-repeat__box--switch { padding: var(--hc-space-1) 0 var(--hc-space-3); border-top: 0; }
+.hc-repeat__box--switch .hc-switch { font-weight: 600; }
+.hc-repeat__summary { margin: 0 0 var(--hc-space-3); padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); color: var(--hc-text); font-weight: 600; }

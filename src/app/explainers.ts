@@ -37,7 +37,7 @@ export const EXPLAINERS = {
   'task-steps': 'What doing it yourself involves, and how to stay safe.',
   // Fields
   'field-task-type': 'A task is something to do; a reminder is a date to remember; a follow-up checks back on a project.',
-  'field-due': 'Leave it empty for a task with no date (Someday).',
+  'field-due': 'Someday is for things with no date yet: they wait at the end of your list.',
   'field-repeat-from': 'Completed date suits filters; due date keeps a fixed schedule, for seasonal jobs.',
 } as const;
 

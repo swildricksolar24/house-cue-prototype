@@ -1,4 +1,5 @@
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
+import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Switch } from '../../../components/Switch/Switch';
 import { addRepeat, dayLabel, endsLabel, monthDayLabel, monthWeekdayLabel, repeatLong, TODAY, WEEKDAYS_SHORT, type Repeat, type RepeatUnit } from './_tasks';
@@ -81,8 +82,8 @@ export const readRepeat = (v: string): Repeat | null => {
   };
 };
 
-/** A row of buttons, one picked (radio) or any number (`multi`) */
-function Segments<T extends string | number>({
+/** A row of buttons, one picked (radio) or any number (`multi`); each may have an icon (shared with Add Task's Type) */
+export function Segments<T extends string | number>({
   label,
   options,
   isOn,
@@ -91,7 +92,7 @@ function Segments<T extends string | number>({
   className,
 }: {
   label: string;
-  options: { id: T; label: string; title?: string }[];
+  options: { id: T; label: string; title?: string; icon?: IconName }[];
   isOn: (id: T) => boolean;
   onPick: (id: T) => void;
   multi?: boolean;
@@ -109,6 +110,7 @@ function Segments<T extends string | number>({
           {...(multi ? { 'aria-pressed': isOn(o.id) } : { role: 'radio', 'aria-checked': isOn(o.id) })}
           onClick={() => onPick(o.id)}
         >
+          {o.icon && <Icon name={o.icon} size={20} />}
           {o.label}
         </button>
       ))}
@@ -143,14 +145,18 @@ export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string
       </div>
       {d.on && (
         <>
+          {/* Review change (design pass): what it comes to first, in words, then the settings under it */}
+          <p className="hc-small hc-repeat__summary" aria-live="polite">
+            {summary}
+          </p>
           <div className="hc-repeat__box">
-            <span className="hc-small-semibold">Based On</span>
+            <span className="hc-input__label">Based On</span>
             <Segments label="Based on" options={FROM} isOn={(x) => d.from === x} onPick={(from) => set({ from })} className="hc-repeat__segments--fill" />
             {fromHelp && <p className="hc-small hc-muted hc-repeat__help">{fromHelp}</p>}
           </div>
           <div className="hc-repeat__box">
             {/* Review change: After on the completed date (the next one comes that long after it's done) */}
-            <span className="hc-small-semibold">{fixed ? 'Every' : 'After'}</span>
+            <span className="hc-input__label">{fixed ? 'Every' : 'After'}</span>
             <div className="hc-repeat__every">
               <div className="hc-repeat__count">
                 <Input label="How many" hideLabel type="number" min={1} max={365} value={d.every} onValueChange={(every) => set({ every })} />
@@ -166,7 +172,7 @@ export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string
           </div>
           {fixed && d.unit === 'week' && (
             <div className="hc-repeat__box">
-              <span className="hc-small-semibold">On</span>
+              <span className="hc-input__label">On</span>
               <Segments
                 label="On these days"
                 multi
@@ -179,7 +185,7 @@ export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string
           )}
           {fixed && d.unit === 'month' && (
             <div className="hc-repeat__box">
-              <span className="hc-small-semibold">On the</span>
+              <span className="hc-input__label">On the</span>
               <Segments
                 label="On the"
                 options={[
@@ -194,7 +200,7 @@ export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string
             </div>
           )}
           <div className="hc-repeat__box">
-            <span className="hc-small-semibold">Ends</span>
+            <span className="hc-input__label">Ends</span>
             <Segments label="Ends" options={ENDS} isOn={(x) => d.ends === x} onPick={(ends) => set({ ends })} className="hc-repeat__segments--fill" />
             {d.ends === 'date' && <DatePicker label="End date" hideLabel value={d.until} onValueChange={(until) => set({ until })} placeholder="Choose the last day" />}
             {d.ends === 'times' && (
@@ -206,9 +212,6 @@ export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string
               </div>
             )}
           </div>
-          <p className="hc-small hc-muted hc-repeat__summary" aria-live="polite">
-            {summary}
-          </p>
         </>
       )}
     </fieldset>
