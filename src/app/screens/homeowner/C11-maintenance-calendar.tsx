@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { DataTable } from '../../../components/DataTable/DataTable';
+import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
+import { Switch } from '../../../components/Switch/Switch';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -200,7 +201,6 @@ function PlanScreen(_: ScreenProps) {
   useEffect(() => {
     if (doneId) markTaskDone(doneId);
   }, [doneId]);
-  const months = MONTHS.filter((m) => visible.some((t) => t.month === m));
   const dueNow = visible.filter((t) => t.month === 'November').length;
   const diyCount = visible.filter((t) => t.tag === 'DIY').length;
   const doneBanner = doneTask && (
@@ -225,87 +225,101 @@ function PlanScreen(_: ScreenProps) {
     </span>
   );
   const pill = (t: PlanTask) => <StatusPill label={t.tag} tone={t.tone ?? 'info'} />;
-  // Review change: each month's projects through the shared DataTable: search, sort by any column, filter (System,
-  // Status) and drag columns into another order; on the phone the same rows as a list, with search, filter and Sort by
-  const rows = (month: PlanTask['month']) => {
-    const list = visible.filter((t) => t.month === month);
-    return (
-      <DataTable<PlanTask>
-        id={`plan-${month.toLowerCase()}`}
-        label="projects"
-        layout={device === 'mobile' ? 'list' : 'table'}
-        rows={list}
-        rowKey={(t) => t.id}
-        onRowClick={open}
-        searchText={(t) => split(t).when}
-        wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
-        tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
-        columns={[
-          {
-            key: 'project',
-            label: 'Project',
-            className: 'hc-c11-col--project',
-            rowHeader: true,
-            value: (t) => t.title,
-            render: (t) => (
-              <div className="hc-c40-job-cell">
-                {icon(t)}
-                <div className="hc-c40-job">
-                  <span>{t.title}</span>
-                  <span className="hc-small hc-muted">{split(t).when}</span>
-                </div>
-              </div>
-            ),
-          },
-          { key: 'system', label: 'System', className: 'hc-c11-col--system', filter: true, value: (t) => split(t).system, render: (t) => split(t).system },
-          { key: 'status', label: 'Status', filter: true, value: (t) => t.tag, render: pill },
-        ]}
-        renderList={(shown) => (
-          <div className="hc-c40-tenant-list">
-            {shown.map((t) => (
-              <div key={t.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => open(t)} role="button" tabIndex={0}>
-                {icon(t)}
-                <div className="hc-c40-tenant-row__text">
-                  <p className="hc-medium-semibold">{t.title}</p>
-                  <p className="hc-small hc-muted">
-                    {split(t).when} · {split(t).system}
-                  </p>
-                </div>
-                {pill(t)}
-              </div>
-            ))}
+  // Review change: like the Appliances tab: one list of every task (was a table per month), with one search, Filter (Due
+  // month, System, Status) and a Sort button over all of them, its tools pinned under the property's tabs while the list
+  // scrolls. A Calendar switch before the search (like Appliances' By Room) shows the same tasks, as searched and
+  // filtered, as month calendars. Web: a Project · System · Due · Status table; phone: the rows.
+  const shortDate = (t: PlanTask) => `${t.month.slice(0, 3)} ${t.day}`;
+  const columns: DataTableColumn<PlanTask>[] = [
+    {
+      key: 'project',
+      label: 'Project',
+      className: 'hc-c11-col--project',
+      rowHeader: true,
+      value: (t) => t.title,
+      render: (t) => (
+        <div className="hc-c40-job-cell">
+          {icon(t)}
+          <div className="hc-c40-job">
+            <span>{t.title}</span>
+            <span className="hc-small hc-muted">{split(t).when}</span>
           </div>
-        )}
-      />
-    );
-  };
-
-  const toggle = (
-    <div className="hc-c11-segmented" role="group" aria-label="View">
-      {(['list', 'calendar'] as View[]).map((v) => (
-        <button
-          key={v}
-          type="button"
-          className={['hc-c11-segment', view === v && 'hc-c11-segment--selected'].filter(Boolean).join(' ')}
-          aria-pressed={view === v}
-          onClick={() => setView(v)}
-        >
-          {v === 'list' ? 'List' : 'Calendar'}
-        </button>
+        </div>
+      ),
+    },
+    { key: 'system', label: 'System', className: 'hc-c11-col--system', filter: true, value: (t) => split(t).system, render: (t) => split(t).system },
+    // Filtered by month ("November 2026"); sorting by it keeps each month's days in date order
+    { key: 'due', label: 'Due', className: 'hc-c11-col--due', filter: true, value: (t) => `${t.month} ${yearOf(t.month)}`, render: shortDate },
+    { key: 'status', label: 'Status', filter: true, value: (t) => t.tag, render: pill },
+  ];
+  const rowsList = (shown: PlanTask[]) => (
+    <div className="hc-c40-tenant-list">
+      {shown.map((t) => (
+        <div key={t.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => open(t)} role="button" tabIndex={0}>
+          {icon(t)}
+          <div className="hc-c40-tenant-row__text">
+            <p className="hc-medium-semibold">{t.title}</p>
+            <p className="hc-small hc-muted">
+              {split(t).when} · {split(t).system}
+            </p>
+          </div>
+          {pill(t)}
+        </div>
       ))}
     </div>
+  );
+  // The calendars, from the tasks found: one card per month that has any, grouped by year
+  const calendars = (shown: PlanTask[]) => {
+    const ms = MONTHS.filter((m) => shown.some((t) => t.month === m));
+    if (!ms.length) return <p className="hc-medium hc-muted">Nothing due matches.</p>;
+    return (
+      <div className="hc-c11-cals">
+        {ms.map((m, i) => (
+          <Fragment key={m}>
+            {(i === 0 || yearOf(ms[i - 1]) !== yearOf(m)) && (
+              <h2 className={['hc-c11-yearbreak hc-medium-semibold', i === 0 && 'hc-c11-yearbreak--first'].filter(Boolean).join(' ')}>{yearOf(m)}</h2>
+            )}
+            <Card className={['hc-c11-card--table', device === 'mobile' && 'hc-c11-card--mobile'].filter(Boolean).join(' ')} aria-label={`${m} ${yearOf(m)}`} padding="large" gap={1}>
+              <h3 className="hc-large-bold">{m}</h3>
+              {calendar(m, shown)}
+            </Card>
+          </Fragment>
+        ))}
+      </div>
+    );
+  };
+  const viewSwitch = (
+    <Switch className="hc-c05-byroom hc-c11-viewswitch" label="Calendar" switchPosition="end" checked={view === 'calendar'} onCheckedChange={(on) => setView(on ? 'calendar' : 'list')} />
+  );
+  const planTable = (
+    <DataTable<PlanTask>
+      id="plan-all"
+      label="tasks"
+      layout={view === 'list' && device !== 'mobile' ? 'table' : 'list'}
+      renderList={view === 'calendar' ? calendars : rowsList}
+      rows={visible}
+      rowKey={(t) => t.id}
+      onRowClick={open}
+      searchText={(t) => `${split(t).when} ${t.month}`}
+      wrapClassName="hc-c40-table-wrap"
+      tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
+      columns={columns}
+      leading={viewSwitch}
+      sticky
+      sortButton
+    />
   );
 
   // Review change: Calendar view. Web: a full month grid with each job as a chip on its day (red overdue, green
   // check-up); the chip opens the job. Phone: a compact month with the job days highlighted (a dot per job); tapping a
   // day lists its jobs under the calendar. Today is ringed, days before today are muted.
   const now = new Date();
-  const calendar = (month: Month) => {
+  const calendar = (month: Month, found: PlanTask[]) => {
     const year = yearOf(month);
     const mi = MONTH_INDEX[month];
     const lead = new Date(year, mi, 1).getDay();
     const days = new Date(year, mi + 1, 0).getDate();
-    const list = visible.filter((t) => t.month === month);
+    const list = found.filter((t) => t.month === month);
     const on = (day: number) => list.filter((t) => t.day === day);
     const isToday = (day: number) => now.getFullYear() === year && now.getMonth() === mi && now.getDate() === day;
     const isPast = (day: number) => new Date(year, mi, day) < new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -445,19 +459,7 @@ function PlanScreen(_: ScreenProps) {
         </>
       );
     }
-    // Review change: each month is its own card (on web they shared one card; on mobile they had no card).
-    // Review change: the months are grouped by year, with the year and a line above each year's first month
-    return months.map((m, i) => (
-      <Fragment key={m}>
-        {(i === 0 || yearOf(months[i - 1]) !== yearOf(m)) && (
-          <h2 className={['hc-c11-yearbreak hc-medium-semibold', i === 0 && 'hc-c11-yearbreak--first'].filter(Boolean).join(' ')}>{yearOf(m)}</h2>
-        )}
-        <Card className={['hc-c11-card--table', device === 'mobile' && 'hc-c11-card--mobile'].filter(Boolean).join(' ')} aria-label={`${m} ${yearOf(m)}`} padding="large" gap={1}>
-          <h3 className="hc-large-bold">{m}</h3>
-          {view === 'calendar' ? calendar(m) : rows(m)}
-        </Card>
-      </Fragment>
-    ));
+    return planTable;
   };
 
   // Review change: "This year" sits at the top as three stat tiles across the column, in its own card
@@ -492,8 +494,7 @@ function PlanScreen(_: ScreenProps) {
         </Button>
         {/* Review change: Savings center and Coming Replacements moved to the property's Budget tab (_budget.tsx) */}
         {yearCard}
-        {/* Review change: the List / Calendar toggle is its own card on the phone too */}
-        {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
+        {/* Review change: the list (with its Calendar switch, search, Filter and Sort) right under This year */}
         {sections()}
       </MobileShell>
     );
@@ -512,22 +513,15 @@ function PlanScreen(_: ScreenProps) {
         </header>
         {doneBanner}
         {yearCard}
-        {/* Review change: the List / Calendar toggle is its own card, under the This year card */}
-        {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
-        <div className="hc-web__cols">
-          {/* Review change: no card around the months; each month is its own card */}
-          <div className="hc-c11-web__main">
-            {screenState === 'default' ? sections() : <Card padding="large" gap={1}>{sections()}</Card>}
-          </div>
-          {/* Review change: no bundle suggestion for the new homeowner (nothing is due) */}
-          {!newOwner && (
-            <aside className="hc-c11-web__side">
-              <Banner title="Bundle 2 HVAC tasks?">
-                Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.
-              </Banner>
-            </aside>
-          )}
-        </div>
+        {/* Review change: the bundle suggestion full width under This year (was a side column beside the months), so
+            the list has the page's width; not for the new homeowner (nothing is due) */}
+        {!newOwner && screenState === 'default' && (
+          <Banner title="Bundle 2 HVAC tasks?">
+            Coil cleaning and the next filter change are both due in December. I can ask one pro to do both.
+          </Banner>
+        )}
+        {/* Review change: one list of every task, as on the Appliances tab (was a card per month) */}
+        {screenState === 'default' ? sections() : <Card padding="large" gap={1}>{sections()}</Card>}
       </div>
     </WebShell>
   );

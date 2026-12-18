@@ -972,7 +972,8 @@ function PropertyPage(_: ScreenProps) {
   // Review change: on the Appliances tab the sticky area runs from the tabs to the search bar: the tabs stick as on every
   // page (shells.css), and the list's own head (title, switch, search) sticks right under them (--hc-dt-sticky-top, from
   // where the tabs stick and their height). The property's header scrolls away.
-  const stick = params.get('tab') === 'appliances';
+  // Review change: the Plan tab's list too (its Calendar switch, search, Filter and Sort)
+  const stick = params.get('tab') === 'appliances' || params.get('tab') === 'plan';
   const topRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const top = topRef.current;

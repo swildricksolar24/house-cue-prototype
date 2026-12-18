@@ -86,30 +86,6 @@
 .hc-c11-yearbreak::after { content: ''; flex: 1; height: 1px; background: var(--hc-border); }
 .hc-c11-yearbreak--first { margin-top: 0; }
 
-/* Review change: List / Calendar toggle (segmented, like My contributions; no HC component yet) */
-.hc-c11-segmented {
-  display: flex;
-  align-self: flex-start;
-  gap: var(--hc-space-1);
-  padding: var(--hc-space-1);
-  border-radius: var(--hc-radius-pill);
-  background: var(--hc-tint);
-}
-.hc-mobile-shell .hc-c11-segmented { align-self: stretch; }
-.hc-c11-segment {
-  flex: 1;
-  min-width: 96px;
-  padding: var(--hc-space-2) var(--hc-space-4);
-  border: 1px solid transparent;
-  border-radius: var(--hc-radius-pill);
-  background: none;
-  color: var(--hc-text-muted);
-  font: var(--hc-type-medium-semibold);
-  cursor: pointer;
-}
-.hc-c11-segment--selected { border-color: var(--hc-border); background: var(--hc-card); color: var(--hc-text); }
-.hc-c11-segment:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-
 /* Review change: Calendar view. Web: a month grid with lines between the days, jobs as chips on their day */
 .hc-c11-cal {
   display: grid;
@@ -194,8 +170,6 @@
 .hc-c11-cal__dots > span { width: 4px; height: 4px; border-radius: var(--hc-radius-pill); background: currentColor; }
 .hc-c11-cal__hint { margin-top: var(--hc-space-2); text-align: center; }
 .hc-c11-cal__picked { margin-top: var(--hc-space-2); border-top: var(--hc-hairline); }
-/* Review change: the toggle's own card (web), under This year */
-.hc-c11-viewcard { padding: var(--hc-space-3) var(--hc-space-4); }
 
 /* Review change: Savings center and New job together at the right of the Plan title */
 .hc-c11-web__actions { display: flex; gap: var(--hc-space-3); }
@@ -207,3 +181,9 @@
 .hc-c40-table.hc-c11-plan-table td:nth-child(3) { width: auto; min-width: 0; }
 .hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--project { width: 45%; min-width: 140px; }
 .hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--system { width: 32%; }
+
+/* Review change: one list of every task (like the Appliances tab): Project · System · Due · Status; the Calendar switch
+   before the search (on the phone on a line of its own); the calendars, a card per month, under the tools */
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--due { width: 12%; white-space: nowrap; }
+.hc-mobile-shell .hc-dt__leading:has(.hc-c11-viewswitch) { flex-basis: 100%; }
+.hc-c11-cals { display: flex; flex-direction: column; gap: var(--hc-space-4); }
