@@ -33,12 +33,12 @@ import './AccountSwitcher.css';
 /**
  * Review change (not in Figma): the account switcher. One person signs in once and can have more than one account.
  * Review change: the list is in three sections, so you click the exact account you want:
- * - Owned: your home account (your own properties)
+ * - Your Home (was Owned): your home account (your own properties); Your Business for a landlord's own company
  * - Shared: each property someone shared with you (as a co-owner, caregiver, property manager or tenant), and invites
  *   waiting
  * - Pro: each of your Pro businesses (you can have several, e.g. an electric company and a property management
  *   company); under one, the properties it manages, when you accepted a property manager invite for it
- * Then Add your home (if you have none), Add a Pro business (always), and See all accounts, the same list on its own
+ * Then Add Your Home (if you have none) and Add Pro Account (always), outlined buttons, and See All Accounts, a text button, stacked; See All Accounts is the same list on its own
  * page (Choose an account, /accounts). Review change: then two shortcuts, Account settings (the open account's Account
  * page: C34, or V24 for a Pro business) and Sign out. Review change: Dark Mode or Light Mode first (whichever isn't on);
  * the three in title case (Account Settings, Sign Out).
@@ -69,7 +69,7 @@ export type MyAccount = {
 const KIND_ICON: Record<Kind, IconName> = { homeowner: 'home', pro: 'service', landlord: 'dashboard', shared: 'users' };
 /** What's new on the demo accounts (prototype numbers); an account just added has nothing yet */
 const DEMO_NEWS: Record<AccountOwner, number> = { homeowner: 2, pro: 3, landlord: 1 };
-const SECTION_LABEL: Record<Section, string> = { owned: 'Owned', shared: 'Shared with you', pro: 'Pro' };
+const SECTION_LABEL: Record<Section, string> = { owned: 'Your Home', shared: 'Shared with you', pro: 'Pro' };
 
 const initialsOf = (name: string) =>
   name
@@ -83,8 +83,8 @@ const pathFor = (kind: AccountOwner) =>
   kind === 'pro' ? `${screenPath('V08', 'pro')}?from=signin` : kind === 'landlord' ? screenPath('C79', 'landlord') : screenPath('C08', 'homeowner');
 
 const ADD_OPTIONS: Record<AddedAccountRole, { label: string; detail: string }> = {
-  homeowner: { label: 'Add your home', detail: 'Your own home’s records, upkeep and pros' },
-  pro: { label: 'Add a Pro business', detail: 'Get jobs and payouts as a pro, apart from your home. You can have more than one.' },
+  homeowner: { label: 'Add Your Home', detail: 'Your own home’s records, upkeep and pros' },
+  pro: { label: 'Add Pro Account', detail: 'Get jobs and payouts as a pro, apart from your home. You can have more than one.' },
 };
 
 /** The signed-in person's accounts, which one is open, what they can add */
@@ -280,18 +280,19 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
       </button>
     );
   };
+  // Review change: Your Home for a homeowner's own (was Owned); a landlord's own company is Your Business
+  const sectionLabel = (s: Section) => (s === 'owned' && me.accounts.some((a) => a.section === 'owned' && a.kind === 'landlord') ? 'Your Business' : SECTION_LABEL[s]);
   const sections = (['owned', 'shared', 'pro'] as Section[]).filter((s) => me.accounts.some((a) => a.section === s) || (s === 'shared' && me.waiting > 0));
   return (
     <>
-      <div className="hc-account-menu__me">
-        <span className="hc-small hc-muted">Signed in as</span>
-        <span className="hc-medium-semibold">{me.personName}</span>
-        <span className="hc-small hc-muted">{me.email}</span>
-      </div>
+      {/* Review change (tidier): one line; the name is the first account under it */}
+      <p className="hc-small hc-muted hc-account-menu__me">
+        Signed in as <span className="hc-small-semibold hc-account-menu__email">{me.email}</span>
+      </p>
       {sections.map((s) => (
-        <div key={s} role="group" aria-label={SECTION_LABEL[s]}>
+        <div key={s} role="group" aria-label={sectionLabel(s)}>
           <p className="hc-account-menu__label" aria-hidden>
-            {SECTION_LABEL[s]}
+            {sectionLabel(s)}
           </p>
           {me.accounts.filter((a) => a.section === s).map(item)}
           {s === 'shared' && me.waiting > 0 && (
@@ -309,28 +310,21 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
           )}
         </div>
       ))}
-      <div className="hc-account-menu__divider" role="separator" />
-      {me.canAdd.map((k) => (
-        <button key={k} type="button" role="menuitem" className="hc-account-menu__item" onClick={() => add(k)}>
-          <span className="hc-account-avatar hc-account-avatar--add" aria-hidden>
-            <Icon name="plus" size={16} />
-          </span>
-          <span className="hc-account-menu__text">
-            <span className="hc-account-menu__name">{ADD_OPTIONS[k].label}</span>
-            <span className="hc-account-menu__detail">{ADD_OPTIONS[k].detail}</span>
-          </span>
-        </button>
-      ))}
-      {me.signedInAs !== 'landlord' && (
-        <button type="button" role="menuitem" className="hc-account-menu__item" onClick={() => go('/accounts')}>
-          <span className="hc-account-avatar hc-account-avatar--add" aria-hidden>
-            <Icon name="users" size={16} />
-          </span>
-          <span className="hc-account-menu__text">
-            <span className="hc-account-menu__name">See all accounts</span>
-            <span className="hc-account-menu__detail">Every account and property, on one page</span>
-          </span>
-        </button>
+      {/* Review change (tidier): Add Pro Account (and Add Your Home, when you have none), an outlined button with a plus,
+          and See All Accounts, a plain text button, stacked full width (were rows with a line of explanation each) */}
+      {(me.canAdd.length > 0 || me.signedInAs !== 'landlord') && (
+        <div className="hc-account-menu__buttons">
+          {me.canAdd.map((k) => (
+            <Button key={k} variant="secondary" size="small" leadingIcon="plus" fullWidth role="menuitem" title={ADD_OPTIONS[k].detail} onClick={() => add(k)}>
+              {ADD_OPTIONS[k].label}
+            </Button>
+          ))}
+          {me.signedInAs !== 'landlord' && (
+            <Button variant="tertiary" size="small" leadingIcon="users" fullWidth role="menuitem" title="Every account and property, on one page" onClick={() => go('/accounts')}>
+              See All Accounts
+            </Button>
+          )}
+        </div>
       )}
       <div className="hc-account-menu__divider" role="separator" />
       {/* Review change: Explainer Mode (prototype/explainer.ts), the only place to turn the snippets on and off; a switch at
@@ -348,15 +342,19 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
           <span />
         </span>
       </button>
-      {/* Review change: Dark Mode or Light Mode, whichever isn't on; the menu stays open so the switch shows at once */}
+      {/* Review change: Dark Mode with a switch, like Explainer Mode (was a Dark Mode / Light Mode row); the menu stays open */}
       <button
         type="button"
-        role="menuitem"
+        role="menuitemcheckbox"
+        aria-checked={theme === 'dark'}
         className="hc-account-menu__item hc-account-menu__item--plain"
         onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       >
-        <Icon name={theme === 'dark' ? 'light-mode' : 'dark-mode'} size={20} />
-        <span className="hc-account-menu__name">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+        <Icon name="dark-mode" size={20} />
+        <span className="hc-account-menu__name">Dark Mode</span>
+        <span className={['hc-account-menu__switch', theme === 'dark' && 'is-on'].filter(Boolean).join(' ')} aria-hidden>
+          <span />
+        </span>
       </button>
       <button
         type="button"
@@ -376,7 +374,7 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
           go(screenPath('C39', 'homeowner'));
         }}
       >
-        <Icon name="arrow-back" size={20} />
+        <Icon name="logout" size={20} />
         <span className="hc-account-menu__name">Sign Out</span>
       </button>
     </>

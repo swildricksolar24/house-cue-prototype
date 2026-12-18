@@ -64,7 +64,7 @@ export default function VendorSignUp(_: ScreenProps) {
     },
   ]);
 
-  const heading = adding ? 'Add a Pro business' : 'Join HouseCue as a pro';
+  const heading = adding ? 'Add a Pro Account' : 'Join HouseCue as a pro';
   const subtitle = adding
     ? 'It’s part of your HouseCue sign-in: switch between your home and your business anytime. Joining is free.'
     : 'Joining is free. You choose Free or Pro later.';

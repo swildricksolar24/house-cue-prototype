@@ -51,7 +51,7 @@ type Group = {
 const ROLE_ICON: Record<InviteRole, IconName> = { homeowner: 'home', landlord: 'dashboard', tenant: 'home' };
 // Review change: the sections, as in the account switcher
 const SECTIONS: { id: Section; name: string; icon: IconName }[] = [
-  { id: 'owned', name: 'Owned', icon: 'home' },
+  { id: 'owned', name: 'Your Home', icon: 'home' },
   { id: 'shared', name: 'Shared with you', icon: 'users' },
   { id: 'pro', name: 'Pro', icon: 'service' },
 ];
@@ -255,7 +255,7 @@ export function ChooseAccount() {
   const placeDialog = placing && (
     <FormDialog
       title="Where should these properties go?"
-      description={`You’re accepting ${sampleInvites.landlord.from}’s invite to be the property manager of ${sampleInvites.landlord.place}. Keep the properties under your own account, or under your property management business on HouseCue.${myPros.length ? '' : ' To keep them under a business, add it first with Add a Pro business in the account menu.'}`}
+      description={`You’re accepting ${sampleInvites.landlord.from}’s invite to be the property manager of ${sampleInvites.landlord.place}. Keep the properties under your own account, or under your property management business on HouseCue.${myPros.length ? '' : ' To keep them under a business, add it first with Add Pro Account in the account menu.'}`}
       fields={[{ key: 'where', label: 'Put Them Under', field: { kind: 'select', options: [OWN_ACCOUNT, ...myPros.map((p) => p.name)] }, otherField: false }]}
       values={{ where: OWN_ACCOUNT }}
       submitLabel="Accept invite"
