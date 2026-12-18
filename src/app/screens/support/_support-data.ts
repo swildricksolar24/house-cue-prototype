@@ -1,4 +1,5 @@
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
+import { readHelpReports, useHelpState, type HelpReport } from '../../prototype/helpData';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 
 /**
@@ -10,7 +11,8 @@ import { createSignal, loadJson, saveJson } from '../../prototype/store';
  * - The inbox and queue share one set of tickets, so the counts on the filters and tiles count the rows shown.
  */
 
-export type Channel = 'Chat' | 'Email' | 'Call-back';
+/** Review change: + Form, a problem sent from the app's Help menu (Report a Problem) */
+export type Channel = 'Chat' | 'Email' | 'Call-back' | 'Form';
 
 export type Ticket = {
   id: string;
@@ -202,7 +204,33 @@ export function slaPill(t: Ticket): { label: string; tone: StatusTone } {
   return { label, tone: 'success' };
 }
 
-export const ticketById = (id: string | null) => TICKETS.find((t) => t.id === id);
+/**
+ * Review change (Help menu): a problem someone sent with Report a Problem is a new, unassigned ticket in the inbox and
+ * the queue: channel Form, due in a business day, with what they wrote, the page they were on and their files.
+ */
+export function reportTicket(r: HelpReport): Ticket {
+  const name = r.name || (r.side === 'pro' ? 'Pro' : 'Homeowner');
+  const where = r.page ? `Sent from ${r.page.name} (${r.page.path}) on ${r.page.device}.` : 'Sent without page details.';
+  return {
+    id: r.id,
+    title: `Problem report · ${r.kind}`,
+    requester: r.side === 'pro' ? 'Vendor' : 'Homeowner',
+    requesterName: name,
+    type: 'Problem report',
+    channel: 'Form',
+    metro: 'Phoenix',
+    lang: 'EN',
+    sla: 8 * 60,
+    assignee: 'Unassigned',
+    linked: r.page?.name ?? '—',
+    summary: r.text,
+    tried: [where, r.files.length ? `Attached: ${r.files.join(', ')}.` : ''].filter(Boolean).join(' '),
+    messages: [{ from: name, text: r.text }],
+    records: [],
+  };
+}
+
+export const ticketById = (id: string | null) => TICKETS.find((t) => t.id === id) ?? readHelpReports().map(reportTicket).find((t) => t.id === id);
 
 /* ---------------- What the agent did on this visit (session only) ---------------- */
 
@@ -246,7 +274,8 @@ export const setMark = (key: string, value: string) => update((s) => ({ ...s, ma
 /** Every ticket with this visit's changes: assignee (Assign), and open ones only */
 export function useTickets() {
   const s = useSupportState();
-  const tickets = TICKETS.filter((t) => !s.resolved[t.id] && !s.escalated.includes(t.id)).map((t) =>
+  const reports = useHelpState().reports.map(reportTicket);
+  const tickets = [...reports, ...TICKETS].filter((t) => !s.resolved[t.id] && !s.escalated.includes(t.id)).map((t) =>
     s.assigned.includes(t.id) ? { ...t, assignee: 'You' as const } : t,
   );
   return { tickets: [...tickets].sort((a, b) => a.sla - b.sla), state: s };

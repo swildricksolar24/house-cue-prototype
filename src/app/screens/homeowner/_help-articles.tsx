@@ -24,6 +24,8 @@ export function useHelpArticles({
   bodies,
   perPage,
   columns,
+  startQuery,
+  startArticle,
 }: {
   articles: HelpArticle[];
   /** Article text by title, shown in the View dialog */
@@ -31,11 +33,14 @@ export function useHelpArticles({
   perPage: number;
   /** Show the column names (web); the phone never has room for columns */
   columns: boolean;
+  /** Review change (Help menu): a search to start with (?q=) and an article to open (?read=, its title) */
+  startQuery?: string | null;
+  startArticle?: string | null;
 }) {
-  const [query, setQueryState] = useState('');
+  const [query, setQueryState] = useState(startQuery ?? '');
   const [page, setPage] = useState(1);
   // The article open in the dialog (View), if any
-  const [reading, setReading] = useState<HelpArticle | null>(null);
+  const [reading, setReading] = useState<HelpArticle | null>(() => articles.find((a) => a.title === startArticle) ?? null);
   // Was this helpful? answers (1 to 5) by article title; hover previews a rating
   const [helpful, setHelpful] = useState<Record<string, number>>({});
   const [hovered, setHovered] = useState(0);

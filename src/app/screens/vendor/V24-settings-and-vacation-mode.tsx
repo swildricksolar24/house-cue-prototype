@@ -8,6 +8,7 @@ import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { Switch } from '../../../components/Switch/Switch';
 import { AccountSwitcherCard } from '../../shells/AccountSwitcher';
+import { HelpRow } from '../../shells/HelpMenu';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
@@ -243,6 +244,9 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
         <h1 className="hc-visually-hidden">Settings</h1>
         {/* Review change: the account switcher at the top of the Account tab */}
         <AccountSwitcherCard />
+        {/* Review change: Help opens the Help menu as a sheet (was a Help card at the bottom, to V28; Help Center in the
+            menu opens it) */}
+        <HelpRow />
         {setupCard}
         {deactivatedBanner}
         {vacationSwitch}
@@ -260,7 +264,6 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
         </ProCard>
         <ProCard title="Business">{business}</ProCard>
         <ProCard title="Reviews and score">{reputation}</ProCard>
-        <ProCard title="Help">{helpRow}</ProCard>
       </ProAppMobilePage>
     );
   }

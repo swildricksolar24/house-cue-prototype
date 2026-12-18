@@ -21,6 +21,9 @@ import './Icon.css';
 // Review change: + more (three dots, Material style, not in Figma), for a More actions menu (the task page).
 // Review change: + warning (a triangle with an exclamation mark, Material style, not in Figma), for Report Emergency.
 // Review change: + logout (an arrow out of a door, Material style, not in Figma), for Sign Out in the account menu.
+// Review change: + tour (a flag), checklist, sparkle (What's New), bug (Report a Problem), lightbulb (Send Feedback) and
+// keyboard, Material style, not in Figma, for the Help menu; play (a play arrow, outlined) and school (a graduation cap)
+// for the Resource Hub.
 // Review change: + link (two chain links, Material style, not in Figma), for a web link attached to a task.
 const raw = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
 
@@ -38,7 +41,7 @@ export type IconName =
   | 'close-small' | 'credit-card' | 'dark-mode' | 'dashboard' | 'data' | 'delete' | 'devices' | 'download' | 'document' | 'dollar-sign' | 'edit'
   | 'email' | 'error' | 'filter' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'light-mode' | 'link' | 'location' | 'lock' | 'logout' | 'more' | 'warning' | 'notification'
   | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'read' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'share' | 'shield' | 'sort' | 'star'
-  | 'success' | 'tasks' | 'users' | 'visibility';
+  | 'success' | 'tasks' | 'users' | 'visibility' | 'tour' | 'checklist' | 'sparkle' | 'bug' | 'lightbulb' | 'keyboard' | 'play' | 'school';
 
 export type IconProps = {
   name: IconName;

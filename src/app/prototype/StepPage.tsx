@@ -9,6 +9,7 @@ import { NotBuilt } from './NotBuilt';
 import { PrototypeBar } from './PrototypeBar';
 import { NewScreenNote } from './newScreens';
 import { PageLoading } from './pageLoading';
+import { HelpHost } from '../shells/HelpMenu';
 
 /**
  * /:user/:journey/:step — renders one journey step inside the device frame (or, at /, the landing page: App passes its
@@ -35,6 +36,8 @@ export function StepPage({ user, journey: fixedSlug, step: fixedStep }: { user: 
       <DemoProvider>
         <DeviceFrame>
           <Step />
+          {/* Review change: the Help menu's pop-ups and page tours (shells/HelpMenu.tsx), inside the phone on a phone */}
+          <HelpHost />
         </DeviceFrame>
       </DemoProvider>
       <PrototypeBar />

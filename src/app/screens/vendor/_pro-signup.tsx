@@ -9,6 +9,7 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { BreadcrumbBackContext, ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { VendorTabBar, type VendorNavKey } from '../../../components/VendorTabBar/VendorTabBar';
 import { VendorWebSideNav } from '../../../components/VendorWebSideNav/VendorWebSideNav';
+import { HelpMenuButton } from '../../shells/HelpMenu';
 import { useFlow } from '../../prototype/flow';
 import { getNewProBusiness, isNewUser, startNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -607,6 +608,8 @@ export function ProAppWebPage({
           logoTo={`${screenPath('V08', 'pro')}${from ? `?from=${from}` : ''}`}
           // Review change: opens the pro's own Help and support (V28); it opened the homeowner help page as a visitor
           helpTo={`${screenPath('V28', 'pro')}${from ? `?from=${from}` : ''}`}
+          // Review change: Help opens the Help menu (shells/HelpMenu.tsx); Help Center in it opens V28
+          help={<HelpMenuButton variant="footer" active={onHelp} />}
           className="hc-web-shell__nav"
         />
       </div>

@@ -1,0 +1,205 @@
+/* Help menu (HelpMenu.tsx, review change): the side menu's Help button opens it on the web, the Account tab's Help row
+   as a bottom sheet on the phone. Its rows share the account menu's look (AccountSwitcher.css) */
+.hc-help-menu.hc-account-menu--dropdown {
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  animation: hc-help-rise 0.15s ease;
+}
+@keyframes hc-help-rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.hc-help-menu__search { padding: var(--hc-space-2) var(--hc-space-2) var(--hc-space-1); }
+.hc-help-menu--sheet .hc-help-menu__search { padding-inline: 0; }
+.hc-help-menu__item .hc-account-menu__name { font: var(--hc-type-medium); }
+.hc-help-menu__item .hc-account-menu__detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hc-help-menu__results .hc-account-menu__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+/* "3 of 7" at the end of Getting Started; a tick at the end of Tour This Page once you've done it */
+.hc-help-menu__count { flex-shrink: 0; font: var(--hc-type-small); color: var(--hc-text-muted); }
+.hc-help-menu__done { flex-shrink: 0; color: var(--hc-success); }
+/* Emergency? Report Emergency, and the status line */
+.hc-help-menu__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  margin-top: var(--hc-space-1);
+  padding: var(--hc-space-2) var(--hc-space-2) var(--hc-space-1);
+  border-top: 1px solid var(--hc-border);
+}
+.hc-help-menu__emergency {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  margin: 0 calc(-1 * var(--hc-space-1));
+  padding: var(--hc-space-2);
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-danger-bg);
+  color: var(--hc-text);
+  font: var(--hc-type-small);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.hc-help-menu__emergency > svg { flex-shrink: 0; color: var(--hc-danger); }
+.hc-help-menu__emergency-link { font: var(--hc-type-small-semibold); color: var(--hc-danger); text-decoration: underline; text-underline-offset: 2px; }
+.hc-help-menu__emergency:hover .hc-help-menu__emergency-link { text-decoration-thickness: 2px; }
+.hc-help-menu__emergency:focus-visible { box-shadow: inset 0 0 0 2px var(--hc-info); }
+.hc-help-menu__status { display: flex; align-items: center; gap: var(--hc-space-2); margin: 0; padding: var(--hc-space-1) 0; }
+.hc-help-menu__status-dot { width: 8px; height: 8px; border-radius: var(--hc-radius-pill); background: var(--hc-success); }
+
+/* A key, e.g. ? */
+.hc-help-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--hc-space-1);
+  border: 1px solid var(--hc-border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--hc-radius-sm);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  font: var(--hc-type-small-semibold);
+}
+.hc-help-menu__item > .hc-help-kbd { flex-shrink: 0; }
+
+/* The Help button: a red dot when there's news you haven't seen */
+.hc-help-trigger { position: relative; }
+.hc-help-trigger__icon { position: relative; display: inline-flex; }
+.hc-help-trigger__dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--hc-card);
+  box-sizing: content-box;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-danger);
+  pointer-events: none;
+}
+.hc-help-trigger__icon > .hc-help-trigger__dot { top: -2px; right: -2px; }
+
+/* Phone: the Help row on the Account tab */
+.hc-help-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  width: 100%;
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-help-row:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
+.hc-help-row__icon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-info-bg);
+  color: var(--hc-info);
+}
+.hc-help-row__icon > .hc-help-trigger__dot { top: 0; right: 0; }
+.hc-help-row__text { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.hc-help-row__go { flex-shrink: 0; color: var(--hc-text-muted); transform: rotate(180deg); }
+
+/* Report a Problem and Send Feedback */
+.hc-help-field { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-help-kinds { flex-wrap: wrap; }
+.hc-help-kinds > button { flex: 1 1 auto; }
+
+/* The thank-you */
+.hc-help-sent { display: flex; align-items: flex-start; gap: var(--hc-space-3); }
+.hc-help-sent p { margin: 0; }
+.hc-help-sent__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-success-bg);
+  color: var(--hc-success);
+}
+
+/* Getting Started */
+.hc-help-progress { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-help-progress__bar { flex: 1; height: 8px; overflow: hidden; border-radius: var(--hc-radius-pill); background: var(--hc-fill-10); }
+.hc-help-progress__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--hc-success); transition: width 0.25s ease; }
+.hc-help-guide,
+.hc-help-tours,
+.hc-help-news { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-help-guide > li,
+.hc-help-tours > li {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) 0;
+  border-top: 1px solid var(--hc-border);
+}
+.hc-help-guide > li:first-child,
+.hc-help-tours > li:first-child { border-top: 0; }
+.hc-help-guide__mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hc-border-strong);
+  border-radius: var(--hc-radius-pill);
+  font: var(--hc-type-small-semibold);
+  color: var(--hc-text-muted);
+}
+.hc-help-guide > li.is-done .hc-help-guide__mark { border-color: var(--hc-success); background: var(--hc-success); color: var(--hc-on-primary); }
+.hc-help-guide__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-help-guide__actions { display: flex; flex-shrink: 0; align-items: center; gap: var(--hc-space-1); }
+/* Phone: the buttons go under the words */
+.hc-edit-dialog--mobile .hc-help-guide > li { flex-wrap: wrap; }
+.hc-edit-dialog--mobile .hc-help-guide__actions { width: 100%; justify-content: flex-end; }
+.hc-help-tours__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+}
+
+/* What's New */
+.hc-help-news > li { display: flex; flex-direction: column; gap: 2px; padding: var(--hc-space-3) 0; border-top: 1px solid var(--hc-border); }
+.hc-help-news > li:first-child { border-top: 0; padding-top: 0; }
+.hc-help-news__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+
+/* Keyboard Shortcuts */
+.hc-help-keys { display: flex; flex-direction: column; margin: 0; }
+.hc-help-keys > div { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; border-top: 1px solid var(--hc-border); }
+.hc-help-keys > div:first-child { border-top: 0; }
+.hc-help-keys dt { display: flex; flex-shrink: 0; align-items: center; width: 112px; }
+.hc-help-keys dd { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-help-menu.hc-account-menu--dropdown { animation: none; }
+  .hc-help-progress__bar > span { transition: none; }
+}
+/* "Chat with us" sits in the sentence */
+.hc-help-sent p .hc-button { display: inline; min-height: 0; height: auto; padding: 0; vertical-align: baseline; }

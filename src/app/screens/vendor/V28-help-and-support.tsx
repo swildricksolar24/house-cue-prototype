@@ -127,6 +127,8 @@ export default function HelpAndSupport(_: ScreenProps) {
     bodies: proHelpArticleBodies,
     perPage: mobile ? 3 : 5,
     columns: !mobile,
+    startQuery: params.get('q'),
+    startArticle: params.get('read'),
   });
 
   const send = () => {

@@ -15,6 +15,131 @@ export type HelpArticle = {
   ratings: number;
 };
 
+/** The homeowner Help articles (C32, and the Help menu's search), newest first; the first five are the popular ones. Dates, authors and reader ratings (1 to 5 stars, with how
+ * many readers rated) are placeholders */
+export const helpArticles: HelpArticle[] = [
+  {
+    title: 'How payment holds work',
+    description: 'Holds, sign-off and the 30-day holdback',
+    published: 'Nov 4, 2026',
+    author: 'Dana Whitfield',
+    stars: 5,
+    ratings: 126,
+  },
+  {
+    title: 'Cancel or reschedule a project',
+    description: 'Fees, timing and refunds',
+    published: 'Oct 21, 2026',
+    author: 'Marco Ibarra',
+    stars: 4,
+    ratings: 98,
+  },
+  {
+    title: 'Disputes and appeals',
+    description: 'AI rulings, appeals and the $250 fee',
+    published: 'Oct 9, 2026',
+    author: 'Dana Whitfield',
+    stars: 4,
+    ratings: 87,
+  },
+  {
+    title: 'Warranty claims',
+    description: 'Callbacks to the pro and maker claims',
+    published: 'Sep 30, 2026',
+    author: 'Priya Raman',
+    stars: 5,
+    ratings: 64,
+  },
+  {
+    title: 'Your agent and your data',
+    description: 'What it knows and how to change it',
+    published: 'Sep 12, 2026',
+    author: 'Marco Ibarra',
+    stars: 5,
+    ratings: 152,
+  },
+  {
+    title: 'Book a pro through your agent',
+    description: 'Quotes, scheduling and confirmations',
+    published: 'Sep 3, 2026',
+    author: 'Priya Raman',
+    stars: 4,
+    ratings: 71,
+  },
+  {
+    title: 'Membership and credits',
+    description: 'What Member adds and how credits roll over',
+    published: 'Aug 27, 2026',
+    author: 'Dana Whitfield',
+    stars: 5,
+    ratings: 109,
+  },
+  {
+    title: 'Emergency requests',
+    description: 'When to use Emergency and what it costs',
+    published: 'Aug 20, 2026',
+    author: 'Marco Ibarra',
+    stars: 5,
+    ratings: 58,
+  },
+  {
+    title: 'Your home record',
+    description: 'Items, documents and the maintenance plan',
+    published: 'Aug 14, 2026',
+    author: 'Priya Raman',
+    stars: 3,
+    ratings: 42,
+  },
+  {
+    title: 'Household and caregiver access',
+    description: 'Who can see what, and who can approve projects',
+    published: 'Aug 6, 2026',
+    author: 'Dana Whitfield',
+    stars: 4,
+    ratings: 37,
+  },
+  {
+    title: 'Change orders',
+    description: 'Approving extra work in the middle of a project',
+    published: 'Jul 30, 2026',
+    author: 'Marco Ibarra',
+    stars: 3,
+    ratings: 29,
+  },
+  {
+    title: 'Receipts and invoices',
+    description: 'Where to find them and how to download them',
+    published: 'Jul 22, 2026',
+    author: 'Priya Raman',
+    stars: 4,
+    ratings: 51,
+  },
+  {
+    title: 'Rental properties',
+    description: 'Tenants, access times and the Portfolio plan',
+    published: 'Jul 15, 2026',
+    author: 'Dana Whitfield',
+    stars: 4,
+    ratings: 33,
+  },
+  {
+    title: 'Rating your pro',
+    description: 'How ratings work and when you can leave one',
+    published: 'Jul 8, 2026',
+    author: 'Marco Ibarra',
+    stars: 4,
+    ratings: 46,
+  },
+  {
+    title: 'Delete your account',
+    description: 'What we keep, what we erase and how long it takes',
+    published: 'Jul 1, 2026',
+    author: 'Priya Raman',
+    stars: 5,
+    ratings: 61,
+  },
+];
+
 export const helpArticleBodies: Record<string, HelpSection[]> = {
   'How payment holds work': [
     {

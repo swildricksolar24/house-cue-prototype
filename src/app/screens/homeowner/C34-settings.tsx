@@ -15,6 +15,7 @@ import { setCompanyName, useCompanyName } from '../../prototype/portfolio';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { AccountSwitcherCard, useMyAccounts } from '../../shells/AccountSwitcher';
+import { HelpRow } from '../../shells/HelpMenu';
 import { setSignedInAs } from '../../prototype/accounts';
 import { SIDE_NAV_MODES, setSideNavMode, useSideNavMode, type SideNavMode } from '../../prototype/sideNavMode';
 import { WebShell } from '../../shells/WebShell';
@@ -307,6 +308,8 @@ function SettingsPage(_: ScreenProps) {
       >
         {/* Review change: the account switcher at the top of the Account tab (not for tenants) */}
         {role !== 'tenant' && <AccountSwitcherCard />}
+        {/* Review change: Help (tours, guides, articles, support) as a sheet; the phone had no way to it */}
+        <HelpRow />
         <Explainer k="settings" />
         {withTabs(<div className="hc-c34-mobile-stack">{mobileSettings}</div>)}
       </MobileShell>

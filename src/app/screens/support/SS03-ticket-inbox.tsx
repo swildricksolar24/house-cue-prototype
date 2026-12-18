@@ -13,7 +13,7 @@ import './SS03-ticket-inbox.css';
 const FILTERS = ['All', 'Chat', 'Email', 'Call-back', 'Unassigned'] as const;
 type Filter = (typeof FILTERS)[number];
 const matches = (t: Ticket, f: Filter) => f === 'All' || (f === 'Unassigned' ? t.assignee === 'Unassigned' : t.channel === f);
-const CHANNEL_TONE: Record<Channel, StatusTone> = { Chat: 'info', Email: 'neutral', 'Call-back': 'warning' };
+const CHANNEL_TONE: Record<Channel, StatusTone> = { Chat: 'info', Email: 'neutral', 'Call-back': 'warning', Form: 'neutral' };
 
 /**
  * SS03 Ticket inbox — Figma web 214:549 (J3 Support, SW2). Chat, email and call-back requests in one list, most

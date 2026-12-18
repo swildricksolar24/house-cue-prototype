@@ -440,6 +440,10 @@
         "label": "Insurance claim",
         "mobile": "218:17147",
         "web": "218:17910"
+      },
+      {
+        "code": "C96",
+        "label": "Resource Hub"
       }
     ]
   },

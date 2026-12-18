@@ -24,6 +24,8 @@ export type VendorWebSideNavProps = {
   onHelp?: () => void;
   /** Highlight the Help row (you're on Help); leave `active` unset then */
   helpActive?: boolean;
+  /** Review change: something in place of the Help row (the app's Help menu button) */
+  help?: ReactNode;
   logoTo?: string;
   className?: string;
 };
@@ -35,6 +37,7 @@ export function VendorWebSideNav({
   helpTo = '/vendor/help',
   onHelp,
   helpActive = false,
+  help,
   ...props
 }: VendorWebSideNavProps) {
   return (
@@ -43,7 +46,7 @@ export function VendorWebSideNav({
       aria-label="Vendor"
       switcherLabel={switcherLabel}
       switcherValue={switcherValue}
-      footer={<SideNavFooterItem label="Help" icon="help" to={helpTo} onClick={onHelp} active={helpActive} />}
+      footer={help ?? <SideNavFooterItem label="Help" icon="help" to={helpTo} onClick={onHelp} active={helpActive} />}
       {...props}
     />
   );

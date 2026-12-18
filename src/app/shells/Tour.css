@@ -1,0 +1,54 @@
+/* Page tour (Tour.tsx, review change): the page dims except for one part, with a card beside it */
+.hc-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 970; /* over the side menu, its drop-downs and the phone-width ☰ menu */
+}
+.hc-tour__block { position: absolute; inset: 0; }
+/* A step with nothing to point at dims the whole page */
+.hc-tour__block--dim { background: var(--hc-scrim); }
+.hc-tour__spot {
+  position: absolute;
+  border-radius: var(--hc-radius-lg);
+  box-shadow: 0 0 0 2px var(--hc-primary), 0 0 0 9999px var(--hc-scrim);
+  pointer-events: none;
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.hc-tour__card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-2);
+  padding: var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+  color: var(--hc-text);
+  box-shadow: 0 12px 32px var(--hc-fill-20);
+  transition: left 0.25s ease, top 0.25s ease;
+}
+.hc-tour__card h2,
+.hc-tour__card p { margin: 0; }
+.hc-tour__top { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); margin: calc(-1 * var(--hc-space-1)) calc(-1 * var(--hc-space-2)) 0 0; }
+.hc-tour__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-pill);
+  background: transparent;
+  color: var(--hc-text-muted);
+  cursor: pointer;
+}
+.hc-tour__close:hover { background: var(--hc-fill-10); color: var(--hc-text); }
+.hc-tour__close:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
+.hc-tour__foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }
+.hc-tour__dots { display: inline-flex; gap: 6px; margin-right: auto; }
+.hc-tour__dots > span { width: 6px; height: 6px; border-radius: var(--hc-radius-pill); background: var(--hc-fill-20); }
+.hc-tour__dots > span.is-on { width: 16px; background: var(--hc-primary); }
+@media (prefers-reduced-motion: reduce) {
+  .hc-tour__spot, .hc-tour__card { transition: none; }
+}
