@@ -18,6 +18,15 @@
 .hc-task-title__input:focus { outline: none; border-bottom-color: var(--hc-text); }
 .hc-task-title__input[aria-invalid='true'] { border-bottom-color: var(--hc-danger); }
 .hc-task-title__error { margin: 0; color: var(--hc-danger); }
-/* Type: icon over the word */
-.hc-task-type > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; }
+/* Type: the icon beside the word (was above it), like Priority */
+.hc-task-type > button { display: inline-flex; align-items: center; justify-content: center; gap: var(--hc-space-2); }
 .hc-task-chips { flex-wrap: wrap; }
+/* Review change (priority as colour): a dot per task, red High, blue Normal, dark grey Low; in the buttons next to the word */
+.hc-priority-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; vertical-align: 1px; }
+.hc-priority-dot--large { width: 14px; height: 14px; }
+.hc-priority-dot--high { background: var(--hc-danger); }
+.hc-priority-dot--normal { background: var(--hc-info); }
+.hc-priority-dot--low { background: var(--hc-text-muted); }
+.hc-task-priority > button { display: inline-flex; align-items: center; justify-content: center; gap: var(--hc-space-2); }
+.hc-task-priority--compact > button { min-height: 36px; padding: 0 var(--hc-space-3); }
+.hc-edit-dialog--mobile .hc-task-type > button { gap: var(--hc-space-1); }

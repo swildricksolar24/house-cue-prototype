@@ -1,0 +1,24 @@
+/* Review change: a task's files, photos and web links (_task-attachments.tsx) */
+.hc-attach { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-attach__link { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--hc-space-2); }
+.hc-attach__link > :first-child { flex: 1 1 220px; min-width: 0; }
+.hc-attach__link > .hc-attach__actions { flex: none; margin-top: 6px; }
+.hc-attach__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-attach__item { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; border-top: var(--hc-hairline); min-width: 0; }
+.hc-attach__item--editing { align-items: flex-start; }
+.hc-attach__item--editing > :nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.hc-attach__thumb { flex: none; width: 44px; height: 44px; border-radius: var(--hc-radius-md); object-fit: cover; background: var(--hc-tint); }
+.hc-attach__thumb--icon { display: inline-flex; align-items: center; justify-content: center; color: var(--hc-text-muted); }
+.hc-attach__text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.hc-attach__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-attach__actions { display: flex; flex: none; gap: var(--hc-space-1); }
+a.hc-attach__name { color: var(--hc-text); text-decoration: underline; text-underline-offset: 2px; }
+.hc-attach__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--hc-space-3); }
+.hc-attach__act { padding: 0; border: 0; background: none; color: var(--hc-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.hc-attach__act:hover { color: var(--hc-text-muted); }
+.hc-attach__act:focus-visible { outline: none; border-radius: 2px; box-shadow: var(--hc-focus-ring); }
+/* Review change (smaller): the two add buttons side by side; the field outlined while files are dragged over it */
+.hc-attach__adds { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-attach--dragging { outline: 2px dashed var(--hc-border-strong, var(--hc-text-muted)); outline-offset: 4px; border-radius: var(--hc-radius-md); }
+/* The add buttons a little tighter, so Add Notes · Add Files · Add Link fit on one line in Add Task's column */
+.hc-attach__adds > .hc-button { padding-inline: var(--hc-space-3); }

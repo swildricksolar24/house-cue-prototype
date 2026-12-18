@@ -9,12 +9,12 @@ import './_photo-drop.css';
  * as a JPEG data URL, shrunk to 1200px on its long side; value shows it again later). Web and phone; the phone's copy says "Add a photo" since there's nothing to drag there. Not a screen.
  */
 /** A picked image as a JPEG data URL, at most 1200px on its long side (small enough to keep in the tab's storage) */
-const shrink = (file: File): Promise<string> =>
+export const shrink = (file: File, max = 1200): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);

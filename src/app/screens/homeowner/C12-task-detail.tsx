@@ -21,7 +21,9 @@ import type { ScreenProps } from '../registry';
 import { findPlanTask } from './_saved-tasks';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
-import { addDays, countedLabel, dayLabel, linkKey, linkLabel, linkType, remindLabel, repeatLong, unlinkTask, useTask, type LinkKind } from './_tasks';
+import { addDays, countedLabel, dayLabel, linkKey, linkLabel, linkType, remindLabel, repeatLong, setAttachments, setPriority, unlinkTask, useTask, type LinkKind } from './_tasks';
+import { PriorityButtons, PriorityMark } from './_task-fields';
+import { AttachmentsEditor } from './_task-attachments';
 import { TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import './C12-task-detail.css';
@@ -199,6 +201,8 @@ function Task() {
         </h2>
       </ExplainedTitle>
       <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.off ? 'Turned off' : dueValue} />
+      {/* Review change: Priority, changed right here (High, Normal, Low; safety tasks start High) */}
+      <DetailRow icon={<PriorityMark priority={t.priority} large />} label="Priority" value={<PriorityButtons compact value={t.priority} onChange={(p) => setPriority(fresh, t, p)} />} />
       <DetailRow icon={<Icon name="schedule" size={20} />} label="Repeats" value={t.repeat ? `${repeatLong(t.repeat, t.due)} · ${countedLabel(t.repeat).toLowerCase()}` : 'Once'} />
       {/* Review change: Remind Me (set in Add Task and Change Schedule) */}
       <DetailRow
@@ -232,6 +236,19 @@ function Task() {
           </Button>
         )}
       </div>
+    </Card>
+  );
+
+  // Review change: Attachments: the task's files, photos and web links (added in Add Task or here), each with Replace and
+  // Remove; a link opens in a new tab
+  const attachmentsCard = (
+    <Card className={['hc-c12-card', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-attach-title">
+      <ExplainedTitle k="task-attachments">
+        <h2 id="hc-c12-attach-title" className="hc-large-bold">
+          Attachments{t.attachments.length ? ` (${t.attachments.length})` : ''}
+        </h2>
+      </ExplainedTitle>
+      <AttachmentsEditor label={null} value={t.attachments} onChange={(list) => setAttachments(fresh, t, list)} />
     </Card>
   );
 
@@ -372,6 +389,7 @@ function Task() {
         {detailsCard}
         {scheduleCard}
         {linkedCard}
+        {attachmentsCard}
         {stepsCard}
         {partCard}
         {historyCard}
@@ -402,6 +420,7 @@ function Task() {
         <div className="hc-c12-web__cols">
           <div className="hc-c12-web__main">
             {detailsCard}
+            {attachmentsCard}
             {stepsCard}
             {partCard}
             {historyCard}

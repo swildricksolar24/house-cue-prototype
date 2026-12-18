@@ -204,3 +204,17 @@ button.hc-c11-cal__num:focus-visible { outline: none; box-shadow: var(--hc-focus
 /* Review change: Tasks' From column: where a task came from, as an icon */
 .hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--from { width: 64px; white-space: nowrap; }
 .hc-c11-from { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text-muted); }
+/* Review change: the task's priority dot before its reference number, in the table and on the phone */
+.hc-c11-sub { display: inline-flex; align-items: center; gap: 2px; }
+/* Review change: the priority dot on a task's calendar chip */
+.hc-c11-cal__job > .hc-priority-dot { width: 8px; height: 8px; margin-right: 4px; vertical-align: 0; }
+/* Review change: the Tasks table never scrolls sideways: as its space narrows it drops Type and From (what it's for is
+   under the title; both stay in Filter), then Linked to */
+.hc-c40-table-wrap:has(> .hc-c11-plan-table) { container-type: inline-size; }
+@container (max-width: 700px) {
+  .hc-c11-plan-table .hc-c11-col--type,
+  .hc-c11-plan-table .hc-c11-col--from { display: none; }
+}
+@container (max-width: 560px) {
+  .hc-c11-plan-table .hc-c11-col--linked { display: none; }
+}

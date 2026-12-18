@@ -28,6 +28,13 @@ export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
  *  `until` / `times`: it ends after that day, or after that many (done or skipped) counted from `since` (the day it was set) */
 export type Repeat = { every: number; unit: RepeatUnit; from: 'done' | 'fixed'; days?: number[]; monthBy?: 'date' | 'weekday'; until?: string; times?: number; since?: string };
 export type TaskType = 'Upkeep' | 'Your task' | 'Reminder' | 'Follow-up';
+/** Review change: how much a task matters, apart from when it's due (status). Normal unless set; safety tasks start High.
+ *  No Urgent: something urgent is an emergency (Report Emergency, a high-priority project). */
+export type TaskPriority = 'High' | 'Normal' | 'Low';
+export const PRIORITIES: TaskPriority[] = ['High', 'Normal', 'Low'];
+export const PRIORITY_RANK: Record<TaskPriority, number> = { High: 0, Normal: 1, Low: 2 };
+/** Review change: what's attached to a task: photos (a small preview kept), other files (name and size) and web links */
+export type TaskAttachment = { id: string; kind: 'image' | 'file' | 'link'; name: string; size?: number; url?: string };
 export type TaskSource = 'Maintenance plan' | 'Added by you' | 'Suggested by a pro' | 'Suggested by the Agent' | 'From a project';
 /** Review change: where a task came from, in a word (the Tasks list's From column and filter), and its icon */
 export const SOURCE_SHORT: Record<TaskSource, string> = {
@@ -48,7 +55,7 @@ export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'With a 
 export type LinkKind = 'Appliance' | 'Project' | 'Service plan' | 'Document' | 'Budget item';
 /** `type`: what the record is, in a word, when the kind alone says too little (a Document is a Manual, Warranty…) */
 export type TaskLink = { kind: LinkKind; id: string; ref?: string; title: string; detail?: string; to: string; added?: boolean; type?: string };
-export type HistoryWhat = 'Done' | 'Skipped' | 'Snoozed' | 'Turned off' | 'Turned on' | 'Schedule changed' | 'Added';
+export type HistoryWhat = 'Done' | 'Skipped' | 'Snoozed' | 'Turned off' | 'Turned on' | 'Schedule changed' | 'Priority changed' | 'Added';
 export type HistoryEntry = { date: string; what: HistoryWhat; by?: string; note?: string; project?: TaskLink; stamp?: string };
 
 export type Task = {
@@ -86,6 +93,8 @@ export type Task = {
   remind?: number | null;
   /** Its repeat has ended (past its end date or count) */
   ended?: boolean;
+  priority: TaskPriority;
+  attachments: TaskAttachment[];
 };
 
 /* ---------- dates ---------- */
@@ -317,6 +326,8 @@ type TaskState = {
   doneOnce?: boolean;
   ended?: boolean;
   remind?: number | null;
+  priority?: TaskPriority;
+  attachments?: TaskAttachment[];
   history?: HistoryEntry[];
   links?: TaskLink[];
   unlinked?: string[];
@@ -333,6 +344,8 @@ export type CustomTask = {
   links: TaskLink[];
   notes?: string;
   remind?: number | null;
+  priority?: TaskPriority;
+  attachments?: TaskAttachment[];
   created: string;
 };
 
@@ -383,6 +396,13 @@ export function snoozeTask(fresh: boolean, t: Task, days: number) {
 }
 export function setSchedule(fresh: boolean, t: Task, due: string | null, repeat: Repeat | null, remind?: number | null) {
   patch(fresh, t.id, (s) => withEntry({ ...s, due, repeat, snoozed: undefined, ended: false, doneOnce: false, ...(remind !== undefined ? { remind } : {}) }, { date: TODAY, what: 'Schedule changed', by: you, note: `${due ? `Due ${dayLabel(due)}` : 'No due date'} · ${repeatLong(repeat, due)}` }));
+}
+export function setPriority(fresh: boolean, t: Task, priority: TaskPriority) {
+  if (priority === t.priority) return;
+  patch(fresh, t.id, (s) => withEntry({ ...s, priority }, { date: TODAY, what: 'Priority changed', by: you, note: `${t.priority} to ${priority}` }));
+}
+export function setAttachments(fresh: boolean, t: Task, attachments: TaskAttachment[]) {
+  patch(fresh, t.id, (s) => ({ ...s, attachments }));
 }
 export function setTaskOff(fresh: boolean, t: Task, off: boolean) {
   patch(fresh, t.id, (s) => withEntry({ ...s, off }, { date: TODAY, what: off ? 'Turned off' : 'Turned on', by: you }));
@@ -450,6 +470,8 @@ export function useTasks() {
     history?: HistoryEntry[];
     notes?: string;
     remind?: number | null;
+    priority?: TaskPriority;
+    attachments?: TaskAttachment[];
   }): Task => {
     const s = state[base.id] ?? {};
     const job = jobs.find((j) => j.task === base.id);
@@ -473,6 +495,8 @@ export function useTasks() {
       done: !!s.doneOnce && (!repeat || !!s.ended),
       ended: !!s.ended,
       remind: s.remind !== undefined ? s.remind : base.remind,
+      priority: s.priority ?? base.priority ?? (base.safety ? 'High' : 'Normal'),
+      attachments: s.attachments ?? base.attachments ?? [],
       status,
       tone: STATUS_TONE[status],
       safety: !!base.safety,

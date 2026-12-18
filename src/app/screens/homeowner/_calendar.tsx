@@ -74,7 +74,7 @@ export function CalendarPage() {
       (t): CalItem => ({
         id: t.id,
         title: t.title,
-        detail: [t.ref, t.system || t.links.find((l) => l.kind === 'Project')?.title].filter(Boolean).join(' · '),
+        detail: [`${t.priority} priority`, t.ref, t.system || t.links.find((l) => l.kind === 'Project')?.title].filter(Boolean).join(' · '),
         kind: t.type === 'Reminder' || t.type === 'Follow-up' ? t.type : 'Task',
         date: toDate(shownDue(t)!),
         status: t.status,

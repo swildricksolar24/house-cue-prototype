@@ -149,3 +149,26 @@
   margin: var(--hc-space-2) calc(-1 * var(--hc-space-5)) calc(-1 * (var(--hc-space-5) + var(--hc-space-6)));
   padding: var(--hc-space-4) var(--hc-space-5) calc(var(--hc-space-5) + var(--hc-space-6));
 }
+
+/* Review change: the title (and ×) stay at the top while a long form scrolls, like the buttons at the bottom */
+.hc-edit-dialog__panel > .hc-edit-dialog__head {
+  position: sticky;
+  top: calc(-1 * var(--hc-space-6));
+  z-index: 3;
+  margin: calc(-1 * var(--hc-space-6)) calc(-1 * var(--hc-space-6)) 0;
+  padding: var(--hc-space-6) var(--hc-space-7) var(--hc-space-3) var(--hc-space-6);
+  background: var(--hc-card);
+}
+.hc-edit-dialog__panel--sections > .hc-edit-dialog__head { border-bottom: var(--hc-hairline); }
+.hc-edit-dialog--mobile .hc-edit-dialog__panel > .hc-edit-dialog__head {
+  top: calc(-1 * var(--hc-space-3));
+  margin: 0 calc(-1 * var(--hc-space-5));
+  padding: var(--hc-space-2) var(--hc-space-7) var(--hc-space-3) var(--hc-space-5);
+}
+/* Something scrolled to (e.g. Repeats when it's turned on) stops below the pinned title */
+.hc-edit-dialog__panel { scroll-padding-top: 88px; }
+/* Review change: the summary at the start of the button row (FormDialog summary); its own row above them on a phone */
+.hc-edit-dialog__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--hc-space-2); margin: 0 auto 0 0; min-width: 0; color: var(--hc-text-muted); }
+.hc-edit-dialog__actions:has(> .hc-edit-dialog__summary) { align-items: center; }
+.hc-edit-dialog--mobile .hc-edit-dialog__actions > .hc-edit-dialog__summary { flex-basis: 100%; }
+.hc-edit-dialog__summary-pri { display: inline-flex; align-items: center; gap: var(--hc-space-1); }

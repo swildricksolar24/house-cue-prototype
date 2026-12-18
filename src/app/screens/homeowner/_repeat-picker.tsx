@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ReactNode } from 'react';
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
@@ -92,7 +93,7 @@ export function Segments<T extends string | number>({
   className,
 }: {
   label: string;
-  options: { id: T; label: string; title?: string; icon?: IconName }[];
+  options: { id: T; label: string; title?: string; icon?: IconName; lead?: ReactNode }[];
   isOn: (id: T) => boolean;
   onPick: (id: T) => void;
   multi?: boolean;
@@ -110,6 +111,7 @@ export function Segments<T extends string | number>({
           {...(multi ? { 'aria-pressed': isOn(o.id) } : { role: 'radio', 'aria-checked': isOn(o.id) })}
           onClick={() => onPick(o.id)}
         >
+          {o.lead}
           {o.icon && <Icon name={o.icon} size={20} />}
           {o.label}
         </button>
@@ -121,6 +123,15 @@ export function Segments<T extends string | number>({
 export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string; onChange: (v: string) => void; due?: string; fromHelp?: string }) {
   const d = parse(value);
   const set = (patch: Partial<Draft>) => onChange(JSON.stringify({ ...d, ...patch }));
+  // Review change: turning Repeats on scrolls the form so its settings come into view (not when it opens already on)
+  const box = useRef<HTMLFieldSetElement>(null);
+  const justOn = useRef(false);
+  useEffect(() => {
+    if (!d.on || !justOn.current) return;
+    justOn.current = false;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }, [d.on]);
   const n = count(d.every);
   const start = due || TODAY;
   const fixed = d.from === 'fixed';
@@ -138,10 +149,10 @@ export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string
       : `${n === 1 ? `A ${unitWord}` : `${n} ${unitWord}`} after it’s done${endsWords ? `, ${endsWords}` : ''}.${next && due ? ` If it’s done ${nextDay(due)}, the next is due ${nextDay(next)}.` : ''}`;
 
   return (
-    <fieldset className="hc-repeat">
+    <fieldset className="hc-repeat" ref={box}>
       <legend className="hc-visually-hidden">Repeats</legend>
       <div className="hc-repeat__box hc-repeat__box--switch">
-        <Switch label="Repeats" switchPosition="end" checked={d.on} onCheckedChange={(on) => set({ on, days: on && d.unit === 'week' && !d.days.length ? [weekdayOf(start)] : d.days })} />
+        <Switch label="Repeats" switchPosition="end" checked={d.on} onCheckedChange={(on) => ((justOn.current = on), set({ on, days: on && d.unit === 'week' && !d.days.length ? [weekdayOf(start)] : d.days }))} />
       </div>
       {d.on && (
         <>

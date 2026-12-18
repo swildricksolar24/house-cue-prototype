@@ -20,7 +20,8 @@ import type { ScreenProps } from '../registry';
 import { AllPropertiesPage } from './_all-properties';
 import { CalendarView } from './_month-calendar';
 import { AddTaskDialog, TaskTile } from './_task-dialogs';
-import { completeTask, dayLabel, linkType, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
+import { completeTask, dayLabel, linkType, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
+import { PriorityMark } from './_task-fields';
 import { dateRanges } from '../../dateRanges';
 import './C40-my-jobs.css';
 import './C11-maintenance-calendar.css';
@@ -115,7 +116,13 @@ function TasksScreen(_: ScreenProps) {
 
   const open = (t: Task) => flow.go('C12', `?task=${t.id}`);
   const pill = (t: Task) => <StatusPill label={t.status} tone={t.tone} />;
-  const sub = (t: Task) => [t.ref, t.system || t.type].join(' · ');
+  // Review change: the task's priority dot before its reference number (no Priority column: the table has to fit)
+  const sub = (t: Task) => (
+    <span className="hc-small hc-muted hc-c11-sub">
+      <PriorityMark priority={t.priority} />
+      {[t.ref, t.system || t.type].join(' · ')}
+    </span>
+  );
   const columns: DataTableColumn<Task>[] = [
     {
       key: 'task',
@@ -128,12 +135,22 @@ function TasksScreen(_: ScreenProps) {
           <TaskTile task={t} />
           <div className="hc-c40-job">
             <span>{t.title}</span>
-            <span className="hc-small hc-muted">{sub(t)}</span>
+            {sub(t)}
           </div>
         </div>
       ),
     },
-    { key: 'type', label: 'Type', filter: true, value: (t) => t.type, render: (t) => t.type },
+    // Review change: Priority, not a column (its dot is in the Task cell) but in Filter and Sort, High → Normal → Low
+    {
+      key: 'priority',
+      label: 'Priority',
+      hidden: true,
+      filter: true,
+      value: (t) => t.priority,
+      sortValue: (t) => PRIORITY_RANK[t.priority],
+      render: (t) => <PriorityMark priority={t.priority} />,
+    },
+    { key: 'type', label: 'Type', className: 'hc-c11-col--type', filter: true, value: (t) => t.type, render: (t) => t.type },
     // Review change: where it came from (HouseCue's maintenance plan, you, a pro, the agent, a project), as an icon with
     // its name on hover; filtered by it
     {
@@ -198,7 +215,8 @@ function TasksScreen(_: ScreenProps) {
             <TaskTile task={t} />
             <div className="hc-c40-tenant-row__text">
               <p className="hc-medium-semibold">{t.title}</p>
-              <p className="hc-small hc-muted">
+              <p className="hc-small hc-muted hc-c11-sub">
+                <PriorityMark priority={t.priority} />
                 {dueText(t)} · {t.system || t.type}
                 {l ? ` · ${[linkType(l), l.ref].filter(Boolean).join(' ')}` : ''}
               </p>
@@ -222,7 +240,7 @@ function TasksScreen(_: ScreenProps) {
             mobile={mobile}
             today={toDate(TODAY)}
             noun="task"
-            entries={dated.map((t) => ({ id: t.id, title: t.title, date: toDate(shownDue(t)!), tone: t.status === 'Overdue' ? 'danger' : t.type === 'Reminder' || t.type === 'Follow-up' ? 'success' : undefined, hint: `${t.ref} · ${t.title}` }))}
+            entries={dated.map((t) => ({ id: t.id, title: t.title, date: toDate(shownDue(t)!), tone: t.status === 'Overdue' ? 'danger' : t.type === 'Reminder' || t.type === 'Follow-up' ? 'success' : undefined, hint: `${t.ref} · ${t.title} · ${t.priority} priority`, dot: <PriorityMark priority={t.priority} /> }))}
             onOpen={(id) => open(dated.find((t) => t.id === id)!)}
             renderPicked={(ids) => rowsList(dated.filter((t) => ids.includes(t.id)))}
           />

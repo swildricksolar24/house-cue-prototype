@@ -6,7 +6,7 @@ import { plural } from '../../format';
 import './C11-maintenance-calendar.css';
 
 /** One thing on the calendar: its day, and its hours when it has them (a visit 8–10 AM); none: all day */
-export type CalendarEntry = { id: string; title: string; date: Date; hour?: number; endHour?: number; tone?: string; hint?: string };
+export type CalendarEntry = { id: string; title: string; date: Date; hour?: number; endHour?: number; tone?: string; hint?: string; dot?: ReactNode };
 
 export type CalendarSpan = 'day' | 'week' | '2weeks' | 'month';
 const SPANS: { id: CalendarSpan; label: string }[] = [
@@ -138,6 +138,7 @@ export function CalendarView({
     const chip = (e: CalendarEntry, withTime: boolean) => (
       <button key={e.id} type="button" className={['hc-c11-cal__job', e.tone && `hc-c11-cal__job--${e.tone}`].filter(Boolean).join(' ')} title={e.hint ?? e.title} onClick={() => onOpen(e.id)}>
         {withTime && <span className="hc-cal-view__time">{timeLabel(e)}</span>}
+        {e.dot}
         {e.title}
       </button>
     );
@@ -230,6 +231,7 @@ export function CalendarView({
             {on(d).map((e) => (
               <button key={e.id} type="button" className={['hc-c11-cal__job', e.tone && `hc-c11-cal__job--${e.tone}`].filter(Boolean).join(' ')} title={e.hint ?? e.title} onClick={() => onOpen(e.id)}>
                 {e.hour !== undefined && <span className="hc-cal-view__time">{timeLabel(e)}</span>}
+                {e.dot}
                 {e.title}
               </button>
             ))}

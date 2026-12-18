@@ -87,6 +87,9 @@ type FormDialogProps = {
   sections?: { id: string; title: string }[];
   /** An extra button at the start of the button row, e.g. a red "Remove Lorraine" (review change) */
   extraAction?: { label: string; onClick: () => void; variant?: 'destructive' | 'secondary' };
+  /** Review change: a line at the start of the button row saying what will be saved, from the current values (e.g. Add
+   *  Task's "Task · Due Mon, Nov 23 · Every month · High priority") */
+  summary?: (values: Record<string, string>) => ReactNode;
   /** Review change: round Previous and Next arrows on either side of the dialog, halfway down (e.g. moving through
    *  documents); ← and → do the same when focus isn't in a field */
   sides?: { onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string };
@@ -108,7 +111,7 @@ type FormDialogProps = {
  * form, which would nest one form in another), so it shows on top of it */
 const DialogHost = createContext<HTMLElement | null>(null);
 
-export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, extraAction, sides, onSave, onCancel }: FormDialogProps) {
+export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, extraAction, summary, sides, onSave, onCancel }: FormDialogProps) {
   const root = useRef<HTMLDivElement>(null);
   const { device } = usePrototype();
   const [draft, setDraft] = useState<Record<string, string>>(() => withOther(fields, values));
@@ -248,8 +251,9 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
       <Frame sides={sides}>
       <form ref={panel} className={['hc-edit-dialog__panel', width !== 'default' && `hc-edit-dialog__panel--${width}`, sections && 'hc-edit-dialog__panel--sections'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby="hc-edit-dialog-title" onSubmit={submit} noValidate>
         {device === 'mobile' && <span className="hc-edit-dialog__grabber" aria-hidden />}
-        <DialogClose onClick={onCancel} />
+        {/* Review change: the title and × stay at the top while a long form scrolls (the × is in the header so it stays too) */}
         <div className="hc-edit-dialog__head">
+          <DialogClose onClick={onCancel} />
           {titleAside ? (
             <div className="hc-edit-dialog__title-row">
               <h2 id="hc-edit-dialog-title" className="hc-h4">
@@ -282,6 +286,11 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
         )}
         {after}
         <div className="hc-edit-dialog__actions">
+          {summary && (
+            <p className="hc-small hc-edit-dialog__summary" aria-live="polite">
+              {summary(draft)}
+            </p>
+          )}
           {extraAction && (
             <Button
               variant={extraAction.variant ?? 'destructive'}

@@ -32,11 +32,13 @@ export const EXPLAINERS = {
   savings: 'Rebates, credits and discounts you can claim for this home.',
   'task-page': 'One thing your home needs, when it’s due, and what it’s linked to.',
   'task-schedule': 'When it’s due and how often it comes back.',
+  'task-attachments': 'Photos, files and web links for this task: a manual page, a photo of the part, a how-to video.',
   'task-linked': 'The appliance, project, plan or document this task belongs with.',
   'task-history': 'Every time it’s been done, skipped or put off.',
   'task-steps': 'What doing it yourself involves, and how to stay safe.',
   // Fields
   'field-task-type': 'A task is something to do; a reminder is a date to remember; a follow-up checks back on a project.',
+  'field-task-priority': 'High is for what matters most, like safety; Low can wait. Most things are Normal.',
   'field-due': 'Someday is for things with no date yet: they wait at the end of your list.',
   'field-repeat-from': 'Completed date suits filters; due date keeps a fixed schedule, for seasonal jobs.',
 } as const;

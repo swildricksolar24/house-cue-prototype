@@ -57,8 +57,13 @@ export type DataTableColumn<R> = {
   render: (row: R) => ReactNode;
   /** The cell as text or a number, for search, sort and filter; a column without one can't be sorted or filtered */
   value?: (row: R) => string | number | null | undefined;
+  /** Review change: what it sorts by, when not value (e.g. High, Normal, Low in that order, with value the word for filters) */
+  sortValue?: (row: R) => string | number | null | undefined;
   /** Default true when there's a value */
   sortable?: boolean;
+  /** Review change: not drawn as a column, but still in Search, the Filter menu and the Sort button (e.g. a task's
+   *  priority, shown as a flag inside the Task cell so the table doesn't need a column for it) */
+  hidden?: boolean;
   /** Offer this column in the Filter menu (default false: use it for types, statuses, rooms, people) */
   filter?: boolean;
   /** Review change: with filter, pick one of these instead of chips per value (they may overlap, e.g. date ranges) */
@@ -208,7 +213,7 @@ export function DataTable<R>({
     const fixed = columns.map((c, i) => [c, i] as const).filter(([c]) => c.fixed);
     const moving = all.filter((c) => !c.fixed);
     fixed.forEach(([c, i]) => moving.splice(Math.min(i, moving.length), 0, c));
-    return moving;
+    return moving.filter((c) => !c.hidden);
   }, [columns, order]);
 
   const saveOrder = (keys: string[]) => {
@@ -251,8 +256,9 @@ export function DataTable<R>({
     if (sort) {
       const col = columns.find((c) => c.key === sort.key);
       if (col?.value) list = [...list].sort((a, b) => {
-        const va = col.value!(a);
-        const vb = col.value!(b);
+        const by = col.sortValue ?? col.value!;
+        const va = by(a);
+        const vb = by(b);
         // empties stay last whichever way it sorts
         if (isEmpty(va) || isEmpty(vb)) return compare(va, vb);
         return compare(va, vb) * sort.dir;

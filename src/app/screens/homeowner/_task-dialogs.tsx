@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Icon } from '../../../components/Icon/Icon';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
@@ -19,14 +20,18 @@ import {
   SYSTEM_NAMES,
   TODAY,
   addRepeat,
+  repeatLabel,
+  WEEKDAYS_SHORT,
   useLinkables,
   type LinkKind,
   type Task,
+  type TaskPriority,
   type TaskType,
 } from './_tasks';
 import { TaskIcon } from './_task-icon';
 import { readRepeat, repeatValue, RepeatPicker } from './_repeat-picker';
-import { DueChips, NotesField, RemindChips, TitleField, TypeButtons } from './_task-fields';
+import { DueChips, PriorityButtons, PriorityMark, RemindChips, TitleField, TypeButtons } from './_task-fields';
+import { NotesAndAttachments, readExtras } from './_task-attachments';
 
 /**
  * Review change: the Tasks pop-ups (docs/tasks-and-projects.md): Add task (on Tasks), and on a task's page Snooze, Skip
@@ -68,6 +73,29 @@ const dueField = (helper?: string): FormDialogField => ({
   optional: true,
   field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} helper={helper} /> },
 });
+/** Review change (design pass): what Add Task will add, by its buttons: "Task · Due Mon, Nov 23 · Every month · ● High priority · 2 attachments" */
+function addTaskSummary(v: Record<string, string>) {
+  const r = readRepeat(v.repeat);
+  const x = readExtras(v.extras);
+  const n = x.attachments.length;
+  const p = (v.priority || 'Normal') as TaskPriority;
+  const items = [
+    v.type || 'Task',
+    v.due ? `Due ${WEEKDAYS_SHORT[new Date(`${v.due}T12:00`).getDay()]}, ${dayLabel(v.due)}` : 'Someday',
+    r && repeatLabel(r),
+    <span className="hc-edit-dialog__summary-pri">
+      <PriorityMark priority={p} decorative /> {p}
+    </span>,
+    x.notes.trim() && 'Notes',
+    n > 0 && `${n} ${n === 1 ? 'attachment' : 'attachments'}`,
+  ].filter(Boolean);
+  return items.map((item, i) => (
+    <Fragment key={i}>
+      {i > 0 && <span aria-hidden>·</span>}
+      <span>{item}</span>
+    </Fragment>
+  ));
+}
 const readRemind = (v: Record<string, string>) => (v.due ? (REMIND_OPTIONS.find((o) => o.label === v.remind)?.days ?? null) : null);
 
 const safetyNote = (t: Task) =>
@@ -90,6 +118,7 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
   const linkables = useLinkables();
   const projects = linkables.Project;
   const typeHelp = useExplainer('field-task-type');
+  const priorityHelp = useExplainer('field-task-priority');
   // Review change (design pass): the task as a headline, then What (type, project, appliance, notes) and When (due,
   // reminder, repeats) side by side on the web (FormDialog sections; 880px), one after the other on a phone
   const dueHelp = useExplainer('field-due');
@@ -114,12 +143,16 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
           showIf: (v) => v.type === 'Follow-up',
         },
         { key: 'system', label: 'Appliance or System', section: 'what', field: { kind: 'select', options: ['None', ...SYSTEM_NAMES(fresh)] }, optional: true, otherField: false },
-        { key: 'notes', label: 'Notes', section: 'what', optional: true, field: { kind: 'custom', render: (value, onChange) => <NotesField value={value} onChange={onChange} /> } },
+        // Review change (design pass): notes and attachments closed to small buttons (Add Notes · Add Files · Add Link)
+        { key: 'extras', label: 'Notes and Attachments', section: 'what', optional: true, field: { kind: 'custom', render: (value, onChange) => <NotesAndAttachments value={value} onChange={onChange} /> } },
         { ...dueField(dueHelp), section: 'when' },
         { ...remindField, section: 'when' },
+        // Review change (design pass): Priority with the date, in When (was in What)
+        { key: 'priority', label: 'Priority', section: 'when', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} help={priorityHelp} /> } },
         { ...repeatField(fromHelp), section: 'when' },
       ]}
-      values={{ title: '', type: 'Task', project: '', system: '', due: '', remind: '1 day before', repeat: repeatValue(null), notes: '' }}
+      values={{ title: '', type: 'Task', project: '', system: '', due: '', remind: '1 day before', priority: 'Normal', extras: '', repeat: repeatValue(null) }}
+      summary={addTaskSummary}
       after={
         <>
           {projects.length === 0 && <p className="hc-small hc-muted">A follow-up needs a project: start one with New Project.</p>}
@@ -138,8 +171,10 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
           due: v.due || null,
           repeat: readRepeat(v.repeat),
           links: project ? [project] : [],
-          notes: v.notes || undefined,
+          notes: readExtras(v.extras).notes.trim() || undefined,
           remind: readRemind(v),
+          priority: (v.priority || 'Normal') as TaskPriority,
+          attachments: readExtras(v.extras).attachments,
         });
         onSaved(id, v.title);
       }}

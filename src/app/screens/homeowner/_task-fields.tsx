@@ -3,7 +3,7 @@ import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { Input } from '../../../components/Input/Input';
 import { Segments } from './_repeat-picker';
-import { addDays, dayLabel, REMIND_OPTIONS, TODAY, WEEKDAYS_SHORT } from './_tasks';
+import { addDays, dayLabel, REMIND_OPTIONS, TODAY, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
 import './_task-fields.css';
 
 /**
@@ -15,6 +15,8 @@ import './_task-fields.css';
  *   the day picked shows under them
  * - RemindChips: None, On the day, 1 day before, 3 days before, 1 week before
  * - NotesField: a few lines for notes
+ * - PriorityButtons: High, Normal or Low, each with its coloured dot; compact for the task page's Schedule card
+ * - PriorityMark: the dot, red for High, blue for Normal, dark grey for Low, on every task
  */
 
 export function TitleField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
@@ -56,6 +58,35 @@ export function TypeButtons({ value, onChange, explain }: { value: string; onCha
       {explain && <p className="hc-small hc-muted">{TYPES.find((t) => t.id === value)?.help}</p>}
     </div>
   );
+}
+
+const PRIORITY_OPTIONS = (['High', 'Normal', 'Low'] as TaskPriority[]).map((p) => ({ id: p, label: p, lead: <PriorityMark priority={p} decorative /> }));
+export function PriorityButtons({ value, onChange, help, compact }: { value: string; onChange: (v: TaskPriority) => void; help?: string; compact?: boolean }) {
+  const buttons = (
+    <Segments
+      label="Priority"
+      options={PRIORITY_OPTIONS}
+      isOn={(x) => value === x}
+      onPick={onChange}
+      className={compact ? 'hc-task-priority hc-task-priority--compact' : 'hc-repeat__segments--fill hc-task-priority'}
+    />
+  );
+  if (compact) return buttons;
+  return (
+    <div className="hc-task-field">
+      <span className="hc-input__label">Priority</span>
+      {buttons}
+      {help && <p className="hc-small hc-muted">{help}</p>}
+    </div>
+  );
+}
+
+/** Review change (priority as colour): every task's priority as a dot, red for High, blue for Normal, dark grey for Low,
+ *  named on hover and for screen readers (decorative next to its word, e.g. in the buttons) */
+export function PriorityMark({ priority, decorative, large }: { priority: TaskPriority; decorative?: boolean; large?: boolean }) {
+  const label = `${priority} priority`;
+  const cls = ['hc-priority-dot', `hc-priority-dot--${priority.toLowerCase()}`, large && 'hc-priority-dot--large'].filter(Boolean).join(' ');
+  return decorative ? <span className={cls} aria-hidden /> : <span className={cls} title={label} aria-label={label} role="img" />;
 }
 
 /** The quick picks' days from today: this weekend (Saturday, or today at the weekend), next Monday, a month on */

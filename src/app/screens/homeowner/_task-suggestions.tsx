@@ -4,7 +4,8 @@ import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
-import { addDays, TODAY } from './_tasks';
+import { addDays, PRIORITY_RANK, TODAY, useTasks, type TaskPriority } from './_tasks';
+import { PriorityMark } from './_task-fields';
 import './_task-suggestions.css';
 
 /**
@@ -20,7 +21,7 @@ import './_task-suggestions.css';
 export type SuggestionPage = 'plan' | 'appliances' | 'budget';
 /** `about`: what it's connected to, as a tag in the Suggestions panel (Tasks, Service Plan, Rebate, Project, Manual…);
  *  `made`: the day the agent made it (YYYY-MM-DD), from which it expires (Suggestion expiry setting) */
-type Suggestion = { id: string; title: string; body: string; action: string; go: 'project' | 'service-plan' | 'savings'; pages: SuggestionPage[]; about: string; made: string };
+type Suggestion = { id: string; title: string; body: string; action: string; go: 'project' | 'service-plan' | 'savings'; pages: SuggestionPage[]; about: string; made: string; tasks?: string[] };
 
 const SUGGESTIONS: Suggestion[] = [
   {
@@ -32,6 +33,7 @@ const SUGGESTIONS: Suggestion[] = [
     pages: ['plan'],
     about: 'Tasks',
     made: '2026-11-16',
+    tasks: ['coils', 'hvac-filter'],
   },
   {
     id: 'service-plan-ac',
@@ -42,6 +44,7 @@ const SUGGESTIONS: Suggestion[] = [
     pages: ['plan', 'appliances'],
     about: 'Service Plan',
     made: '2026-11-12',
+    tasks: ['coils', 'hvac-filter'],
   },
   {
     id: 'bundle-plumbing',
@@ -52,6 +55,7 @@ const SUGGESTIONS: Suggestion[] = [
     pages: ['plan'],
     about: 'Tasks',
     made: '2026-11-18',
+    tasks: ['flush-wh'],
   },
   {
     id: 'rebate-heat-pump',
@@ -175,10 +179,22 @@ function Actions({ s, project }: { s: Suggestion; project: string }) {
   );
 }
 
+/** Review change: the highest priority among the tasks a suggestion is about (Normal when it's about none) */
+function usePriorityOf() {
+  const { tasks } = useTasks();
+  return (s: Suggestion): TaskPriority => {
+    const mine = tasks.filter((t) => s.tasks?.includes(t.id));
+    return mine.reduce<TaskPriority>((p, t) => (PRIORITY_RANK[t.priority] < PRIORITY_RANK[p] ? t.priority : p), 'Normal');
+  };
+}
+/** Suggestions about High priority tasks first, then in the order they were made */
+const byPriority = (list: Suggestion[], of: (s: Suggestion) => TaskPriority) => [...list].sort((a, b) => PRIORITY_RANK[of(a)] - PRIORITY_RANK[of(b)]);
+
 /** The box on a page (`page`: which suggestions are about it); `project`: the New project search for Ask */
 export function TaskSuggestions({ project, page = 'plan' }: { project: string; page?: SuggestionPage }) {
   signal.useChanges();
-  const shown = pending().filter((s) => s.pages.includes(page));
+  const priorityOf = usePriorityOf();
+  const shown = byPriority(pending().filter((s) => s.pages.includes(page)), priorityOf);
   const [at, setAt] = useState(0);
   if (shown.length === 0 || closed().includes(page)) return null;
   const i = Math.min(at, shown.length - 1);
@@ -220,7 +236,7 @@ export function TaskSuggestions({ project, page = 'plan' }: { project: string; p
       <div className="hc-task-suggest__body">
         <div className="hc-task-suggest__text">
           <p className="hc-small">
-            <strong>{s.title}</strong> {s.body}
+            {s.tasks?.length ? <><PriorityMark priority={priorityOf(s)} />{' '}</> : null}<strong>{s.title}</strong> {s.body}
           </p>
           <Expiry s={s} />
         </div>
@@ -244,7 +260,8 @@ export function SuggestionsButton({ project }: { project: string }) {
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
-  const list = pending();
+  const priorityOf = usePriorityOf();
+  const list = byPriority(pending(), priorityOf);
   const back = held();
   const heldLine = (['snoozed', 'skipped', 'expired'] as const)
     .map((k) => [k, back.filter((s) => heldAs(s) === k).length] as const)
@@ -288,7 +305,7 @@ export function SuggestionsButton({ project }: { project: string }) {
                     <Expiry s={s} />
                   </div>
                   <p className="hc-small">
-                    <strong>{s.title}</strong> {s.body}
+                    {s.tasks?.length ? <><PriorityMark priority={priorityOf(s)} />{' '}</> : null}<strong>{s.title}</strong> {s.body}
                   </p>
                   <Actions s={s} project={project} />
                 </li>
