@@ -111,10 +111,11 @@ export function useMyAccounts() {
   const email = signedInAs === 'homeowner' ? (fresh ? newHomeowner().email : homeowner.email) : fresh ? NEW_PEOPLE[signedInAs].email : signedInAs === 'pro' ? pro.email : landlord.email;
 
   // Review change: under each account's name, only what you are there (Homeowner, Pro, Landlord, Caregiver, Tenant,
-  // Property Manager…); no property counts or cities
+  // Property Manager…); no property counts or cities. Review change: a Pro business reads Pro and your title there
+  // (AddedAccount title: Owner, Project Manager…; Owner when not set)
   const account = (kind: AccountOwner, isNew: boolean, added?: AddedAccount, business?: string): MyAccount => {
     const name = kind === 'homeowner' ? personName : kind === 'pro' ? (isNew ? business || 'Your Pro business' : pro.business) : landlord.company;
-    const detail = kind === 'homeowner' ? 'Homeowner' : kind === 'pro' ? 'Pro' : 'Landlord';
+    const detail = kind === 'homeowner' ? 'Homeowner' : kind === 'pro' ? `Pro · ${added?.title ?? 'Owner'}` : 'Landlord';
     return {
       id: added?.id ?? kind,
       kind,

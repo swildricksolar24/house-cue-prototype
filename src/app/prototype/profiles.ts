@@ -268,7 +268,8 @@ function setUpPro(p: Profile) {
     saveText('session', 'hc-pro-setup', '[]');
     return;
   }
-  const more = p.businesses.slice(1).map((b, i) => ({ id: `pro-profile-${i + 1}`, owner: 'pro', role: 'pro', business: b }));
+  // Review change: the sample's second business shows another title than Owner (the account drop-down shows it)
+  const more = p.businesses.slice(1).map((b, i) => ({ id: `pro-profile-${i + 1}`, owner: 'pro', role: 'pro', business: b, ...(b === 'Diaz Property Management' ? { title: 'Project Manager' } : {}) }));
   const home = p.properties.length ? [{ id: 'homeowner-profile', owner: 'pro', role: 'homeowner' }] : [];
   if (more.length || home.length) saveJson('session', 'hc-added-accounts', [...home, ...more]);
   // The pro's own home belongs to them (Jordan's name and email on it)

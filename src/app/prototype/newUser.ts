@@ -61,7 +61,8 @@ export const NEW_PEOPLE: Record<NewUserRole, NewPerson> = {
  */
 export type AccountOwner = 'homeowner' | 'landlord' | 'pro';
 export type AddedAccountRole = 'homeowner' | 'pro';
-export type AddedAccount = { id?: string; owner: AccountOwner; role: AddedAccountRole; business?: string };
+/** Review change: `title`, your title at a Pro business (Owner, Project Manager…); Owner when not set (you added it) */
+export type AddedAccount = { id?: string; owner: AccountOwner; role: AddedAccountRole; business?: string; title?: string };
 /** The added account that's open now (null: the person's own account is) */
 const ADDED_KEY = 'hc-added-account';
 /** Review change: every account added this session (a person can have several Pro businesses, e.g. an electric company
