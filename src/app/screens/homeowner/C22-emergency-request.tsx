@@ -7,6 +7,9 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { QuoteRow } from '../../../components/QuoteRow/QuoteRow';
 import { useFlow } from '../../prototype/flow';
 import { useAgentPausedState } from '../../prototype/agentPaused';
+import { useCurrentHome } from '../../prototype/HomeContext';
+import { propertyName } from '../../prototype/homeNickname';
+import { isNewUser } from '../../prototype/newUser';
 import { getActiveUser } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -70,6 +73,13 @@ function HomeownerEmergency(_: ScreenProps) {
   const paused = useAgentPausedState();
   const [kind, setKind] = useState('water');
   const [showSteps, setShowSteps] = useState(false);
+  // Review change: which property it's at (picked in the Help menu's Report Emergency, or the one you're on)
+  const { home } = useCurrentHome();
+  const where = (
+    <p className="hc-small hc-muted hc-c22-where">
+      At {propertyName(isNewUser('homeowner'), home)}, {home.city} {home.zip}
+    </p>
+  );
 
   const gasBanner = (
     <Banner tone="error" title="Smell gas? Leave the house now.">
@@ -122,6 +132,7 @@ function HomeownerEmergency(_: ScreenProps) {
             />
           }
         >
+          {where}
           {gasBanner}
           {pausedBanner}
           {showSteps && stepsCard}
@@ -135,6 +146,7 @@ function HomeownerEmergency(_: ScreenProps) {
         header={{ title: 'Emergency' }}
         bottom={<BottomActions primaryLabel="Find a pro now" onPrimary={flow.goNext} secondaryLabel="Add a photo or voice note" />}
       >
+        {where}
         {gasBanner}
         <h2 className="hc-large-bold">What’s happening?</h2>
         <div className="hc-c22-options" role="radiogroup" aria-label="What’s happening?">
@@ -159,7 +171,10 @@ function HomeownerEmergency(_: ScreenProps) {
     <WebShell nav="home">
       <div className="hc-web">
         <header className="hc-c22-web__head">
-          <h1 className="hc-h2">Water leak · started 2:14 AM</h1>
+          <div>
+            <h1 className="hc-h2">Water leak · started 2:14 AM</h1>
+            {where}
+          </div>
           <Button variant="secondary" onClick={() => flow.go('C32')}>
             Get help from a person
           </Button>

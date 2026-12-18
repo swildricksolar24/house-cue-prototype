@@ -31,25 +31,15 @@
   padding: var(--hc-space-2) var(--hc-space-2) var(--hc-space-1);
   border-top: 1px solid var(--hc-border);
 }
-.hc-help-menu__emergency {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-2);
-  margin: 0 calc(-1 * var(--hc-space-1));
-  padding: var(--hc-space-2);
-  border: 0;
-  border-radius: var(--hc-radius-sm);
-  background: var(--hc-danger-bg);
-  color: var(--hc-text);
-  font: var(--hc-type-small);
-  text-align: left;
-  cursor: pointer;
-  outline: none;
-}
-.hc-help-menu__emergency > svg { flex-shrink: 0; color: var(--hc-danger); }
-.hc-help-menu__emergency-link { font: var(--hc-type-small-semibold); color: var(--hc-danger); text-decoration: underline; text-underline-offset: 2px; }
-.hc-help-menu__emergency:hover .hc-help-menu__emergency-link { text-decoration-thickness: 2px; }
-.hc-help-menu__emergency:focus-visible { box-shadow: inset 0 0 0 2px var(--hc-info); }
+/* Report Emergency: the property page's button (C95 .hc-c95-emergency__button), red outline and a warning triangle */
+.hc-emergency-button.hc-button { border-color: var(--hc-danger); color: var(--hc-danger); background: var(--hc-card); }
+.hc-emergency-button.hc-button:hover { background: var(--hc-danger-bg); }
+.hc-help-menu__emergency.hc-button { align-self: stretch; width: 100%; }
+/* The pop-up's properties */
+.hc-help-places { display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; }
+.hc-help-places .hc-radio { padding: var(--hc-space-1) 0; border-top: 1px solid var(--hc-border); }
+.hc-help-places .hc-radio:first-of-type { border-top: 0; }
+.hc-help-places__label { display: flex; flex-direction: column; }
 .hc-help-menu__status { display: flex; align-items: center; gap: var(--hc-space-2); margin: 0; padding: var(--hc-space-1) 0; }
 .hc-help-menu__status-dot { width: 8px; height: 8px; border-radius: var(--hc-radius-pill); background: var(--hc-success); }
 

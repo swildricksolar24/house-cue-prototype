@@ -79,7 +79,7 @@ export const resetGuide = () => update((s) => ({ ...s, visited: [], toursDone: [
 
 /* ---------- Which Help pop-up or tour is open ---------- */
 
-export type HelpDialog = 'report' | 'feedback' | 'whats-new' | 'guide' | 'tours' | 'shortcuts' | 'chat';
+export type HelpDialog = 'report' | 'feedback' | 'whats-new' | 'guide' | 'tours' | 'shortcuts' | 'chat' | 'emergency';
 export type HelpUi = {
   dialog: HelpDialog | null;
   /** The tour running, and its step (0-based) */

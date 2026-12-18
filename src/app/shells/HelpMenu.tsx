@@ -26,6 +26,11 @@ import {
   type HelpSide,
 } from '../prototype/helpData';
 import { getActiveUser, screenPath } from '../prototype/journeys';
+import { useCurrentHome } from '../prototype/HomeContext';
+import { propertyName } from '../prototype/homeNickname';
+import { isNewUser } from '../prototype/newUser';
+import { portfolioProperties } from '../data/sample';
+import { Radio } from '../../components/Radio/Radio';
 import { usePrototype } from '../prototype/PrototypeContext';
 import { AttachmentsEditor } from '../screens/homeowner/_task-attachments';
 import { Segments } from '../screens/homeowner/_repeat-picker';
@@ -33,7 +38,7 @@ import { SupportChatDialog } from '../screens/vendor/_support-chat';
 import { useMyAccounts } from './AccountSwitcher';
 import { FormDialog } from './EditDialog';
 import { GUIDES, newsFor, SHORTCUTS, type GuideStep } from './helpContent';
-import { utilityPaths } from './navPaths';
+import { emergencyDisabled } from './navPaths';
 import { TourOverlay } from './Tour';
 import { tourFor, TOURS, toursFor } from './tours';
 import './HelpMenu.css';
@@ -52,7 +57,8 @@ import './HelpMenu.css';
  *   page you're on), Ask the Agent (not for pros) and Keyboard Shortcuts (web).
  * - Tell Us: Report a Problem (kind, what happened, screenshots or files, and this page's details; it becomes a ticket
  *   in the support console's inbox, and you get its number) and Send Feedback.
- * - At the bottom, Emergency? Report Emergency (not for pros), and whether everything is working.
+ * - At the bottom, Report Emergency (the property page's button; not for pros or landlords), which asks which property
+ *   and then opens the emergency request, and whether everything is working.
  * Arrow keys move through it, Esc closes it and focus goes back to the button. Picking something closes it.
  * HelpHost (in every page) draws the pop-ups and the tour, ticks Getting Started steps, and on the web opens Keyboard
  * Shortcuts with ? and the side menu's search with /.
@@ -228,13 +234,12 @@ function HelpMenuContent({ onDone }: { onDone: () => void }) {
         item({ icon: 'lightbulb', label: 'Send Feedback', onClick: () => open('feedback') }),
       ])}
       <div className="hc-help-menu__foot">
-        {side !== 'pro' && (
-          <button type="button" data-help-item className="hc-help-menu__emergency" onClick={() => go(utilityPaths.emergency)}>
-            <Icon name="warning" size={20} />
-            <span>
-              Emergency? <span className="hc-help-menu__emergency-link">Report Emergency</span>
-            </span>
-          </button>
+        {/* Review change: the property page's Report Emergency button; it asks which property first (EmergencyDialog).
+            Not for pros, nor landlords, who have no emergency flow yet (navPaths emergencyDisabled) */}
+        {side !== 'pro' && !emergencyDisabled[side] && (
+          <Button variant="secondary" size="small" leadingIcon="warning" data-help-item className="hc-emergency-button hc-help-menu__emergency" onClick={() => open('emergency')}>
+            Report Emergency
+          </Button>
         )}
         <p className="hc-small hc-muted hc-help-menu__status">
           <span className="hc-help-menu__status-dot" aria-hidden />
@@ -720,6 +725,64 @@ function ToursDialog({ side }: { side: HelpSide }) {
   );
 }
 
+/** Review change: Report Emergency from the Help menu: first, which property (the current one picked), then Report opens
+ * the emergency request (C22) for it. A homeowner picks from their active properties, a tenant has their rental. */
+function EmergencyDialog({ side }: { side: HelpSide }) {
+  const navigate = useNavigate();
+  const { home, activeHomes, setHomeId } = useCurrentHome();
+  const fresh = isNewUser('homeowner');
+  const places =
+    side === 'tenant'
+      ? [{ id: 'roosevelt-a', name: '1418 E Roosevelt St, Unit A', where: 'Phoenix 85006 · your rental' }]
+      : side === 'landlord'
+        ? portfolioProperties.map((p) => ({ id: p.id, name: p.short, where: `${p.city} ${p.zip}` }))
+        : activeHomes.map((h) => ({ id: h.id, name: propertyName(fresh, h), where: `${h.city} ${h.zip}` }));
+  const start = places.find((p) => p.id === home.id)?.id ?? places[0]?.id ?? '';
+  return (
+    <FormDialog
+      title="Report an Emergency"
+      description="Which property is it at? Next, tell us what’s happening and we’ll find a 24/7 pro."
+      countsAsEdit={false}
+      submitLabel="Report"
+      fields={[
+        {
+          key: 'home',
+          label: 'Property',
+          field: {
+            kind: 'custom',
+            render: (value, onChange) => (
+              <fieldset className="hc-help-places">
+                <legend className="hc-visually-hidden">Property</legend>
+                {places.map((p) => (
+                  <Radio
+                    key={p.id}
+                    name="hc-help-emergency-home"
+                    checked={value === p.id}
+                    onChange={() => onChange(p.id)}
+                    label={
+                      <span className="hc-help-places__label">
+                        <span className="hc-medium-semibold">{p.name}</span>
+                        <span className="hc-small hc-muted">{p.where}</span>
+                      </span>
+                    }
+                  />
+                ))}
+              </fieldset>
+            ),
+          },
+        },
+      ]}
+      values={{ home: start }}
+      onSave={(v) => {
+        if (side === 'homeowner' && v.home) setHomeId(v.home);
+        closeDialog();
+        navigate(screenPath('C22', side));
+      }}
+      onCancel={closeDialog}
+    />
+  );
+}
+
 function ShortcutsDialog() {
   return (
     <FormDialog title="Keyboard Shortcuts" fields={[]} values={{}} countsAsEdit={false} submitLabel="Done" cancelLabel={null} onSave={closeDialog} onCancel={closeDialog}>
@@ -796,6 +859,7 @@ export function HelpHost() {
       {ui.dialog === 'whats-new' && <WhatsNewDialog side={side} />}
       {ui.dialog === 'tours' && <ToursDialog side={side} />}
       {ui.dialog === 'shortcuts' && <ShortcutsDialog />}
+      {ui.dialog === 'emergency' && <EmergencyDialog side={side} />}
       {ui.dialog === 'chat' && (
         <SupportChatDialog ticket="T-20461" topic={`Help with ${currentPage(device).name}`} urgent={false} onClose={closeDialog} />
       )}
