@@ -20,6 +20,7 @@ import { SIDE_NAV_MODES, setSideNavMode, useSideNavMode, type SideNavMode } from
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { EditableRow, isEmail, isPhone, maskEmail, maskPhone } from './_editable-row';
+import { EXPIRY_OPTIONS, setExpiryDays, useExpiryDays } from './_task-suggestions';
 import { defaultSignIn, signInSummary, SignInDialog } from './_sign-in-dialog';
 import { Card } from '../../../components/Card/Card';
 import { ActivityLog } from './_activity-log';
@@ -151,6 +152,20 @@ function SettingsPage(_: ScreenProps) {
     </>
   );
 
+  // Review change: how long the agent's suggestions stay (the Suggestions button and boxes on a property), 10 days by default
+  const expiry = useExpiryDays();
+  const expiryRow = (
+    <EditableRow
+      kind="select"
+      label="Suggestions expire after"
+      display={EXPIRY_OPTIONS.find((o) => o.value === expiry)?.label ?? ''}
+      value={expiry}
+      options={EXPIRY_OPTIONS}
+      onSave={setExpiryDays}
+    />
+  );
+  const expiryNote = <p className="hc-small hc-muted">Counted from the day the agent makes a suggestion. Expired ones can be brought back from Suggestions.</p>;
+
   // The export arrives as a notification ("Your data export is ready", C33)
   const exportRow = (
     <DetailRow label="Export my data" value="ZIP with PDF and CSV files" actionLabel="Export" onAction={() => flow.go('C33', '?from=settings')} />
@@ -268,6 +283,13 @@ function SettingsPage(_: ScreenProps) {
         {managersRow}
         <h2 className="hc-large-bold">Privacy</h2>
         {isTenant ? tenantPrivacy : privacyRows}
+        {isOwner && (
+          <>
+            <h2 className="hc-large-bold">Suggestions</h2>
+            {expiryRow}
+            {expiryNote}
+          </>
+        )}
         <h2 className="hc-large-bold">{isTenant ? 'Your account' : 'Your data'}</h2>
         {/* Review change: no Export my data for tenants */}
         {!isTenant && exportRow}
@@ -438,7 +460,13 @@ function SettingsPage(_: ScreenProps) {
               {deactivateHomeRow}
             </Card>
           </div>
-          <div className="hc-c34-web__col hc-web__col" />
+          <div className="hc-c34-web__col hc-web__col">
+            <Card padding="large" gap={1}>
+              <h2 className="hc-large-bold">Suggestions</h2>
+              {expiryRow}
+              {expiryNote}
+            </Card>
+          </div>
         </div>
       </section>
       {logOut}

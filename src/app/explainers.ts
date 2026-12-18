@@ -38,7 +38,7 @@ export const EXPLAINERS = {
   // Fields
   'field-task-type': 'A task is something to do; a reminder is a date to remember; a follow-up checks back on a project.',
   'field-due': 'Leave it empty for a task with no date (Someday).',
-  'field-repeat-from': 'From when it’s done suits filters; a fixed schedule suits seasonal jobs.',
+  'field-repeat-from': 'Completed date suits filters; due date keeps a fixed schedule, for seasonal jobs.',
 } as const;
 
 export type ExplainerKey = keyof typeof EXPLAINERS;

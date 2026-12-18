@@ -1,0 +1,39 @@
+/* Review change: the repeat picker (Add Task, Change Schedule): a box per question, choices as a row of buttons */
+.hc-repeat { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.hc-repeat__box { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3); border: 1px solid var(--hc-border); border-radius: var(--hc-radius-md); background: var(--hc-card); }
+.hc-repeat__box--switch { padding-block: var(--hc-space-2); }
+.hc-repeat__box--switch .hc-switch { width: 100%; }
+.hc-repeat__help, .hc-repeat__summary { margin: 0; }
+.hc-repeat__summary { padding-inline: var(--hc-space-1); }
+.hc-repeat__every { display: flex; align-items: stretch; gap: var(--hc-space-2); }
+.hc-repeat__count { flex: 0 0 72px; }
+.hc-repeat__count input { text-align: center; }
+/* The buttons: muted until picked; the picked one is outlined and bold */
+.hc-repeat__segments { display: flex; gap: var(--hc-space-1); }
+.hc-repeat__segments--fill > button { flex: 1 1 0; }
+.hc-repeat__segments > button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--hc-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  color: var(--hc-text-muted);
+  font: inherit;
+  font-size: var(--hc-font-size-small, 14px);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hc-repeat__segments > button:hover { color: var(--hc-text); }
+.hc-repeat__segments > button.is-on { border-color: var(--hc-text); background: var(--hc-card); color: var(--hc-text); font-weight: 600; }
+.hc-repeat__segments > button:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-repeat__segments--days > button { padding: 0; }
+.hc-repeat__every > .hc-repeat__segments { flex: 1 1 auto; min-width: 0; }
+.hc-repeat__count { width: 72px; min-width: 0; }
+.hc-repeat__count * { min-width: 0; }
+.hc-repeat__count .hc-input, .hc-repeat__count input { width: 100%; }
+.hc-repeat__count input { padding-inline: var(--hc-space-2); text-align: center; }
+/* Phone: the units get their own row under the number */
+.hc-edit-dialog--mobile .hc-repeat__every { flex-wrap: wrap; }
+.hc-edit-dialog--mobile .hc-repeat__every > .hc-repeat__segments { flex-basis: 100%; }
+.hc-repeat__times { display: flex; align-items: center; gap: var(--hc-space-2); }

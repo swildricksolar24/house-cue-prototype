@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import { addDays, TODAY } from './_tasks';
@@ -12,12 +13,14 @@ import './_task-suggestions.css';
  *   One at a time, each with its action, Snooze (back in a week) and Skip (was Ignore); with more than one, Previous and
  *   Next and "1 of 3" (wrapping round). The X hides the box on that page only (for the visit): the suggestions stay in
  * - the Suggestions button (SuggestionsButton) in the property's header, by People: an agent icon with how many are
- *   waiting, opening every one with its buttons, and at the bottom what's snoozed or skipped, to bring back.
+ *   waiting, opening every one (a tag says what it's connected to, and when it expires) with its buttons, and at the bottom what's snoozed or skipped, to bring back.
  * Snooze or Skip in either place takes it out of both. Kept for the visit (sessionStorage). Sample suggestions until the
  * agent makes them.
  */
 export type SuggestionPage = 'plan' | 'appliances' | 'budget';
-type Suggestion = { id: string; title: string; body: string; action: string; go: 'project' | 'service-plan' | 'savings'; pages: SuggestionPage[] };
+/** `about`: what it's connected to, as a tag in the Suggestions panel (Tasks, Service Plan, Rebate, Project, Manual…);
+ *  `made`: the day the agent made it (YYYY-MM-DD), from which it expires (Suggestion expiry setting) */
+type Suggestion = { id: string; title: string; body: string; action: string; go: 'project' | 'service-plan' | 'savings'; pages: SuggestionPage[]; about: string; made: string };
 
 const SUGGESTIONS: Suggestion[] = [
   {
@@ -27,6 +30,8 @@ const SUGGESTIONS: Suggestion[] = [
     action: 'Ask',
     go: 'project',
     pages: ['plan'],
+    about: 'Tasks',
+    made: '2026-11-16',
   },
   {
     id: 'service-plan-ac',
@@ -35,6 +40,8 @@ const SUGGESTIONS: Suggestion[] = [
     action: 'View',
     go: 'service-plan',
     pages: ['plan', 'appliances'],
+    about: 'Service Plan',
+    made: '2026-11-12',
   },
   {
     id: 'bundle-plumbing',
@@ -43,6 +50,8 @@ const SUGGESTIONS: Suggestion[] = [
     action: 'Ask',
     go: 'project',
     pages: ['plan'],
+    about: 'Tasks',
+    made: '2026-11-18',
   },
   {
     id: 'rebate-heat-pump',
@@ -51,6 +60,8 @@ const SUGGESTIONS: Suggestion[] = [
     action: 'View',
     go: 'savings',
     pages: ['budget'],
+    about: 'Rebate',
+    made: '2026-11-10',
   },
 ];
 
@@ -63,6 +74,54 @@ const signal = createSignal();
 const ignored = () => loadJson<string[]>('session', IGNORED, []);
 const snoozed = () => loadJson<Record<string, string>>('session', SNOOZED, {});
 const closed = () => loadJson<SuggestionPage[]>('session', CLOSED, []);
+
+// Review change: suggestions expire a set number of days after the agent makes them (10 by default; Account settings,
+// Suggestions), or never. Brought back (Bring Back on an expired one) counts from that day instead.
+export const EXPIRY_OPTIONS = [
+  { value: '7', label: '7 days' },
+  { value: '10', label: '10 days' },
+  { value: '14', label: '14 days' },
+  { value: '30', label: '30 days' },
+  { value: 'never', label: 'Never' },
+];
+const EXPIRY = 'hc-suggestion-expiry';
+const RENEWED = 'hc-task-suggestions-renewed';
+export const expiryDays = () => loadJson<string>('session', EXPIRY, '10');
+export function setExpiryDays(v: string) {
+  saveJson('session', EXPIRY, v);
+  signal.emit();
+}
+export const useExpiryDays = () => {
+  signal.useChanges();
+  return expiryDays();
+};
+const renewed = () => loadJson<Record<string, string>>('session', RENEWED, {});
+/** The day it expires (YYYY-MM-DD), or null when they never do */
+const expiresOn = (s: Suggestion) => {
+  const days = expiryDays();
+  return days === 'never' ? null : addDays(renewed()[s.id] ?? s.made, Number(days));
+};
+const isExpired = (s: Suggestion) => {
+  const on = expiresOn(s);
+  return !!on && on <= TODAY;
+};
+const shortDay = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+/** "Expires Nov 26 (8 days)", "Expires tomorrow", "Expires today"; nothing when they never expire */
+function expiryText(s: Suggestion) {
+  const on = expiresOn(s);
+  if (!on) return null;
+  const left = Math.round((new Date(`${on}T12:00`).getTime() - new Date(`${TODAY}T12:00`).getTime()) / 86400000);
+  return left <= 1 ? 'Expires tomorrow' : `Expires ${shortDay(on)} (${left} days)`;
+}
+function Expiry({ s }: { s: Suggestion }) {
+  const text = expiryText(s);
+  return text ? (
+    <span className="hc-suggest-expiry hc-small" title={`Suggestions expire ${expiryDays()} days after they're made (Account settings)`}>
+      <Icon name="clock" size={16} />
+      {text}
+    </span>
+  ) : null;
+}
 const isSnoozed = (id: string) => {
   const until = snoozed()[id];
   return !!until && until > TODAY;
@@ -78,6 +137,8 @@ function snooze(id: string) {
 /** Back in the list (from snoozed or skipped) */
 function restore(id: string) {
   saveJson('session', IGNORED, ignored().filter((x) => x !== id));
+  const s = SUGGESTIONS.find((x) => x.id === id);
+  if (s && isExpired(s)) saveJson('session', RENEWED, { ...renewed(), [id]: TODAY });
   const later = { ...snoozed() };
   delete later[id];
   saveJson('session', SNOOZED, later);
@@ -87,8 +148,9 @@ function closeOn(page: SuggestionPage) {
   saveJson('session', CLOSED, [...new Set([...closed(), page])]);
   signal.emit();
 }
-const pending = () => SUGGESTIONS.filter((s) => !ignored().includes(s.id) && !isSnoozed(s.id));
-const held = () => SUGGESTIONS.filter((s) => ignored().includes(s.id) || isSnoozed(s.id));
+const pending = () => SUGGESTIONS.filter((s) => !ignored().includes(s.id) && !isSnoozed(s.id) && !isExpired(s));
+const held = () => SUGGESTIONS.filter((s) => ignored().includes(s.id) || isSnoozed(s.id) || isExpired(s));
+const heldAs = (s: Suggestion) => (ignored().includes(s.id) ? 'skipped' : isSnoozed(s.id) ? 'snoozed' : 'expired');
 
 /** Its action: Ask opens New project (`project`, its search), View the service plans (C69) or Savings (C27) */
 function useRun(project: string) {
@@ -156,9 +218,12 @@ export function TaskSuggestions({ project, page = 'plan' }: { project: string; p
         />
       </div>
       <div className="hc-task-suggest__body">
-        <p className="hc-small hc-task-suggest__text">
-          <strong>{s.title}</strong> {s.body}
-        </p>
+        <div className="hc-task-suggest__text">
+          <p className="hc-small">
+            <strong>{s.title}</strong> {s.body}
+          </p>
+          <Expiry s={s} />
+        </div>
         <Actions s={s} project={project} />
       </div>
     </section>
@@ -181,9 +246,11 @@ export function SuggestionsButton({ project }: { project: string }) {
   }, [open]);
   const list = pending();
   const back = held();
-  const skippedN = back.filter((s) => ignored().includes(s.id)).length;
-  const snoozedN = back.length - skippedN;
-  const heldLine = [snoozedN && `${snoozedN} snoozed`, skippedN && `${skippedN} skipped`].filter(Boolean).join(' · ');
+  const heldLine = (['snoozed', 'skipped', 'expired'] as const)
+    .map((k) => [k, back.filter((s) => heldAs(s) === k).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${n} ${k}`)
+    .join(' · ');
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
   return (
     <span className="hc-suggest-menu__anchor" ref={ref} onKeyDown={onKey}>
@@ -216,6 +283,10 @@ export function SuggestionsButton({ project }: { project: string }) {
             <ul className="hc-suggest-menu__list">
               {list.map((s) => (
                 <li key={s.id} className="hc-suggest-menu__item">
+                  <div className="hc-suggest-menu__meta">
+                    <StatusPill label={s.about} tone="neutral" />
+                    <Expiry s={s} />
+                  </div>
                   <p className="hc-small">
                     <strong>{s.title}</strong> {s.body}
                   </p>
@@ -236,7 +307,9 @@ export function SuggestionsButton({ project }: { project: string }) {
                     <li key={s.id} className="hc-suggest-menu__item hc-suggest-menu__item--held">
                       <p className="hc-small">
                         <strong>{s.title}</strong>{' '}
-                        <span className="hc-muted">{ignored().includes(s.id) ? 'Skipped' : `Snoozed until ${new Date(`${snoozed()[s.id]}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}</span>
+                        <span className="hc-muted">
+                          {heldAs(s) === 'skipped' ? 'Skipped' : heldAs(s) === 'snoozed' ? `Snoozed until ${shortDay(snoozed()[s.id])}` : `Expired ${shortDay(expiresOn(s)!)}`}
+                        </span>
                       </p>
                       <Button size="small" variant="secondary" onClick={() => restore(s.id)}>
                         Bring Back

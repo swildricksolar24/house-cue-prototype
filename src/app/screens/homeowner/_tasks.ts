@@ -23,7 +23,10 @@ import type { TaskIconKind } from './_task-icon';
 export const TODAY = '2026-11-18';
 
 export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
-export type Repeat = { every: number; unit: RepeatUnit; from: 'done' | 'fixed' };
+/** Review change: `days`: for a weekly repeat, the weekdays it falls on (0 Sunday … 6 Saturday); `monthBy`: a monthly repeat
+ *  falls on the same date (default) or the same weekday of the month as the due date ("3rd Friday", "last Friday");
+ *  `until` / `times`: it ends after that day, or after that many (done or skipped) counted from `since` (the day it was set) */
+export type Repeat = { every: number; unit: RepeatUnit; from: 'done' | 'fixed'; days?: number[]; monthBy?: 'date' | 'weekday'; until?: string; times?: number; since?: string };
 export type TaskType = 'Upkeep' | 'Your task' | 'Reminder' | 'Follow-up';
 export type TaskSource = 'Maintenance plan' | 'Added by you' | 'Suggested by a pro' | 'Suggested by the Agent' | 'From a project';
 /** Review change: where a task came from, in a word (the Tasks list's From column and filter), and its icon */
@@ -79,6 +82,10 @@ export type Task = {
   project?: TaskLink;
   /** Any note the person added */
   notes?: string;
+  /** Review change: remind this many days before it's due (0 on the day); none when not set */
+  remind?: number | null;
+  /** Its repeat has ended (past its end date or count) */
+  ended?: boolean;
 };
 
 /* ---------- dates ---------- */
@@ -95,10 +102,45 @@ export const addDays = (day: string, n: number) => {
   d.setDate(d.getDate() + n);
   return iso(d);
 };
-export const addRepeat = (day: string, r: Pick<Repeat, 'every' | 'unit'>) => {
+/** Which weekday of its month a day is: n 1–4, or 5 for the last one (the 29th–31st) (e.g. the 3rd Friday, the last Friday) */
+export const weekdayOfMonth = (day: string) => {
   const d = parse(day);
+  const n = Math.ceil(d.getDate() / 7);
+  return { n: Math.min(n, 5), weekday: d.getDay() };
+};
+const nthWeekday = (y: number, m: number, weekday: number, n: number) => {
+  if (n >= 5) {
+    const last = new Date(y, m + 1, 0);
+    last.setDate(last.getDate() - ((last.getDay() - weekday + 7) % 7));
+    return last;
+  }
+  const first = new Date(y, m, 1);
+  return new Date(y, m, 1 + ((weekday - first.getDay() + 7) % 7) + 7 * (n - 1));
+};
+const ORD = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+export const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** "18th" / "3rd Friday" / "last Friday" for a day */
+export const monthDayLabel = (day: string) => ORD(parse(day).getDate());
+export const monthWeekdayLabel = (day: string) => {
+  const { n, weekday } = weekdayOfMonth(day);
+  return `${n >= 5 ? 'last' : ORD(n)} ${WEEKDAYS_LONG[weekday]}`;
+};
+export const addRepeat = (day: string, r: Pick<Repeat, 'every' | 'unit' | 'days' | 'monthBy'>) => {
+  const d = parse(day);
+  // Weekly on set days: the next of those days this week, else the first of them N weeks on
+  if (r.unit === 'week' && r.days?.length) {
+    const days = [...r.days].sort((a, b) => a - b);
+    const wd = d.getDay();
+    const later = days.find((x) => x > wd);
+    d.setDate(d.getDate() + (later !== undefined ? later - wd : 7 * r.every - wd + days[0]));
+    return iso(d);
+  }
   if (r.unit === 'day') d.setDate(d.getDate() + r.every);
   if (r.unit === 'week') d.setDate(d.getDate() + 7 * r.every);
+  if (r.unit === 'month' && r.monthBy === 'weekday') {
+    const { n, weekday } = weekdayOfMonth(day);
+    return iso(nthWeekday(d.getFullYear(), d.getMonth() + r.every, weekday, n));
+  }
   if (r.unit === 'month') d.setMonth(d.getMonth() + r.every);
   if (r.unit === 'year') d.setFullYear(d.getFullYear() + r.every);
   return iso(d);
@@ -112,12 +154,30 @@ export const dayLabel = (day: string, withYear?: boolean) => {
 export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000);
 
 const UNIT_WORD: Record<RepeatUnit, string> = { day: 'day', week: 'week', month: 'month', year: 'year' };
-/** "Every 3 months" / "Every year" / "Once" */
+export const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** "Every 3 months" / "Every year" / "Every 2 weeks on Mon, Fri" / "Once" */
 export const repeatLabel = (r: Repeat | null) => {
   if (!r) return 'Once';
-  if (r.every === 1) return `Every ${UNIT_WORD[r.unit]}`;
-  return `Every ${r.every} ${UNIT_WORD[r.unit]}s`;
+  const base = r.every === 1 ? `Every ${UNIT_WORD[r.unit]}` : `Every ${r.every} ${UNIT_WORD[r.unit]}s`;
+  return r.unit === 'week' && r.days?.length ? `${base} on ${[...r.days].sort((a, b) => a - b).map((x) => WEEKDAYS_SHORT[x]).join(', ')}` : base;
 };
+/** "until Jan 31, 2027" / "6 times" / '' (review change) */
+export const endsLabel = (r: Repeat | null) => (!r ? '' : r.until ? `until ${dayLabel(r.until, true)}` : r.times ? `${r.times} ${r.times === 1 ? 'time' : 'times'}` : '');
+/** The repeat with how a monthly one falls and when it ends: "Every month on the 3rd Friday · until Jan 31, 2027" */
+export const repeatLong = (r: Repeat | null, due: string | null) => {
+  if (!r) return 'Once';
+  const on = r.unit === 'month' && due && r.from === 'fixed' ? ` on the ${r.monthBy === 'weekday' ? monthWeekdayLabel(due) : monthDayLabel(due)}` : '';
+  return [`${repeatLabel(r)}${on}`, endsLabel(r)].filter(Boolean).join(' · ');
+};
+/** Review change: Remind Me choices (days before it's due) */
+export const REMIND_OPTIONS: { label: string; days: number | null }[] = [
+  { label: 'None', days: null },
+  { label: 'On the day', days: 0 },
+  { label: '1 day before', days: 1 },
+  { label: '3 days before', days: 3 },
+  { label: '1 week before', days: 7 },
+];
+export const remindLabel = (days: number | null | undefined) => REMIND_OPTIONS.find((o) => o.days === (days ?? null))?.label ?? `${days} days before`;
 export const countedLabel = (r: Repeat) => (r.from === 'done' ? 'Counted from when it’s done' : 'On a fixed schedule');
 
 /** The repeat in a Care Library due line: "every 90 days", "every 2 weeks", "every month", "twice a year" */
@@ -255,6 +315,8 @@ type TaskState = {
   snoozed?: string;
   off?: boolean;
   doneOnce?: boolean;
+  ended?: boolean;
+  remind?: number | null;
   history?: HistoryEntry[];
   links?: TaskLink[];
   unlinked?: string[];
@@ -270,6 +332,7 @@ export type CustomTask = {
   repeat: Repeat | null;
   links: TaskLink[];
   notes?: string;
+  remind?: number | null;
   created: string;
 };
 
@@ -285,20 +348,31 @@ function patch(fresh: boolean, id: string, change: (s: TaskState) => TaskState) 
 }
 const withEntry = (s: TaskState, e: HistoryEntry): TaskState => ({ ...s, history: [e, ...(s.history ?? [])] });
 
+/** Whether a repeat is over once this one is done or skipped: the next falls after its end date, or that makes its count */
+const repeatEnds = (t: Task, next: string) => {
+  const r = t.repeat;
+  if (!r) return false;
+  if (r.until && next > r.until) return true;
+  return !!r.times && t.history.filter((h) => (h.what === 'Done' || h.what === 'Skipped') && h.date >= (r.since ?? '')).length + 1 >= r.times;
+};
 /** Mark done: a repeating task gets its next date (from today, or from its due date on a fixed schedule); a one-time task leaves the list */
 export function completeTask(fresh: boolean, t: Task, stamp?: string) {
   if (stamp && (allState(fresh)[t.id]?.history ?? []).some((h) => h.stamp === stamp)) return;
   markTaskDone(t.id);
   patch(fresh, t.id, (s) => {
     const next = t.repeat ? addRepeat(t.repeat.from === 'done' || !t.due ? TODAY : t.due, t.repeat) : s.due;
-    return withEntry({ ...s, due: next, snoozed: undefined, doneOnce: !t.repeat }, { date: TODAY, what: 'Done', by: you, stamp, project: t.project });
+    // Review change: a repeat with an end stops once the next one would fall after it, or it's been done or skipped enough times
+    const ended = !!t.repeat && repeatEnds(t, next as string);
+    return withEntry({ ...s, due: ended ? t.due : next, snoozed: undefined, doneOnce: !t.repeat || ended, ended }, { date: TODAY, what: 'Done', by: you, stamp, project: t.project, note: ended ? 'Last one: the repeat has ended' : undefined });
   });
 }
 /** Skip this time: the next one follows the repeat */
 export function skipTask(fresh: boolean, t: Task) {
   if (!t.repeat || !t.due) return;
   const repeat = t.repeat;
-  patch(fresh, t.id, (s) => withEntry({ ...s, due: addRepeat(t.due!, repeat), snoozed: undefined }, { date: t.due!, what: 'Skipped', by: you }));
+  const next = addRepeat(t.due!, repeat);
+  const ended = repeatEnds(t, next);
+  patch(fresh, t.id, (s) => withEntry({ ...s, due: ended ? t.due : next, snoozed: undefined, doneOnce: ended || s.doneOnce, ended }, { date: t.due!, what: 'Skipped', by: you, note: ended ? 'Last one: the repeat has ended' : undefined }));
 }
 /** Snooze this time by n days (from its due date, or from today when it's already due) */
 export function snoozeTask(fresh: boolean, t: Task, days: number) {
@@ -307,8 +381,8 @@ export function snoozeTask(fresh: boolean, t: Task, days: number) {
   patch(fresh, t.id, (s) => withEntry({ ...s, snoozed: until }, { date: TODAY, what: 'Snoozed', by: you, note: `${days === 1 ? '1 day' : `${days} days`}, to ${dayLabel(until)}` }));
   return until;
 }
-export function setSchedule(fresh: boolean, t: Task, due: string | null, repeat: Repeat | null) {
-  patch(fresh, t.id, (s) => withEntry({ ...s, due, repeat, snoozed: undefined }, { date: TODAY, what: 'Schedule changed', by: you, note: `${due ? `Due ${dayLabel(due)}` : 'No due date'} · ${repeatLabel(repeat)}` }));
+export function setSchedule(fresh: boolean, t: Task, due: string | null, repeat: Repeat | null, remind?: number | null) {
+  patch(fresh, t.id, (s) => withEntry({ ...s, due, repeat, snoozed: undefined, ended: false, doneOnce: false, ...(remind !== undefined ? { remind } : {}) }, { date: TODAY, what: 'Schedule changed', by: you, note: `${due ? `Due ${dayLabel(due)}` : 'No due date'} · ${repeatLong(repeat, due)}` }));
 }
 export function setTaskOff(fresh: boolean, t: Task, off: boolean) {
   patch(fresh, t.id, (s) => withEntry({ ...s, off }, { date: TODAY, what: off ? 'Turned off' : 'Turned on', by: you }));
@@ -375,6 +449,7 @@ export function useTasks() {
     links: TaskLink[];
     history?: HistoryEntry[];
     notes?: string;
+    remind?: number | null;
   }): Task => {
     const s = state[base.id] ?? {};
     const job = jobs.find((j) => j.task === base.id);
@@ -395,7 +470,9 @@ export function useTasks() {
       repeat,
       snoozed,
       off: !!s.off,
-      done: !!s.doneOnce && !repeat,
+      done: !!s.doneOnce && (!repeat || !!s.ended),
+      ended: !!s.ended,
+      remind: s.remind !== undefined ? s.remind : base.remind,
       status,
       tone: STATUS_TONE[status],
       safety: !!base.safety,

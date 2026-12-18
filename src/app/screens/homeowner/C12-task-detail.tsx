@@ -21,7 +21,7 @@ import type { ScreenProps } from '../registry';
 import { findPlanTask } from './_saved-tasks';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
-import { countedLabel, dayLabel, linkKey, linkLabel, linkType, repeatLabel, unlinkTask, useTask, type LinkKind } from './_tasks';
+import { addDays, countedLabel, dayLabel, linkKey, linkLabel, linkType, remindLabel, repeatLong, unlinkTask, useTask, type LinkKind } from './_tasks';
 import { TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import './C12-task-detail.css';
@@ -199,7 +199,13 @@ function Task() {
         </h2>
       </ExplainedTitle>
       <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.off ? 'Turned off' : dueValue} />
-      <DetailRow icon={<Icon name="schedule" size={20} />} label="Repeats" value={t.repeat ? `${repeatLabel(t.repeat)} · ${countedLabel(t.repeat).toLowerCase()}` : 'Once'} />
+      <DetailRow icon={<Icon name="schedule" size={20} />} label="Repeats" value={t.repeat ? `${repeatLong(t.repeat, t.due)} · ${countedLabel(t.repeat).toLowerCase()}` : 'Once'} />
+      {/* Review change: Remind Me (set in Add Task and Change Schedule) */}
+      <DetailRow
+        icon={<Icon name="notification" size={20} />}
+        label="Remind me"
+        value={t.remind == null || !t.due ? 'No reminder' : `${remindLabel(t.remind)} · ${dayLabel(addDays(t.snoozed ?? t.due, -t.remind), true)}`}
+      />
       <DetailRow
         icon={<Icon name="check" size={20} />}
         label="Last done"

@@ -9,7 +9,9 @@ import {
   linkKey,
   linkLabel,
   linkTask,
-  repeatLabel,
+  remindLabel,
+  REMIND_OPTIONS,
+  repeatLong,
   setSchedule,
   setTaskOff,
   skipTask,
@@ -19,12 +21,11 @@ import {
   addRepeat,
   useLinkables,
   type LinkKind,
-  type Repeat,
-  type RepeatUnit,
   type Task,
   type TaskType,
 } from './_tasks';
 import { TaskIcon } from './_task-icon';
+import { readRepeat, repeatValue, RepeatPicker } from './_repeat-picker';
 
 /**
  * Review change: the Tasks pop-ups (docs/tasks-and-projects.md): Add task (on Tasks), and on a task's page Snooze, Skip
@@ -43,44 +44,24 @@ export function TaskTile({ task, className = 'hc-c40-job-icon' }: { task: Pick<T
 
 /* ---------- repeats in a form ---------- */
 
-const PRESETS: { label: string; every: number; unit: RepeatUnit }[] = [
-  { label: 'Every week', every: 1, unit: 'week' },
-  { label: 'Every 2 weeks', every: 2, unit: 'week' },
-  { label: 'Every month', every: 1, unit: 'month' },
-  { label: 'Every 3 months', every: 3, unit: 'month' },
-  { label: 'Every 6 months', every: 6, unit: 'month' },
-  { label: 'Every year', every: 1, unit: 'year' },
-];
-const REPEAT_OPTIONS = ['Once', ...PRESETS.map((p) => p.label), 'Custom'];
-const UNITS: Record<string, RepeatUnit> = { Days: 'day', Weeks: 'week', Months: 'month', Years: 'year' };
-const FROM_OPTIONS = ['When it’s done', 'A fixed schedule'];
+/** Review change: one field, the repeat picker (_repeat-picker.tsx; was Repeats, Every, Unit and Count the Next One From);
+ *  `fromHelp` is the Explainer mode line under Based On */
+const repeatField = (fromHelp?: string): FormDialogField => ({
+  key: 'repeat',
+  label: 'Repeats',
+  optional: true,
+  field: { kind: 'custom', render: (value, onChange, values) => <RepeatPicker value={value} onChange={onChange} due={values.due} fromHelp={fromHelp} /> },
+});
 
-/** The repeat fields; `fromHelp` is the Explainer mode line under Count the Next One From */
-const repeatFields = (fromHelp?: string): FormDialogField[] => [
-  { key: 'repeats', label: 'Repeats', field: { kind: 'select', options: REPEAT_OPTIONS } },
-  {
-    key: 'every',
-    label: 'Every',
-    field: { kind: 'number', placeholder: 'e.g. 10' },
-    showIf: (v) => v.repeats === 'Custom',
-    validate: (v) => (Number(v) >= 1 && Number(v) <= 365 ? undefined : 'Enter a number from 1 to 365.'),
-  },
-  { key: 'unit', label: 'Unit', field: { kind: 'select', options: Object.keys(UNITS) }, showIf: (v) => v.repeats === 'Custom' },
-  { key: 'from', label: 'Count the Next One From', field: { kind: 'select', options: FROM_OPTIONS }, showIf: (v) => v.repeats !== 'Once', helper: fromHelp },
-];
-const repeatValues = (r: Repeat | null): Record<string, string> => {
-  if (!r) return { repeats: 'Once', every: '', unit: 'Months', from: FROM_OPTIONS[0] };
-  const preset = PRESETS.find((p) => p.every === r.every && p.unit === r.unit);
-  const unit = Object.entries(UNITS).find(([, u]) => u === r.unit)![0];
-  return { repeats: preset?.label ?? 'Custom', every: String(r.every), unit, from: r.from === 'done' ? FROM_OPTIONS[0] : FROM_OPTIONS[1] };
+/** Review change: Remind Me (a heads-up before it's due); shown once there's a due date */
+const remindField: FormDialogField = {
+  key: 'remind',
+  label: 'Remind Me',
+  field: { kind: 'select', options: REMIND_OPTIONS.map((o) => o.label) },
+  showIf: (v) => !!v.due,
+  otherField: false,
 };
-const readRepeat = (v: Record<string, string>): Repeat | null => {
-  if (!v.repeats || v.repeats === 'Once') return null;
-  const from = v.from === FROM_OPTIONS[1] ? 'fixed' : 'done';
-  const preset = PRESETS.find((p) => p.label === v.repeats);
-  if (preset) return { every: preset.every, unit: preset.unit, from };
-  return { every: Number(v.every) || 1, unit: UNITS[v.unit] ?? 'month', from };
-};
+const readRemind = (v: Record<string, string>) => (v.due ? (REMIND_OPTIONS.find((o) => o.label === v.remind)?.days ?? null) : null);
 
 const safetyNote = (t: Task) =>
   t.safety && (
@@ -120,10 +101,11 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
         },
         { key: 'system', label: 'Appliance or System', field: { kind: 'select', options: ['None', ...SYSTEM_NAMES(fresh)] }, optional: true, otherField: false },
         { key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true, helper: dueHelp },
-        ...repeatFields(fromHelp),
+        remindField,
+        repeatField(fromHelp),
         { key: 'notes', label: 'Notes', field: { kind: 'text', placeholder: 'Anything to remember' }, optional: true },
       ]}
-      values={{ title: '', type: 'Task', project: '', system: '', due: '', ...repeatValues(null), notes: '' }}
+      values={{ title: '', type: 'Task', project: '', system: '', due: '', remind: '1 day before', repeat: repeatValue(null), notes: '' }}
       after={
         <>
           {projects.length === 0 && <p className="hc-small hc-muted">A follow-up needs a project: start one with New Project.</p>}
@@ -140,9 +122,10 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
           system,
           icon: system ? iconForSystem(system, fresh) : 'wrench',
           due: v.due || null,
-          repeat: readRepeat(v),
+          repeat: readRepeat(v.repeat),
           links: project ? [project] : [],
           notes: v.notes || undefined,
+          remind: readRemind(v),
         });
         onSaved(id, v.title);
       }}
@@ -182,12 +165,12 @@ export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: Task
       <FormDialog
         title="Change Schedule"
         width="wide"
-        fields={[{ key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true, helper: dueHelp }, ...repeatFields(fromHelp)]}
-        values={{ due: task.due ?? '', ...repeatValues(task.repeat) }}
+        fields={[{ key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true, helper: dueHelp }, remindField, repeatField(fromHelp)]}
+        values={{ due: task.due ?? '', remind: remindLabel(task.remind), repeat: repeatValue(task.repeat) }}
         onSave={(v) => {
-          const repeat = readRepeat(v);
-          setSchedule(fresh, task, v.due || null, repeat);
-          onDone(`Schedule changed: ${v.due ? `due ${dayLabel(v.due, true)}` : 'no due date'}, ${repeatLabel(repeat).toLowerCase()}.`);
+          const repeat = readRepeat(v.repeat);
+          setSchedule(fresh, task, v.due || null, repeat, readRemind(v));
+          onDone(`Schedule changed: ${v.due ? `due ${dayLabel(v.due, true)}` : 'no due date'}, ${repeatLong(repeat, v.due || null).toLowerCase()}.`);
         }}
         onCancel={onCancel}
       />

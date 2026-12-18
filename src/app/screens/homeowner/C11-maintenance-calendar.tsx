@@ -100,7 +100,11 @@ function TasksScreen(_: ScreenProps) {
   const screenState = fresh && tasks.length === 0 && rawState === 'default' ? 'empty' : rawState;
   const doneBanner = doneTask && (
     <Banner tone="success" title={`Marked done: ${doneTask.title}`}>
-      {doneTask.repeat && doneTask.due ? `Nice work. The next one is due ${dayLabel(doneTask.due, true)}.` : 'Nice work. It’s off your list.'}
+      {doneTask.ended
+        ? 'Nice work. That was the last one: its repeat has ended.'
+        : doneTask.repeat && doneTask.due
+          ? `Nice work. The next one is due ${dayLabel(doneTask.due, true)}.`
+          : 'Nice work. It’s off your list.'}
     </Banner>
   );
   const addedBanner = added && (

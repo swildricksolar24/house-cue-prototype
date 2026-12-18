@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../../components/Button/Button';
 import { Icon } from '../../components/Icon/Icon';
@@ -17,7 +17,9 @@ type EditField =
   | { kind: 'select'; options: string[] }
   /** Review change: a day from the HC/Date Picker calendar; its value is YYYY-MM-DD */
   | { kind: 'date'; placeholder?: string }
-  | { kind: 'text' | 'number' | 'email' | 'password'; placeholder?: string };
+  | { kind: 'text' | 'number' | 'email' | 'password'; placeholder?: string }
+  /** Review change: a control the screen draws itself (e.g. the repeat picker), given its value, a setter and the form so far */
+  | { kind: 'custom'; render: (value: string, onChange: (v: string) => void, values: Record<string, string>) => ReactNode };
 
 export type FormDialogField = {
   key: string;
@@ -208,7 +210,9 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
         </div>
         {children}
         {shown.map((f) =>
-          f.field.kind === 'date' ? (
+          f.field.kind === 'custom' ? (
+            <Fragment key={f.key}>{f.field.render(draft[f.key] ?? '', change(f.key), draft)}</Fragment>
+          ) : f.field.kind === 'date' ? (
             <DatePicker
               key={f.key}
               label={titleCase(f.label)}
