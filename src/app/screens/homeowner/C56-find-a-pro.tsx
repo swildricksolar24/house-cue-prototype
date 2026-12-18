@@ -1,4 +1,5 @@
 import { Banner } from '../../../components/Banner/Banner';
+import { Explainer } from '../../shells/Explainer';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
 import { useFlow } from '../../prototype/flow';
@@ -44,6 +45,7 @@ export default function FindAPro(_: ScreenProps) {
       <div className="hc-web">
         <header className="hc-c56-web__head">
           <h1 className="hc-h2">Find a pro</h1>
+          <Explainer k="find-pro" />
           <p className="hc-medium hc-muted">Coming soon to Flagstaff</p>
         </header>
         <div className="hc-c56-web__cols">

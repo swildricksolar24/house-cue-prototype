@@ -1,0 +1,45 @@
+/**
+ * Review change: the words Explainer mode shows (prototype/explainer.ts, shells/Explainer.tsx), all in one place so they
+ * read the same and it's easy to see what has one. Each says what a page, card or field is for, not how to use it: one
+ * sentence, about 15 words or fewer, everyday words.
+ */
+export const EXPLAINERS = {
+  // Pages (under the title)
+  dashboard: 'Your homes at a glance: what needs you now, what’s coming up and what your agent is doing.',
+  agent: 'Your assistant for the home: it finds pros, compares quotes and keeps track of upkeep for you.',
+  messages: 'Your conversations with pros about the work they’re doing for you.',
+  calendar: 'Everything with a date across your properties, in one place.',
+  'find-pro': 'Trusted local pros you can hire, checked and rated by HouseCue.',
+  properties: 'The homes you own, share or rent out, each with its own record.',
+  appliances: 'The systems and appliances in your homes, with their age, warranties and care.',
+  tasks: 'Everything your home needs done: upkeep made for your home, plus your own tasks, reminders and follow-ups.',
+  projects: 'Work a pro is doing for you, with the quotes, messages, invoices and documents for each job.',
+  budget: 'What your home is likely to cost you, and the rebates and savings you can claim.',
+  documents: 'Receipts, warranties, manuals and permits for your homes, kept together.',
+  people: 'Who can see and help with your homes.',
+  settings: 'Your profile, billing, privacy and how HouseCue works for you.',
+  help: 'Answers to common questions, and ways to reach the HouseCue team.',
+  // A property's tabs (under the tabs)
+  'tab-property': 'The basics about this home: its type, size, age and who it belongs to.',
+  'tab-rooms': 'The rooms in this home and what they’re made of, so upkeep fits each one.',
+  'tab-appliances': 'The systems and appliances in this home, with their age, warranties and care.',
+  'tab-plan': 'Everything this home needs done: its upkeep, your own tasks, reminders and follow-ups.',
+  'tab-jobs': 'Work pros are doing or have done on this home.',
+  'tab-budget': 'What this home is likely to cost you, and the rebates and savings you can claim.',
+  'tab-documents': 'Receipts, warranties, manuals and permits for this home, kept together.',
+  // Cards
+  'this-year': 'How your upkeep is going this year, and what needs you this month.',
+  'coming-replacements': 'Things likely to need replacing soon, and roughly what to set aside for them.',
+  savings: 'Rebates, credits and discounts you can claim for this home.',
+  'task-page': 'One thing your home needs, when it’s due, and what it’s linked to.',
+  'task-schedule': 'When it’s due and how often it comes back.',
+  'task-linked': 'The appliance, project, plan or document this task belongs with.',
+  'task-history': 'Every time it’s been done, skipped or put off.',
+  'task-steps': 'What doing it yourself involves, and how to stay safe.',
+  // Fields
+  'field-task-type': 'A task is something to do; a reminder is a date to remember; a follow-up checks back on a project.',
+  'field-due': 'Leave it empty for a task with no date (Someday).',
+  'field-repeat-from': 'From when it’s done suits filters; a fixed schedule suits seasonal jobs.',
+} as const;
+
+export type ExplainerKey = keyof typeof EXPLAINERS;

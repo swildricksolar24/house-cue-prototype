@@ -1,0 +1,6 @@
+/* Review change: an Explainer mode snippet: small text in the muted colour, no icon */
+.hc-explainer {
+  margin: 0;
+  color: var(--hc-text-muted);
+  max-width: 88ch;
+}

@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Explainer } from '../../shells/Explainer';
+import type { ExplainerKey } from '../../explainers';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -920,8 +922,10 @@ function PropertyPage(_: ScreenProps) {
     </Banner>
   );
   // Review change: once transferred, the records tabs can be looked at but nothing in them can be used (inert)
+  // Review change: Explainer mode: a snippet at the top of each tab saying what it's for
+  const explained = tabs.map((t) => ({ ...t, intro: <Explainer k={`tab-${t.id}` as ExplainerKey} /> }));
   const shownTabs = transferred
-    ? tabs.map((t) =>
+    ? explained.map((t) =>
         t.id === 'property'
           ? t
           : {
@@ -933,7 +937,7 @@ function PropertyPage(_: ScreenProps) {
               ),
             },
       )
-    : tabs;
+    : explained;
   const tabsEl = (
     <>
       {inactiveBanner}

@@ -190,3 +190,31 @@
 /* Review change: Account settings and Sign out, icon and label only */
 .hc-account-menu__item--plain { gap: var(--hc-space-3); padding-top: var(--hc-space-2); padding-bottom: var(--hc-space-2); }
 .hc-account-menu__item--plain > svg { flex-shrink: 0; margin: 0 8px; color: var(--hc-text-muted); }
+
+/* Review change: Explainer Mode's on/off switch at the end of its row (looks like HC/Switch, smaller; display only) */
+.hc-account-menu__switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 22px;
+  margin-left: auto;
+  border: 1px solid var(--hc-border-strong);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-tint);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.hc-account-menu__switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-text-muted);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.hc-account-menu__switch.is-on { border-color: var(--hc-primary); background: var(--hc-primary); }
+.hc-account-menu__switch.is-on > span { transform: translateX(14px); background: var(--hc-on-primary); }
+@media (prefers-reduced-motion: reduce) {
+  .hc-account-menu__switch, .hc-account-menu__switch > span { transition: none; }
+}

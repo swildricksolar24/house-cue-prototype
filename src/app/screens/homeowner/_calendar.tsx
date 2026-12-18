@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
@@ -200,12 +201,11 @@ export function CalendarPage() {
   ) : (
     <StateBlock title="Nothing on your calendar yet" body="Tasks from your plan, projects, follow-ups with pros and reminders show up here on their day." />
   );
-  const summary = 'Tasks, projects, follow-ups and reminders for all your properties';
 
   if (mobile)
     return (
       <MobileShell header={{ title: 'Calendar', showBack: false }} tab="plan" className="hc-cal">
-        <p className="hc-small hc-muted">{summary}</p>
+        <Explainer k="calendar" />
         {body}
       </MobileShell>
     );
@@ -214,7 +214,7 @@ export function CalendarPage() {
       <div className="hc-web">
         <header className="hc-cal__head">
           <h1 className="hc-h2">Calendar</h1>
-          <p className="hc-medium hc-muted">{summary}</p>
+          <Explainer k="calendar" />
         </header>
         {body}
       </div>

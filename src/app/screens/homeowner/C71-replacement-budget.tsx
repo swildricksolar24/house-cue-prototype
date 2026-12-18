@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { RecordsCrumb, recordBack, recordNav, recordTab } from './_home-records';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
@@ -124,6 +125,7 @@ export default function ReplacementBudget(_: ScreenProps) {
       <MobileShell header={{ title: 'Coming Replacements', backTo: recordBack('budget') }} tab={recordTab('budget')} background="page">
         <div className="hc-c71-content">
           {embedded && <h2 className="hc-h3">Coming Replacements</h2>}
+          <Explainer k="coming-replacements" />
           {stats}
           {itemsTable(true)}
           <button

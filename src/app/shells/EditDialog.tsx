@@ -33,6 +33,8 @@ export type FormDialogField = {
   /** Review change: a drop-down with an Other option gets a field under it, shown when Other is picked, for what it is
    * (saved as the field's value). false where the form asks for it itself (Add a room, Add Appliance). */
   otherField?: false;
+  /** Review change: a line under the field (e.g. an Explainer mode snippet, shells/Explainer.tsx) */
+  helper?: string;
 };
 
 /** Review change: the drop-downs that get the Other field */
@@ -214,6 +216,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}
               onValueChange={change(f.key)}
+              helper={f.helper}
               error={errors[f.key]}
             />
           ) : f.field.kind === 'select' ? (
@@ -225,6 +228,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
                 options={f.field.options.map((o) => ({ value: o, label: titleCase(o) }))}
                 value={draft[f.key] ?? ''}
                 onValueChange={change(f.key)}
+                helper={f.helper}
                 error={errors[f.key]}
               />
               {hasOther(f) && draft[f.key] === 'Other' && (
@@ -247,6 +251,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}
               onValueChange={change(f.key)}
+              helper={f.helper}
               error={errors[f.key]}
             />
           ),

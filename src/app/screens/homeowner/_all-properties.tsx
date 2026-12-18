@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
@@ -26,6 +27,8 @@ import './_all-properties.css';
 // Review change: Budget too (Coming Replacements and Savings)
 export type AllKind = 'appliances' | 'documents' | 'plan' | 'jobs' | 'budget';
 
+/** Review change: each page's Explainer mode snippet */
+const EXPLAIN = { appliances: 'appliances', documents: 'documents', plan: 'tasks', jobs: 'projects', budget: 'budget' } as const;
 const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', plan: 'Tasks', jobs: 'Projects', budget: 'Budget' };
 const EMPTY: Record<AllKind, string> = { appliances: 'No appliances', documents: 'No documents', plan: 'Nothing planned', jobs: 'No projects', budget: 'No replacements or savings' };
 const MOBILE_TAB = { appliances: 'house', documents: 'house', plan: 'plan', jobs: 'jobs', budget: 'house' } as const;
@@ -132,6 +135,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
   if (device === 'mobile')
     return (
       <MobileShell header={{ title, showBack: false }} tab={MOBILE_TAB[kind]} className="hc-all-props">
+        <Explainer k={EXPLAIN[kind]} />
         <p className="hc-small hc-muted">All your properties{count ? ` · ${count}` : ''}</p>
         {sections}
         {dialog}
@@ -143,6 +147,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
       <div className="hc-web">
         <header className="hc-all-props__page-head">
           <h1 className="hc-h2">{title}</h1>
+          <Explainer k={EXPLAIN[kind]} />
           <p className="hc-medium hc-muted">
             All your properties · {plural(homes.length, 'property', 'properties')}
             {count ? ` · ${count}` : ''}

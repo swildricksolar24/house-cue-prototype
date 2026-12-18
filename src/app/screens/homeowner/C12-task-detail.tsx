@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
@@ -144,6 +145,7 @@ function Task() {
       {t.safety ? ' · Safety task' : ''}
     </p>
   );
+  const pageNote = <Explainer k="task-page" />;
 
   // The item card (maintenance plan tasks): the item's name as its title, its model, time and cost
   const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
@@ -188,6 +190,7 @@ function Task() {
       <h2 id="hc-c12-schedule-title" className="hc-large-bold">
         Schedule
       </h2>
+      <Explainer k="task-schedule" />
       <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.off ? 'Turned off' : dueValue} />
       <DetailRow icon={<Icon name="schedule" size={20} />} label="Repeats" value={t.repeat ? `${repeatLabel(t.repeat)} · ${countedLabel(t.repeat).toLowerCase()}` : 'Once'} />
       <DetailRow
@@ -230,6 +233,7 @@ function Task() {
           Link to…
         </Button>
       </div>
+      <Explainer k="task-linked" />
       {t.links.length === 0 ? (
         <p className="hc-medium hc-muted">Not linked to anything yet.</p>
       ) : (
@@ -267,6 +271,7 @@ function Task() {
       <h2 id="hc-c12-history-title" className="hc-large-bold">
         History
       </h2>
+      <Explainer k="task-history" />
       {t.history.length === 0 ? (
         <p className="hc-medium hc-muted">Nothing yet. Each time it’s done, skipped or snoozed shows here.</p>
       ) : (
@@ -310,6 +315,7 @@ function Task() {
       <h2 id="hc-c12-steps-title" className="hc-large-bold">
         Steps
       </h2>
+      <Explainer k="task-steps" />
       <ol className="hc-c12-steps__list">
         {d.steps.map((s) => (
           <li key={s} className="hc-medium">
@@ -346,6 +352,7 @@ function Task() {
         <h1 className="hc-h3">{t.title}</h1>
         <div className="hc-c12-row">{pills}</div>
         {meta}
+        {pageNote}
         {noteBanner}
         {detailsCard}
         {scheduleCard}
@@ -376,6 +383,7 @@ function Task() {
           {pills}
         </div>
         {meta}
+        {pageNote}
         {noteBanner}
         <div className="hc-c12-web__cols">
           <div className="hc-c12-web__main">

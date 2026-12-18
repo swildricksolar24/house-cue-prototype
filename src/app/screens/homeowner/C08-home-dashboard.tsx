@@ -1,4 +1,5 @@
 import { AgentCard } from '../../../components/AgentCard/AgentCard';
+import { Explainer } from '../../shells/Explainer';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
 import { SetupChecklist } from '../../../components/SetupChecklist/SetupChecklist';
@@ -196,6 +197,7 @@ export default function HomeDashboard(_: ScreenProps) {
               <Icon name="home" size={16} />
               <span>{nickname || `${home.address}, ${home.city}, AZ ${home.zip}`}</span>
             </address>
+            <Explainer k="dashboard" />
           </div>
           {/* Review change: no Ask the agent button in the header (the agent is in the side nav) */}
         </header>

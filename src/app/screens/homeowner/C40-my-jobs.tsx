@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
@@ -176,6 +177,7 @@ function ProjectsScreen(_: ScreenProps) {
           {/* Review change: "New job" (was New request, then New Job) opens the New job page (C13 ?from=jobs; was a dialog over My jobs) */}
           <Button onClick={() => flow.go('C13', newProject)}>New project</Button>
         </header>
+        {!embedded && <Explainer k="projects" />}
         {stateContent ? (
           <Card padding="large" gap={1}>
             <div className="hc-c40-stack">{stateContent}</div>

@@ -9,6 +9,7 @@ import { useCurrentHome } from '../prototype/HomeContext';
 import { screenPath, stepPath } from '../prototype/journeys';
 import { useManagedPlacement } from '../prototype/managedPlacement';
 import { usePrototype } from '../prototype/PrototypeContext';
+import { setExplainerMode, useExplainerMode } from '../prototype/explainer';
 import {
   NEW_PEOPLE,
   addAccount,
@@ -234,6 +235,7 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
   const navigate = useNavigate();
   const me = useMyAccounts();
   const { theme, setTheme } = usePrototype();
+  const explaining = useExplainerMode();
   const go = (path: string) => {
     onDone();
     navigate(path);
@@ -331,6 +333,21 @@ function AccountMenu({ onDone, onAdded }: { onDone: () => void; onAdded?: () => 
         </button>
       )}
       <div className="hc-account-menu__divider" role="separator" />
+      {/* Review change: Explainer Mode (prototype/explainer.ts), the only place to turn the snippets on and off; a switch at
+          the end shows whether it's on, and the menu stays open */}
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={explaining}
+        className="hc-account-menu__item hc-account-menu__item--plain"
+        onClick={() => setExplainerMode(!explaining)}
+      >
+        <Icon name="visibility" size={20} />
+        <span className="hc-account-menu__name">Explainer Mode</span>
+        <span className={['hc-account-menu__switch', explaining && 'is-on'].filter(Boolean).join(' ')} aria-hidden>
+          <span />
+        </span>
+      </button>
       {/* Review change: Dark Mode or Light Mode, whichever isn't on; the menu stays open so the switch shows at once */}
       <button
         type="button"

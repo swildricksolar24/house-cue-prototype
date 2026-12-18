@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -237,6 +238,7 @@ export function PropertiesList() {
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Properties', showBack: false }} tab="house" background="page">
+        <Explainer k="properties" />
         {noteBanner}
         {table(activeRows, true)}
         <Button variant="secondary" fullWidth leadingIcon="plus" onClick={() => setAdding(true)}>
@@ -258,6 +260,7 @@ export function PropertiesList() {
             Add Property
           </Button>
         </header>
+        <Explainer k="properties" />
         {noteBanner}
         {table(activeRows, true)}
         {inactiveSection}

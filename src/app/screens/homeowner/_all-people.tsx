@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { Explainer } from '../../shells/Explainer';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { propertyName } from '../../prototype/homeNickname';
 import { screenPath } from '../../prototype/journeys';
@@ -72,6 +73,7 @@ export function AllPeoplePage() {
   if (device === 'mobile')
     return (
       <MobileShell header={{ title: 'People', showBack: false }} tab="house" className="hc-all-props">
+        <Explainer k="people" />
         <p className="hc-small hc-muted">{summary}</p>
         {body}
       </MobileShell>
@@ -82,6 +84,7 @@ export function AllPeoplePage() {
       <div className="hc-web">
         <header className="hc-all-props__page-head">
           <h1 className="hc-h2">People</h1>
+          <Explainer k="people" />
           <p className="hc-medium hc-muted">{summary}</p>
           <p className="hc-small hc-muted">{note}</p>
         </header>

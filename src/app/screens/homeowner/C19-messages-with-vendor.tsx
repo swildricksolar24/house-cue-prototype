@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { AgentCard } from '../../../components/AgentCard/AgentCard';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -86,6 +87,7 @@ export default function MessagesWithVendor(_: ScreenProps) {
     <WebShell nav="messages">
       <div className="hc-web">
         <h1 className="hc-h2">Messages with {VENDOR}</h1>
+        <Explainer k="messages" />
         <div className="hc-web__cols">
           <Card className="hc-c19-web__chat" padding="large" gap={4}>
             {thread}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-export type PageTab = { id: string; label: string; count?: number; content: ReactNode };
+/** `intro`: a line at the top of the tab's panel, before its content (review change: Explainer mode's snippet) */
+export type PageTab = { id: string; label: string; count?: number; content: ReactNode; intro?: ReactNode };
 
 /**
  * Review change: the tab row and tab content on a property's page and a unit's page (styles in C79's CSS). The chosen
@@ -60,6 +61,7 @@ export function PageTabs({ tabs, label }: { tabs: PageTab[]; label: string }) {
         })}
       </div>
       <div key={tab.id} id="hc-c79-tabpanel" role="tabpanel" aria-labelledby={`hc-c79-tab-${tab.id}`} className="hc-c79-tabpanel">
+        {tab.intro}
         {tab.content}
       </div>
     </>

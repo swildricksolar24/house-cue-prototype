@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -339,6 +340,7 @@ export default function HelpAndContactSupport(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell header={{ title: 'Help' }} tab="account">
+        <Explainer k="help" />
         {emergency}
         {search('Search help')}
         {articleHeading('Popular')}
@@ -356,6 +358,7 @@ export default function HelpAndContactSupport(_: ScreenProps) {
     <WebShell nav="help">
       <div className="hc-web">
         <h1 className="hc-h2">Help</h1>
+        <Explainer k="help" />
         {emergency}
         {search('Search help in English or Spanish')}
         <div className="hc-web__cols">

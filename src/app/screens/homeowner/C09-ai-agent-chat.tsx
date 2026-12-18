@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { usePropertyAddress } from '../../prototype/homeNickname';
 import { homeTab, itemPath, propertiesPath } from './_home-links';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -447,6 +448,7 @@ function WebLayout({ chat, composer, side, onLog, crumbs }: { chat: ReactNode; c
           </Button>
         )}
       </header>
+      <Explainer k="agent" />
       <div className="hc-web__cols">
         <Card className="hc-c09-card--chat" padding="large" gap={0}>
           {chat}

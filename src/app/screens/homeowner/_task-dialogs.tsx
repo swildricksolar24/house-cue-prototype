@@ -1,6 +1,7 @@
 import { Banner } from '../../../components/Banner/Banner';
 import { Icon } from '../../../components/Icon/Icon';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
+import { useExplainer } from '../../shells/Explainer';
 import {
   addTask,
   dayLabel,
@@ -54,7 +55,8 @@ const REPEAT_OPTIONS = ['Once', ...PRESETS.map((p) => p.label), 'Custom'];
 const UNITS: Record<string, RepeatUnit> = { Days: 'day', Weeks: 'week', Months: 'month', Years: 'year' };
 const FROM_OPTIONS = ['When it’s done', 'A fixed schedule'];
 
-const repeatFields: FormDialogField[] = [
+/** The repeat fields; `fromHelp` is the Explainer mode line under Count the Next One From */
+const repeatFields = (fromHelp?: string): FormDialogField[] => [
   { key: 'repeats', label: 'Repeats', field: { kind: 'select', options: REPEAT_OPTIONS } },
   {
     key: 'every',
@@ -64,7 +66,7 @@ const repeatFields: FormDialogField[] = [
     validate: (v) => (Number(v) >= 1 && Number(v) <= 365 ? undefined : 'Enter a number from 1 to 365.'),
   },
   { key: 'unit', label: 'Unit', field: { kind: 'select', options: Object.keys(UNITS) }, showIf: (v) => v.repeats === 'Custom' },
-  { key: 'from', label: 'Count the Next One From', field: { kind: 'select', options: FROM_OPTIONS }, showIf: (v) => v.repeats !== 'Once' },
+  { key: 'from', label: 'Count the Next One From', field: { kind: 'select', options: FROM_OPTIONS }, showIf: (v) => v.repeats !== 'Once', helper: fromHelp },
 ];
 const repeatValues = (r: Repeat | null): Record<string, string> => {
   if (!r) return { repeats: 'Once', every: '', unit: 'Months', from: FROM_OPTIONS[0] };
@@ -79,7 +81,6 @@ const readRepeat = (v: Record<string, string>): Repeat | null => {
   if (preset) return { every: preset.every, unit: preset.unit, from };
   return { every: Number(v.every) || 1, unit: UNITS[v.unit] ?? 'month', from };
 };
-const dueNote = <p className="hc-small hc-muted">No due date? Leave it empty and the task is listed as Someday.</p>;
 
 const safetyNote = (t: Task) =>
   t.safety && (
@@ -100,6 +101,9 @@ const TYPES: Record<string, TaskType> = { Task: 'Your task', Reminder: 'Reminder
 export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
   const linkables = useLinkables();
   const projects = linkables.Project;
+  const typeHelp = useExplainer('field-task-type');
+  const dueHelp = useExplainer('field-due');
+  const fromHelp = useExplainer('field-repeat-from');
   return (
     <FormDialog
       title="Add Task"
@@ -107,7 +111,7 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
       width="wide"
       fields={[
         { key: 'title', label: 'What Needs Doing', field: { kind: 'text', placeholder: 'e.g. Clean the range hood filter' } },
-        { key: 'type', label: 'Type', field: { kind: 'select', options: Object.keys(TYPES) } },
+        { key: 'type', label: 'Type', field: { kind: 'select', options: Object.keys(TYPES) }, helper: typeHelp },
         {
           key: 'project',
           label: 'Project',
@@ -115,14 +119,13 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
           showIf: (v) => v.type === 'Follow-up',
         },
         { key: 'system', label: 'Appliance or System', field: { kind: 'select', options: ['None', ...SYSTEM_NAMES(fresh)] }, optional: true, otherField: false },
-        { key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true },
-        ...repeatFields,
+        { key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true, helper: dueHelp },
+        ...repeatFields(fromHelp),
         { key: 'notes', label: 'Notes', field: { kind: 'text', placeholder: 'Anything to remember' }, optional: true },
       ]}
       values={{ title: '', type: 'Task', project: '', system: '', due: '', ...repeatValues(null), notes: '' }}
       after={
         <>
-          {dueNote}
           {projects.length === 0 && <p className="hc-small hc-muted">A follow-up needs a project: start one with New Project.</p>}
         </>
       }
@@ -153,6 +156,8 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
 export type TaskDialogKind = 'snooze' | 'skip' | 'schedule' | 'off' | 'link';
 
 export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: TaskDialogKind; task: Task; fresh: boolean; onDone: (message: string) => void; onCancel: () => void }) {
+  const dueHelp = useExplainer('field-due');
+  const fromHelp = useExplainer('field-repeat-from');
   if (kind === 'snooze') return <SnoozeDialog task={task} fresh={fresh} onDone={onDone} onCancel={onCancel} />;
   if (kind === 'skip') {
     const next = task.repeat && task.due ? addRepeat(task.due, task.repeat) : null;
@@ -177,9 +182,8 @@ export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: Task
       <FormDialog
         title="Change Schedule"
         width="wide"
-        fields={[{ key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true }, ...repeatFields]}
+        fields={[{ key: 'due', label: 'Due Date', field: { kind: 'date' }, optional: true, helper: dueHelp }, ...repeatFields(fromHelp)]}
         values={{ due: task.due ?? '', ...repeatValues(task.repeat) }}
-        after={dueNote}
         onSave={(v) => {
           const repeat = readRepeat(v);
           setSchedule(fresh, task, v.due || null, repeat);

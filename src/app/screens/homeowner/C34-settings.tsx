@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
+import { Explainer } from '../../shells/Explainer';
 import { demoAccount, homeowner, landlord, landlordDemoAccount } from '../../data/sample';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { NEW_PEOPLE, newHomeowner, saveNewOwnerProfile, splitName, useNewUser, type OwnerProfile, type ThemePref } from '../../prototype/newUser';
@@ -284,6 +285,7 @@ function SettingsPage(_: ScreenProps) {
       >
         {/* Review change: the account switcher at the top of the Account tab (not for tenants) */}
         {role !== 'tenant' && <AccountSwitcherCard />}
+        <Explainer k="settings" />
         {withTabs(<div className="hc-c34-mobile-stack">{mobileSettings}</div>)}
       </MobileShell>
     );
@@ -479,6 +481,7 @@ function SettingsPage(_: ScreenProps) {
     <WebShell role={role} nav="account" className="hc-c34">
       <div className="hc-web">
         <h1 className="hc-h2">Account</h1>
+        <Explainer k="settings" />
         {withTabs(webSettings)}
       </div>
       {dialogs}

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Explainer } from '../../shells/Explainer';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -286,6 +287,7 @@ function TasksScreen(_: ScreenProps) {
       <h2 id="hc-c11-year-title" className="hc-large-bold">
         This year
       </h2>
+      <Explainer k="this-year" />
       <div className="hc-c11-year__tiles">
         <StatTile label="Done" value={String(stats.done)} meta={stats.done === 1 ? 'task' : 'tasks'} className="hc-c11-year__done" />
         <StatTile label="Skipped" value={String(stats.skipped)} meta={stats.skipped === 1 ? 'task' : 'tasks'} className="hc-c11-year__skipped" />
