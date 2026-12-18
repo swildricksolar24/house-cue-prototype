@@ -1,0 +1,6 @@
+/* Review change: a property's Budget tab: Coming Replacements, then Savings */
+.hc-budget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-8);
+}

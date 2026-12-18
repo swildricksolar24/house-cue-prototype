@@ -490,13 +490,7 @@ function PlanScreen(_: ScreenProps) {
         <Button fullWidth onClick={() => flow.go('C13', newProject)}>
           New project
         </Button>
-        {/* Review change: Savings center (C27: rebates, service plans) opens from Plan; it had no way in before */}
-        <Button fullWidth variant="secondary" onClick={() => flow.go('C27')}>
-          Savings center
-        </Button>
-        <Button fullWidth variant="secondary" onClick={() => flow.go('C71')}>
-          Coming Replacements
-        </Button>
+        {/* Review change: Savings center and Coming Replacements moved to the property's Budget tab (_budget.tsx) */}
         {yearCard}
         {/* Review change: the List / Calendar toggle is its own card on the phone too */}
         {screenState === 'default' && <Card className="hc-c11-viewcard" as="div" padding="large" gap={1}>{toggle}</Card>}
@@ -511,16 +505,8 @@ function PlanScreen(_: ScreenProps) {
         <header className={['hc-c11-web__head', allView && 'hc-c11-web__head--end'].filter(Boolean).join(' ')}>
           {allView ? null : embeddedHere ? <h2 className="hc-h3">Plan</h2> : <h1 className="hc-h2">Plan</h1>}
           {/* Review change: New job at the right of the title, like My jobs; opens the New job page under Plan */}
-          {/* Review change: Savings center (C27: rebates, service plans) beside New job; it had no way in before */}
+          {/* Review change: Coming Replacements and Savings center moved to the property's Budget tab (_budget.tsx) */}
           <div className="hc-c11-web__actions">
-            {/* Review change: Coming Replacements (C71, was Replacement Budget under Records): what's due for replacement and
-                roughly what it'll cost */}
-            <Button variant="secondary" onClick={() => flow.go('C71')}>
-              Coming Replacements
-            </Button>
-            <Button variant="secondary" onClick={() => flow.go('C27')}>
-              Savings center
-            </Button>
             <Button onClick={() => flow.go('C13', newProject)}>New project</Button>
           </div>
         </header>

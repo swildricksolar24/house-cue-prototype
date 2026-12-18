@@ -176,7 +176,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // every property; the phone tab bar keeps Property and Plan
   const plural: Record<string, string> = { house: 'Properties', plan: 'Plans' };
   const navItems = (single ? homeownerSinglePropertyMenu : r === 'homeowner' ? roleNavItems.homeowner.map((i) => ({ ...i, label: plural[i.key] ?? i.label })) : roleNavItems[r]) as NavItem<RoleNavKey[R]>[];
-  const highlight = (single && ['appliances', 'plan', 'jobs', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
+  const highlight = (single && ['appliances', 'plan', 'jobs', 'budget', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
   // Review change: the homeowner's side menu has no General section: Help is an icon at the bottom (with Dark Mode and
   // Settings) and Account is the Settings icon. The ☰ menu at phone width keeps them.
   const sideItems = r === 'homeowner' ? navItems.filter((i) => i.key !== 'help' && i.key !== 'account').map((i, n, all) => ({ ...i, section: single ? undefined : i.section, dividerAfter: n === all.length - 1 ? false : i.dividerAfter })) : navItems;

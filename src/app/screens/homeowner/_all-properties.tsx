@@ -15,6 +15,7 @@ import { WebShell } from '../../shells/WebShell';
 import AddSystems from './C05-add-systems';
 import DocumentVault, { homeDocCount } from './C24-document-vault';
 import { homeTab, type HomeTab } from './_home-links';
+import { BudgetBody } from './_budget';
 import { ItemDialog } from './_item-dialog';
 import { homeItemsFor, listOrder, useItemsChanged } from './_items';
 import { plural } from '../../format';
@@ -22,11 +23,12 @@ import './_all-properties.css';
 
 // Review change: Plan and Projects ('jobs') for all properties too: the menu's Plan (C11) and Projects (C40) show this
 // page, one section per property, like Appliances and Documents; each property's page has its own Plan and Projects tabs
-export type AllKind = 'appliances' | 'documents' | 'plan' | 'jobs';
+// Review change: Budget too (Coming Replacements and Savings)
+export type AllKind = 'appliances' | 'documents' | 'plan' | 'jobs' | 'budget';
 
-const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', plan: 'Plan', jobs: 'Projects' };
-const EMPTY: Record<AllKind, string> = { appliances: 'No appliances', documents: 'No documents', plan: 'Nothing planned', jobs: 'No projects' };
-const MOBILE_TAB = { appliances: 'house', documents: 'house', plan: 'plan', jobs: 'jobs' } as const;
+const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', plan: 'Plan', jobs: 'Projects', budget: 'Budget' };
+const EMPTY: Record<AllKind, string> = { appliances: 'No appliances', documents: 'No documents', plan: 'Nothing planned', jobs: 'No projects', budget: 'No replacements or savings' };
+const MOBILE_TAB = { appliances: 'house', documents: 'house', plan: 'plan', jobs: 'jobs', budget: 'house' } as const;
 
 /**
  * Review change: the menu's Appliances, Documents and Records open this page (My Home with ?all=<kind>): that kind of
@@ -81,6 +83,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
     // Plan and Projects bring their own screen (it's the page they're on, shown embedded)
     plan: kindBody,
     jobs: kindBody,
+    budget: <BudgetBody />,
     appliances: (
       <Embedded>
         <AddSystems variant="" />

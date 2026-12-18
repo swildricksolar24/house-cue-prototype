@@ -40,6 +40,7 @@ import { ItemDialog } from './_item-dialog';
 import { AllPropertiesPage, type AllKind } from './_all-properties';
 import { AllPeoplePage } from './_all-people';
 import { AddPropertyDialog } from './_add-property-dialog';
+import { BudgetBody } from './_budget';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { screenPath } from '../../prototype/journeys';
 import {
@@ -313,21 +314,6 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
         commit(info);
       }}
     >
-      {/* Review change: Report Emergency at the top of Details, above Property Type (it was Emergency in the side menu and the phone's home
-          header). An emergency is a project with high priority: it opens the emergency request (C22), which finds a 24/7
-          pro now. Not on an inactive property. */}
-      {!off && (
-        <div className="hc-c95-emergency">
-          <Icon name="caution" size={24} />
-          <span className="hc-c95-linkrow__text">
-            <span className="hc-medium-semibold">Emergency</span>
-            <span className="hc-small hc-muted">A burst pipe, gas smell, no power or no AC in the heat. Starts a high-priority project and finds a 24/7 pro now.</span>
-          </span>
-          <Button variant="secondary" leadingIcon="caution" className="hc-c95-emergency__button" onClick={() => navigate(screenPath('C22', 'homeowner'))}>
-            Report Emergency
-          </Button>
-        </div>
-      )}
       {/* Review change: an inactive property's details are kept read-only (Reactivate to change them) */}
       <fieldset className="hc-c95-fields" disabled={!!off}>
       <FieldGroup title="Property Type">
@@ -610,7 +596,7 @@ export default function Home(props: ScreenProps) {
   const { homes } = useCurrentHome();
   // Review change: the menu's Appliances, Documents and Records: that kind of record for all properties (?all=<kind>)
   const all = params.get('all');
-  if (all === 'appliances' || all === 'documents') return <AllPropertiesPage kind={all as AllKind} />;
+  if (all === 'appliances' || all === 'documents' || all === 'budget') return <AllPropertiesPage kind={all as AllKind} />;
   if (all === 'people') return <AllPeoplePage />;
   // Review change: no Properties list until there's a second property: with one, Property is that property's page; with
   // none (the only one was removed), a page that asks you to add one first (an Add Property pop-up)
@@ -815,6 +801,18 @@ function PropertyPage(_: ScreenProps) {
           none('No projects for this property yet.')
         ),
     },
+    // Review change: Budget before Documents: Coming Replacements and Savings (were buttons on Plan; _budget.tsx)
+    {
+      id: 'budget',
+      label: 'Budget',
+      content: off ? (
+        none('Budgeting is off while this property is inactive. Reactivate it to plan replacements again.')
+      ) : hasRecords ? (
+        <BudgetBody />
+      ) : (
+        none('No replacements or savings for this property yet.')
+      ),
+    },
     {
       id: 'documents',
       // Review change: Documents (was Documentation), the same as its menu item
@@ -943,6 +941,14 @@ function PropertyPage(_: ScreenProps) {
   // Details (Outside and Utilities) and Emergency; the Health Report is pinned on Documents and offered when selling
   const gear = (
     <div className="hc-c95-records">
+      {/* Review change: Report Emergency in the header, before People and settings, so it's there on every tab (was a panel at
+          the top of Details; before that Emergency in the side menu and the phone's home header). An emergency is a project
+          with high priority: it opens the emergency request (C22), which finds a 24/7 pro now. Not on an inactive property. */}
+      {!off && (
+        <Button variant="secondary" size="small" leadingIcon="caution" className="hc-c95-emergency__button" onClick={() => navigate(screenPath('C22', 'homeowner'))}>
+          Report Emergency
+        </Button>
+      )}
       {/* Review change: an icon like the gear, with how many people in a badge on its corner (styled like the tabs' counts) */}
       <span className="hc-c95-iconbadge">
         <Button

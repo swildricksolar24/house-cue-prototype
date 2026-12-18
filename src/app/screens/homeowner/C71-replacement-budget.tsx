@@ -6,6 +6,8 @@ import { TaskRow } from '../../../components/TaskRow/TaskRow';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useDemoActions } from '../../prototype/DemoTools';
+import { useNewUser } from '../../prototype/newUser';
+import { useEmbedded } from '../../shells/Embedded';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -26,6 +28,7 @@ const STATS = [
   { label: 'Monthly target', value: '$118' },
   { label: 'Next 5 years', value: '$7,050' },
 ];
+const NO_STATS = STATS.map((s) => ({ ...s, value: '$0' }));
 
 /**
  * C71 Replacement budget — Figma mobile 216:15974 (batch 211:56277), web 216:18076 (batch 211:56278).
@@ -40,11 +43,17 @@ export default function ReplacementBudget(_: ScreenProps) {
   // kept); the sample amount is the helper menu's Homeowner Demo fill-in (on the phone once Adjust assumptions is open)
   const [saved, setSaved] = useState('');
   const [showAssumptions, setShowAssumptions] = useState(false);
+  // Review change: shown on a property's Budget tab (_budget.tsx): a section heading, no breadcrumb, and Save keeps you
+  // there (a note) instead of going on to the next journey step. A new homeowner has no replacements coming yet.
+  const embedded = useEmbedded();
+  const fresh = useNewUser() === 'homeowner';
+  const [savedNote, setSavedNote] = useState(false);
+  const save = () => (embedded ? setSavedNote(true) : flow.goNext());
   useDemoActions(device === 'mobile' && !showAssumptions ? [] : [{ label: 'Homeowner Demo', onClick: () => setSaved('$1,200') }]);
 
   const stats = (
     <div className="hc-c71-stats">
-      {STATS.map((s) => (
+      {(fresh ? NO_STATS : STATS).map((s) => (
         <div key={s.label} className="hc-c71-stat">
           <span className="hc-small hc-muted">{s.label}</span>
           <span className="hc-large-bold">{s.value}</span>
@@ -57,10 +66,24 @@ export default function ReplacementBudget(_: ScreenProps) {
     <Card aria-label="Assumptions">
       <h2 className="hc-large-bold">Assumptions</h2>
       <Input label="AC condenser lifespan" type="number" value={lifespan} onValueChange={setLifespan} />
-      <Input label="Already saved" type="number" placeholder="e.g. $1,200" value={saved} onValueChange={setSaved} />
+      <Input
+        label="Already saved"
+        type="number"
+        placeholder="e.g. $1,200"
+        value={saved}
+        onValueChange={(v) => {
+          setSaved(v);
+          setSavedNote(false);
+        }}
+      />
       <p className="hc-small hc-muted">Lifespans from the Care Library; costs from local fair-price data.</p>
       <div className="hc-c71-actions">
-        <Button onClick={flow.goNext}>Save</Button>
+        <Button onClick={save}>Save</Button>
+        {savedNote && (
+          <span className="hc-small hc-muted" role="status">
+            Saved
+          </span>
+        )}
       </div>
     </Card>
   );
@@ -68,7 +91,10 @@ export default function ReplacementBudget(_: ScreenProps) {
   // Review change: the replacements table uses the shared DataTable: search, sort by a column (Replace in as a year, Est.
   // cost as money), drag columns into another order; on the phone the same rows, with search and Sort by. No column to
   // filter by.
-  const itemsTable = (mobile: boolean) => (
+  const itemsTable = (mobile: boolean) =>
+    fresh ? (
+      <p className="hc-medium hc-muted">No replacements coming up yet. Add your appliances with their age, and HouseCue estimates when each is due and what to set aside.</p>
+    ) : (
     <DataTable<Item>
       id="replacement-budget"
       label="replacements"
@@ -86,17 +112,18 @@ export default function ReplacementBudget(_: ScreenProps) {
       renderList={(list) => (
         <div className="hc-c71-content">
           {list.map((i) => (
-            <TaskRow key={i.id} title={`${i.name} · ${i.year}`} meta={i.mobileMeta} tag="DIY" />
+            <TaskRow key={i.id} title={`${i.name} · ${i.year}`} meta={i.mobileMeta} />
           ))}
         </div>
       )}
     />
-  );
+    );
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Coming Replacements', backTo: recordBack('plan') }} tab={recordTab('plan')} background="page">
+      <MobileShell header={{ title: 'Coming Replacements', backTo: recordBack('budget') }} tab={recordTab('budget')} background="page">
         <div className="hc-c71-content">
+          {embedded && <h2 className="hc-h3">Coming Replacements</h2>}
           {stats}
           {itemsTable(true)}
           <button
@@ -114,12 +141,12 @@ export default function ReplacementBudget(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav={recordNav('plan')}>
+    <WebShell nav={recordNav('budget')}>
       <div className="hc-web">
-        {/* Review change: Records is split up; this page now sits under Plan (_home-records.tsx) */}
-        <RecordsCrumb place="plan" current="Coming Replacements" />
+        {/* Review change: this page sits under Budget (was Plan; _home-records.tsx) */}
+        {!embedded && <RecordsCrumb place="budget" current="Coming Replacements" />}
         <header className="hc-c71-web__head">
-          <h1 className="hc-h2">Coming Replacements</h1>
+          {embedded ? <h2 className="hc-h3">Coming Replacements</h2> : <h1 className="hc-h2">Coming Replacements</h1>}
           <p className="hc-medium hc-muted">When big items are due and what to set aside each month</p>
         </header>
         <div className="hc-web__cols">

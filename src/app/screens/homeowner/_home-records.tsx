@@ -13,24 +13,25 @@ import './C40-my-jobs.css';
  * explain; each page now sits where people look for it:
  * - Shutoff Map (Details' Outside and Utilities, and Emergency) and Health Report (was Home Health Certificate; pinned
  *   on Documents): the property's page
- * - Coming Replacements (C71, was Replacement Budget): Plan
+ * - Coming Replacements (C71, was Replacement Budget): Budget (was Plan), with the Savings center (C27)
  * - Permits (C77) and Improvements (C66, was Improvement Cost Log): Documents
  * - Money Saved (C51): a card on the Dashboard
  * Each page's breadcrumb, menu item, phone tab and back follow its new place.
  */
-export type RecordPlace = 'property' | 'plan' | 'documents' | 'dashboard';
+export type RecordPlace = 'property' | 'plan' | 'budget' | 'documents' | 'dashboard';
 
-const PLACE_NAV: Record<RecordPlace, HomeownerNavKey> = { property: 'house', plan: 'plan', documents: 'documents', dashboard: 'home' };
+const PLACE_NAV: Record<RecordPlace, HomeownerNavKey> = { property: 'house', plan: 'plan', budget: 'budget', documents: 'documents', dashboard: 'home' };
 /** The phone's tab: Documents isn't on the phone's tab bar, so its pages sit under Property there */
-const PLACE_TAB: Record<RecordPlace, 'house' | 'plan' | 'home'> = { property: 'house', plan: 'plan', documents: 'house', dashboard: 'home' };
-const PLACE_LABEL: Record<Exclude<RecordPlace, 'property'>, string> = { plan: 'Plan', documents: 'Documents', dashboard: 'Dashboard' };
+const PLACE_TAB: Record<RecordPlace, 'house' | 'plan' | 'home'> = { property: 'house', plan: 'plan', budget: 'house', documents: 'house', dashboard: 'home' };
+const PLACE_LABEL: Record<Exclude<RecordPlace, 'property'>, string> = { plan: 'Plan', budget: 'Budget', documents: 'Documents', dashboard: 'Dashboard' };
 
 /** The menu item a record page highlights */
 export const recordNav = (place: RecordPlace) => PLACE_NAV[place];
 /** The phone tab a record page shows as current */
 export const recordTab = (place: RecordPlace) => PLACE_TAB[place];
 /** Where a record page's back goes when there's no page before it */
-export const recordBack = (place: RecordPlace) => (place === 'property' ? homeTab('property') : homeownerPaths[PLACE_NAV[place]]);
+// Review change: a Budget page goes back to its property's Budget tab
+export const recordBack = (place: RecordPlace) => (place === 'property' || place === 'budget' ? homeTab(place) : homeownerPaths[PLACE_NAV[place]]);
 
 /** A record page's breadcrumb: Properties / <property> / <page>, else Plan, Documents or Dashboard / <page> */
 export function RecordsCrumb({ place, current }: { place: RecordPlace; current: string }) {

@@ -32,6 +32,7 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   // Review change: the web menu's Appliances and Documents are for all properties (Records is split up, _home-records.tsx) (C95 ?all=…, _all-properties.tsx);
   // a property's own tabs are on its page under Property
   appliances: 'C95?all=appliances',
+  budget: 'C95?all=budget',
   documents: 'C95?all=documents',
   // Review change: everyone across the properties (_all-people.tsx)
   people: 'C95?all=people',

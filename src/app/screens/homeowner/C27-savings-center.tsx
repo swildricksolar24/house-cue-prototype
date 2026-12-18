@@ -9,6 +9,7 @@ import { useFlow } from '../../prototype/flow';
 import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
+import { useEmbedded } from '../../shells/Embedded';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
@@ -40,6 +41,9 @@ export default function SavingsCenter(_: ScreenProps) {
   // used to see the demo's rebates (SRP AC $400, Rheem $150, TEP $75 paid Nov 2), $312 saved and the Desert Air
   // tune-up price check. "Start a rebate claim" still opens the rebate claim (C68), so the journey goes on.
   const fresh = useNewUser() === 'homeowner';
+  // Review change: shown on a property's Budget tab (_budget.tsx) as its Savings section (a heading in place of the page
+  // title); on its own it sits under Budget (was Plan)
+  const embedded = useEmbedded();
   const noRebates = (
     <p className="hc-medium hc-muted">No rebates yet. When your agent finds a rebate your home qualifies for, it shows up here with its deadline.</p>
   );
@@ -71,8 +75,9 @@ export default function SavingsCenter(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Savings center' }} tab="plan" background="page">
+      <MobileShell header={{ title: 'Savings center' }} tab="house" background="page">
         <div className="hc-c27-stack">
+          {embedded && <h2 className="hc-h3">Savings</h2>}
           <div className="hc-c27-row">
             <Card className="hc-c27-card--stat" as="div">
               <p className="hc-small hc-muted">Saved this year</p>
@@ -125,11 +130,11 @@ export default function SavingsCenter(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="plan">
+    <WebShell nav="budget">
       <div className="hc-web">
         <header className="hc-c27-web__head">
-          <h1 className="hc-h2">Savings center</h1>
-          <p className="hc-medium hc-muted">Members · rebates and fair-price checks for {currentHome.address}</p>
+          {embedded ? <h2 className="hc-h3">Savings</h2> : <h1 className="hc-h2">Savings center</h1>}
+          <p className="hc-medium hc-muted">{embedded ? 'Rebates and fair-price checks for this property' : `Members · rebates and fair-price checks for ${currentHome.address}`}</p>
         </header>
         <div className="hc-web__cols">
           <div className="hc-web__col">
