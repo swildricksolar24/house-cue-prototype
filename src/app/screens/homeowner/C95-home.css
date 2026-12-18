@@ -180,3 +180,7 @@
    Appliances and Tasks lists' pinned head (which reaches 24px up to cover what scrolls under it) doesn't cut it off */
 .hc-c95 .hc-c79-tabpanel > .hc-explainer { margin-bottom: var(--hc-space-2); }
 .hc-mobile-shell.hc-c95 .hc-c79-tabpanel > .hc-explainer { margin-bottom: 0; }
+
+/* Review change: on the web, Report Emergency at the end of the breadcrumb row (was by the title, before the icons) */
+.hc-c95-crumbs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2) var(--hc-space-4); }
+.hc-c95-crumbs > .hc-c95-emergency__button { margin-left: auto; }

@@ -967,16 +967,18 @@ function PropertyPage(_: ScreenProps) {
   );
   // Review change: by the title, only the gear: the property's settings (was the Settings tab). The Shutoff Map is on
   // Details (Outside and Utilities) and Emergency; the Health Report is pinned on Documents and offered when selling
+  // Review change: Report Emergency, so it's there on every tab (was a panel at the top of Details; before that Emergency
+  // in the side menu and the phone's home header). An emergency is a project with high priority: it opens the emergency
+  // request (C22), which finds a 24/7 pro now. Not on an inactive property. Review change: on the web it's at the end of
+  // the breadcrumb row, apart from the everyday icons by the title (was before them); on the phone, still before them.
+  const emergency = !off && (
+    <Button variant="secondary" size="small" leadingIcon="caution" className="hc-c95-emergency__button" onClick={() => navigate(screenPath('C22', 'homeowner'))}>
+      Report Emergency
+    </Button>
+  );
   const gear = (
     <div className="hc-c95-records">
-      {/* Review change: Report Emergency in the header, before People and settings, so it's there on every tab (was a panel at
-          the top of Details; before that Emergency in the side menu and the phone's home header). An emergency is a project
-          with high priority: it opens the emergency request (C22), which finds a 24/7 pro now. Not on an inactive property. */}
-      {!off && (
-        <Button variant="secondary" size="small" leadingIcon="caution" className="hc-c95-emergency__button" onClick={() => navigate(screenPath('C22', 'homeowner'))}>
-          Report Emergency
-        </Button>
-      )}
+      {mobile && emergency}
       {/* Review change: the agent's suggestions for the property (_task-suggestions.tsx), with how many are waiting; the
           same list as the suggestion boxes on Tasks, Appliances and Budget */}
       {hasRecords && !off && <SuggestionsButton project="?from=plan&prop=plan" />}
@@ -1060,7 +1062,10 @@ function PropertyPage(_: ScreenProps) {
       <div className="hc-web">
         <div ref={topRef} className="hc-c95-top">
           {/* Review change: with one property there's no Properties list to go up to */}
-          {onlyHome ? <ConsoleBreadcrumb parent="Property" current={null} onBack={null} /> : <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />}
+          <div className="hc-c95-crumbs">
+            {onlyHome ? <ConsoleBreadcrumb parent="Property" current={null} onBack={null} /> : <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />}
+            {emergency}
+          </div>
           <header className="hc-c95-head">
             <div className="hc-c95-head__title">
               <h1 className="hc-h2">{name}</h1>
