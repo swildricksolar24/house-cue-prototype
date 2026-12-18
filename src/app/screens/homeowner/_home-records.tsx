@@ -23,7 +23,7 @@ export type RecordPlace = 'property' | 'plan' | 'budget' | 'documents' | 'dashbo
 const PLACE_NAV: Record<RecordPlace, HomeownerNavKey> = { property: 'house', plan: 'plan', budget: 'budget', documents: 'documents', dashboard: 'home' };
 /** The phone's tab: Documents isn't on the phone's tab bar, so its pages sit under Property there */
 const PLACE_TAB: Record<RecordPlace, 'house' | 'plan' | 'home'> = { property: 'house', plan: 'plan', budget: 'house', documents: 'house', dashboard: 'home' };
-const PLACE_LABEL: Record<Exclude<RecordPlace, 'property'>, string> = { plan: 'Plan', budget: 'Budget', documents: 'Documents', dashboard: 'Dashboard' };
+const PLACE_LABEL: Record<Exclude<RecordPlace, 'property'>, string> = { plan: 'Tasks', budget: 'Budget', documents: 'Documents', dashboard: 'Dashboard' };
 
 /** The menu item a record page highlights */
 export const recordNav = (place: RecordPlace) => PLACE_NAV[place];

@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
-import { Icon } from '../../../components/Icon/Icon';
+import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Radio } from '../../../components/Radio/Radio';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -20,6 +20,8 @@ import type { ScreenProps } from '../registry';
 import { findPlanTask } from './_saved-tasks';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
+import { countedLabel, dayLabel, linkKey, linkLabel, repeatLabel, unlinkTask, useTask, type LinkKind } from './_tasks';
+import { TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import './C12-task-detail.css';
 
@@ -73,137 +75,294 @@ function copyPart(name: string) {
 
 /* ---------- Task detail ---------- */
 
+const LINK_ICON: Record<LinkKind, IconName> = { Appliance: 'devices', Project: 'orders', 'Service plan': 'service', Document: 'document', 'Budget item': 'dollar-sign' };
+
 /**
- * Review change: the page shows the task you opened on Plan (C11 passes ?task=<id>; default the HVAC filter, as in
- * Figma): its title, kind (DIY / Pro / Check-up, Overdue), item, due date, time, cost, part, steps and safety note
- * (data/sample.ts planTaskDetails). The main action follows the kind: DIY → Mark done, Pro → Hire a pro (C13),
- * Check-up → Start check-up (C61 for that task). Mark done returns to Plan with ?done=<id>.
+ * Review change: a task's page (Tasks, docs/tasks-and-projects.md): any task from the Tasks store (_tasks.ts), the
+ * maintenance plan's (with its item, steps, safety note and part) or yours, a reminder or a follow-up. Its number and
+ * where it came from; Schedule (due date or Someday, how it repeats, last done) with Snooze, Skip this time, Change
+ * schedule and Turn off; Linked (its appliance, project, service plan, documents, budget items) with Link to…; and its
+ * History. The main action follows the task: DIY → Mark done, Pro → Hire a pro (C13), Check-up → Start check-up (C61),
+ * a follow-up → its project's messages; with a pro already, Open project. Mark done returns to Tasks with ?done=<id>.
  */
 function Task() {
   const { device } = usePrototype();
+  const mobile = device === 'mobile';
   const flow = useFlow();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
-  // Review change: a saved item's task (_saved-tasks.ts) opens too
-  const id = findPlanTask(params.get('task')) ? params.get('task')! : 'hvac-filter';
-  const t = findPlanTask(id)!;
-  // Review change: the new homeowner (New homeowner on the shortcuts panel) has added no items
   const fresh = useNewUser() === 'homeowner';
-  // Review change: opened from the Home's Due soon list (?from=home): Home / <task> breadcrumb and Home in the nav
-  // Review change: where the task was opened from (Plan, Home or an item's page), for the breadcrumb and passed on
+  const { task: found } = useTask(params.get('task'));
+  const { task: fallback } = useTask('hvac-filter');
+  const t = found ?? fallback;
+  const [dialog, setDialog] = useState<TaskDialogKind | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const origin = taskOrigin(params);
-  // Review change: the DIY coach walks through this task
-  // Review change: a task with some risk (electrical: outlets, switches, light fixtures, thermostats) asks for the DIY
-  // safety acknowledgment (C92) before the coach
-  const checkFirst = /electrical|outlet|gfci|switch|light fixture|thermostat/i.test(`${t.item} ${t.title}`);
+  if (!t) return null;
+  const id = t.id;
+  const d = findPlanTask(id);
+
+  const checkFirst = /electrical|outlet|gfci|switch|light fixture|thermostat/i.test(`${d?.item ?? t.system} ${t.title}`);
   const doItMyself = () => (checkFirst ? flow.go('C92', `?task=${id}${origin.carry}`) : flow.go('C26', `?task=${id}`));
-  // Review change: Hire a pro opens a New job filled in from this task (was the Request quotes journey's sample AC request)
-  const hirePro = () => flow.go('C13', `?task=${id}${origin.carry}`);
+  // Hire a pro opens a New project filled in from the maintenance plan's task; your own task starts a blank one
+  const hirePro = () => (d ? flow.go('C13', `?task=${id}${origin.carry}`) : flow.go('C13', '?from=plan'));
   const markDone = () => flow.go('C11', `?done=${id}`);
   const startCheckUp = () => flow.go('C61', `?task=${id}`);
+  const projectLink = t.project ?? t.links.find((l) => l.kind === 'Project');
+  const servicePlan = () => flow.go('C69');
 
-  // Main action by kind, then the others
-  const actions: { label: string; onClick: () => void }[] =
-    t.kind === 'Pro'
-      ? [{ label: 'Hire a pro', onClick: hirePro }, { label: 'Mark done', onClick: markDone }, { label: 'Do it myself', onClick: doItMyself }]
-      : t.kind === 'Check-up'
-        ? [{ label: 'Start check-up', onClick: startCheckUp }, { label: 'Mark done', onClick: markDone }, { label: 'Hire a pro', onClick: hirePro }]
-        : [{ label: 'Mark done', onClick: markDone }, { label: 'Do it myself', onClick: doItMyself }, { label: 'Hire a pro', onClick: hirePro }];
+  type Action = { label: string; onClick: () => void };
+  const actions: Action[] = t.off
+    ? [{ label: 'Turn on', onClick: () => setDialog('off') }]
+    : t.type === 'Follow-up'
+      ? [...(projectLink ? [{ label: 'Message the pro', onClick: () => navigate(projectLink.to) }] : []), { label: 'Mark done', onClick: markDone }]
+      : t.project
+        ? [{ label: 'Open project', onClick: () => navigate(t.project!.to) }, { label: 'Mark done', onClick: markDone }]
+        : t.kind === 'Pro'
+          ? [{ label: 'Hire a pro', onClick: hirePro }, { label: 'Mark done', onClick: markDone }, { label: 'Do it myself', onClick: doItMyself }]
+          : t.kind === 'Check-up'
+            ? [{ label: 'Start check-up', onClick: startCheckUp }, { label: 'Mark done', onClick: markDone }, { label: 'Hire a pro', onClick: hirePro }]
+            : t.kind === 'DIY'
+              ? [{ label: 'Mark done', onClick: markDone }, { label: 'Do it myself', onClick: doItMyself }, { label: 'Hire a pro', onClick: hirePro }]
+              : t.type === 'Reminder'
+                ? [{ label: 'Mark done', onClick: markDone }]
+                : [{ label: 'Mark done', onClick: markDone }, { label: 'Hire a pro', onClick: hirePro }];
+  // A repeating upkeep task can go to a pro on a regular schedule
+  if (!t.off && t.type === 'Upkeep' && t.repeat && !t.links.some((l) => l.kind === 'Service plan')) actions.push({ label: 'Get a service plan', onClick: servicePlan });
   const [main, ...others] = actions;
 
+  const kindPill = t.kind ? <StatusPill label={t.kind} tone={t.kind === 'Check-up' ? 'success' : 'info'} /> : <StatusPill label={t.type} tone="neutral" />;
   const pills = (
     <>
-      <StatusPill label={t.kind} tone={t.kind === 'Check-up' ? 'success' : 'info'} />
-      {t.overdue && <StatusPill label="Overdue" tone="danger" />}
+      <StatusPill label={t.status} tone={t.tone} />
+      {kindPill}
     </>
   );
-  // "Refrigerator · LG LRMVS3006S" → the name (card title on web) and the model
-  const [itemName, ...modelParts] = t.item.split(' · ');
-  const itemModel = modelParts.join(' · ');
-  // Review change: the Model row shows the item's own icon (a dryer for the dryer, a fridge for the fridge), as on
-  // Systems and appliances; anything not on that list is matched by its name (Electrical → an outlet)
-  const itemIcon = homeItems.find((i) => i.name.toLowerCase() === itemName.toLowerCase())?.icon ?? jobIconKind(itemName);
-  // "About" when it's a description, not a model (e.g. "concrete tile, 14 years old", "6 GFCI outlets…")
-  // Review change: the new homeowner hasn't added this item, so the row reads "Model | Not added" (was the demo
-  // homeowner's model or description, e.g. "Model | Trane XR14"); the card keeps the item type as its title
-  // Review change: a saved item's task (id "<item id>~<task>", _saved-tasks.ts) shows the model that was entered
-  const savedTask = id.includes('~');
-  const modelRow = fresh && !savedTask ? (
-    <DetailRow icon={<TaskIcon kind={itemIcon} />} label="Model" value="Not added" />
-  ) : (
-    // Review change: a room's material upkeep (id "room-<room>~<task>", _material-tasks.ts) shows the material, e.g. Tub and Shower · Tile
-    itemModel && <DetailRow icon={<TaskIcon kind={itemIcon} />} label={id.startsWith('room-') ? 'Material' : /^[A-Z]/.test(itemModel) ? 'Model' : 'About'} value={itemModel} />
+  const meta = (
+    <p className="hc-small hc-muted hc-c12-meta">
+      {t.ref} · {t.source}
+      {t.safety ? ' · Safety task' : ''}
+    </p>
   );
-  // Need a part? card, on web and mobile
-  const partCard = (extraClass?: string) =>
-    t.part && (
-      <Card className={['hc-c12-card hc-c12-card--part', extraClass].filter(Boolean).join(' ')} padding="large" gap={3}>
+
+  // The item card (maintenance plan tasks): the item's name as its title, its model, time and cost
+  const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
+  const itemModel = modelParts.join(' · ');
+  const itemIcon = homeItems.find((i) => i.name.toLowerCase() === itemName.toLowerCase())?.icon ?? jobIconKind(itemName);
+  const savedTask = id.includes('~');
+  const modelRow =
+    fresh && !savedTask ? (
+      <DetailRow icon={<TaskIcon kind={itemIcon} />} label="Model" value="Not added" />
+    ) : (
+      itemModel && <DetailRow icon={<TaskIcon kind={itemIcon} />} label={id.startsWith('room-') ? 'Material' : /^[A-Z]/.test(itemModel) ? 'Model' : 'About'} value={itemModel} />
+    );
+  const detailsCard = d ? (
+    <Card className={['hc-c12-card hc-c12-card--rows', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-details-title">
+      <h2 id="hc-c12-details-title" className="hc-large-bold">
+        {itemName}
+      </h2>
+      {modelRow}
+      <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value={d.time} />
+      <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value={d.cost} className="hc-c12-last-row" />
+    </Card>
+  ) : (
+    <Card className={['hc-c12-card hc-c12-card--rows', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-details-title">
+      <h2 id="hc-c12-details-title" className="hc-large-bold">
+        Details
+      </h2>
+      <DetailRow icon={<Icon name="tasks" size={20} />} label="Type" value={t.type} />
+      {t.system && <DetailRow icon={<TaskIcon kind={t.icon} />} label="For" value={t.system} />}
+      <DetailRow icon={<Icon name="information" size={20} />} label="Notes" value={t.notes ?? 'None'} className="hc-c12-last-row" />
+    </Card>
+  );
+
+  // Schedule: when it's due, how it repeats, when it was last done, and the buttons that change them
+  const lastDone = t.history.find((h) => h.what === 'Done');
+  const dueValue = t.snoozed
+    ? `${dayLabel(t.snoozed, true)} · snoozed (was ${dayLabel(t.due!)})`
+    : t.due
+      ? dayLabel(t.due, true)
+      : 'Someday (no due date)';
+  const scheduleCard = (
+    <Card className={['hc-c12-card hc-c12-card--rows', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-schedule-title">
+      <h2 id="hc-c12-schedule-title" className="hc-large-bold">
+        Schedule
+      </h2>
+      <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.off ? 'Turned off' : dueValue} />
+      <DetailRow icon={<Icon name="schedule" size={20} />} label="Repeats" value={t.repeat ? `${repeatLabel(t.repeat)} · ${countedLabel(t.repeat).toLowerCase()}` : 'Once'} />
+      <DetailRow
+        icon={<Icon name="check" size={20} />}
+        label="Last done"
+        value={lastDone ? `${dayLabel(lastDone.date, true)} · ${lastDone.by === 'You' ? 'by you' : lastDone.by}` : 'Not yet'}
+        className="hc-c12-last-row"
+      />
+      <div className="hc-c12-schedule-actions">
+        {!t.off && (
+          <Button variant="secondary" size="small" onClick={() => setDialog('snooze')}>
+            Snooze
+          </Button>
+        )}
+        {!t.off && t.repeat && t.due && (
+          <Button variant="secondary" size="small" onClick={() => setDialog('skip')}>
+            Skip this time
+          </Button>
+        )}
+        <Button variant="secondary" size="small" onClick={() => setDialog('schedule')}>
+          Change schedule
+        </Button>
+        {!t.off && (
+          <Button variant="tertiary" size="small" onClick={() => setDialog('off')}>
+            Turn off
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+
+  // Linked: everything this task is linked to, each opening its page; Link to… adds one
+  const linkedCard = (
+    <Card className={['hc-c12-card', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-linked-title">
+      <div className="hc-c12-card-head">
+        <h2 id="hc-c12-linked-title" className="hc-large-bold">
+          Linked
+        </h2>
+        <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => setDialog('link')}>
+          Link to…
+        </Button>
+      </div>
+      {t.links.length === 0 ? (
+        <p className="hc-medium hc-muted">Not linked to anything yet.</p>
+      ) : (
+        <ul className="hc-c12-links">
+          {t.links.map((l) => (
+            <li key={linkKey(l)} className="hc-c12-link">
+              <span className="hc-c12-link__icon" aria-hidden>
+                <Icon name={LINK_ICON[l.kind]} size={20} />
+              </span>
+              <button type="button" className="hc-c12-link__body hc-focus-ring" onClick={() => navigate(l.to)}>
+                <span className="hc-small hc-muted">
+                  {l.kind}
+                  {l.ref ? ` · ${l.ref}` : ''}
+                </span>
+                <span className="hc-medium-semibold">{l.title}</span>
+                {l.detail && <span className="hc-small hc-muted">{l.detail}</span>}
+              </button>
+              {l.kind !== 'Appliance' && l !== t.project && (
+                <button type="button" className="hc-c12-link__remove hc-focus-ring" aria-label={`Unlink ${l.title}`} title="Unlink" onClick={() => {
+                  unlinkTask(fresh, id, l);
+                  setNote(`Unlinked ${linkLabel(l)}.`);
+                }}>
+                  <Icon name="close" size={16} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+
+  const historyCard = (
+    <Card className={['hc-c12-card', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-history-title">
+      <h2 id="hc-c12-history-title" className="hc-large-bold">
+        History
+      </h2>
+      {t.history.length === 0 ? (
+        <p className="hc-medium hc-muted">Nothing yet. Each time it’s done, skipped or snoozed shows here.</p>
+      ) : (
+        <ul className="hc-c12-history">
+          {t.history.map((h, i) => (
+            <li key={`${h.date}-${h.what}-${i}`}>
+              <p className="hc-medium">
+                <span className="hc-medium-semibold">{h.what}</span> · {dayLabel(h.date, true)}
+                {h.by ? ` · ${h.by === 'You' ? 'you' : h.by}` : ''}
+              </p>
+              {h.note && <p className="hc-small hc-muted">{h.note}</p>}
+              {h.project && (
+                <Button variant="link" size="small" onClick={() => navigate(h.project!.to)}>
+                  {linkLabel(h.project)}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+
+  const partCard =
+    d?.part && (
+      <Card className={['hc-c12-card hc-c12-card--part', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3}>
         <h2 className="hc-large-bold">Need a part?</h2>
         <p className="hc-medium hc-muted">
-          {t.part.name} · {t.part.price} from our parts partner. HouseCue may earn a commission.
+          {d.part.name} · {d.part.price} from our parts partner. HouseCue may earn a commission.
         </p>
-        {/* Review change: the two buttons side by side (were stacked) */}
         <div className="hc-c12-part-actions">
           <Button>Buy from partner ↗</Button>
-          <Button variant="secondary" onClick={() => copyPart(t.part!.name)}>
+          <Button variant="secondary" onClick={() => copyPart(d.part!.name)}>
             Copy part number
           </Button>
         </div>
       </Card>
     );
-  const safetyNote = (
-    <Banner tone="warning" title="Safety first">
-      {t.safety}
+  const stepsCard = d && (
+    <Card className={['hc-c12-card hc-c12-steps', mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ')} padding="large" gap={3} aria-labelledby="hc-c12-steps-title">
+      <h2 id="hc-c12-steps-title" className="hc-large-bold">
+        Steps
+      </h2>
+      <ol className="hc-c12-steps__list">
+        {d.steps.map((s) => (
+          <li key={s} className="hc-medium">
+            {s}
+          </li>
+        ))}
+      </ol>
+      <Banner tone="warning" title="Safety first">
+        {d.safety}
+      </Banner>
+    </Card>
+  );
+  const noteBanner = note && (
+    <Banner tone="success" title={note}>
+      {' '}
     </Banner>
   );
+  const dialogEl = dialog && (
+    <TaskDialog
+      kind={dialog}
+      task={t}
+      fresh={fresh}
+      onDone={(m) => {
+        setDialog(null);
+        setNote(m);
+      }}
+      onCancel={() => setDialog(null)}
+    />
+  );
 
-  if (device === 'mobile') {
+  if (mobile) {
     return (
-      <MobileShell
-        header={{ title: 'Task' }}
-        // Review change: no "Reschedule or skip" link under the main button
-        bottom={<BottomActions primaryLabel={main.label} onPrimary={main.onClick} />}
-      >
+      <MobileShell header={{ title: 'Task' }} bottom={<BottomActions primaryLabel={main.label} onPrimary={main.onClick} />}>
         <h1 className="hc-h3">{t.title}</h1>
-        <div className="hc-c12-row">
-          {pills}
-          {/* Review change: an overdue task reads "Overdue since Nov 1 · …" (was "Due Overdue since Nov 1 · …") */}
-          <p className="hc-small hc-muted">{/^Overdue/.test(t.due) ? t.due : `Due ${t.due}`}</p>
-        </div>
-        {/* Review change: as on web, a card titled with the item's name, with an icon on each row (was untitled rows, with
-            an Item row) */}
-        <Card className="hc-c12-card hc-c12-card--rows hc-c12-card--mobile" padding="large" gap={3} aria-labelledby="hc-c12-details-title">
-          <h2 id="hc-c12-details-title" className="hc-large-bold">
-            {itemName}
-          </h2>
-          {modelRow}
-          <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value={t.time} />
-          <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value={t.cost} className="hc-c12-last-row" />
-        </Card>
-        {/* Review change: Steps is a card, like the item details card above it (was a plain section) */}
-        <Card className="hc-c12-card hc-c12-card--mobile hc-c12-steps" padding="large" gap={3} aria-labelledby="hc-c12-steps-title">
-          <h2 id="hc-c12-steps-title" className="hc-large-bold">
-            Steps
-          </h2>
-          <ol className="hc-c12-steps__list">
-            {t.steps.map((s) => (
-              <li key={s} className="hc-medium">
-                {s}
-              </li>
+        <div className="hc-c12-row">{pills}</div>
+        {meta}
+        {noteBanner}
+        {detailsCard}
+        {scheduleCard}
+        {linkedCard}
+        {stepsCard}
+        {partCard}
+        {historyCard}
+        {others.length > 0 && (
+          <div className="hc-c12-pair">
+            {others.map((a) => (
+              <Button key={a.label} variant="secondary" onClick={a.onClick}>
+                {a.label}
+              </Button>
             ))}
-          </ol>
-          {/* Review change: Safety first sits inside the Steps section, under the steps (was below it) */}
-          {safetyNote}
-        </Card>
-        {/* Review change: the part is the Need a part? card, as on web, after Steps (was a Part row in the details card
-            with a greyed-out Buy link) */}
-        {partCard('hc-c12-card--mobile')}
-        <div className="hc-c12-pair">
-          {others.map((a) => (
-            <Button key={a.label} variant="secondary" onClick={a.onClick}>
-              {a.label}
-            </Button>
-          ))}
-        </div>
+          </div>
+        )}
+        {dialogEl}
       </MobileShell>
     );
   }
@@ -211,40 +370,19 @@ function Task() {
   return (
     <WebShell nav={origin.nav}>
       <div className="hc-c12-web">
-        {/* Review change: the breadcrumb follows where the task was opened from: Plan, Home, or Home / … / <item> */}
         <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={origin.trail} current={t.title} />
         <div className="hc-c12-web__title">
           <h1 className="hc-h2">{t.title}</h1>
           {pills}
         </div>
+        {meta}
+        {noteBanner}
         <div className="hc-c12-web__cols">
           <div className="hc-c12-web__main">
-            {/* Review change: the details card (Item, Due, Time, Cost) is first, then Steps, then Need a part? (the
-                details card was in the right column) */}
-            {/* Review change: the item's name is the card's title (e.g. Refrigerator), its model is a row, and each row
-                has an icon (was an Item row with no title) */}
-            <Card className="hc-c12-card hc-c12-card--rows" padding="large" gap={3} aria-labelledby="hc-c12-details-title">
-              <h2 id="hc-c12-details-title" className="hc-large-bold">
-                {itemName}
-              </h2>
-              {modelRow}
-              <DetailRow icon={<Icon name="calendar" size={20} />} label="Due" value={t.due} />
-              <DetailRow icon={<Icon name="clock" size={20} />} label="Time" value={t.time} />
-              <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Cost" value={t.cost} className="hc-c12-last-row" />
-            </Card>
-            <Card className="hc-c12-card" padding="large" gap={3}>
-              <h2 className="hc-large-bold">Steps</h2>
-              {t.steps.map((s, i) => (
-                <p key={s} className="hc-medium">
-                  {i + 1}. {s}
-                </p>
-              ))}
-              {/* Review change: Safety first sits inside the Steps card, under the steps (was its own box below it) */}
-              {safetyNote}
-            </Card>
-            {partCard()}
-            {/* Review change: the action buttons sit under the last card, at the right, at their own widths, the main
-                one last (were full-width buttons in a card in a right column, with Reschedule · Skip this time links) */}
+            {detailsCard}
+            {stepsCard}
+            {partCard}
+            {historyCard}
             <div className="hc-c12-web__actions">
               {others.map((a) => (
                 <Button key={a.label} variant="secondary" onClick={a.onClick}>
@@ -254,8 +392,13 @@ function Task() {
               <Button onClick={main.onClick}>{main.label}</Button>
             </div>
           </div>
+          <aside className="hc-c12-web__side">
+            {scheduleCard}
+            {linkedCard}
+          </aside>
         </div>
       </div>
+      {dialogEl}
     </WebShell>
   );
 }

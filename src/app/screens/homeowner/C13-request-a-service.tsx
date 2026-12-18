@@ -657,7 +657,7 @@ function HomeownerRequest() {
             ) : fromProp ? (
               <ConsoleBreadcrumb {...propertyCrumb(propName)} current="New project" />
             ) : (
-              <ConsoleBreadcrumb parent={fromPlan ? 'Plan' : 'My projects'} parentTo={screenPath(fromPlan ? 'C11' : 'C40')} current="New project" />
+              <ConsoleBreadcrumb parent={fromPlan ? 'Tasks' : 'My projects'} parentTo={screenPath(fromPlan ? 'C11' : 'C40')} current="New project" />
             )}
             <h1 className="hc-h2">New project</h1>
             <p className="hc-medium hc-muted">Tell your agent what needs help. It drafts a brief for you to check before anything goes to pros.</p>

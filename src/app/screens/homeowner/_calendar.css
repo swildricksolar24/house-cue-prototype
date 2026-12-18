@@ -1,0 +1,9 @@
+/* Review change: the Calendar page (homeowner menu, after Messages) */
+.hc-cal__head { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-cal-month__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-cal-month__head p { margin: 0; }
+.hc-cal-month__nav { display: flex; gap: var(--hc-space-2); }
+.hc-c40-table.hc-cal-table thead th.hc-cal-col--item { width: 50%; }
+.hc-c40-table.hc-cal-table thead th.hc-cal-col--date { white-space: nowrap; }
+/* On the phone the Calendar switch has a line of its own above the search, Filter and Sort */
+.hc-mobile-shell .hc-dt__leading:has(.hc-cal-switch) { flex-basis: 100%; }

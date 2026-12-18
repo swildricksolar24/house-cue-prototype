@@ -266,7 +266,7 @@ export function taskOrigin(params: URLSearchParams) {
   if (params.get('from') === 'home') return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home' as const, trail: [] as Crumb[], carry: '&from=home' };
   // Review change: a saved job opened from My jobs (prototype/ownerJobs.ts) keeps My jobs as its start
   if (params.get('from') === 'jobs') return { parent: 'My projects', parentTo: screenPath('C40'), nav: 'jobs' as const, trail: [] as Crumb[], carry: '&from=jobs' };
-  return { parent: 'Plan', parentTo: screenPath('C11'), nav: 'plan' as const, trail: [] as Crumb[], carry: '' };
+  return { parent: 'Tasks', parentTo: screenPath('C11'), nav: 'plan' as const, trail: [] as Crumb[], carry: '' };
 }
 
 /**
@@ -309,7 +309,7 @@ export function jobTrail(taskId: string | null, params: URLSearchParams) {
   if (params.get('from') === 'plan') {
     const search = `from=plan${homeCarry(params)}`;
     return {
-      parent: 'Plan',
+      parent: 'Tasks',
       parentTo: screenPath('C11'),
       nav: 'plan' as const,
       trail: [{ label: 'New project', to: `${screenPath('C13')}?${search}` }],

@@ -187,3 +187,15 @@
 .hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--due { width: 12%; white-space: nowrap; }
 .hc-mobile-shell .hc-dt__leading:has(.hc-c11-viewswitch) { flex-basis: 100%; }
 .hc-c11-cals { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+
+/* Review change: Tasks (replaces Plan): Task · Type · Linked to · Due · Repeats · Status; five This year tiles (Snoozed
+   on a neutral background); New project and Add task side by side on the phone */
+.hc-c11-year__tiles:has(.hc-c11-year__snoozed) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hc-c11-year--mobile .hc-c11-year__tiles:has(.hc-c11-year__snoozed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hc-c11-year--mobile .hc-c11-year__due { grid-column: 1 / -1; }
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--task { width: 34%; min-width: 190px; }
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--linked { width: 24%; }
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--repeats { white-space: nowrap; }
+.hc-c11-linked { display: flex; flex-direction: column; min-width: 0; }
+.hc-c11-linked > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-c11-mobile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hc-space-2); }

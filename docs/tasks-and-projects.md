@@ -1,0 +1,128 @@
+# Tasks, projects and service plans: the model
+
+Agreed December 17, 2026. It replaces Plan with **Tasks**, keeps **Projects** for work with a pro, and adds **Service plans** for a pro on a regular schedule. Linking is the core of the design: every item says what it belongs to, and every link shows from both ends.
+
+## Decisions so far
+
+- **Tasks replace Plan.** Tasks are the maintenance plan made from the home and its appliances, plus tasks you add, reminders and follow-ups.
+- **Only pros have projects.** A project is a pro doing paid work: **Service** (repair or upkeep, with Emergency as an urgent Service) or **Purchase** (something new bought and put in by a pro). Buying something yourself is not a project: it goes on the appliance's record (receipt, warranty), and a task can follow from it.
+- **A project can have tasks inside it** (approve the quote, clear the area before the visit, pay the invoice).
+- **Recurring pro work is a service plan.** Each visit is its own project, linked to the plan's number ("SP-1042 · Visit 2 of 4").
+- **Reminders and follow-ups are tasks.** A follow-up is always linked to its project; a reminder can link to anything.
+- **A task given to a pro stays on the task list**, showing the pro and the project ("With Copperwick · visit Dec 3").
+
+## The items and their numbers
+
+Each item a person may mention (to a pro, to support, in a message) gets a short reference number, shown on its page and searchable everywhere.
+
+| Item | Number | What it is |
+|---|---|---|
+| Property | (its address) | A home or rental |
+| Room | — | A place in the property |
+| Appliance or system | A-#### | Something in the home that needs care |
+| Task | T-#### | Something to do, once or on repeat |
+| Project | PR-#### | A pro's paid work: Service or Purchase |
+| Service plan | SP-#### | An agreement with a pro: tasks covered, how often, price, term |
+| Quote, invoice, payment | Q-, INV-, PAY- | Kept with the project |
+| Document | D-#### | A file: receipt, warranty, permit, photo, policy |
+| Message thread | — | One per project (and one per service plan) |
+
+## How they link
+
+| From | To | How many | Example |
+|---|---|---|---|
+| Task | Property | exactly one | Every task belongs to a property |
+| Task | Room, appliance | none or one each | "Replace HVAC filter" → AC / Heat Pump |
+| Task | Project | none or one (now), plus past ones | Hired a pro: the task points to the project that does it |
+| Task | Service plan | none or one | The plan covers this task from now on |
+| Follow-up task | Project | exactly one | "Follow up on the water heater quote" → PR-2210 |
+| Reminder task | anything | none or one | "SRP rebate deadline" → the rebate; "Renew insurance" → the policy document |
+| Project | Property | exactly one | One project per property; a pro at two homes means two projects |
+| Project | Pro | exactly one | Only pros have projects |
+| Project | Tasks it does | none or many | One visit can do the coil cleaning and the filter change (the agent's bundle) |
+| Project | Tasks inside it | none or many | Approve the quote, pay the invoice, follow-ups |
+| Project | Appliances | none or many | Serviced, or put in (a Purchase adds a new appliance) |
+| Project | Service plan | none or one, with a visit number | SP-1042 · Visit 2 of 4 |
+| Service plan | Tasks it covers | one or many | Quarterly pest control; AC tune-up each spring and fall |
+| Service plan | Projects (visits) | many | One per visit, made from the plan's schedule |
+| Document | Property, appliance, task, project, service plan | one or more | A warranty on the appliance and on the Purchase project that put it in |
+| Coming replacement (Budget) | Appliance | exactly one | "Water heater · about 2028 · $1,650" |
+| Coming replacement (Budget) | Purchase project | none or one | Hiring a pro for it; signed off, the old appliance is made inactive |
+| Purchase project | Appliance replaced | none or one | The old one is made inactive (its history stays with it); the new one links to the project |
+
+### Rules
+
+1. **Both ends show the link.** A task shows its project; the project lists the tasks it does. An appliance lists its tasks, projects and documents. A service plan lists its tasks and its visits.
+2. **Links follow the work.**
+   - A project signed off marks the tasks it did as done, with the project's date, cost, invoice and photos on the task's history.
+   - The next time of a repeating task is then set.
+   - A cancelled project puts its tasks back to "To do" (with the pro and dates cleared), and says so on the task.
+3. **A service plan makes its visits.** Each visit is a project made ahead of time (for example 30 days before), linked to the plan and to the tasks due by then.
+   - Cancelling the plan cancels the visits that haven't happened. Its tasks go back to you, unless you hand them to another plan or pro.
+4. **Removing something asks about its links.**
+   - Removing an appliance offers to remove its tasks; its projects and documents stay, marked "appliance removed".
+   - A replaced appliance is made inactive, not removed: its history and links stay, and its repeating tasks are turned off.
+   - Removing a property takes everything with it (as now).
+5. **Nothing is linked twice the same way.** A task has one project at a time. A follow-up has exactly one project.
+6. **History is kept.** A repeating task keeps each time it was done, skipped or snoozed: who, when, and the project if a pro did it. This history feeds the Health Report and warranty claims.
+
+## A task's life
+
+- **Where it came from**:
+  - *Maintenance plan* (from the home and its appliances; shows why)
+  - *Added by you*
+  - *Suggested by a pro*
+  - *Suggested by the Agent*
+  - *From a project* (follow-ups and steps inside a project)
+- **Repeats**: once, or every N days, weeks, months or years, or by season. Each task is set to count from when it was last done (filters, cleaning) or to keep a fixed schedule (seasonal tasks).
+- **Due date**: optional. With no due date it's "Someday".
+- **Who does it**:
+  - You
+  - A household member, co-owner or caregiver
+  - A tenant (rental)
+  - A pro (through a project), or a service plan
+- **States**:
+  - To do, Due soon, Overdue
+  - Snoozed until a date
+  - Skipped (this time only; the next one follows the repeat)
+  - With a pro (linked project)
+  - Done
+  - Turned off (stops repeating)
+- **Snooze** moves this time by N days. **Skip** passes over this time. **Turn off** stops the repeat.
+- Safety tasks (smoke and CO alarms, dryer vent, water heater relief valve) warn before a skip or a long snooze.
+
+## Where links show in the app
+
+- **Every detail page** (task, project, service plan, appliance, document) has a **Linked** section: one row per link, with the item's icon, name, number and status, and the link opens it. **Link to…** adds one with a picker (search by name or number).
+- **Lists** (Tasks, Projects, the Calendar, an appliance's history) have a **Linked to** column or line ("PR-2210 · Copperwick" or "SP-1042 · Visit 2"), and Filter can pick by it ("With a pro", "In a service plan", one appliance).
+- **Search** (the side menu's search and each list's) finds an item by its number.
+- **The Calendar** shows tasks on their due dates and a project's dated events (visit, quote due, payment due), each opening its item.
+- **Messages** about a project carry its number; a follow-up made from a message links to that project.
+
+## Answered
+
+1. **Repeats** are set per task: counted from when it was last done (filters, cleaning) or kept to a fixed schedule (seasonal tasks).
+2. **Who sees what at home.**
+   - Household members (including co-owners and caregivers) see everything: tasks, projects, quotes, invoices, documents and messages.
+   - A tenant sees that a task went to a pro and whatever they need for it: the pro, the visit time, what to prepare, and the status.
+3. **What a pro sees.** Only their project: the tasks it does and the appliances involved, never the rest of the homeowner's tasks.
+4. **Reference numbers** show wherever they're needed to link things:
+   - detail pages and the Linked sections
+   - the Linked to line in lists
+   - messages, visits and invoices
+   - the Link to… picker and search
+
+   They're not on every row by default.
+5. **Replacing an appliance.**
+   - When a Purchase project replaces an appliance, the old one is made **inactive**. It keeps its own history and stays linked to its tasks, projects and documents.
+   - The new appliance starts fresh, linked to the Purchase project that put it in.
+   - The old appliance's repeating tasks are turned off. The new one gets its own from the maintenance plan.
+6. **Budget is not a task.**
+   - A coming replacement stays a Budget item (Coming Replacements), linked to its appliance.
+   - Hiring a pro for it makes a Purchase project, which links back to the Budget item.
+   - When that project is signed off, the item leaves Coming Replacements and the old appliance is made inactive.
+
+## Built so far (December 17, 2026)
+
+- Tasks replaces Plan (menu, property tab, phone tab): numbers, Type, Linked to, repeats, statuses, Add task, and the task page's Schedule, Linked and History (`_tasks.ts`, `_task-dialogs.tsx`, C11, C12). The Calendar takes its tasks, reminders and follow-ups from it.
+- Not yet: projects and service plans as their own records (PR- and SP- numbers on their pages, the tasks they do listed on them, one project per visit), DIY jobs moving out of Projects, Budget items linking to Purchase projects, and the tenant's and pro's views.

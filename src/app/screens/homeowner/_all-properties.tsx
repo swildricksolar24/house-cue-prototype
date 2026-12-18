@@ -26,7 +26,7 @@ import './_all-properties.css';
 // Review change: Budget too (Coming Replacements and Savings)
 export type AllKind = 'appliances' | 'documents' | 'plan' | 'jobs' | 'budget';
 
-const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', plan: 'Plan', jobs: 'Projects', budget: 'Budget' };
+const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', plan: 'Tasks', jobs: 'Projects', budget: 'Budget' };
 const EMPTY: Record<AllKind, string> = { appliances: 'No appliances', documents: 'No documents', plan: 'Nothing planned', jobs: 'No projects', budget: 'No replacements or savings' };
 const MOBILE_TAB = { appliances: 'house', documents: 'house', plan: 'plan', jobs: 'jobs', budget: 'house' } as const;
 

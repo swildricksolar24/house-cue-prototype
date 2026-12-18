@@ -19,7 +19,7 @@ export type NavItem<K extends string = string> = {
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 /** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
-export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'budget' | 'documents' | 'people' | 'help' | 'agent' | 'jobs' | 'account';
+export type HomeownerNavKey = 'home' | 'messages' | 'calendar' | 'findPro' | 'house' | 'appliances' | 'plan' | 'budget' | 'documents' | 'people' | 'help' | 'agent' | 'jobs' | 'account';
 
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
@@ -45,13 +45,15 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     { key: 'agent', label: 'Agent', icon: 'agent', to: '/agent' },
     // Review change: Messages (after Agent) and Find a Pro (above Property), web menu only, then a separator
     { key: 'messages', label: 'Messages', icon: 'chat', to: '/messages', webOnly: true },
+    // Review change: Calendar after Messages (web menu only): every task, project, follow-up and reminder on its day
+    { key: 'calendar', label: 'Calendar', icon: 'schedule', to: '/calendar', webOnly: true },
     { key: 'findPro', label: 'Find a Pro', icon: 'service', to: '/find-a-pro', webOnly: true, dividerAfter: true },
     // Review change: Home (the home's record, C95) under Agent
     // Review change: Property (was Home): the homeowner's properties, then each one's page
     { key: 'house', label: 'Property', icon: 'house', to: '/house', section: 'Overview' },
     // Review change: Appliances and Documents (web menu only): they open My Home's Appliances and Documents tabs
     { key: 'appliances', label: 'Appliances', icon: 'devices', to: '/appliances', webOnly: true },
-    { key: 'plan', label: 'Plan', icon: 'calendar', to: '/plan' },
+    { key: 'plan', label: 'Tasks', icon: 'checkbox-checked', to: '/plan' },
     { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/jobs' },
     // Review change: Records is gone from the menu (split up, screens/homeowner/_home-records.tsx); the separator is after Documents
     // Review change: Budget (Coming Replacements and Savings, for every property) before Documents
@@ -85,7 +87,7 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
  */
 export const homeownerSinglePropertyMenu: NavItem<HomeownerNavKey>[] = (() => {
   const get = (k: HomeownerNavKey) => roleNavItems.homeowner.find((i) => i.key === k)!;
-  return [get('home'), get('agent'), get('messages'), { ...get('house'), section: undefined }, get('findPro'), get('help'), get('account')];
+  return [get('home'), get('agent'), get('messages'), get('calendar'), { ...get('house'), section: undefined }, get('findPro'), get('help'), get('account')];
 })();
 
 /** Applies a `paths` override ({ key: '/route' }) to a nav config. */

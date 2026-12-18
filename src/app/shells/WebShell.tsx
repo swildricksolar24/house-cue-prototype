@@ -174,7 +174,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const menuPaths = useMenuPaths(r);
   // Review change: with two or more properties the Overview items read as plural (Properties, Plans), since each covers
   // every property; the phone tab bar keeps Property and Plan
-  const plural: Record<string, string> = { house: 'Properties', plan: 'Plans' };
+  const plural: Record<string, string> = { house: 'Properties' };
   const navItems = (single ? homeownerSinglePropertyMenu : r === 'homeowner' ? roleNavItems.homeowner.map((i) => ({ ...i, label: plural[i.key] ?? i.label })) : roleNavItems[r]) as NavItem<RoleNavKey[R]>[];
   const highlight = (single && ['appliances', 'plan', 'jobs', 'budget', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
   // Review change: the homeowner's side menu has no General section: Help is an icon at the bottom (with Dark Mode and

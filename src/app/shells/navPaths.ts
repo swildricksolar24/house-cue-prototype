@@ -26,6 +26,8 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   home: 'C08',
   // Review change: Messages opens the messages with a pro (C19), Find a Pro opens C56
   messages: 'C19',
+  // Review change: everything with a day, for all properties (_calendar.tsx)
+  calendar: 'C95?all=calendar',
   findPro: 'C56',
   // Review change: the Home page (C95), under Agent in the menu
   house: 'C95',

@@ -44,7 +44,7 @@ const TENANT_JOBS_NOTE =
  * Review change: the jobs a list shows, in its order (before the status buttons, search and paging), shared by the list
  * and by useProjectCount, so a property's Projects tab count always matches the projects on it
  */
-function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: TenantGroup[], pageSize?: number): TenantJob[] {
+export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: TenantGroup[], pageSize?: number): TenantJob[] {
   const { persona } = useTenantInvite();
   useTenantRequests(persona.tenantId);
   useRepairAnswers();

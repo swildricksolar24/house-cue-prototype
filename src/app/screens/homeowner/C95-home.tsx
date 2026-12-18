@@ -33,7 +33,8 @@ import type { ScreenProps } from '../registry';
 import AddSystems from './C05-add-systems';
 import DocumentVault from './C24-document-vault';
 import RoomsMaterials from './C63-rooms-materials';
-import MaintenanceCalendar, { usePlanTasks } from './C11-maintenance-calendar';
+import MaintenanceCalendar from './C11-maintenance-calendar';
+import { useTasks } from './_tasks';
 import MyJobs from './C40-my-jobs';
 import PeopleAndAccess from './C35-household-and-caregiver-access';
 import { ItemDialog } from './_item-dialog';
@@ -41,6 +42,7 @@ import { AllPropertiesPage, type AllKind } from './_all-properties';
 import { AllPeoplePage } from './_all-people';
 import { AddPropertyDialog } from './_add-property-dialog';
 import { BudgetBody } from './_budget';
+import { CalendarPage } from './_calendar';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { screenPath } from '../../prototype/journeys';
 import {
@@ -598,6 +600,7 @@ export default function Home(props: ScreenProps) {
   const all = params.get('all');
   if (all === 'appliances' || all === 'documents' || all === 'budget') return <AllPropertiesPage kind={all as AllKind} />;
   if (all === 'people') return <AllPeoplePage />;
+  if (all === 'calendar') return <CalendarPage />;
   // Review change: no Properties list until there's a second property: with one, Property is that property's page; with
   // none (the only one was removed), a page that asks you to add one first (an Add Property pop-up)
   if (!homes.length) return <NoPropertyPage />;
@@ -731,7 +734,7 @@ function PropertyPage(_: ScreenProps) {
     </>
   );
   // Review change: a count on every tab that lists things, the same number of rows the tab shows
-  const planCount = usePlanTasks().visible.length;
+  const planCount = useTasks().tasks.filter((t) => !t.off).length;
   const projectCount = useProjectCount();
   const docCount = homeDocCount(fresh);
 
@@ -769,7 +772,7 @@ function PropertyPage(_: ScreenProps) {
     // Projects show every property's)
     {
       id: 'plan',
-      label: 'Plan',
+      label: 'Tasks',
       count: hasRecords && !off ? planCount : undefined,
       content: off ? (
         none('Upkeep is off while this property is inactive. Reactivate it to plan upkeep again.')

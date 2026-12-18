@@ -173,3 +173,36 @@
 .hc-c12-card--mobile .hc-c12-part-actions > * { flex: 1; min-width: 0; }
 /* Review change: the task's action buttons under the last card, hugging the right */
 .hc-c12-web__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); }
+
+/* Review change: Tasks: the task's number and source under the title; Schedule, Linked and History cards */
+.hc-c12-meta { margin-top: calc(-1 * var(--hc-space-2)); }
+.hc-c12-schedule-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); padding-top: var(--hc-space-3); }
+.hc-c12-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-c12-links, .hc-c12-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-c12-link { display: flex; align-items: flex-start; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-c12-link:first-child { border-top: 0; padding-top: 0; }
+.hc-c12-link__icon {
+  flex: 0 0 auto; width: 36px; height: 36px; border-radius: var(--hc-radius-md); display: grid; place-items: center;
+  background: var(--hc-surface-subtle, var(--hc-page)); color: var(--hc-text-muted);
+}
+.hc-c12-link__body {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background: none; border: 0; padding: 0; color: var(--hc-text); cursor: pointer; border-radius: var(--hc-radius-sm);
+}
+.hc-c12-link__body:hover .hc-medium-semibold { text-decoration: underline; }
+.hc-c12-link__remove {
+  flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--hc-radius-pill);
+  background: none; color: var(--hc-text-muted); cursor: pointer;
+}
+.hc-c12-link__remove:hover { background: var(--hc-page); color: var(--hc-text); }
+.hc-c12-history > li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-c12-history > li:first-child { border-top: 0; padding-top: 0; }
+/* Review change: the app's area stacks the two columns (shells.css); on the task page Schedule and Linked come right
+   after the item card, before Steps, Need a part?, History and the buttons */
+.hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) { display: flex; flex-direction: column; }
+.hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__main,
+.hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__side { display: contents; }
+.hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > * > * { order: 2; width: 100%; }
+.hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__main > :first-child { order: 0; }
+.hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__side > * { order: 1; }
+.hc-web-shell--app .hc-c12-web__cols:has(.hc-c12-web__side) > .hc-c12-web__main > .hc-c12-web__actions { order: 3; width: auto; }

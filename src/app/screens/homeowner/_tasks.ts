@@ -1,0 +1,441 @@
+import { homeItems, planTaskDetails } from '../../data/sample';
+import { screenPath } from '../../prototype/journeys';
+import { useNewUser } from '../../prototype/newUser';
+import { markTaskDone, useOwnerJobs, type OwnerJob } from '../../prototype/ownerJobs';
+import { createSignal, loadJson, saveJson } from '../../prototype/store';
+import { homeTab, itemPath } from './_home-links';
+import { homeItemsFor } from './_items';
+import { OWNER_STAGE_LABEL, ownerJobHref } from './_owner-jobs';
+import { MONTH_INDEX, usePlanTasks, yearOf, type PlanTask } from './_plan-tasks';
+import { findPlanTask } from './_saved-tasks';
+import { OWNER_PAST_JOBS } from './_tenant-jobs';
+import type { TaskIconKind } from './_task-icon';
+
+/**
+ * Review change: Tasks (replaces Plan; docs/tasks-and-projects.md). Every task: the maintenance plan's (from the home and
+ * its appliances), the ones you add, reminders and follow-ups. Each has a reference number (T-####), a due date or none
+ * (Someday), a repeat (counted from when it's done, or kept to a fixed schedule), a status, its links (appliance,
+ * project, service plan, document, budget item) and its history (done, skipped, snoozed). Skip, snooze, turn off, change
+ * the schedule and link are saved for the visit (sessionStorage, prototype only). Not a screen.
+ */
+
+/** The prototype's today (the homeowner's sample data is set in mid-November 2026) */
+export const TODAY = '2026-11-18';
+
+export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
+export type Repeat = { every: number; unit: RepeatUnit; from: 'done' | 'fixed' };
+export type TaskType = 'Upkeep' | 'Your task' | 'Reminder' | 'Follow-up';
+export type TaskSource = 'Maintenance plan' | 'Added by you' | 'Suggested by a pro' | 'Suggested by the Agent' | 'From a project';
+export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'With a pro' | 'Someday' | 'Turned off';
+export type LinkKind = 'Appliance' | 'Project' | 'Service plan' | 'Document' | 'Budget item';
+export type TaskLink = { kind: LinkKind; id: string; ref?: string; title: string; detail?: string; to: string; added?: boolean };
+export type HistoryWhat = 'Done' | 'Skipped' | 'Snoozed' | 'Turned off' | 'Turned on' | 'Schedule changed' | 'Added';
+export type HistoryEntry = { date: string; what: HistoryWhat; by?: string; note?: string; project?: TaskLink; stamp?: string };
+
+export type Task = {
+  id: string;
+  ref: string;
+  title: string;
+  /** The task's own drawing (_task-icon.tsx), or an HC icon for reminders and follow-ups */
+  icon: TaskIconKind;
+  glyph?: 'chat' | 'notification' | 'tasks';
+  type: TaskType;
+  source: TaskSource;
+  /** The appliance or system, e.g. "AC / Heat Pump" ('' when none) */
+  system: string;
+  /** DIY / Pro / Check-up: who usually does it (upkeep only) */
+  kind?: 'DIY' | 'Pro' | 'Check-up';
+  /** The due date (YYYY-MM-DD) before any snooze; null is Someday */
+  due: string | null;
+  /** Snoozed to (YYYY-MM-DD), while that's after today */
+  snoozed?: string;
+  repeat: Repeat | null;
+  off: boolean;
+  /** A one-time task that's done (off the list) */
+  done: boolean;
+  status: TaskStatus;
+  tone: 'info' | 'success' | 'warning' | 'danger' | 'neutral';
+  /** Warn before skipping it or snoozing it long (smoke alarms, dryer vent…) */
+  safety: boolean;
+  links: TaskLink[];
+  history: HistoryEntry[];
+  /** The project it's with now (a pro hired for it), if any */
+  project?: TaskLink;
+  /** Any note the person added */
+  notes?: string;
+};
+
+/* ---------- dates ---------- */
+
+const MONTHS3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const parse = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const toDate = parse;
+export const addDays = (day: string, n: number) => {
+  const d = parse(day);
+  d.setDate(d.getDate() + n);
+  return iso(d);
+};
+export const addRepeat = (day: string, r: Pick<Repeat, 'every' | 'unit'>) => {
+  const d = parse(day);
+  if (r.unit === 'day') d.setDate(d.getDate() + r.every);
+  if (r.unit === 'week') d.setDate(d.getDate() + 7 * r.every);
+  if (r.unit === 'month') d.setMonth(d.getMonth() + r.every);
+  if (r.unit === 'year') d.setFullYear(d.getFullYear() + r.every);
+  return iso(d);
+};
+/** "Nov 28"; with the year when it isn't 2026 ("Jan 6, 2027") or when asked */
+export const dayLabel = (day: string, withYear?: boolean) => {
+  const d = parse(day);
+  const y = d.getFullYear();
+  return `${MONTHS3[d.getMonth()]} ${d.getDate()}${withYear || y !== 2026 ? `, ${y}` : ''}`;
+};
+export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000);
+
+const UNIT_WORD: Record<RepeatUnit, string> = { day: 'day', week: 'week', month: 'month', year: 'year' };
+/** "Every 3 months" / "Every year" / "Once" */
+export const repeatLabel = (r: Repeat | null) => {
+  if (!r) return 'Once';
+  if (r.every === 1) return `Every ${UNIT_WORD[r.unit]}`;
+  return `Every ${r.every} ${UNIT_WORD[r.unit]}s`;
+};
+export const countedLabel = (r: Repeat) => (r.from === 'done' ? 'Counted from when it’s done' : 'On a fixed schedule');
+
+/** The repeat in a Care Library due line: "every 90 days", "every 2 weeks", "every month", "twice a year" */
+function parseRepeat(text: string, from: Repeat['from']): Repeat | null {
+  if (/twice a year/i.test(text)) return { every: 6, unit: 'month', from };
+  const m = text.match(/every\s+(\d+\s+)?(day|week|month|year)s?/i);
+  if (!m) return null;
+  const every = m[1] ? Number(m[1]) : 1;
+  const unit = m[2].toLowerCase() as RepeatUnit;
+  // 12 months reads as a year; 90 days as 3 months
+  if (unit === 'month' && every === 12) return { every: 1, unit: 'year', from };
+  if (unit === 'day' && every === 90) return { every: 3, unit: 'month', from };
+  return { every, unit, from };
+}
+
+/* ---------- reference numbers ---------- */
+
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+/** A short, steady number for an item: "T-4821" */
+export const refNumber = (prefix: 'T' | 'PR' | 'SP' | 'A' | 'D' | 'B', id: string) => `${prefix}-${1000 + (hash(id) % 9000)}`;
+
+/* ---------- what can be linked ---------- */
+
+const messages = () => screenPath('C19', 'homeowner');
+const plans = () => screenPath('C70', 'homeowner');
+const jobPage = (id: string) => `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(id)}&from=jobs`;
+
+/** Projects the sample tasks' follow-ups are about (a pro quoting or visiting now) */
+const SAMPLE_PROJECTS: TaskLink[] = [
+  { kind: 'Project', id: 'pr-water-heater', ref: 'PR-2214', title: 'Water heater replacement', detail: 'Copperwick Pipe Co. · Quote sent', to: messages() },
+  { kind: 'Project', id: 'pr-hvac-visit', ref: 'PR-2231', title: 'HVAC care · Visit 1 of 2', detail: 'Desert Air · SP-1042', to: plans() },
+  { kind: 'Project', id: 'pr-roof-coating', ref: 'PR-2240', title: 'Roof coating', detail: 'Getting quotes · 2 pros asked', to: messages() },
+];
+const SERVICE_PLANS: TaskLink[] = [
+  { kind: 'Service plan', id: 'desert-air', ref: 'SP-1042', title: 'Desert Air · HVAC care', detail: 'Twice a year · $15/mo', to: plans() },
+  { kind: 'Service plan', id: 'glasswing', ref: 'SP-1043', title: 'Glasswing Pools · Monthly', detail: 'Paused · $95/mo', to: plans() },
+];
+const DOCUMENTS: TaskLink[] = [
+  { kind: 'Document', id: 'wh-warranty', title: 'Rheem water heater warranty', detail: 'Water Heater · ends Jun 2026', to: homeTab('documents') },
+  { kind: 'Document', id: 'manual', title: 'Trane XR14 owner’s manual', detail: 'AC / Heat Pump', to: homeTab('documents') },
+  { kind: 'Document', id: 'insurance', title: 'Home insurance policy', detail: 'Ends Jan 15, 2027', to: homeTab('documents') },
+  { kind: 'Document', id: 'dishwasher-warranty', title: 'Bosch dishwasher warranty', detail: 'Dishwasher · ends Feb 2027', to: homeTab('documents') },
+  { kind: 'Document', id: 'ac-invoice', title: 'AC tune-up invoice', detail: 'Zephyrline HVAC · Mar 12, 2025', to: homeTab('documents') },
+  { kind: 'Document', id: 'inspection', title: 'Home inspection report', detail: 'Mar 2023', to: homeTab('documents') },
+].map((d): TaskLink => ({ ...d, kind: 'Document', ref: refNumber('D', d.id) }));
+const BUDGET_ITEMS: TaskLink[] = [
+  { kind: 'Budget item', id: 'srp-rebate', title: 'SRP AC rebate', detail: '$400 · needs the AHRI certificate', to: homeTab('budget') },
+  { kind: 'Budget item', id: 'rheem-rebate', title: 'Rheem water heater rebate', detail: '$150 · needs proof of purchase', to: homeTab('budget') },
+  { kind: 'Budget item', id: 'replace-water-heater', title: 'Water heater replacement', detail: 'Coming replacement · about 2028', to: homeTab('budget') },
+].map((b): TaskLink => ({ ...b, kind: 'Budget item', ref: refNumber('B', b.id) }));
+
+const applianceLink = (name: string, fresh: boolean): TaskLink | undefined => {
+  const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === name.toLowerCase());
+  return item && { kind: 'Appliance', id: item.id, ref: refNumber('A', item.id), title: item.name, detail: item.model === 'Not added' ? item.where : `${item.model} · ${item.where}`, to: itemPath(item.id) };
+};
+const pastProject = (id: string): TaskLink | undefined => {
+  const j = OWNER_PAST_JOBS.find((x) => x.id === id);
+  return j && { kind: 'Project', id: j.id, ref: refNumber('PR', j.id), title: j.title, detail: j.vendor, to: jobPage(j.id) };
+};
+const ownerProject = (j: OwnerJob): TaskLink => ({
+  kind: 'Project',
+  id: j.id,
+  ref: refNumber('PR', j.id),
+  title: j.title,
+  detail: [j.proName, OWNER_STAGE_LABEL[j.stage]].filter(Boolean).join(' · '),
+  to: ownerJobHref(j, 'plan'),
+});
+
+/** Everything a task can be linked to, by kind (Link to…, and Add task's project) */
+export function useLinkables(): Record<LinkKind, TaskLink[]> {
+  const fresh = useNewUser() === 'homeowner';
+  const { jobs } = useOwnerJobs();
+  return {
+    Appliance: homeItemsFor(fresh).map((i) => applianceLink(i.name, fresh)!).filter(Boolean),
+    Project: [
+      ...jobs.map(ownerProject),
+      ...(fresh ? [] : [...SAMPLE_PROJECTS, ...OWNER_PAST_JOBS.filter((j) => j.vendor && j.vendor !== 'You').map((j) => pastProject(j.id)!)]),
+    ],
+    'Service plan': fresh ? [] : SERVICE_PLANS,
+    Document: fresh ? [] : DOCUMENTS,
+    'Budget item': fresh ? [] : BUDGET_ITEMS,
+  };
+}
+export const linkKey = (l: Pick<TaskLink, 'kind' | 'id'>) => `${l.kind}:${l.id}`;
+export const linkLabel = (l: TaskLink) => [l.ref, l.title].filter(Boolean).join(' · ');
+
+/* ---------- the sample tasks' extra facts ---------- */
+
+type Sample = { from?: Repeat['from']; safety?: boolean; source?: TaskSource; history?: HistoryEntry[]; links?: TaskLink[] };
+const you = 'You';
+const SAMPLE: Record<string, Sample> = {
+  'dryer-vent': { safety: true, history: [{ date: '2024-10-14', what: 'Done', by: 'Cactus Duct Pros', project: pastProject('past-dryer-vent') }] },
+  'hvac-filter': {
+    history: [
+      { date: '2026-08-28', what: 'Done', by: you },
+      { date: '2026-05-30', what: 'Done', by: you },
+      { date: '2026-03-01', what: 'Skipped', by: you, note: 'Changed it early, with the tune-up' },
+    ],
+    links: [DOCUMENTS[1]],
+  },
+  'pool-basket': { history: [{ date: '2026-11-02', what: 'Done', by: you }, { date: '2026-10-19', what: 'Snoozed', by: you, note: '3 days' }] },
+  gfci: { from: 'fixed', safety: true, history: [{ date: '2025-11-30', what: 'Done', by: you }] },
+  'flush-wh': { from: 'fixed', safety: true, history: [{ date: '2024-12-02', what: 'Done', by: 'Ironwood Plumbing', project: pastProject('past-water-heater-flush') }], links: [DOCUMENTS[0]] },
+  coils: { from: 'fixed', history: [{ date: '2025-03-12', what: 'Done', by: 'Zephyrline HVAC', project: pastProject('past-ac-tuneup') }], links: [SERVICE_PLANS[0]] },
+  'roof-check': { from: 'fixed', history: [{ date: '2026-06-12', what: 'Done', by: you }] },
+  'smoke-test': { from: 'fixed', safety: true, history: [{ date: '2026-11-01', what: 'Done', by: you }, { date: '2026-10-01', what: 'Done', by: you }] },
+  'fan-direction': { from: 'fixed', history: [{ date: '2026-06-01', what: 'Done', by: you }] },
+  'irrigation-winter': { from: 'fixed', source: 'Suggested by the Agent' },
+  'softener-salt': { history: [{ date: '2026-10-29', what: 'Done', by: you }] },
+  'washer-filter': { history: [{ date: '2026-10-12', what: 'Done', by: you }] },
+  'dishwasher-filter': { history: [{ date: '2026-09-20', what: 'Skipped', by: you, note: 'Ran a cleaning cycle instead' }, { date: '2025-09-22', what: 'Done', by: you }] },
+  'fridge-filter': { history: [{ date: '2026-08-03', what: 'Done', by: you }] },
+  'garage-rollers': { from: 'fixed', source: 'Suggested by a pro', history: [{ date: '2025-04-22', what: 'Done', by: 'Ocotillo Garage Doors', project: pastProject('past-garage-tuneup') }] },
+};
+
+/** Reminders and follow-ups for the sample homeowner */
+type Extra = Omit<CustomTask, 'created'>;
+const SAMPLE_EXTRAS: Extra[] = [
+  { id: 'fu-water-heater', title: 'Follow up on the water heater quote', type: 'Follow-up', source: 'From a project', system: 'Water Heater', icon: 'water-heater', due: '2026-12-19', repeat: null, links: [SAMPLE_PROJECTS[0]] },
+  { id: 'fu-ac-tuneup', title: 'Check in after the AC tune-up', type: 'Follow-up', source: 'From a project', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2026-12-22', repeat: null, links: [SAMPLE_PROJECTS[1], SERVICE_PLANS[0]] },
+  { id: 'fu-roof-quote', title: 'Ask for a second roof coating quote', type: 'Follow-up', source: 'Suggested by the Agent', system: 'Roof', icon: 'roof', due: '2027-01-06', repeat: null, links: [SAMPLE_PROJECTS[2]] },
+  { id: 'rm-insurance', title: 'Renew home insurance', type: 'Reminder', source: 'Added by you', system: '', icon: 'alert', due: '2027-01-08', repeat: { every: 1, unit: 'year', from: 'fixed' }, links: [DOCUMENTS[2]] },
+  { id: 'rm-dishwasher-warranty', title: 'Dishwasher warranty ends', type: 'Reminder', source: 'Suggested by the Agent', system: 'Dishwasher', icon: 'dishwasher', due: '2027-02-10', repeat: null, links: [DOCUMENTS[3]], notes: 'Claim anything that’s wrong before it ends.' },
+  { id: 'rm-srp-rebate', title: 'SRP AC rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2027-03-31', repeat: null, links: [BUDGET_ITEMS[0]] },
+  { id: 'rm-rheem-rebate', title: 'Rheem water heater rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'Water Heater', icon: 'water-heater', due: '2027-06-30', repeat: null, links: [BUDGET_ITEMS[1]] },
+];
+
+/* ---------- what's saved for the visit ---------- */
+
+type TaskState = {
+  due?: string | null;
+  repeat?: Repeat | null;
+  snoozed?: string;
+  off?: boolean;
+  doneOnce?: boolean;
+  history?: HistoryEntry[];
+  links?: TaskLink[];
+  unlinked?: string[];
+};
+export type CustomTask = {
+  id: string;
+  title: string;
+  type: TaskType;
+  source: TaskSource;
+  system: string;
+  icon: TaskIconKind;
+  due: string | null;
+  repeat: Repeat | null;
+  links: TaskLink[];
+  notes?: string;
+  created: string;
+};
+
+const signal = createSignal();
+const stateKey = (fresh: boolean) => `hc-task-state${fresh ? '-new' : ''}`;
+const customKey = (fresh: boolean) => `hc-custom-tasks${fresh ? '-new' : ''}`;
+const allState = (fresh: boolean) => loadJson<Record<string, TaskState>>('session', stateKey(fresh), {});
+const customTasks = (fresh: boolean) => loadJson<CustomTask[]>('session', customKey(fresh), []);
+function patch(fresh: boolean, id: string, change: (s: TaskState) => TaskState) {
+  const all = allState(fresh);
+  saveJson('session', stateKey(fresh), { ...all, [id]: change(all[id] ?? {}) });
+  signal.emit();
+}
+const withEntry = (s: TaskState, e: HistoryEntry): TaskState => ({ ...s, history: [e, ...(s.history ?? [])] });
+
+/** Mark done: a repeating task gets its next date (from today, or from its due date on a fixed schedule); a one-time task leaves the list */
+export function completeTask(fresh: boolean, t: Task, stamp?: string) {
+  if (stamp && (allState(fresh)[t.id]?.history ?? []).some((h) => h.stamp === stamp)) return;
+  markTaskDone(t.id);
+  patch(fresh, t.id, (s) => {
+    const next = t.repeat ? addRepeat(t.repeat.from === 'done' || !t.due ? TODAY : t.due, t.repeat) : s.due;
+    return withEntry({ ...s, due: next, snoozed: undefined, doneOnce: !t.repeat }, { date: TODAY, what: 'Done', by: you, stamp, project: t.project });
+  });
+}
+/** Skip this time: the next one follows the repeat */
+export function skipTask(fresh: boolean, t: Task) {
+  if (!t.repeat || !t.due) return;
+  const repeat = t.repeat;
+  patch(fresh, t.id, (s) => withEntry({ ...s, due: addRepeat(t.due!, repeat), snoozed: undefined }, { date: t.due!, what: 'Skipped', by: you }));
+}
+/** Snooze this time by n days (from its due date, or from today when it's already due) */
+export function snoozeTask(fresh: boolean, t: Task, days: number) {
+  const base = t.snoozed ?? (t.due && t.due > TODAY ? t.due : TODAY);
+  const until = addDays(base, days);
+  patch(fresh, t.id, (s) => withEntry({ ...s, snoozed: until }, { date: TODAY, what: 'Snoozed', by: you, note: `${days === 1 ? '1 day' : `${days} days`}, to ${dayLabel(until)}` }));
+  return until;
+}
+export function setSchedule(fresh: boolean, t: Task, due: string | null, repeat: Repeat | null) {
+  patch(fresh, t.id, (s) => withEntry({ ...s, due, repeat, snoozed: undefined }, { date: TODAY, what: 'Schedule changed', by: you, note: `${due ? `Due ${dayLabel(due)}` : 'No due date'} · ${repeatLabel(repeat)}` }));
+}
+export function setTaskOff(fresh: boolean, t: Task, off: boolean) {
+  patch(fresh, t.id, (s) => withEntry({ ...s, off }, { date: TODAY, what: off ? 'Turned off' : 'Turned on', by: you }));
+}
+export function linkTask(fresh: boolean, id: string, link: TaskLink) {
+  patch(fresh, id, (s) => ({ ...s, links: [...(s.links ?? []).filter((l) => linkKey(l) !== linkKey(link)), { ...link, added: true }], unlinked: (s.unlinked ?? []).filter((k) => k !== linkKey(link)) }));
+}
+export function unlinkTask(fresh: boolean, id: string, link: TaskLink) {
+  patch(fresh, id, (s) => ({ ...s, links: (s.links ?? []).filter((l) => linkKey(l) !== linkKey(link)), unlinked: [...(s.unlinked ?? []), linkKey(link)] }));
+}
+export function addTask(fresh: boolean, t: Omit<CustomTask, 'id' | 'created'>) {
+  const id = `task-${Date.now()}`;
+  saveJson('session', customKey(fresh), [...customTasks(fresh), { ...t, id, created: TODAY }]);
+  signal.emit();
+  return id;
+}
+
+/* ---------- the list ---------- */
+
+const STATUS_TONE: Record<TaskStatus, Task['tone']> = {
+  'To do': 'info',
+  'Due soon': 'warning',
+  Overdue: 'danger',
+  Snoozed: 'neutral',
+  'With a pro': 'success',
+  Someday: 'neutral',
+  'Turned off': 'neutral',
+};
+function statusOf(t: Pick<Task, 'off' | 'project' | 'links' | 'snoozed' | 'due'>): TaskStatus {
+  if (t.off) return 'Turned off';
+  if (t.project || t.links.some((l) => l.kind === 'Service plan')) return 'With a pro';
+  if (t.snoozed && t.snoozed > TODAY) return 'Snoozed';
+  if (!t.due) return 'Someday';
+  if (t.due < TODAY) return 'Overdue';
+  if (daysBetween(TODAY, t.due) <= 14) return 'Due soon';
+  return 'To do';
+}
+/** The date the list shows and sorts by: the snooze, else the due date */
+export const shownDue = (t: Task) => (t.snoozed && t.snoozed > TODAY ? t.snoozed : t.due);
+
+const planDue = (p: PlanTask) => iso(new Date(yearOf(p.month), MONTH_INDEX[p.month], p.day));
+const seasonal = (title: string) => /winter|summer|season|fan|smoke|irrigation|watering/i.test(title);
+
+/** Every task for the homeowner, with what's saved this visit applied; `tasks` leaves out the one-time tasks that are done */
+export function useTasks() {
+  signal.useChanges();
+  const fresh = useNewUser() === 'homeowner';
+  const { allTasks } = usePlanTasks();
+  const { jobs } = useOwnerJobs();
+  const state = allState(fresh);
+
+  const build = (base: {
+    id: string;
+    title: string;
+    icon: TaskIconKind;
+    glyph?: Task['glyph'];
+    type: TaskType;
+    source: TaskSource;
+    system: string;
+    kind?: Task['kind'];
+    due: string | null;
+    repeat: Repeat | null;
+    safety?: boolean;
+    links: TaskLink[];
+    history?: HistoryEntry[];
+    notes?: string;
+  }): Task => {
+    const s = state[base.id] ?? {};
+    const job = jobs.find((j) => j.task === base.id);
+    const project = job && ownerProject(job);
+    const appliance = base.system ? applianceLink(base.system, fresh) : undefined;
+    const links = [...(appliance ? [appliance] : []), ...base.links, ...(project ? [project] : []), ...(s.links ?? [])].filter(
+      (l, i, all) => !(s.unlinked ?? []).includes(linkKey(l)) && all.findIndex((x) => linkKey(x) === linkKey(l)) === i,
+    );
+    const due = s.due !== undefined ? s.due : base.due;
+    const repeat = s.repeat !== undefined ? s.repeat : base.repeat;
+    const snoozed = s.snoozed && s.snoozed > TODAY ? s.snoozed : undefined;
+    const draft = { off: !!s.off, project: project && job!.stage !== 'draft' ? project : undefined, links, snoozed, due };
+    const status = statusOf(draft);
+    return {
+      ...base,
+      ref: refNumber('T', base.id),
+      due,
+      repeat,
+      snoozed,
+      off: !!s.off,
+      done: !!s.doneOnce && !repeat,
+      status,
+      tone: STATUS_TONE[status],
+      safety: !!base.safety,
+      links,
+      project,
+      history: [...(s.history ?? []), ...(base.history ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1)),
+    };
+  };
+
+  const upkeep = allTasks.map((p) => {
+    const d = findPlanTask(p.id) ?? planTaskDetails[p.id];
+    const sample = SAMPLE[p.id] ?? {};
+    const from = sample.from ?? (seasonal(p.title) ? 'fixed' : 'done');
+    const system = (d?.item ?? p.meta).split(' · ')[0];
+    return build({
+      id: p.id,
+      title: p.title,
+      icon: p.icon,
+      type: 'Upkeep',
+      source: sample.source ?? 'Maintenance plan',
+      system,
+      kind: d?.kind,
+      due: planDue(p),
+      repeat: d ? parseRepeat(d.due, from) : null,
+      safety: sample.safety ?? /smoke|carbon|dryer vent|relief valve|gfci/i.test(p.title),
+      links: sample.links ?? [],
+      history: sample.history,
+    });
+  });
+  const extras = [...(fresh ? [] : SAMPLE_EXTRAS), ...customTasks(fresh)].map((c) =>
+    build({ ...c, glyph: c.type === 'Follow-up' ? 'chat' : c.type === 'Reminder' ? 'notification' : c.system ? undefined : 'tasks', history: 'created' in c ? [{ date: (c as CustomTask).created, what: 'Added' as const, by: you }] : [] }),
+  );
+  const all = [...upkeep, ...extras].sort((a, b) => {
+    // Turned off last, then by the date shown (Someday after the dated ones)
+    if (a.off !== b.off) return a.off ? 1 : -1;
+    const x = shownDue(a) ?? '9999';
+    const y = shownDue(b) ?? '9999';
+    return x < y ? -1 : x > y ? 1 : a.title.localeCompare(b.title);
+  });
+  const tasks = all.filter((t) => !t.done);
+  const thisYear = (what: HistoryWhat) => all.reduce((n, t) => n + t.history.filter((h) => h.what === what && h.date.startsWith('2026')).length, 0);
+  const stats = {
+    done: thisYear('Done'),
+    skipped: thisYear('Skipped'),
+    snoozed: tasks.filter((t) => t.status === 'Snoozed').length,
+    withPro: tasks.filter((t) => t.status === 'With a pro').length,
+    dueThisMonth: tasks.filter((t) => !t.off && shownDue(t)?.startsWith(TODAY.slice(0, 7))).length,
+  };
+  return { fresh, all, tasks, stats };
+}
+
+/** One task by id (the task page) */
+export function useTask(id: string | null) {
+  const { all, fresh } = useTasks();
+  return { task: all.find((t) => t.id === id), fresh };
+}
+
+/** For the Add task form */
+export const SYSTEM_NAMES = (fresh: boolean) => homeItemsFor(fresh).map((i) => i.name);
+export const iconForSystem = (name: string, fresh: boolean): TaskIconKind =>
+  (homeItemsFor(fresh).find((i) => i.name === name)?.icon as TaskIconKind | undefined) ?? (homeItems.find((i) => i.name === name)?.icon as TaskIconKind | undefined) ?? 'wrench';

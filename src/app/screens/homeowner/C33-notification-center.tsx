@@ -53,7 +53,7 @@ const notices: Notice[] = [
     to: 'C16',
   },
   { id: 'agent', group: 'Today', title: 'Your agent emailed 5 HVAC pros', meta: 'Agent · 9:14 AM', icon: 'chat', tag: 'Agent', tone: 'info', webOnly: true, to: 'C10' },
-  { id: 'filter', group: 'Earlier', title: 'Filter change due Nov 28', meta: 'Plan · Yesterday', icon: 'tasks', tag: 'Task', tone: 'neutral', to: 'C11' },
+  { id: 'filter', group: 'Earlier', title: 'Filter change due Nov 28', meta: 'Tasks · Yesterday', icon: 'tasks', tag: 'Task', tone: 'neutral', to: 'C11' },
   { id: 'warranty', group: 'Earlier', title: 'Warranty ends in 30 days', meta: 'Water Heater · Nov 3', icon: 'shield', tag: 'Warranty', tone: 'success', to: 'C25' },
   { id: 'export', group: 'Earlier', title: 'Your data export is ready', meta: 'Settings · Nov 1', icon: 'document', tag: 'Account', tone: 'neutral', webOnly: true, to: 'C34' },
 ];
