@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
@@ -6,6 +7,7 @@ import { showShortcuts } from '../prototype/DemoTools';
 import { openDemoUser, type DemoRole } from '../prototype/demoUser';
 import { stepPath } from '../prototype/journeys';
 import { NEW_USER_LABEL } from '../prototype/newUser';
+import { ProfileDialog } from '../prototype/ProfileDialog';
 // The onboarding pop-up (scrim, panel, ×); no shared HC/Dialog component exists yet
 import { Dialog } from '../screens/homeowner/_onboarding';
 import './WhoUsesDialog.css';
@@ -41,6 +43,8 @@ type User = {
  */
 export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: () => void }) {
   const navigate = useNavigate();
+  // Review change: Create New Profile (prototype/profiles.ts) opens in place of this pop-up
+  const [creating, setCreating] = useState(false);
   const start = (role: DemoRole, kind: 'new' | 'current') => {
     onClose();
     navigate(openDemoUser(role, kind));
@@ -88,6 +92,8 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
     },
   ];
 
+  if (creating) return <ProfileDialog onCancel={() => setCreating(false)} />;
+
   return (
     <Dialog
       title="Who uses HouseCue"
@@ -95,9 +101,15 @@ export function WhoUsesDialog({ mobile, onClose }: { mobile: boolean; onClose: (
       className={`hc-who${mobile ? ' hc-who--mobile' : ''}`}
       onClose={onClose}
       actions={
-        <Button variant="secondary" size="large" fullWidth={mobile} onClick={onClose}>
-          Close
-        </Button>
+        <>
+          {/* Review change (prototype): a setup of your own, e.g. a homeowner with 3 properties and a Pro business */}
+          <Button variant="secondary" size="large" fullWidth={mobile} onClick={() => setCreating(true)}>
+            Create New Profile
+          </Button>
+          <Button variant="secondary" size="large" fullWidth={mobile} onClick={onClose}>
+            Close
+          </Button>
+        </>
       }
     >
       <p className="hc-medium hc-muted">One home record, shared with the people who look after it.</p>

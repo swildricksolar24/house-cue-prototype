@@ -481,3 +481,8 @@
 /* Review change: which kind of account you're signed in as, under the header */
 .hc-proto-demo__signed-in { margin: 0; color: var(--hc-text-muted); }
 .hc-proto-demo__signed-in > span { color: var(--hc-text); }
+
+/* Review change: test profiles on the shortcuts panel (profiles.ts): the picker, Create New Profile, Reset / Copy Link */
+.hc-proto-demo__profiles > p { margin: 0; }
+.hc-proto-demo__profile-row { display: flex; gap: var(--hc-space-2); }
+.hc-proto-demo__profile-row > * { flex: 1 1 0; min-width: 0; }

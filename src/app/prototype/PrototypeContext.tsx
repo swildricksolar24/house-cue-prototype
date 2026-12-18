@@ -100,6 +100,14 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** Review change: lays its content out as web whatever the phone view switch says, for the prototype's own tools that
+ *  sit outside the phone frame (Create New Profile) */
+export function AsWeb({ children }: { children: ReactNode }) {
+  const v = useContext(Ctx);
+  const value = useMemo(() => (v ? { ...v, device: 'web' as Device } : v), [v]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 export function usePrototype() {
   const v = useContext(Ctx);
   if (!v) throw new Error('usePrototype must be used inside <PrototypeProvider>');

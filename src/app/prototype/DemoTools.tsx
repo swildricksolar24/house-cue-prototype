@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Icon } from '../../components/Icon/Icon';
+import { Select } from '../../components/Select/Select';
 import { Switch } from '../../components/Switch/Switch';
 import { setSignedInAs, type SignedInAs } from './accounts';
 import { setAgentPaused, useAgentPaused } from './agentPaused';
@@ -25,6 +26,8 @@ import { getActiveUser, screenPath } from './journeys';
 import { NewPagesList } from './newScreens';
 import { setPageLoading, usePageLoadingSetting } from './pageLoading';
 import { usePrototype } from './PrototypeContext';
+import { ProfileDialog } from './ProfileDialog';
+import { PRESETS, deleteProfile, describeProfile, getCurrentProfile, openProfile, profileLink, useSavedProfiles } from './profiles';
 
 /** Review change: the demo accounts on the shortcuts panel, always listed in this order (Homeowner first, then Landlord
  *  and Tenant; review change); each opens its own sign in */
@@ -290,6 +293,23 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
       );
   const otherShortcuts = labels.flatMap((label, i) => (USER_LABELS.includes(label) ? [] : [{ label, i }]));
   const [open, setOpenState] = useState<boolean>(() => read('hc-proto-demo-open', true));
+  // Review change: test profiles (profiles.ts): the one this tab opened, the saved ones, Create New Profile
+  const savedProfiles = useSavedProfiles();
+  const profile = getCurrentProfile();
+  const [creating, setCreating] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const profiles = [...PRESETS, ...savedProfiles];
+  const savedCurrent = profile && savedProfiles.some((s) => s.id === profile.id);
+  const copyLink = () => {
+    if (!profile) return;
+    navigator.clipboard?.writeText(profileLink(profile)).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2000);
+      },
+      () => window.prompt('Copy this link', profileLink(profile)),
+    );
+  };
   const [pos, setPos] = useState<Pos | null>(() => read<Pos | null>('hc-proto-demo-pos', null));
   const panel = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
@@ -401,6 +421,43 @@ function DemoCard({ actionsRef, labels }: { actionsRef: MutableRefObject<DemoAct
             Signed in as <span className="hc-small-semibold">{signedInAs}</span>
           </p>
         )}
+        {/* Review change: test profiles. Pick one to open it (this tab starts over as that setup), or Create New Profile;
+            with one open, Reset puts it back as it started and Copy Link gives a link that opens it */}
+        <div className="hc-proto-demo__actions hc-proto-demo__profiles" role="group" aria-label="Profiles">
+          <Select
+            label="Profile"
+            hideLabel
+            className="hc-proto-demo__profile-select"
+            placeholder="Open a profile…"
+            value={profile && profiles.some((p) => p.id === profile.id) ? profile.id : ''}
+            options={profiles.map((p) => ({ value: p.id, label: savedProfiles.includes(p) ? `${p.name} (saved)` : p.name }))}
+            onValueChange={(id) => {
+              const p = profiles.find((x) => x.id === id);
+              if (p) openProfile(p);
+            }}
+          />
+          {profile && describeProfile(profile) !== profile.name && <p className="hc-small hc-muted">{describeProfile(profile)}</p>}
+          <Button {...PANEL_BUTTON} variant="secondary" onClick={() => setCreating(true)}>
+            Create New Profile
+          </Button>
+          {profile && (
+            <div className="hc-proto-demo__profile-row">
+              <Button size="small" variant="secondary" onClick={() => openProfile(profile)} title="Start this profile over">
+                Reset
+              </Button>
+              <Button size="small" variant="secondary" onClick={copyLink} title="Copy a link that opens this profile">
+                {copied ? 'Copied' : 'Copy Link'}
+              </Button>
+              {savedCurrent && (
+                <Button size="small" variant="secondary" onClick={() => deleteProfile(profile.id)} title="Take it off My profiles">
+                  Delete
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+        {creating && <ProfileDialog onCancel={() => setCreating(false)} />}
+        <hr className="hc-proto-demo__divider" />
         {/* Review change: "Theme switch" text next to the sun / moon icon, like the other switches */}
         <Switch
           label={
