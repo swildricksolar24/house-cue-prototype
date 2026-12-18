@@ -93,6 +93,8 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
       <HomeHeader
         address={nickname || home.address}
         emergencyTo={utilityPaths.emergency}
+        // Review change: the homeowner reports an emergency from a property's Details (Report Emergency)
+        hideEmergency
         notificationsTo={utilityPaths.notifications}
         onSwitchHome={() => setPicking(true)}
       />

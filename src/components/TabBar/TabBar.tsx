@@ -19,7 +19,7 @@ export type NavItem<K extends string = string> = {
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 /** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
-export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'help' | 'agent' | 'jobs' | 'account';
+export type HomeownerNavKey = 'home' | 'messages' | 'findPro' | 'house' | 'appliances' | 'plan' | 'documents' | 'people' | 'help' | 'agent' | 'jobs' | 'account';
 
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
@@ -54,7 +54,9 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     { key: 'plan', label: 'Plan', icon: 'calendar', to: '/plan' },
     { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/jobs' },
     // Review change: Records is gone from the menu (split up, screens/homeowner/_home-records.tsx); the separator is after Documents
-    { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true, dividerAfter: true },
+    { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true },
+    // Review change: People (web menu only, two or more properties): everyone across the properties (C95 ?all=people)
+    { key: 'people', label: 'People', icon: 'users', to: '/people', webOnly: true, dividerAfter: true },
     // Review change: Settings (split out of Account) and Help above Account, web menu only, after a separator
     // Review change: no Settings item: Account holds the settings too (C34)
     { key: 'help', label: 'Help', icon: 'help', to: '/help', webOnly: true, section: 'General' },

@@ -113,6 +113,9 @@ export type SideNavShellProps<K extends string> = {
    */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
+  /** Review change: icon buttons in the panel button's row, before it (e.g. Dark Mode and Settings); give them the class
+   *  `hc-side-nav__toggle` and a `data-tip` for the tooltip */
+  tools?: ReactNode;
   /** Review change: with `collapsed`, the menu slides open over the page while the pointer is on it (or focus is in it) */
   hoverExpand?: boolean;
   /** Review change: the shortcut named in the panel button's tooltip (e.g. "[") */
@@ -139,6 +142,7 @@ export function SideNavShell<K extends string>({
   footer,
   collapsed: collapsedProp = false,
   onToggleCollapsed,
+  tools,
   hoverExpand = false,
   toggleShortcut,
   className,
@@ -270,6 +274,7 @@ export function SideNavShell<K extends string>({
           its name and shortcut in the tooltip */}
       {onToggleCollapsed && (
         <div className="hc-side-nav__toggle-row">
+          {tools}
           <button
             type="button"
             className="hc-side-nav__toggle"
@@ -336,6 +341,8 @@ export type WebSideNavProps<R extends AppRole = AppRole> = {
   disabledTitle?: string;
   /** Emergency row greyed out and not clickable */
   emergencyDisabled?: boolean;
+  /** Review change: no Emergency row (the homeowner reports one from a property's Details) */
+  hideEmergency?: boolean;
   /** Switcher card text; defaults per role from Figma */
   switcherLabel?: string;
   switcherValue?: string;
@@ -352,6 +359,8 @@ export type WebSideNavProps<R extends AppRole = AppRole> = {
   /** Review change: folded to icons, with a tooltip per icon; `onToggleCollapsed` shows the panel button at the bottom */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
+  /** Review change: icon buttons before the panel button (e.g. Dark Mode and Settings) */
+  tools?: ReactNode;
   /** Review change: folded, it opens over the page while the pointer is on it (Settings → Side menu: Expand on hover) */
   hoverExpand?: boolean;
   /** Review change: the shortcut named in the panel button's tooltip */
@@ -367,6 +376,7 @@ export function WebSideNav<R extends AppRole = 'homeowner'>({
   emergencyTo = '/emergency',
   onEmergency,
   emergencyDisabled = false,
+  hideEmergency = false,
   disabledTitle,
   items: itemsProp,
   ...props
@@ -382,6 +392,7 @@ export function WebSideNav<R extends AppRole = 'homeowner'>({
       /* Review change: Emergency sits right under the last item (Account); it was above the first item, then pinned to
          the bottom (Figma) */
       trail={
+        hideEmergency ? undefined : (
         <SideNavFooterItem
           label="Emergency"
           icon="caution"
@@ -391,6 +402,7 @@ export function WebSideNav<R extends AppRole = 'homeowner'>({
           disabled={emergencyDisabled}
           disabledTitle={disabledTitle}
         />
+        )
       }
       {...props}
     />

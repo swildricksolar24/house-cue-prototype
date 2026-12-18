@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { DataTable, SelectableItem } from '../../../components/DataTable/DataTable';
 import { Icon } from '../../../components/Icon/Icon';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useCurrentHome } from '../../prototype/HomeContext';
 import { propertyName } from '../../prototype/homeNickname';
@@ -81,17 +82,15 @@ export function PropertiesList() {
     );
 
   // Review change: bulk actions on the selected properties. Active ones: Mark as Inactive and Remove; inactive ones:
-  // Reactivate and Remove. At least one property has to stay active (HouseCue needs a home), so picking every active
-  // one turns Mark as Inactive and Remove off, with why.
+  // Reactivate and Remove. Review change: every property can be made inactive or removed (none has to stay active).
   const [bulk, setBulk] = useState<{ kind: 'inactive' | 'remove'; rows: Row[]; clear: () => void; fromActive: boolean } | null>(null);
   const targets = (rows: Row[]) => rows.map((r) => ({ id: r.h.id, name: r.name, address: r.h.address }));
   const count = (n: number) => (n === 1 ? '1 property' : `${n} properties`);
   const bulkButtons = (fromActive: boolean) => (rows: Row[], clear: () => void) => {
-    const keepsNone = fromActive && rows.length >= activeHomes.length;
     return (
       <>
         {fromActive ? (
-          <Button variant="secondary" size="small" disabled={keepsNone} onClick={() => setBulk({ kind: 'inactive', rows, clear, fromActive })}>
+          <Button variant="secondary" size="small" onClick={() => setBulk({ kind: 'inactive', rows, clear, fromActive })}>
             Mark as Inactive
           </Button>
         ) : (
@@ -107,10 +106,9 @@ export function PropertiesList() {
             Reactivate
           </Button>
         )}
-        <Button variant="destructive" size="small" disabled={keepsNone} onClick={() => setBulk({ kind: 'remove', rows, clear, fromActive })}>
+        <Button variant="destructive" size="small" onClick={() => setBulk({ kind: 'remove', rows, clear, fromActive })}>
           Remove
         </Button>
-        {keepsNone && <span className="hc-small hc-muted">Keep at least one property active.</span>}
       </>
     );
   };
@@ -266,6 +264,66 @@ export function PropertiesList() {
       </div>
       {dialog}
       {bulkDialog}
+    </WebShell>
+  );
+}
+
+/**
+ * Review change: Property when the account has no property (its only one was removed): an Add Property pop-up first,
+ * over a page that says there's none yet (with Add Property, for when the pop-up is closed). Right after Remove Property
+ * the page says which one went instead of opening the pop-up. Adding one opens it.
+ */
+export function NoPropertyPage() {
+  const { device } = usePrototype();
+  const navigate = useNavigate();
+  const { setHomeId } = useCurrentHome();
+  const removed = useSearchParams()[0].get('removed');
+  const [adding, setAdding] = useState(!removed);
+  // Each time you open Property (the menu, the tab bar) the pop-up opens, but not right after Remove Property (the page
+  // shows as the last property goes, a moment before ?removed= is added): then just the note
+  const visit = useLocation().key;
+  useEffect(() => {
+    setAdding(!removed);
+  }, [removed, visit]);
+  const body = (
+    <>
+      {removed && (
+        <Banner tone="success" title={`Removed ${removed}`} role="status">
+          Off your account, with the records.
+        </Banner>
+      )}
+      <StateBlock
+        title="No property yet"
+        body="Add your home or a rental to keep its record, plan its upkeep and get pros booked."
+        actionLabel="Add Property"
+        onAction={() => setAdding(true)}
+      />
+      {adding && (
+        <AddPropertyDialog
+          onSaved={(h) => {
+            setAdding(false);
+            setHomeId(h.id);
+            navigate(homeTab('property'));
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      )}
+    </>
+  );
+  if (device === 'mobile')
+    return (
+      <MobileShell header={{ title: 'Property', showBack: false }} tab="house" background="page">
+        {body}
+      </MobileShell>
+    );
+  return (
+    <WebShell nav="house">
+      <div className="hc-web">
+        <header className="hc-properties-head">
+          <h1 className="hc-h2">Property</h1>
+        </header>
+        {body}
+      </div>
     </WebShell>
   );
 }

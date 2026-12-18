@@ -21,8 +21,8 @@ import './_properties.css';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { homeDocCount } from './C24-document-vault';
 import { useProjectCount } from './_tenant-jobs-list';
-import { PropertiesList } from './_properties-list';
-import { propertiesPath } from './_home-links';
+import { NoPropertyPage, PropertiesList } from './_properties-list';
+import { homeTab, propertiesPath } from './_home-links';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -38,7 +38,9 @@ import MyJobs from './C40-my-jobs';
 import PeopleAndAccess from './C35-household-and-caregiver-access';
 import { ItemDialog } from './_item-dialog';
 import { AllPropertiesPage, type AllKind } from './_all-properties';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { AllPeoplePage } from './_all-people';
+import { AddPropertyDialog } from './_add-property-dialog';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { screenPath } from '../../prototype/journeys';
 import {
   addProvider,
@@ -106,15 +108,15 @@ function FieldGroup({ title, children }: { title: string; children: ReactNode })
 }
 
 function PropertyTab({ fresh }: { fresh: boolean }) {
-  const { home, activeHomes, inactive } = useCurrentHome();
+  const { home, homes, inactive, setHomeId } = useCurrentHome();
   const flow = useFlow();
   const navigate = useNavigate();
   const propName = usePropertyName();
   // Review change: Remove Property at the bottom of Details, after a confirmation that it can't be undone: the property
   // and its records come off the account, and you're taken to Properties with a note. Review change: Mark as Inactive
   // beside it (Reactivate Property once it's inactive), for a home you no longer own but whose records you keep
-  // (prototype/properties.ts); Remove's confirmation offers it too. Your only active property can be neither removed nor
-  // made inactive (HouseCue needs a home), so both buttons are off then, with why under them.
+  // (prototype/properties.ts); Remove's confirmation offers it too. Review change: your only property can be sold, made
+  // inactive or removed too; with none left, Property asks you to add one first.
   const [removing, setRemoving] = useState(false);
   const [inactivating, setInactivating] = useState(false);
   // Review change: Change Role is gone (your role comes from the invite). On a property shared with you, the only button
@@ -124,8 +126,9 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
   // Review change: Sell This Property, first of the owner's buttons (properties.ts SaleInfo)
   const [selling, setSelling] = useState(false);
   const off = inactive[home.id];
-  const onlyOne = !off && activeHomes.length <= 1;
   const target = { id: home.id, name: propName, address: home.address };
+  // Review change: with one property (no Properties list yet), Add Property at the bottom of Details
+  const [adding, setAdding] = useState(false);
   // Review change: Solar System, Battery Backup and Generator: Yes puts the system on the Appliances list, No takes it off
   // (_items.ts setSystemItem), on every save and undo
   const syncSystems = (p: PropertyInfo) => (['solar', 'battery', 'generator'] as SystemKey[]).forEach((k) => setSystemItem(fresh, k, p[k] === 'Yes'));
@@ -310,6 +313,21 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
         commit(info);
       }}
     >
+      {/* Review change: Report Emergency at the top of Details, above Property Type (it was Emergency in the side menu and the phone's home
+          header). An emergency is a project with high priority: it opens the emergency request (C22), which finds a 24/7
+          pro now. Not on an inactive property. */}
+      {!off && (
+        <div className="hc-c95-emergency">
+          <Icon name="caution" size={24} />
+          <span className="hc-c95-linkrow__text">
+            <span className="hc-medium-semibold">Emergency</span>
+            <span className="hc-small hc-muted">A burst pipe, gas smell, no power or no AC in the heat. Starts a high-priority project and finds a 24/7 pro now.</span>
+          </span>
+          <Button variant="secondary" leadingIcon="caution" className="hc-c95-emergency__button" onClick={() => navigate(screenPath('C22', 'homeowner'))}>
+            Report Emergency
+          </Button>
+        </div>
+      )}
       {/* Review change: an inactive property's details are kept read-only (Reactivate to change them) */}
       <fieldset className="hc-c95-fields" disabled={!!off}>
       <FieldGroup title="Property Type">
@@ -426,25 +444,39 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
           </Button>
         ) : (
           <>
-            <Button variant="secondary" onClick={() => setSelling(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+            <Button variant="secondary" onClick={() => setSelling(true)}>
               Sell This Property
             </Button>
-            <Button variant="secondary" onClick={() => setInactivating(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+            <Button variant="secondary" onClick={() => setInactivating(true)}>
               Mark as Inactive
             </Button>
           </>
         )}
         {mine && (
-          <Button variant="destructive" onClick={() => setRemoving(true)} disabled={onlyOne} aria-describedby={onlyOne ? 'hc-c95-remove-why' : undefined}>
+          <Button variant="destructive" onClick={() => setRemoving(true)}>
             Remove Property
           </Button>
         )}
-        {mine && onlyOne && (
-          <p id="hc-c95-remove-why" className="hc-small hc-muted hc-c95-remove__why">
-            This is your only active property, so it can’t be sold, made inactive or removed here. Add another property first.
-          </p>
-        )}
       </div>
+      {/* Review change: one property, so no Properties list yet: Add Property here (the list shows once there are two) */}
+      {homes.length <= 1 && (
+        <div className="hc-c95-add">
+          <Button variant="secondary" leadingIcon="plus" onClick={() => setAdding(true)}>
+            Add Property
+          </Button>
+          <p className="hc-small hc-muted">Add another home or a rental. Once you have two, Properties lists them all.</p>
+        </div>
+      )}
+      {adding && (
+        <AddPropertyDialog
+          onSaved={(h) => {
+            setAdding(false);
+            setHomeId(h.id);
+            navigate(propertiesPath());
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      )}
       {stopRenting && (
         <FormDialog
           title="Stop renting this property?"
@@ -575,10 +607,15 @@ function SettingsTab({ fresh }: { fresh: boolean }) {
  */
 export default function Home(props: ScreenProps) {
   const [params] = useSearchParams();
+  const { homes } = useCurrentHome();
   // Review change: the menu's Appliances, Documents and Records: that kind of record for all properties (?all=<kind>)
   const all = params.get('all');
   if (all === 'appliances' || all === 'documents') return <AllPropertiesPage kind={all as AllKind} />;
-  if (!params.get('tab') && !params.get('item')) return <PropertiesList />;
+  if (all === 'people') return <AllPeoplePage />;
+  // Review change: no Properties list until there's a second property: with one, Property is that property's page; with
+  // none (the only one was removed), a page that asks you to add one first (an Add Property pop-up)
+  if (!homes.length) return <NoPropertyPage />;
+  if (!params.get('tab') && !params.get('item')) return homes.length === 1 ? <Navigate to={homeTab('property')} replace /> : <PropertiesList />;
   return <PropertyPage {...props} />;
 }
 
@@ -614,8 +651,9 @@ function PropertyPage(_: ScreenProps) {
       { replace: true },
     );
   };
-  const { home, recordsHomeId, inactive, activeHomes } = useCurrentHome();
+  const { home, recordsHomeId, inactive, homes } = useCurrentHome();
   const fresh = useNewUser() === 'homeowner';
+  const onlyHome = homes.length <= 1;
   // Review change: the prototype's sample rooms, appliances, plan, projects and documents belong to one property (the
   // account's first); another property's tabs are empty (they showed the first one's records), as on the all-properties
   // pages. An inactive property's Plan is off (no upkeep while it's inactive).
@@ -654,8 +692,6 @@ function PropertyPage(_: ScreenProps) {
   const [inactivating, setInactivating] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const target = { id: home.id, name, address: home.address };
-  const onlyOne = !off && activeHomes.length <= 1;
-  const onlyWhy = 'This is your only active property, so it can’t be sold or made inactive. Add another property first.';
   const fact = (label: string, icon: IconName, text: string, extra: string, action: { label: string; run: () => void; blocked?: boolean } | null) => {
     const body = (
       <>
@@ -669,7 +705,7 @@ function PropertyPage(_: ScreenProps) {
         {body}
       </button>
     ) : (
-      <span className={`hc-c95-fact${extra}`} title={action?.blocked ? onlyWhy : label}>
+      <span className={`hc-c95-fact${extra}`} title={label}>
         {body}
       </span>
     );
@@ -678,13 +714,13 @@ function PropertyPage(_: ScreenProps) {
     ? { label: 'Leave This Property', run: () => setLeaving(true) }
     : off
       ? null
-      : { label: 'Sell This Property', run: () => setSelling(true), blocked: onlyOne };
+      : { label: 'Sell This Property', run: () => setSelling(true) };
   const statusAction = off?.sale
     ? null
     : off
       ? { label: 'Reactivate Property', run: () => reactivate(fresh, home, name) }
       : mine
-        ? { label: 'Mark as Inactive', run: () => setInactivating(true), blocked: onlyOne }
+        ? { label: 'Mark as Inactive', run: () => setInactivating(true) }
         : null;
   const summary = (
     <>
@@ -966,7 +1002,7 @@ function PropertyPage(_: ScreenProps) {
     // Review change: with one property the Property tab opens this page, so Back always goes up to the Properties list
     // (where Add Property is), not to the page before
     return (
-      <MobileShell header={{ title: name, backTo: propertiesPath(), backInPage: single }} tab="house" className="hc-c95">
+      <MobileShell header={onlyHome ? { title: name, showBack: false } : { title: name, backTo: propertiesPath(), backInPage: single }} tab="house" className="hc-c95">
         <div ref={topRef} className="hc-c95-mobile-head">
           <p className="hc-small hc-muted hc-c95-address">{summary}</p>
           {gear}
@@ -985,7 +1021,8 @@ function PropertyPage(_: ScreenProps) {
     <WebShell nav="house" className="hc-c95">
       <div className="hc-web">
         <div ref={topRef} className="hc-c95-top">
-          <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />
+          {/* Review change: with one property there's no Properties list to go up to */}
+          {onlyHome ? <ConsoleBreadcrumb parent="Property" current={null} onBack={null} /> : <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />}
           <header className="hc-c95-head">
             <div className="hc-c95-head__title">
               <h1 className="hc-h2">{name}</h1>

@@ -14,6 +14,8 @@ export type HomeHeaderProps = {
   /** Emergency (C22). Default route "/emergency" */
   emergencyTo?: string;
   onEmergency?: () => void;
+  /** Review change: leave out the Emergency icon (the homeowner reports one from a property's Details) */
+  hideEmergency?: boolean;
   /** Notifications (C33). Default route "/notifications" */
   notificationsTo?: string;
   onNotifications?: () => void;
@@ -28,6 +30,7 @@ export function HomeHeader({
   switchable = true,
   emergencyTo = '/emergency',
   onEmergency,
+  hideEmergency = false,
   notificationsTo = '/notifications',
   onNotifications,
   className,
@@ -47,9 +50,11 @@ export function HomeHeader({
           <span className="hc-home-header__address">{address}</span>
         </div>
       )}
-      <Link to={emergencyTo} className="hc-home-header__action hc-home-header__action--emergency" aria-label="Emergency" onClick={onEmergency}>
-        <Icon name="caution" size={24} />
-      </Link>
+      {!hideEmergency && (
+        <Link to={emergencyTo} className="hc-home-header__action hc-home-header__action--emergency" aria-label="Emergency" onClick={onEmergency}>
+          <Icon name="caution" size={24} />
+        </Link>
+      )}
       <Link to={notificationsTo} className="hc-home-header__action" aria-label="Notifications" onClick={onNotifications}>
         <Icon name="notification" size={24} />
       </Link>

@@ -159,6 +159,12 @@
   background: var(--hc-card);
   border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
 }
+/* Review change: tools before the panel button (Dark Mode, Settings) sit in the same row; folded to icons, they stack */
+.hc-side-nav__toggle-row { align-items: center; gap: var(--hc-space-1); }
+.hc-side-nav__toggle-row > .hc-side-nav__toggle:first-child { margin-left: var(--hc-space-1); }
+.hc-side-nav__toggle-row > .hc-side-nav__toggle + .hc-side-nav__toggle { margin-left: 0; }
+.hc-side-nav__toggle.is-active { background: var(--hc-tint); color: var(--hc-text); }
+.hc-side-nav--collapsed .hc-side-nav__toggle-row { flex-direction: column; }
 .hc-side-nav__toggle {
   display: inline-flex;
   align-items: center;
@@ -177,7 +183,8 @@
 .hc-side-nav__toggle:hover { background: var(--hc-tint); color: var(--hc-text); }
 .hc-side-nav__toggle:focus-visible { box-shadow: var(--hc-focus-ring); }
 .hc-side-nav--collapsed .hc-side-nav__toggle-row { justify-content: center; }
-.hc-side-nav--collapsed .hc-side-nav__toggle { margin-left: 0; }
+.hc-side-nav--collapsed .hc-side-nav__toggle,
+.hc-side-nav--collapsed .hc-side-nav__toggle-row > .hc-side-nav__toggle:first-child { margin-left: 0; }
 
 /* Review change: Expand on hover. Folded, the wrapper keeps the 80px column; while the pointer is on it the menu opens
    to full width over the page (it doesn't push the page), with a shadow to lift it */

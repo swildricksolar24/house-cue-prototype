@@ -144,6 +144,7 @@ const PRO_TAB_LABELS: Record<VendorNavKey, string> = {
   today: 'Today',
   requests: 'Requests',
   jobs: 'Jobs',
+  people: 'People',
   earnings: 'Earnings',
   account: 'Account',
 };
@@ -531,6 +532,8 @@ function useProNavPaths(): Partial<Record<VendorNavKey, string>> {
     requests: `${screenPath('V09', 'pro')}${keep}`,
     // Review change: Jobs opens V11 Job list (it was greyed out except on V52 / V49)
     jobs: `${screenPath('V11', 'pro')}${keep}`,
+    // Review change: People, everyone at the properties the pro works at (_pro-people.tsx)
+    people: `${screenPath('V11', 'pro')}?view=people${from ? `&from=${from}` : ''}`,
     earnings: `${screenPath('V16', 'pro')}${keep}`,
     // Review change: Account opens V24 Settings (Figma's Account tab page); V22 opens from its Profile row
     account: `${screenPath('V24', 'pro')}${keep}`,

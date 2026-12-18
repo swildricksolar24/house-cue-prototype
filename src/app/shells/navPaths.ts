@@ -1,6 +1,6 @@
 import type { AppRole, HomeownerNavKey, LandlordNavKey, RoleNavKey, TenantNavKey } from '../../components/TabBar/TabBar';
 import { getActiveUser, screenPath, type UserKey } from '../prototype/journeys';
-import { useSingleProperty } from '../prototype/HomeContext';
+import { useCurrentHome, useSingleProperty } from '../prototype/HomeContext';
 
 /**
  * Where each nav item goes in the prototype: the first journey step that shows its screen
@@ -33,6 +33,8 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   // a property's own tabs are on its page under Property
   appliances: 'C95?all=appliances',
   documents: 'C95?all=documents',
+  // Review change: everyone across the properties (_all-people.tsx)
+  people: 'C95?all=people',
   plan: 'C11',
   agent: 'C09',
   jobs: 'C40',
@@ -111,7 +113,9 @@ export const rolePaths: { [R in AppRole]: Record<RoleNavKey[R], string> } = { ho
  */
 export function useMenuPaths<R extends AppRole>(r: R): Record<RoleNavKey[R], string> {
   const single = useSingleProperty();
-  if (r !== 'homeowner' || !single) return rolePaths[r];
+  // Review change: with no property at all, Property opens the page that asks you to add one first
+  const none = useCurrentHome().homes.length === 0;
+  if (r !== 'homeowner' || !single || none) return rolePaths[r];
   return { ...homeownerPaths, house: `${homeownerPaths.house}?tab=property` } as Record<RoleNavKey[R], string>;
 }
 

@@ -33,6 +33,8 @@ import {
 import { SiteFooter } from './SiteFooter';
 import { SideNavSearch } from './SideNavSearch';
 import { AccountSwitcher } from './AccountSwitcher';
+import { SideNavTools } from './SideNavTools';
+import { screenPath } from '../prototype/journeys';
 import { useEmbedded } from './Embedded';
 import './shells.css';
 
@@ -172,6 +174,11 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const menuPaths = useMenuPaths(r);
   const navItems = (single ? homeownerSinglePropertyMenu : roleNavItems[r]) as NavItem<RoleNavKey[R]>[];
   const highlight = (single && ['appliances', 'plan', 'jobs', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
+  // Review change: the homeowner's side menu has no General section: Help is an icon at the bottom (with Dark Mode and
+  // Settings) and Account is the Settings icon. The ☰ menu at phone width keeps them.
+  const sideItems = r === 'homeowner' ? navItems.filter((i) => i.key !== 'help' && i.key !== 'account').map((i, n, all) => ({ ...i, section: single ? undefined : i.section, dividerAfter: n === all.length - 1 ? false : i.dividerAfter })) : navItems;
+  // Review change: the homeowner's Emergency is Report Emergency on a property's Details (a high-priority project)
+  const sideEmergency = r !== 'homeowner';
   // Setup steps: Save turns on once something on the page is edited
   const setupEdits = useSetupEdits();
   // …and the page title gets the step number in a circle
@@ -295,7 +302,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
       <div className="hc-web-shell__navcol">
       <WebSideNav
         role={r}
-        items={navItems}
+        items={sideItems}
         active={highlight}
         paths={menuPaths}
         disabled={disabledNav}
@@ -312,6 +319,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         // Review change: no note under Account any more; the kind of account you're signed in as is on the Prototype
         // shortcuts card (prototype/DemoTools.tsx)
         emergencyTo={utilityPaths.emergency}
+        hideEmergency={!sideEmergency}
         logoTo={logoPaths[r]}
         // Review change: a search bar right above Dashboard
         // Review change: the account switcher above it (your home, Pro business, rental company), not for tenants
@@ -323,6 +331,14 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         }
         collapsed={navCollapsed}
         onToggleCollapsed={toggleSideNav}
+        // Review change: Dark Mode and Settings icons at the bottom of the menu, before the panel button
+        tools={
+          <SideNavTools
+            helpTo={screenPath('C32', r)}
+            helpActive={highlight === ('help' as RoleNavKey[R])}
+            settingsActive={highlight === ('account' as RoleNavKey[R])}
+          />
+        }
         hoverExpand={navMode === 'hover'}
         toggleShortcut="["
         className="hc-web-shell__nav"
@@ -354,6 +370,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
           }
           links={appLinks}
           actions={
+            sideEmergency && (
             <Button
               variant="secondary"
               size="large"
@@ -366,6 +383,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
             >
               Emergency
             </Button>
+            )
           }
         />
       )}

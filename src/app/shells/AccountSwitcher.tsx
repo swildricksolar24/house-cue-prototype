@@ -24,6 +24,7 @@ import {
   type AddedAccountRole,
 } from '../prototype/newUser';
 import { getHomeRole } from '../prototype/properties';
+import { titleCase } from '../format';
 import { playTenantAs } from '../prototype/tenantInvite';
 import { withCompany } from '../prototype/portfolio';
 import './AccountSwitcher.css';
@@ -109,12 +110,11 @@ export function useMyAccounts() {
   })();
   const email = signedInAs === 'homeowner' ? (fresh ? newHomeowner().email : homeowner.email) : fresh ? NEW_PEOPLE[signedInAs].email : signedInAs === 'pro' ? pro.email : landlord.email;
 
-  // Your own properties (not the ones shared with you)
-  const ownedCount = homes.filter((h) => getHomeRole(false, h) === 'Owner').length;
+  // Review change: under each account's name, only what you are there (Homeowner, Pro, Landlord, Caregiver, Tenant,
+  // Property Manager…); no property counts or cities
   const account = (kind: AccountOwner, isNew: boolean, added?: AddedAccount, business?: string): MyAccount => {
     const name = kind === 'homeowner' ? personName : kind === 'pro' ? (isNew ? business || 'Your Pro business' : pro.business) : landlord.company;
-    const homesN = isNew ? 1 : ownedCount;
-    const detail = kind === 'homeowner' ? `Home · ${homesN} ${homesN === 1 ? 'property' : 'properties'}` : kind === 'pro' ? 'Pro business' : 'Rental company';
+    const detail = kind === 'homeowner' ? 'Homeowner' : kind === 'pro' ? 'Pro' : 'Landlord';
     return {
       id: added?.id ?? kind,
       kind,
@@ -147,7 +147,7 @@ export function useMyAccounts() {
           kind: 'shared',
           section: 'shared',
           name: h.address,
-          detail: `${role} · ${h.city}`,
+          detail: titleCase(role),
           initials: '',
           news: 0,
           icon: 'home',
@@ -166,7 +166,7 @@ export function useMyAccounts() {
           kind: 'shared',
           section: 'shared',
           name: a.role === 'landlord' ? withCompany(a.title) : sampleInvites.tenant.properties[0].address,
-          detail: a.role === 'landlord' ? `Property manager · ${sampleInvites.landlord.properties.length} properties` : 'Tenant · your rental',
+          detail: a.role === 'landlord' ? 'Property Manager' : 'Tenant',
           initials: '',
           news: 0,
           icon: a.role === 'landlord' ? 'dashboard' : 'home',
@@ -196,7 +196,7 @@ export function useMyAccounts() {
               kind: 'shared' as const,
               section: 'pro' as const,
               name: withCompany(managed.title),
-              detail: `Managed by ${a.name} · ${sampleInvites.landlord.properties.length} properties`,
+              detail: 'Property Manager',
               initials: '',
               news: 0,
               sub: true,
@@ -220,6 +220,12 @@ export function useMyAccounts() {
   const canAdd = (['homeowner', 'pro'] as AddedAccountRole[]).filter((k) => !fresh && (k === 'pro' || !mine.some((a) => a.kind === k)));
   const othersNew = mine.filter((a) => a !== current).reduce((n, a) => n + a.news, 0);
   return { signedInAs, personName, email, accounts, mine, current, canAdd, waiting, othersNew, side };
+}
+
+/** Review change: the Account settings page for the open account: C34, or V24 for a Pro business */
+export function useAccountSettingsPath() {
+  const { side } = useMyAccounts();
+  return side === 'pro' ? screenPath('V24', 'pro') : screenPath('C34', side === 'landlord' ? 'landlord' : 'homeowner');
 }
 
 /** The list inside the web menu and the phone sheet */

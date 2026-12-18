@@ -1,0 +1,24 @@
+/* Review change: everyone across the properties (_people-table.tsx) */
+.hc-people-table__name { display: flex; flex-direction: column; gap: 2px; }
+.hc-people-table__list { display: flex; flex-direction: column; }
+.hc-people-table__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-3) 0;
+  border-bottom: var(--hc-hairline);
+}
+.hc-people-table__row--link { cursor: pointer; }
+.hc-people-table__row--link:focus-visible { box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm); outline: none; }
+.hc-people-table__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+}
+.hc-people-table__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }

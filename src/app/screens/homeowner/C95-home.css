@@ -161,3 +161,23 @@
 /* Review change: on the Appliances tab the tabs stick (shells.css) and the list's head sticks right under them
    (C95-home.tsx sets where; DataTable sticky). On the phone the list's head takes the phone screen's card colour. */
 .hc-mobile-shell .hc-c79-tabpanel { --hc-dt-sticky-bg: var(--hc-card); }
+
+/* Review change: Report Emergency, the first row of Details (an emergency is a high-priority project) */
+.hc-c95-emergency {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hc-space-3);
+  padding: var(--hc-space-4);
+  border: 1px solid var(--hc-danger);
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-danger-bg);
+}
+.hc-c95-emergency > .hc-icon { flex-shrink: 0; color: var(--hc-danger); }
+.hc-c95-emergency .hc-c95-linkrow__text { min-width: 200px; }
+.hc-c95-emergency__button.hc-button { border-color: var(--hc-danger); color: var(--hc-danger); background: var(--hc-card); }
+.hc-c95-emergency__button.hc-button:hover { background: var(--hc-danger-bg); }
+
+/* Review change: Add Property at the bottom of Details while there's only one property */
+.hc-c95-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); padding-top: var(--hc-space-5); border-top: 1px solid var(--hc-border); }
+.hc-c95-add > p { margin: 0; }

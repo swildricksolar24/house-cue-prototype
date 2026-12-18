@@ -61,14 +61,15 @@ export function HomeProvider({ children }: { children: ReactNode }) {
     const all = newHome
       ? [newHome, ...loadAddedHomes(true)]
       : [...accountHomes, ...joined.filter((j) => !accountHomes.some((h) => h.id === j.id)), ...loadAddedHomes(false)];
-    // Review change: less the ones taken off with Remove Property (prototype/properties.ts); the last one can't be removed
+    // Review change: less the ones taken off with Remove Property (prototype/properties.ts). Review change: the last one
+    // can be removed too; with none left, the pages that need a home keep the account's first (Property asks to add one)
     const removed = loadRemovedHomes(!!newHome);
     const homes = all.filter((h) => !removed.includes(h.id));
     const inactive = loadInactiveHomes(!!newHome);
     const activeHomes = homes.filter((h) => !inactive[h.id]);
     const recordsHomeId = removed.includes(all[0].id) ? null : all[0].id;
     // The picked home, else the first active one (an inactive one stays current while it's open, e.g. after marking it)
-    currentHome = homes.find((h) => h.id === homeId) ?? activeHomes[0] ?? homes[0];
+    currentHome = homes.find((h) => h.id === homeId) ?? activeHomes[0] ?? homes[0] ?? all[0];
     return {
       home: currentHome,
       homes,

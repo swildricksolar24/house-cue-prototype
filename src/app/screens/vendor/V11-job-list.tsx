@@ -21,6 +21,7 @@ import {
   useProFrom,
 } from './_pro-signup';
 import './V11-job-list.css';
+import { ProPeoplePage } from './_pro-people';
 
 type Tab = 'upcoming' | 'active' | 'completed';
 
@@ -73,6 +74,8 @@ const JOBS: Record<Tab, Job[]> = {
  */
 /** Review change: a new pro who isn't live yet sees the tab empty (ProNotLivePage) instead of the sample data */
 export default function JobListScreen(props: ScreenProps) {
+  // Review change: the menu's People (?view=people), everyone at the properties the pro works at
+  if (new URLSearchParams(window.location.search).get('view') === 'people') return <ProPeoplePage />;
   return inProSetup() ? <ProNotLivePage active="jobs" title="Jobs" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, the jobs homeowners book with you show up here." /> : <JobList {...props} />;
 }
 
