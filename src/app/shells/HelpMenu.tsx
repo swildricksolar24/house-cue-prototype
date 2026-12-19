@@ -134,7 +134,7 @@ function HelpMenuContent({ onDone }: { onDone: () => void }) {
     openHelpDialog(d);
   };
 
-  const item = (o: { icon: IconName; label: string; detail?: string; aside?: ReactNode; onClick: () => void; role?: 'switch'; checked?: boolean }) => (
+  const item = (o: { icon: IconName; label: string; aside?: ReactNode; onClick: () => void; role?: 'switch'; checked?: boolean }) => (
     <button
       key={o.label}
       type="button"
@@ -147,7 +147,6 @@ function HelpMenuContent({ onDone }: { onDone: () => void }) {
       <Icon name={o.icon} size={20} />
       <span className="hc-account-menu__text">
         <span className="hc-account-menu__name">{o.label}</span>
-        {o.detail && <span className="hc-account-menu__detail">{o.detail}</span>}
       </span>
       {o.aside}
     </button>
@@ -172,10 +171,10 @@ function HelpMenuContent({ onDone }: { onDone: () => void }) {
             {results.length === 0 ? 'No articles match' : results.length === 1 ? '1 article' : `${results.length} articles`}
           </p>
           {results.slice(0, 4).map((a) =>
-            item({ icon: 'document', label: a.title, detail: a.description, onClick: () => go(`${center}?read=${encodeURIComponent(a.title)}`) }),
+            item({ icon: 'document', label: a.title, onClick: () => go(`${center}?read=${encodeURIComponent(a.title)}`) }),
           )}
           {results.length > 4 && item({ icon: 'search', label: `See all ${results.length}`, onClick: () => go(`${center}?q=${encodeURIComponent(query.trim())}`) })}
-          {results.length === 0 && item({ icon: 'chat', label: 'Ask our team instead', detail: 'Chat with Support', onClick: () => open('chat') })}
+          {results.length === 0 && item({ icon: 'chat', label: 'Ask our team instead', onClick: () => open('chat') })}
           <div className="hc-account-menu__divider" role="separator" />
         </div>
       ) : null}
@@ -190,7 +189,7 @@ function HelpMenuContent({ onDone }: { onDone: () => void }) {
                 beginTour(tour.id);
               },
             })
-          : item({ icon: 'tour', label: 'Take a Tour', detail: 'Pick a page to learn', onClick: () => open('tours') }),
+          : item({ icon: 'tour', label: 'Take a Tour', onClick: () => open('tours') }),
         item({
           icon: 'checklist',
           label: 'Getting Started',
@@ -224,10 +223,10 @@ function HelpMenuContent({ onDone }: { onDone: () => void }) {
         }),
       ])}
       {group('Get Help', [
-        item({ icon: 'read', label: 'Help Center', detail: 'Articles and ways to reach us', onClick: () => go(center) }),
-        item({ icon: 'chat', label: 'Chat with Support', detail: 'A person replies in about 5 minutes', onClick: () => open('chat') }),
-        side !== 'pro' && item({ icon: 'agent', label: 'Ask the Agent', detail: 'Answers right away', onClick: () => go(screenPath('C09', side)) }),
-        device === 'web' && item({ icon: 'keyboard', label: 'Keyboard Shortcuts', aside: <kbd className="hc-help-kbd">?</kbd>, onClick: () => open('shortcuts') }),
+        item({ icon: 'read', label: 'Help Center', onClick: () => go(center) }),
+        item({ icon: 'chat', label: 'Chat with Support', onClick: () => open('chat') }),
+        side !== 'pro' && item({ icon: 'agent', label: 'Ask the Agent', onClick: () => go(screenPath('C09', side)) }),
+        device === 'web' && item({ icon: 'keyboard', label: 'Keyboard Shortcuts', onClick: () => open('shortcuts') }),
       ])}
       {group('Tell Us', [
         item({ icon: 'bug', label: 'Report a Problem', onClick: () => open('report') }),
@@ -279,14 +278,17 @@ export function HelpMenuButton({ variant = 'icon', active = false }: { variant?:
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; bottom: number; maxHeight: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; bottom: number; maxHeight: number; width: number } | null>(null);
   const unseen = useUnseen();
 
   useLayoutEffect(() => {
     if (!open) return setPos(null);
+    // The menu is as wide as its widest item, measured as it opens and then kept, so typing a search (a clear button,
+    // longer results) doesn't make it grow
+    const width = Math.ceil(menu.current?.getBoundingClientRect().width ?? 0);
     const place = () => {
       const r = trigger.current?.getBoundingClientRect();
-      if (r) setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 316)), bottom: window.innerHeight - r.top + 8, maxHeight: r.top - 16 });
+      if (r) setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), bottom: window.innerHeight - r.top + 8, maxHeight: r.top - 16, width });
     };
     place();
     window.addEventListener('resize', place);
@@ -349,7 +351,7 @@ export function HelpMenuButton({ variant = 'icon', active = false }: { variant?:
             className="hc-account-menu hc-account-menu--dropdown hc-help-menu"
             role="dialog"
             aria-label="Help"
-            style={pos ? { left: pos.left, top: 'auto', bottom: pos.bottom, maxHeight: pos.maxHeight } : { visibility: 'hidden' }}
+            style={pos ? { left: pos.left, top: 'auto', bottom: pos.bottom, maxHeight: pos.maxHeight, width: pos.width || undefined } : { visibility: 'hidden' }}
             onKeyDown={menuKeys(menu.current, close)}
           >
             <HelpMenuContent onDone={() => setOpen(false)} />

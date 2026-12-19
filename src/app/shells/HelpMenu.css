@@ -1,8 +1,12 @@
 /* Help menu (HelpMenu.tsx, review change): the side menu's Help button opens it on the web, the Account tab's Help row
    as a bottom sheet on the phone. Its rows share the account menu's look (AccountSwitcher.css) */
+/* Review change: one line per item (no detail lines) and only as wide as its widest item, like the account menu */
 .hc-help-menu.hc-account-menu--dropdown {
-  width: 300px;
+  width: max-content;
   max-width: calc(100vw - 16px);
+  /* Room for a scroll bar kept from the start, so a longer list doesn't squeeze the items */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   animation: hc-help-rise 0.15s ease;
 }
 @keyframes hc-help-rise {
@@ -12,7 +16,9 @@
 .hc-help-menu__search { padding: var(--hc-space-2) var(--hc-space-2) var(--hc-space-1); }
 .hc-help-menu--sheet .hc-help-menu__search { padding-inline: 0; }
 .hc-help-menu__item .hc-account-menu__name { font: var(--hc-type-medium); }
-.hc-help-menu__item .hc-account-menu__detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Search results take the menu's width rather than widening it */
+.hc-help-menu--dropdown .hc-help-menu__results,
+.hc-account-menu--dropdown .hc-help-menu__results { width: 0; min-width: 100%; }
 .hc-help-menu__results .hc-account-menu__name {
   display: -webkit-box;
   overflow: hidden;
@@ -58,7 +64,6 @@
   color: var(--hc-text);
   font: var(--hc-type-small-semibold);
 }
-.hc-help-menu__item > .hc-help-kbd { flex-shrink: 0; }
 
 /* The Help button: a red dot when there's news you haven't seen */
 .hc-help-trigger { position: relative; }
