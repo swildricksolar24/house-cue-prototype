@@ -1,4 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { SectionNavConfig } from '../../components/SectionNav/SectionNav';
+import { menuKeyBlocked, useSectionLayout } from './sectionLayout';
+import { useAutoSectionMenu } from './sectionMenus';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Logo } from '../../components/Logo/Logo';
@@ -53,6 +56,11 @@ type WebShellProps<R extends AppRole = 'homeowner'> = {
   background?: 'page' | 'card';
   children: ReactNode;
   className?: string;
+  /**
+   * Review change: the section menu beside the main one (shells/sectionLayout.tsx): a property's page passes its own;
+   * Find a Pro and Settings get theirs from shells/sectionMenus.tsx. null: none, even there.
+   */
+  section?: SectionNavConfig | null;
 };
 
 /**
@@ -123,6 +131,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   background = 'page',
   children,
   className,
+  section: sectionProp,
 }: WebShellProps<R>) {
   const navigate = useNavigate();
   // Review change: the agent is paused (the shortcuts panel's switch; Emergency ?state=paused turns it on)
@@ -141,13 +150,10 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   useEffect(() => {
     if (layout !== 'app') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      // Not while a pop-up is open
-      if (document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')) return;
+      // Not while typing or while a pop-up is open
+      if (e.key !== '[' || menuKeyBlocked(e)) return;
       e.preventDefault();
-      toggleSideNav();
+      toggleMainRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -164,7 +170,8 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Settings; a page opened from their Account (?from=account, e.g. Billing) sits under Account
   const from = new URLSearchParams(useLocation().search).get('from');
   // Review change: Settings and Account are one menu item again (Account)
-  const fromNav = from === 'settings' || from === 'account' ? 'account' : null;
+  // Review change: a page opened from Find a Pro's menu (?from=find-pro: Quotes, Messages) sits under Find a Pro
+  const fromNav = from === 'settings' || from === 'account' ? 'account' : from === 'find-pro' && r === 'homeowner' ? 'findPro' : null;
   const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromNav ? (fromNav as RoleNavKey[R]) : nav;
   // Review change: a homeowner with one property gets the shorter menu (homeownerSinglePropertyMenu): Property above Find a
   // Pro, no Overview section; Property opens that property's page. The all-properties Appliances, Plan, Projects and
@@ -202,7 +209,14 @@ export function WebShell<R extends AppRole = 'homeowner'>({
     fallback: sectionPath,
   });
   const pageBack = layout === 'app' && !fromSetup && history.show ? history.goBack : null;
-  const classes = ['hc-web-shell', `hc-web-shell--${layout}`, `hc-web-shell--${background}`, layout === 'app' && navCollapsed && 'hc-web-shell--nav-collapsed', className].filter(Boolean).join(' ');
+  // Review change: the section menu (a property, Find a Pro, Settings): only one of the two menus is open at a time
+  const autoSection = useAutoSectionMenu(r, activeNav as string | undefined);
+  const sectionMenu = layout === 'app' && !embedded ? (sectionProp !== undefined ? sectionProp : autoSection.menu) : null;
+  const sectionLayout = useSectionLayout(sectionMenu, { collapsed: navCollapsed, toggle: toggleSideNav });
+  const mainCollapsed = sectionLayout.mainCollapsed;
+  const toggleMainRef = useRef(sectionLayout.toggleMain);
+  toggleMainRef.current = sectionLayout.toggleMain;
+  const classes = ['hc-web-shell', `hc-web-shell--${layout}`, `hc-web-shell--${background}`, layout === 'app' && mainCollapsed && 'hc-web-shell--nav-collapsed', layout === 'app' && sectionLayout.className, className].filter(Boolean).join(' ');
   const content = (
     <BreadcrumbBackContext.Provider value={pageBack}>
     <main
@@ -301,7 +315,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   if (hasOthers) appLinks.push({ label: 'Switch account', onClick: () => navigate('/accounts') });
 
   return (
-    <div className={classes}>
+    <div className={classes} style={sectionLayout.style}>
       {/* Review change: the side nav sits in its own column cell, so when you scroll to the end it stops at the footer
           (sticky inside this cell) instead of sliding over it */}
       <div className="hc-web-shell__navcol">
@@ -330,12 +344,12 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         // Review change: the account switcher above it (your home, Pro business, rental company), not for tenants
         lead={
           <>
-            {r !== 'tenant' && <AccountSwitcher collapsed={navCollapsed} />}
-            <SideNavSearch role={r} onExpand={() => navMode === 'collapsed' && setSideNavMode('open')} />
+            {r !== 'tenant' && <AccountSwitcher collapsed={mainCollapsed} />}
+            <SideNavSearch role={r} onExpand={() => (sectionLayout.sectioned ? mainCollapsed && sectionLayout.toggleMain() : navMode === 'collapsed' && setSideNavMode('open'))} />
           </>
         }
-        collapsed={navCollapsed}
-        onToggleCollapsed={toggleSideNav}
+        collapsed={mainCollapsed}
+        onToggleCollapsed={sectionLayout.toggleMain}
         // Review change: Messages, Calendar, Help and Settings icons at the bottom of the menu, before the panel button
         tools={
           <SideNavTools
@@ -352,6 +366,8 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         className="hc-web-shell__nav"
       />
       </div>
+      {sectionLayout.column}
+      {sectionProp === undefined && autoSection.panel}
       <div className="hc-web-shell__mbar">
         <Link to={logoPaths[r]} className="hc-web-shell__mbar-logo" aria-label="HouseCue home">
           <Logo />

@@ -1,0 +1,158 @@
+/* Review change (not in Figma): the section menu, a second side menu beside the main one (SectionNav.tsx). It looks
+   like the main menu (card panel, bordered, rounded bottom) but narrower, with smaller rows and group headings. */
+.hc-section-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-1);
+  width: var(--hc-section-menu);
+  height: 100%;
+  min-height: 0;
+  padding: var(--hc-space-4) var(--hc-space-3);
+  background: var(--hc-card);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.hc-section-nav:hover { scrollbar-color: var(--hc-border) transparent; }
+.hc-section-nav--collapsed { width: var(--hc-section-rail); padding-left: var(--hc-space-2); padding-right: var(--hc-space-2); align-items: center; }
+
+/* Head: ← up a level, the section's name and a line under it */
+.hc-section-nav__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--hc-space-2) var(--hc-space-2) var(--hc-space-3);
+  margin-bottom: var(--hc-space-1);
+  border-bottom: var(--hc-hairline);
+}
+.hc-section-nav--collapsed .hc-section-nav__head { align-items: center; padding: var(--hc-space-3) 0; align-self: stretch; }
+.hc-section-nav__head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--hc-radius-md);
+  background: var(--hc-tint);
+  color: var(--hc-text);
+}
+.hc-section-nav__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  align-self: flex-start;
+  margin-bottom: var(--hc-space-2);
+  border-radius: var(--hc-radius-sm);
+  color: var(--hc-text-muted);
+  text-decoration: none;
+}
+.hc-section-nav__back:hover { color: var(--hc-text); text-decoration: underline; text-underline-offset: 2px; }
+.hc-section-nav__title { margin: 0; font: 600 16px/22px var(--hc-font); color: var(--hc-text); overflow-wrap: anywhere; }
+.hc-section-nav__subtitle { margin: 0; }
+
+/* Groups */
+.hc-section-nav__group { display: flex; flex-direction: column; gap: 2px; align-self: stretch; }
+.hc-section-nav__group + .hc-section-nav__group { margin-top: var(--hc-space-2); }
+.hc-section-nav__heading {
+  margin: 0;
+  padding: var(--hc-space-1) var(--hc-space-2);
+  font: 600 11px/16px var(--hc-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hc-text-muted);
+}
+.hc-section-nav__rule { width: 24px; height: 1px; margin: 0 auto var(--hc-space-1); border: 0; background: var(--hc-border); }
+.hc-section-nav__items { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+
+/* A row: icon, label, count */
+.hc-section-nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--hc-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--hc-radius-md);
+  background: none;
+  color: var(--hc-text);
+  font: 400 14px/20px var(--hc-font);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+.hc-section-nav__item:hover { background: var(--hc-fill-10); }
+.hc-section-nav__item:focus-visible { box-shadow: var(--hc-focus-ring); }
+.hc-section-nav__item.is-active,
+.hc-section-nav__item.is-active:hover { background: var(--hc-selected); color: var(--hc-link); font-weight: 600; }
+.hc-section-nav__item[aria-expanded='true'] { background: var(--hc-tint); }
+.hc-section-nav__icon { position: relative; display: inline-flex; flex-shrink: 0; color: var(--hc-text-muted); }
+.hc-section-nav__item.is-active .hc-section-nav__icon { color: inherit; }
+.hc-section-nav__label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hc-section-nav__count {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-fill-10);
+  color: var(--hc-text-muted);
+  font: 600 12px/1 var(--hc-font);
+}
+.hc-section-nav__dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--hc-card);
+  box-sizing: content-box;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-danger);
+}
+
+/* Danger row (Report Emergency), pinned at the bottom */
+.hc-section-nav__item--danger { border-color: var(--hc-danger); color: var(--hc-danger); font-weight: 600; justify-content: center; }
+.hc-section-nav__item--danger .hc-section-nav__icon { color: var(--hc-danger); }
+.hc-section-nav__item--danger .hc-section-nav__label { flex: 0 1 auto; }
+.hc-section-nav__item--danger:hover { background: var(--hc-danger-bg); }
+
+/* Folded: icons only, centred */
+.hc-section-nav--collapsed .hc-section-nav__item { justify-content: center; width: 40px; height: 40px; padding: 0; margin: 0 auto; }
+.hc-section-nav--collapsed .hc-section-nav__label,
+.hc-section-nav--collapsed .hc-section-nav__count { display: none; }
+
+.hc-section-nav__spacer { flex: 1 0 var(--hc-space-3); }
+.hc-section-nav__footer { margin-bottom: var(--hc-space-2); align-self: stretch; }
+
+/* The panel button, in its own row at the bottom, as in the main menu */
+.hc-section-nav__toggle-row {
+  position: sticky;
+  bottom: calc(-1 * var(--hc-space-4));
+  display: flex;
+  align-self: stretch;
+  margin: 0 calc(-1 * var(--hc-space-3)) calc(-1 * var(--hc-space-4));
+  padding: var(--hc-space-2) var(--hc-space-3) var(--hc-space-3);
+  border-top: var(--hc-hairline);
+  background: var(--hc-card);
+}
+.hc-section-nav--collapsed .hc-section-nav__toggle-row { justify-content: center; margin-left: calc(-1 * var(--hc-space-2)); margin-right: calc(-1 * var(--hc-space-2)); }
+.hc-section-nav__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: var(--hc-text-muted);
+  cursor: pointer;
+}
+.hc-section-nav__toggle:hover { background: var(--hc-fill-10); color: var(--hc-text); }
+.hc-section-nav__toggle:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }

@@ -252,7 +252,7 @@ export function PropertiesList() {
   }
 
   return (
-    <WebShell nav="house">
+    <WebShell nav="house" section={null}>
       <div className="hc-web">
         <header className="hc-properties-head">
           <ExplainedTitle k="properties">
@@ -321,7 +321,7 @@ export function NoPropertyPage() {
       </MobileShell>
     );
   return (
-    <WebShell nav="house">
+    <WebShell nav="house" section={null}>
       <div className="hc-web">
         <header className="hc-properties-head">
           <h1 className="hc-h2">Property</h1>

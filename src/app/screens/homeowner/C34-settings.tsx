@@ -26,6 +26,8 @@ import { defaultSignIn, signInSummary, SignInDialog } from './_sign-in-dialog';
 import { Card } from '../../../components/Card/Card';
 import { ActivityLog } from './_activity-log';
 import { PageTabs } from './_page-tabs';
+import { settingsSections } from '../../shells/sectionMenus';
+import { useSearchParams } from 'react-router-dom';
 import './C79-portfolio-dashboard.css';
 import './C34-settings.css';
 
@@ -74,6 +76,7 @@ function SettingsPage(_: ScreenProps) {
   // and This account (changes when you switch: billing), then the Activity Log tab. An old Settings link
   // (?view=settings) opens the same page.
   const isOwner = role === 'homeowner';
+  const [params] = useSearchParams();
   const openAccount = useMyAccounts().current;
   // Billing opened from the homeowner's Account says Back to account
   const billingFrom = isOwner ? '?from=account' : '?from=settings';
@@ -425,6 +428,15 @@ function SettingsPage(_: ScreenProps) {
     </Card>
   );
 
+  // Review change: beside the Settings menu (shells/sectionMenus.tsx) the page shows one section at a time (?section=,
+  // Profile first); the others are hidden only while the menu shows (wider than a phone: shells.css, C34-settings.css)
+  const shownSection = params.get('section') ?? 'profile';
+  const sec = (id: string, node: ReactNode) => (
+    <div className={id === shownSection ? 'hc-c34-sec' : 'hc-c34-sec hc-c34-sec--off'} data-section={id}>
+      {node}
+    </div>
+  );
+
   // Review change: the homeowner's web Account, in two groups: You, then This account (billing), then Log out
   const ownerAccount = (
     <>
@@ -435,16 +447,16 @@ function SettingsPage(_: ScreenProps) {
         </div>
         <div className="hc-web__cols">
           <div className="hc-c34-web__col hc-web__col">
-            {profileCard}
-            {signInCard}
+            {sec('profile', profileCard)}
+            {sec('sign-in', signInCard)}
           </div>
           <div className="hc-c34-web__col hc-web__col">
-            {connectedCard}
-            {appearanceCard}
+            {sec('connected', connectedCard)}
+            {sec('appearance', appearanceCard)}
           </div>
           <div className="hc-c34-web__col hc-web__col">
-            {privacyCard}
-            {accountCard}
+            {sec('privacy', privacyCard)}
+            {sec('data', accountCard)}
           </div>
         </div>
       </section>
@@ -456,19 +468,25 @@ function SettingsPage(_: ScreenProps) {
           </p>
         </div>
         <div className="hc-web__cols">
-          <div className="hc-c34-web__col hc-web__col">{billingCard}</div>
+          <div className="hc-c34-web__col hc-web__col">{sec('billing', billingCard)}</div>
           <div className="hc-c34-web__col hc-web__col">
-            <Card padding="large" gap={1}>
-              <h2 className="hc-large-bold">Your home</h2>
-              {deactivateHomeRow}
-            </Card>
+            {sec(
+              'home',
+              <Card padding="large" gap={1}>
+                <h2 className="hc-large-bold">Your home</h2>
+                {deactivateHomeRow}
+              </Card>,
+            )}
           </div>
           <div className="hc-c34-web__col hc-web__col">
-            <Card padding="large" gap={1}>
-              <h2 className="hc-large-bold">Suggestions</h2>
-              {expiryRow}
-              {expiryNote}
-            </Card>
+            {sec(
+              'suggestions',
+              <Card padding="large" gap={1}>
+                <h2 className="hc-large-bold">Suggestions</h2>
+                {expiryRow}
+                {expiryNote}
+              </Card>,
+            )}
           </div>
         </div>
       </section>
@@ -483,25 +501,25 @@ function SettingsPage(_: ScreenProps) {
           // Review change: the tenant's Account in one column: Profile, Your rental, Privacy, Sign-in, Your account
           <div className="hc-web__cols hc-c34-web__cols--single">
             <div className="hc-c34-web__col hc-web__col">
-              {profileCard}
-              {rentalCard}
-              {privacyCard}
-              {signInCard}
-              {accountCard}
+              {sec('profile', profileCard)}
+              {sec('rental', rentalCard)}
+              {sec('privacy', privacyCard)}
+              {sec('sign-in', signInCard)}
+              {sec('data', accountCard)}
             </div>
           </div>
         ) : (
           <div className="hc-web__cols">
             <div className="hc-c34-web__col hc-web__col">
-              {profileCard}
-              {signInCard}
+              {sec('profile', profileCard)}
+              {sec('sign-in', signInCard)}
               {/* Review change: Connected accounts after Sign-in, above Billing and Privacy */}
-              {connectedCard}
+              {sec('connected', connectedCard)}
               {/* Review change: both accounts have the Billing card (was landlord only) */}
-              {billingCard}
+              {sec('billing', billingCard)}
             </div>
-            <div className="hc-c34-web__col hc-web__col">{privacyCard}</div>
-            <div className="hc-c34-web__col hc-web__col">{accountCard}</div>
+            <div className="hc-c34-web__col hc-web__col">{sec('privacy', privacyCard)}</div>
+            <div className="hc-c34-web__col hc-web__col">{sec('data', accountCard)}</div>
           </div>
         )}
         {logOut}
@@ -509,10 +527,14 @@ function SettingsPage(_: ScreenProps) {
   );
 
   return (
-    <WebShell role={role} nav="account" className="hc-c34">
+    <WebShell role={role} nav="account" className="hc-c34 hc-section-tabs">
       <div className="hc-web">
         <ExplainedTitle k="settings">
-          <h1 className="hc-h2">Account</h1>
+          {/* Review change: beside the Settings menu the title is the section shown (C34-settings.css) */}
+          <h1 className="hc-h2">
+            <span className="hc-c34-title--all">Account</span>
+            <span className="hc-c34-title--one">{params.get('tab') === 'activity' ? 'Activity Log' : (settingsSections(role).find((x) => x.id === shownSection)?.label ?? 'Account')}</span>
+          </h1>
         </ExplainedTitle>
         {withTabs(webSettings)}
       </div>

@@ -13,6 +13,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { homeownerPaths, utilityPaths } from '../../shells/navPaths';
 import { markSeen } from '../../shells/navNews';
 import { PropertyScopeBar, usePropertyScope } from './_property-scope';
+import { usePropertyMenu } from './_property-menu';
 import { WebShell } from '../../shells/WebShell';
 import { shownDue, toDate, TODAY, useTasks } from './_tasks';
 import { TaskTile } from './_task-dialogs';
@@ -95,6 +96,8 @@ export function CalendarPage() {
     });
   // Review change: one property's calendar (?home=, from its page): the sample items are the first property's
   const scope = usePropertyScope();
+  // Review change: a property's Calendar keeps the property's side menu
+  const propertyMenu = usePropertyMenu({ active: 'calendar' });
   const items = scope.hasRecords ? [...taskItems, ...projectItems].sort((a, b) => a.date.getTime() - b.date.getTime()) : [];
   // Opening it clears the side menu's dot
   useEffect(() => markSeen('calendar'), []);
@@ -201,7 +204,7 @@ export function CalendarPage() {
       </MobileShell>
     );
   return (
-    <WebShell nav={scope.home ? 'house' : 'calendar'} className="hc-cal">
+    <WebShell nav={scope.home ? 'house' : 'calendar'} className="hc-cal" section={scope.home ? propertyMenu.menu : undefined}>
       <div className="hc-web">
         <header className="hc-cal__head">
           <h1 className="hc-h2">Calendar</h1>
@@ -210,6 +213,7 @@ export function CalendarPage() {
         {scopeBar}
         {body}
       </div>
+      {scope.home && propertyMenu.panel}
     </WebShell>
   );
 }

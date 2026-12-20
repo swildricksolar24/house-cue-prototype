@@ -8,6 +8,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { useSearchParams } from 'react-router-dom';
+import { FavoritesView, HiredView } from './_find-pro-views';
 import './C56-find-a-pro.css';
 
 /** C56 Find a pro (coming soon) — Figma mobile 216:19249, web 216:20663 (J1 Request quotes step 7) */
@@ -15,6 +17,25 @@ export default function FindAPro(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const mobile = device === 'mobile';
+  // Review change: Find a Pro's side menu (shells/sectionMenus.tsx) opens Favorites and Pros You've Hired here (?view=)
+  const [params] = useSearchParams();
+  const view = params.get('view');
+  const other = view === 'favorites' ? { title: 'Favorites', body: <FavoritesView /> } : view === 'hired' ? { title: 'Pros You’ve Hired', body: <HiredView /> } : null;
+  if (other && mobile)
+    return (
+      <MobileShell header={{ title: other.title }} tab="plan">
+        {other.body}
+      </MobileShell>
+    );
+  if (other)
+    return (
+      <WebShell nav="findPro">
+        <div className="hc-web">
+          <h1 className="hc-h2">{other.title}</h1>
+          {other.body}
+        </div>
+      </WebShell>
+    );
 
   const options = (
     <div className="hc-c56-options">

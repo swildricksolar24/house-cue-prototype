@@ -28,6 +28,10 @@ export type VendorWebSideNavProps = {
   help?: ReactNode;
   logoTo?: string;
   className?: string;
+  /** Review change: folded to its icons, with the panel button (beside a section menu: Jobs, Earnings, Account) */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  toggleShortcut?: string;
 };
 
 /** HC/Vendor Web Side Nav (Figma 76:510) — Active Today/Requests/Jobs/Earnings/Account, plus Help. */

@@ -67,3 +67,6 @@
 .hc-mobile-shell .hc-c95-records { position: relative; }
 .hc-mobile-shell .hc-suggest-menu__anchor { position: static; }
 .hc-mobile-shell .hc-suggest-menu { left: 0; right: 0; width: auto; }
+
+/* Review change: opened from the property side menu's Suggestions row: beside the row, over the page */
+.hc-suggest-menu.hc-suggest-menu--side { position: fixed; right: auto; z-index: 60; }

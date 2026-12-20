@@ -27,6 +27,7 @@ import { homeDocCount } from './C24-document-vault';
 import { useProjectCount } from './_tenant-jobs-list';
 import { NoPropertyPage, PropertiesList } from './_properties-list';
 import { homeTab, propertiesPath } from './_home-links';
+import { usePropertyMenu, type PropertyMenuKey } from './_property-menu';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -879,6 +880,13 @@ function PropertyPage(_: ScreenProps) {
   // Review change: Settings is no longer a tab: the gear after Health Report opens it as a pop-up (its changes save as
   // they're made, so the pop-up has just Done). An old link to ?tab=settings opens Details with the pop-up open
   const [settingsOpen, setSettingsOpen] = useState(params.get('tab') === 'settings');
+  // Review change: on the web the property's tabs and tools are its own side menu (_property-menu.tsx), beside the main
+  // menu; the tab row and the icons by the title are hidden while it shows (wider than a phone: shells.css, C95-home.css)
+  const propertyMenu = usePropertyMenu({
+    active: (params.get('tab') === 'people' || params.get('tab') === 'settings' ? 'property' : params.get('tab') ?? 'property') as PropertyMenuKey,
+    onPeople: () => setPeopleOpen(true),
+    onSettings: () => setSettingsOpen(true),
+  });
   const settingsDialog = settingsOpen && (
     <FormDialog
       title="Property settings"
@@ -1063,7 +1071,7 @@ function PropertyPage(_: ScreenProps) {
   return (
     // Review change: a property's page is always under Property in the menu (the menu's Appliances, Documents and Records
     // are for all properties: _all-properties.tsx)
-    <WebShell nav="house" className="hc-c95">
+    <WebShell nav="house" className="hc-c95 hc-section-tabs" section={propertyMenu.menu}>
       <div className="hc-web">
         <div ref={topRef} className="hc-c95-top">
           {/* Review change: with one property there's no Properties list to go up to */}
@@ -1084,6 +1092,7 @@ function PropertyPage(_: ScreenProps) {
       {statusDialogs}
       {settingsDialog}
       {peopleDialog}
+      {propertyMenu.panel}
     </WebShell>
   );
 }

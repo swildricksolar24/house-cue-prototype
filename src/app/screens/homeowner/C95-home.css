@@ -189,3 +189,10 @@
    sit in a row under it */
 .hc-c95-mobile-head:has(.hc-c95-emergency__button) .hc-c95-records { flex-wrap: wrap; }
 .hc-c95-mobile-head .hc-c95-records > .hc-c95-emergency__button { flex: 1 1 100%; }
+
+/* Review change: with the property's side menu showing (wider than a phone), its tools and Report Emergency are in the
+   menu, so the icons by the title and the breadcrumb row's button are hidden (the tab row too: shells.css) */
+@media (min-width: 768px) {
+  .hc-web-shell--sectioned.hc-c95 .hc-c95-head .hc-c95-records,
+  .hc-web-shell--sectioned.hc-c95 .hc-c95-crumbs .hc-c95-emergency__button { display: none; }
+}

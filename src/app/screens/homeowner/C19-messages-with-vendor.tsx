@@ -16,6 +16,7 @@ import { homeownerPaths } from '../../shells/navPaths';
 import { markSeen } from '../../shells/navNews';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { PropertyScopeBar, usePropertyScope } from './_property-scope';
+import { usePropertyMenu } from './_property-menu';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C19-messages-with-vendor.css';
@@ -36,6 +37,8 @@ export default function MessagesWithVendor(_: ScreenProps) {
   const [sent, setSent] = useState<string[]>([]);
   // Review change: one property's messages (?home=, from its page): the thread with Zephyrline is the first property's
   const scope = usePropertyScope();
+  // Review change: a property's Messages keeps the property's side menu
+  const propertyMenu = usePropertyMenu({ active: 'messages' });
   const scopeBar = <PropertyScopeBar what="Messages" allTo={homeownerPaths.messages} />;
   // Opening it clears the side menu's dot
   useEffect(() => markSeen('messages'), []);
@@ -104,7 +107,7 @@ export default function MessagesWithVendor(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav={scope.home ? 'house' : 'messages'}>
+    <WebShell nav={scope.home ? 'house' : 'messages'} section={scope.home ? propertyMenu.menu : undefined}>
       <div className="hc-web">
         <ExplainedTitle k="messages">
           <h1 className="hc-h2">{none ? 'Messages' : `Messages with ${VENDOR}`}</h1>
@@ -131,6 +134,7 @@ export default function MessagesWithVendor(_: ScreenProps) {
         </div>
         )}
       </div>
+      {scope.home && propertyMenu.panel}
     </WebShell>
   );
 }

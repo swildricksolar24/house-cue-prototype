@@ -1,4 +1,6 @@
-import { isValidElement, type CSSProperties, type ReactNode } from 'react';
+import { isValidElement, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { menuKeyBlocked, useSectionLayout } from '../../shells/sectionLayout';
+import { useProSectionMenu } from './_pro-menus';
 import { useHistoryBack } from '../../prototype/historyBack';
 import { TitleBack } from '../../shells/AutoBreadcrumb';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -587,9 +589,26 @@ export function ProAppWebPage({
   // Review change: none on the pro menu's own pages, as on the other signed-in pages
   const history = useHistoryBack({ basePaths: Object.values(paths) as string[] });
   const pageBack = history.show ? history.goBack : null;
+  // Review change: Jobs, Earnings and Account have their own side menu beside the main one (_pro-menus.tsx); only one is
+  // open at a time (the main menu folds to its icons; shells/sectionLayout.tsx). [ opens or folds the main menu there
+  const sectionMenu = useProSectionMenu(active);
+  const layout = useSectionLayout(sectionMenu, { collapsed: false, toggle: () => {} });
+  useEffect(() => {
+    if (!layout.sectioned) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '[' || menuKeyBlocked(e)) return;
+      e.preventDefault();
+      layout.toggleMain();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [layout.sectioned, layout.toggleMain]);
   return (
     <BreadcrumbBackContext.Provider value={pageBack}>
-    <div className={['hc-web-shell hc-web-shell--app hc-web-shell--page hc-pro-app', className].filter(Boolean).join(' ')}>
+    <div
+      className={['hc-web-shell hc-web-shell--app hc-web-shell--page hc-pro-app', layout.sectioned && layout.mainCollapsed && 'hc-web-shell--nav-collapsed', layout.className, className].filter(Boolean).join(' ')}
+      style={layout.style}
+    >
       <div className="hc-web-shell__navcol">
         <VendorWebSideNav
           active={navActive}
@@ -610,9 +629,13 @@ export function ProAppWebPage({
           helpTo={`${screenPath('V28', 'pro')}${from ? `?from=${from}` : ''}`}
           // Review change: Help opens the Help menu (shells/HelpMenu.tsx); Help Center in it opens V28
           help={<HelpMenuButton variant="footer" active={onHelp} />}
+          collapsed={layout.sectioned && layout.mainCollapsed}
+          onToggleCollapsed={layout.sectioned ? layout.toggleMain : undefined}
+          toggleShortcut={layout.sectioned ? '[' : undefined}
           className="hc-web-shell__nav"
         />
       </div>
+      {layout.column}
       <main className="hc-web-shell__main hc-pro-app__main">
         <div className="hc-pro-web__head">
           <div className="hc-pro-web__title">

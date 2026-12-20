@@ -23,6 +23,7 @@ import { homeTab } from './_home-links';
 import { findPlanTask } from './_saved-tasks';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
+import { usePropertyMenu } from './_property-menu';
 import {
   addDays,
   countedLabel,
@@ -281,6 +282,8 @@ function TaskPage({ t }: { t: TaskT }) {
   const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const origin = taskOrigin(params);
+  // Review change: a task opened from a property keeps the property's side menu (Tasks highlighted)
+  const propertyMenu = usePropertyMenu({ active: 'plan' });
   const id = t.id;
   const d = findPlanTask(id);
   const steps = useStepsDone(id);
@@ -654,7 +657,7 @@ function TaskPage({ t }: { t: TaskT }) {
   }
 
   return (
-    <WebShell nav={origin.nav}>
+    <WebShell nav={origin.nav} section={origin.nav === 'house' ? propertyMenu.menu : undefined}>
       <div className="hc-c12-web hc-c12-page">
         <div className="hc-c12-crumbs">
           {/* Review change: the breadcrumb ends with the task's number (T-5102); its name is the title below */}
@@ -689,6 +692,7 @@ function TaskPage({ t }: { t: TaskT }) {
         {tabsEl}
       </div>
       {dialogEl}
+      {origin.nav === 'house' && propertyMenu.panel}
     </WebShell>
   );
 }

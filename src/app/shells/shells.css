@@ -412,3 +412,30 @@ h1 {
 /* In a pop-up (these win over the page rules above): inside the panel's padding */
 .hc-edit-dialog__panel [role='tablist']:not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-6)); }
 .hc-edit-dialog--mobile .hc-edit-dialog__panel [role='tablist']:not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-3)); }
+
+/* Review change: inside a section (a property, Find a Pro, Settings, the pro's Jobs, Earnings and Account) a second side
+   menu sits between the main menu and the page (shells/sectionLayout.tsx). Only one is open at a time, so together they
+   take about the main menu's width. Each column's width comes from the shell (--hc-main-col, --hc-sec-col). */
+.hc-web-shell--app.hc-web-shell--sectioned { grid-template-columns: var(--hc-main-col) var(--hc-sec-col) minmax(0, 1fr); }
+.hc-web-shell--sectioned > .hc-web-shell__main { padding-left: var(--hc-space-6); }
+.hc-web-shell__seccol { min-width: 0; }
+.hc-web-shell__seccol > .hc-section-nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
+  box-shadow: inset -1px 0 0 var(--hc-border), inset 0 -1px 0 var(--hc-border);
+}
+/* The main menu's right border is the line between the two; its bottom-right corner meets the section menu, so square */
+.hc-web-shell--sectioned .hc-web-shell__nav { border-bottom-right-radius: 0; }
+/* At phone width neither side menu shows (the ☰ menu does); pages keep their own tabs there */
+@media (max-width: 767px) {
+  .hc-web-shell--app.hc-web-shell--sectioned { grid-template-columns: minmax(0, 1fr); }
+  .hc-web-shell--app > .hc-web-shell__seccol { display: none; }
+  .hc-web-shell--sectioned > .hc-web-shell__main { padding-left: var(--hc-space-5); }
+}
+/* Wider than a phone, a page whose sections are in the section menu (shell class hc-section-tabs) hides its own tab row */
+@media (min-width: 768px) {
+  .hc-web-shell--sectioned.hc-section-tabs .hc-c79-tabs { display: none; }
+}

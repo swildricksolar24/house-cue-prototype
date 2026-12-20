@@ -94,6 +94,9 @@
   --hc-mobile-margin: 24px;
   --hc-web-margin: 80px;
   --hc-web-menu: 248px;
+  /* Review change: the section menu (SectionNav) beside the main one, open and folded to icons */
+  --hc-section-menu: 216px;
+  --hc-section-rail: 64px;
 
   /* Focus: 2px info ring at 2px offset */
   --hc-focus-width: 2px;

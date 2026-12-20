@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -257,7 +258,6 @@ export function TaskSuggestions({ project, page = 'plan' }: { project: string; p
 export function SuggestionsButton({ project }: { project: string }) {
   signal.useChanges();
   const [open, setOpen] = useState(false);
-  const [showHeld, setShowHeld] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -267,14 +267,7 @@ export function SuggestionsButton({ project }: { project: string }) {
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
-  const priorityOf = usePriorityOf();
-  const list = byPriority(pending(), priorityOf);
-  const back = held();
-  const heldLine = (['snoozed', 'skipped', 'expired'] as const)
-    .map((k) => [k, back.filter((s) => heldAs(s) === k).length] as const)
-    .filter(([, n]) => n > 0)
-    .map(([k, n]) => `${n} ${k}`)
-    .join(' · ');
+  const list = pending();
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
   return (
     <span className="hc-suggest-menu__anchor" ref={ref} onKeyDown={onKey}>
@@ -297,55 +290,110 @@ export function SuggestionsButton({ project }: { project: string }) {
       </span>
       {open && (
         <div className="hc-suggest-menu" role="dialog" aria-label="Suggestions">
-          <div className="hc-suggest-menu__head">
-            <h2 className="hc-body-bold">Suggestions</h2>
-            <Button variant="tertiary" size="small" icon="close" className="hc-suggest-menu__close" aria-label="Close" onClick={() => setOpen(false)} />
-          </div>
-          {list.length === 0 ? (
-            <p className="hc-small hc-muted">Nothing waiting. New suggestions from the agent show up here.</p>
-          ) : (
+          <SuggestionsPanelBody project={project} onClose={() => setOpen(false)} />
+        </div>
+      )}
+    </span>
+  );
+}
+
+/** How many suggestions are waiting (the count on the Suggestions button and the property menu's Suggestions row) */
+export function useSuggestionsWaiting() {
+  signal.useChanges();
+  return pending().length;
+}
+
+/** The Suggestions panel's inside: the waiting suggestions, then the snoozed, skipped and expired ones */
+function SuggestionsPanelBody({ project, onClose }: { project: string; onClose: () => void }) {
+  signal.useChanges();
+  const [showHeld, setShowHeld] = useState(false);
+  const priorityOf = usePriorityOf();
+  const list = byPriority(pending(), priorityOf);
+  const back = held();
+  const heldLine = (['snoozed', 'skipped', 'expired'] as const)
+    .map((k) => [k, back.filter((s) => heldAs(s) === k).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${n} ${k}`)
+    .join(' · ');
+  const setOpen = (_: boolean) => onClose();
+  return (
+    <>
+      <div className="hc-suggest-menu__head">
+        <h2 className="hc-body-bold">Suggestions</h2>
+        <Button variant="tertiary" size="small" icon="close" className="hc-suggest-menu__close" aria-label="Close" onClick={() => setOpen(false)} />
+      </div>
+      {list.length === 0 ? (
+        <p className="hc-small hc-muted">Nothing waiting. New suggestions from the agent show up here.</p>
+      ) : (
+        <ul className="hc-suggest-menu__list">
+          {list.map((s) => (
+            <li key={s.id} className="hc-suggest-menu__item">
+              <div className="hc-suggest-menu__meta">
+                <StatusPill label={s.about} tone="neutral" />
+                <Expiry s={s} />
+              </div>
+              <p className="hc-small">
+                {s.tasks?.length ? <><PriorityMark priority={priorityOf(s)} />{' '}</> : null}<strong>{s.title}</strong> {s.body}
+              </p>
+              <Actions s={s} project={project} agent />
+            </li>
+          ))}
+        </ul>
+      )}
+      {back.length > 0 && (
+        <div className="hc-suggest-menu__held">
+          <button type="button" className="hc-suggest-menu__toggle hc-small" aria-expanded={showHeld} onClick={() => setShowHeld((v) => !v)}>
+            {heldLine}
+            <Icon name="arrow-back" size={16} className={showHeld ? 'is-open' : undefined} />
+          </button>
+          {showHeld && (
             <ul className="hc-suggest-menu__list">
-              {list.map((s) => (
-                <li key={s.id} className="hc-suggest-menu__item">
-                  <div className="hc-suggest-menu__meta">
-                    <StatusPill label={s.about} tone="neutral" />
-                    <Expiry s={s} />
-                  </div>
+              {back.map((s) => (
+                <li key={s.id} className="hc-suggest-menu__item hc-suggest-menu__item--held">
                   <p className="hc-small">
-                    {s.tasks?.length ? <><PriorityMark priority={priorityOf(s)} />{' '}</> : null}<strong>{s.title}</strong> {s.body}
+                    <strong>{s.title}</strong>{' '}
+                    <span className="hc-muted">
+                      {heldAs(s) === 'skipped' ? 'Skipped' : heldAs(s) === 'snoozed' ? `Snoozed until ${shortDay(snoozed()[s.id])}` : `Expired ${shortDay(expiresOn(s)!)}`}
+                    </span>
                   </p>
-                  <Actions s={s} project={project} agent />
+                  <Button size="small" variant="secondary" onClick={() => restore(s.id)}>
+                    Bring Back
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
-          {back.length > 0 && (
-            <div className="hc-suggest-menu__held">
-              <button type="button" className="hc-suggest-menu__toggle hc-small" aria-expanded={showHeld} onClick={() => setShowHeld((v) => !v)}>
-                {heldLine}
-                <Icon name="arrow-back" size={16} className={showHeld ? 'is-open' : undefined} />
-              </button>
-              {showHeld && (
-                <ul className="hc-suggest-menu__list">
-                  {back.map((s) => (
-                    <li key={s.id} className="hc-suggest-menu__item hc-suggest-menu__item--held">
-                      <p className="hc-small">
-                        <strong>{s.title}</strong>{' '}
-                        <span className="hc-muted">
-                          {heldAs(s) === 'skipped' ? 'Skipped' : heldAs(s) === 'snoozed' ? `Snoozed until ${shortDay(snoozed()[s.id])}` : `Expired ${shortDay(expiresOn(s)!)}`}
-                        </span>
-                      </p>
-                      <Button size="small" variant="secondary" onClick={() => restore(s.id)}>
-                        Bring Back
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
         </div>
       )}
-    </span>
+    </>
+  );
+}
+
+/**
+ * Review change: the Suggestions panel opened from a row of the property's side menu (shells/SectionNav): it sits to
+ * the right of the row, over the page. A click outside it (but not on its row, data-suggest-trigger) or Esc closes it.
+ */
+export function SuggestionsPanel({ project, anchor, onClose }: { project: string; anchor: DOMRect; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Element;
+      if (ref.current?.contains(t) || (t instanceof Element && t.closest('[data-suggest-trigger]'))) return;
+      onClose();
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+  const top = Math.max(16, Math.min(anchor.top, window.innerHeight - 360));
+  return createPortal(
+    <div ref={ref} className="hc-suggest-menu hc-suggest-menu--side" role="dialog" aria-label="Suggestions" style={{ top, left: anchor.right + 8, maxHeight: `calc(100vh - ${top + 16}px)` }}>
+      <SuggestionsPanelBody project={project} onClose={onClose} />
+    </div>,
+    document.body,
   );
 }

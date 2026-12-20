@@ -86,3 +86,21 @@
 .hc-c34-group + .hc-c34-group { margin-top: var(--hc-space-4); }
 .hc-c34-group__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--hc-space-1) var(--hc-space-3); }
 .hc-c34-group__head > * { margin: 0; }
+
+/* Review change: beside the Settings menu (wider than a phone), one section at a time: the others, and the group
+   headings and columns left empty, are hidden (C34 ?section=) */
+@media (min-width: 768px) {
+  .hc-web-shell--sectioned .hc-c34-sec--off,
+  .hc-web-shell--sectioned .hc-c34-group__head { display: none; }
+  .hc-web-shell--sectioned .hc-c34-web__col:not(:has(.hc-c34-sec:not(.hc-c34-sec--off))),
+  .hc-web-shell--sectioned .hc-c34-group:not(:has(.hc-c34-sec:not(.hc-c34-sec--off))) { display: none; }
+  .hc-web-shell--sectioned .hc-c34-sec { max-width: 640px; }
+}
+.hc-c34-sec { display: flex; flex-direction: column; }
+.hc-c34-title--one { display: none; }
+@media (min-width: 768px) {
+  .hc-web-shell--sectioned .hc-c34-title--all { display: none; }
+  .hc-web-shell--sectioned .hc-c34-title--one { display: inline; }
+  .hc-web-shell--sectioned.hc-c34 .hc-c79-tabpanel > .hc-button--full,
+  .hc-web-shell--sectioned.hc-c34 .hc-c79-tabpanel > button { max-width: 640px; }
+}
