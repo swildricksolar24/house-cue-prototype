@@ -162,13 +162,20 @@ function useRun(project: string) {
   return (s: Suggestion) => (s.go === 'service-plan' ? flow.go('C69') : s.go === 'savings' ? flow.go('C27') : flow.go('C13', project));
 }
 
-function Actions({ s, project }: { s: Suggestion; project: string }) {
+function Actions({ s, project, agent = false }: { s: Suggestion; project: string; agent?: boolean }) {
   const run = useRun(project);
+  const flow = useFlow();
   return (
     <div className="hc-task-suggest__actions">
       <Button size="small" onClick={() => run(s)}>
         {s.action}
       </Button>
+      {/* Review change: in the Suggestions pop-up, Agent opens a chat with the agent about this suggestion (C09 ?ask=) */}
+      {agent && (
+        <Button size="small" variant="secondary" leadingIcon="agent" aria-label={`Ask the agent: ${s.title}`} onClick={() => flow.go('C09', `?ask=${encodeURIComponent(s.title)}`)}>
+          Agent
+        </Button>
+      )}
       <Button size="small" variant="secondary" title="Remind me in a week" onClick={() => snooze(s.id)}>
         Snooze
       </Button>
@@ -307,7 +314,7 @@ export function SuggestionsButton({ project }: { project: string }) {
                   <p className="hc-small">
                     {s.tasks?.length ? <><PriorityMark priority={priorityOf(s)} />{' '}</> : null}<strong>{s.title}</strong> {s.body}
                   </p>
-                  <Actions s={s} project={project} />
+                  <Actions s={s} project={project} agent />
                 </li>
               ))}
             </ul>

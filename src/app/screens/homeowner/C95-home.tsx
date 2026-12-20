@@ -12,6 +12,7 @@ import { Select } from '../../../components/Select/Select';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { useFlow } from '../../prototype/flow';
 import { useCurrentHome, useSingleProperty } from '../../prototype/HomeContext';
+import { homeownerPaths } from '../../shells/navPaths';
 import { logActivity } from '../../prototype/activityLog';
 import { usePropertyName } from '../../prototype/homeNickname';
 import { getHomeRole, getHomeTypes, PROPERTY_TYPES, RENTAL_TYPES, setHomeTypes, usePropertiesChanged } from '../../prototype/properties';
@@ -976,12 +977,16 @@ function PropertyPage(_: ScreenProps) {
       Report Emergency
     </Button>
   );
+  const forHome = (p: string) => `${p}${p.includes('?') ? '&' : '?'}home=${home.id}`;
   const gear = (
     <div className="hc-c95-records">
       {mobile && emergency}
       {/* Review change: the agent's suggestions for the property (_task-suggestions.tsx), with how many are waiting; the
           same list as the suggestion boxes on Tasks, Appliances and Budget */}
       {hasRecords && !off && <SuggestionsButton project="?from=plan&prop=plan" />}
+      {/* Review change: this property's Messages and Calendar (?home=); the side menu's are for every property */}
+      <Button variant="secondary" size="small" icon="chat" title="Messages" aria-label="Messages for this property" onClick={() => navigate(forHome(homeownerPaths.messages))} />
+      <Button variant="secondary" size="small" icon="schedule" title="Calendar" aria-label="Calendar for this property" onClick={() => navigate(forHome(homeownerPaths.calendar))} />
       {/* Review change: an icon like the gear, with how many people in a badge on its corner (styled like the tabs' counts) */}
       <span className="hc-c95-iconbadge">
         <Button

@@ -84,6 +84,32 @@
   outline: none;
 }
 .hc-side-nav__item:hover { background: var(--hc-fill-10); }
+/* Review change: a count at the end of an item (Projects: quotes waiting on you); a dot on the icon when folded */
+.hc-side-nav__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-danger);
+  color: #fff;
+  font: 600 12px/1 var(--hc-font);
+}
+.hc-side-nav--collapsed .hc-side-nav__item { position: relative; }
+.hc-side-nav--collapsed .hc-side-nav__count {
+  position: absolute;
+  top: 8px;
+  right: 22px;
+  min-width: 0;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 2px solid var(--hc-card);
+  font-size: 0;
+}
 .hc-side-nav__item:focus-visible { box-shadow: var(--hc-focus-ring); }
 
 .hc-side-nav__label {

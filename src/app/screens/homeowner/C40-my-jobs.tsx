@@ -12,6 +12,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { Embedded, useEmbedded } from '../../shells/Embedded';
 import { AllPropertiesPage } from './_all-properties';
+import { QuotesView, useQuoteRequests } from './_quotes';
+import { Segments } from './_repeat-picker';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C40-my-jobs.css';
@@ -46,7 +48,7 @@ export default function MyJobs(props: ScreenProps) {
 function ProjectsScreen(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const flow = useFlow();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const embedded = useEmbedded();
   // Review change: on a property's Projects tab, New project starts under that property (breadcrumb, Cancel back to the tab)
   const newProject = params.get('tab') === 'jobs' ? '?from=jobs&prop=jobs' : '?from=jobs';
@@ -54,6 +56,32 @@ function ProjectsScreen(_: ScreenProps) {
   const allView = embedded && params.get('tab') !== 'jobs';
   // Review change: a tenant opening Jobs from their nav gets the tenant view (status only) too, not just ?state=tenant
   const [tenant] = useState(params.get('state') === 'tenant' || getActiveUser() === 'tenant');
+  // Review change: Projects or Quotes (?view=quotes; _quotes.tsx): the homeowner's quote requests, each opening its quotes
+  const quoteCount = useQuoteRequests().length;
+  const quotesView = !tenant && params.get('view') === 'quotes';
+  const setView = (v: 'projects' | 'quotes') =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (v === 'quotes') next.set('view', 'quotes');
+        else next.delete('view');
+        next.delete('quote');
+        return next;
+      },
+      { replace: true },
+    );
+  const views = (
+    <Segments<'projects' | 'quotes'>
+      label="Show"
+      className="hc-c40-views"
+      options={[
+        { id: 'projects', label: 'Projects' },
+        { id: 'quotes', label: `Quotes · ${quoteCount}` },
+      ]}
+      isOn={(id) => (id === 'quotes') === quotesView}
+      onPick={setView}
+    />
+  );
 
   const empty = (
     <StateBlock
@@ -158,7 +186,10 @@ function ProjectsScreen(_: ScreenProps) {
             New project
           </Button>
         )}
-        {stateContent ?? (
+        {views}
+        {quotesView ? (
+          <QuotesView device="mobile" />
+        ) : stateContent ?? (
           <>
             <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} />
             <h2 className="hc-large-bold">Past projects</h2>
@@ -173,7 +204,7 @@ function ProjectsScreen(_: ScreenProps) {
     <WebShell nav="jobs">
       <div className="hc-web">
         <header className={['hc-c40-web__head', allView && 'hc-c40-web__head--end'].filter(Boolean).join(' ')}>
-          {allView ? null : embedded ? (
+          {allView ? views : embedded ? (
             <TabTitle>
               <h2 className="hc-h3">Projects</h2>
             </TabTitle>
@@ -185,7 +216,10 @@ function ProjectsScreen(_: ScreenProps) {
           {/* Review change: "New job" (was New request, then New Job) opens the New job page (C13 ?from=jobs; was a dialog over My jobs) */}
           <Button onClick={() => flow.go('C13', newProject)}>New project</Button>
         </header>
-        {stateContent ? (
+        {!allView && views}
+        {quotesView ? (
+          <QuotesView device="web" />
+        ) : stateContent ? (
           <Card padding="large" gap={1}>
             <div className="hc-c40-stack">{stateContent}</div>
           </Card>

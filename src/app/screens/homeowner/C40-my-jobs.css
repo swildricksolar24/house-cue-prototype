@@ -18,6 +18,8 @@
 .hc-c40-web__head > h2 { flex: 1 1 0; min-width: 0; }
 /* Review change: on Projects for all properties a property's section has no title, only New project, at the right */
 .hc-c40-web__head--end { justify-content: flex-end; }
+/* Review change: on all properties, the Projects / Quotes switch at the left of New project */
+.hc-c40-web__head--end > .hc-c40-views { margin-right: auto; }
 
 
 /* Tenant web: status-only table */

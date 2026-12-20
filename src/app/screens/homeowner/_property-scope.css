@@ -1,0 +1,2 @@
+/* Review change: which property a page is for, with All Properties */
+.hc-scope-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2) var(--hc-space-3); }

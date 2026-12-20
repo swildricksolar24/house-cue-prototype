@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { dateRanges } from '../../dateRanges';
 import { Explainer } from '../../shells/Explainer';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,7 +10,9 @@ import { Switch } from '../../../components/Switch/Switch';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
-import { utilityPaths } from '../../shells/navPaths';
+import { homeownerPaths, utilityPaths } from '../../shells/navPaths';
+import { markSeen } from '../../shells/navNews';
+import { PropertyScopeBar, usePropertyScope } from './_property-scope';
 import { WebShell } from '../../shells/WebShell';
 import { shownDue, toDate, TODAY, useTasks } from './_tasks';
 import { TaskTile } from './_task-dialogs';
@@ -91,7 +93,12 @@ export function CalendarPage() {
       const to = j.href ?? (j.id === 'emergency' ? utilityPaths.emergency : `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(j.id)}&from=jobs`);
       return [{ id: `job-${j.id}`, title: j.title, detail: j.vendor ?? 'No pro yet', kind: 'Project', date, ...projectHours(j), status: j.status, tone: j.tone, glyph: <TaskIcon kind={j.icon ?? jobIconKind(j.title)} />, to }];
     });
-  const items = [...taskItems, ...projectItems].sort((a, b) => a.date.getTime() - b.date.getTime());
+  // Review change: one property's calendar (?home=, from its page): the sample items are the first property's
+  const scope = usePropertyScope();
+  const items = scope.hasRecords ? [...taskItems, ...projectItems].sort((a, b) => a.date.getTime() - b.date.getTime()) : [];
+  // Opening it clears the side menu's dot
+  useEffect(() => markSeen('calendar'), []);
+  const scopeBar = <PropertyScopeBar what="Calendar" allTo={homeownerPaths.calendar} />;
 
   // Calendar (default) or list, kept in the address
   const listView = params.get('view') === 'list';
@@ -182,23 +189,25 @@ export function CalendarPage() {
   const body = items.length ? (
     table
   ) : (
-    <StateBlock title="Nothing on your calendar yet" body="Tasks from your plan, projects, follow-ups with pros and reminders show up here on their day." />
+    <StateBlock title={scope.home ? 'Nothing on this property’s calendar yet' : 'Nothing on your calendar yet'} body="Tasks from your plan, projects, follow-ups with pros and reminders show up here on their day." />
   );
 
   if (mobile)
     return (
       <MobileShell header={{ title: 'Calendar', showBack: false }} tab="plan" className="hc-cal">
         <Explainer k="calendar" />
+        {scopeBar}
         {body}
       </MobileShell>
     );
   return (
-    <WebShell nav="calendar" className="hc-cal">
+    <WebShell nav={scope.home ? 'house' : 'calendar'} className="hc-cal">
       <div className="hc-web">
         <header className="hc-cal__head">
           <h1 className="hc-h2">Calendar</h1>
           <Explainer k="calendar" />
         </header>
+        {scopeBar}
         {body}
       </div>
     </WebShell>

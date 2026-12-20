@@ -179,7 +179,9 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const highlight = (single && ['appliances', 'plan', 'jobs', 'budget', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
   // Review change: the homeowner's side menu has no General section: Help is an icon at the bottom (with Dark Mode and
   // Settings) and Account is the Settings icon. The ☰ menu at phone width keeps them.
-  const sideItems = r === 'homeowner' ? navItems.filter((i) => i.key !== 'help' && i.key !== 'account').map((i, n, all) => ({ ...i, section: single ? undefined : i.section, dividerAfter: n === all.length - 1 ? false : i.dividerAfter })) : navItems;
+  // Review change: Messages and Calendar are icons at the bottom too (SideNavTools), before Help
+  const bottomKeys = ['help', 'account', 'messages', 'calendar'];
+  const sideItems = r === 'homeowner' ? navItems.filter((i) => !bottomKeys.includes(i.key)).map((i, n, all) => ({ ...i, section: single ? undefined : i.section, dividerAfter: n === all.length - 1 ? false : i.dividerAfter })) : navItems;
   // Review change: the homeowner's Emergency is Report Emergency on a property's Details (a high-priority project)
   const sideEmergency = r !== 'homeowner';
   // Setup steps: Save turns on once something on the page is edited
@@ -334,9 +336,12 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         }
         collapsed={navCollapsed}
         onToggleCollapsed={toggleSideNav}
-        // Review change: Dark Mode and Settings icons at the bottom of the menu, before the panel button
+        // Review change: Messages, Calendar, Help and Settings icons at the bottom of the menu, before the panel button
         tools={
           <SideNavTools
+            messagesTo={r === 'homeowner' ? homeownerPaths.messages : undefined}
+            calendarTo={r === 'homeowner' ? homeownerPaths.calendar : undefined}
+            active={highlight === ('messages' as RoleNavKey[R]) ? 'messages' : highlight === ('calendar' as RoleNavKey[R]) ? 'calendar' : undefined}
             helpTo={screenPath('C32', r)}
             helpActive={highlight === ('help' as RoleNavKey[R])}
             settingsActive={highlight === ('account' as RoleNavKey[R])}

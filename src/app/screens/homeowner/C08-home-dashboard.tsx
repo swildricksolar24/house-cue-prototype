@@ -22,6 +22,7 @@ import type { ScreenProps } from '../registry';
 import { RoomIcon } from './_c63-room-icon';
 import { TaskIcon } from './_task-icon';
 import { RequestsVisitsCard } from './_tenant-home-cards';
+import { QuotesToReviewCard } from './_quotes';
 import { Card } from '../../../components/Card/Card';
 import './C08-home-dashboard.css';
 
@@ -167,6 +168,8 @@ export default function HomeDashboard(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell header="home" tab="home">
+        {/* Review change: quotes waiting on you (ready to compare or about to expire), each opening on Projects */}
+        <QuotesToReviewCard />
         {/* Review change: the tenant Home's Requests and visits (same data, same UI; was Due soon, no See plan link),
             above the setup checklist */}
         <RequestsVisitsCard owner device="mobile" />
@@ -208,6 +211,8 @@ export default function HomeDashboard(_: ScreenProps) {
                 the mobile dashboard keeps the tip. */}
             {/* Review change: the budget card is expanded, with a title: Agent budget and what it means, Edit at the right,
                 a meter of the cap used, then Spent this month / Monthly cap / Left this month as HC/Stat Tiles */}
+            {/* Review change: quotes waiting on you, first (ready to compare or about to expire), each opening on Projects */}
+            <QuotesToReviewCard />
             <Card className="hc-c08-budget" padding="large" gap={1} aria-labelledby="hc-c08-budget-title">
               <div className="hc-c08-budget__head">
                 <div className="hc-c08-budget__title">

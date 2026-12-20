@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { AgentCard } from '../../../components/AgentCard/AgentCard';
 import { Banner } from '../../../components/Banner/Banner';
@@ -12,6 +12,10 @@ import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { homeownerPaths } from '../../shells/navPaths';
+import { markSeen } from '../../shells/navNews';
+import { StateBlock } from '../../../components/StateBlock/StateBlock';
+import { PropertyScopeBar, usePropertyScope } from './_property-scope';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C19-messages-with-vendor.css';
@@ -30,6 +34,14 @@ export default function MessagesWithVendor(_: ScreenProps) {
   const fresh = useNewUser() === 'homeowner';
   const [draft, setDraft] = useState('');
   const [sent, setSent] = useState<string[]>([]);
+  // Review change: one property's messages (?home=, from its page): the thread with Zephyrline is the first property's
+  const scope = usePropertyScope();
+  const scopeBar = <PropertyScopeBar what="Messages" allTo={homeownerPaths.messages} />;
+  // Opening it clears the side menu's dot
+  useEffect(() => markSeen('messages'), []);
+  const none = !scope.hasRecords && (
+    <StateBlock title="No messages for this property yet" body="When you message a pro about a project at this property, the conversation shows up here." />
+  );
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -74,21 +86,31 @@ export default function MessagesWithVendor(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: VENDOR }} tab="jobs" padding="none">
+      <MobileShell header={{ title: none ? 'Messages' : VENDOR }} tab="jobs" padding={none ? undefined : 'none'}>
+        {none ? (
+          <>
+            {scopeBar}
+            {none}
+          </>
+        ) : (
         <div className="hc-c19-mobile">
+          {scopeBar}
           {thread}
           <div className="hc-c19-mobile__composer">{composer}</div>
         </div>
+        )}
       </MobileShell>
     );
   }
 
   return (
-    <WebShell nav="messages">
+    <WebShell nav={scope.home ? 'house' : 'messages'}>
       <div className="hc-web">
         <ExplainedTitle k="messages">
-          <h1 className="hc-h2">Messages with {VENDOR}</h1>
+          <h1 className="hc-h2">{none ? 'Messages' : `Messages with ${VENDOR}`}</h1>
         </ExplainedTitle>
+        {scopeBar}
+        {none || (
         <div className="hc-web__cols">
           <Card className="hc-c19-web__chat" padding="large" gap={4}>
             {thread}
@@ -107,6 +129,7 @@ export default function MessagesWithVendor(_: ScreenProps) {
             </Banner>
           </aside>
         </div>
+        )}
       </div>
     </WebShell>
   );

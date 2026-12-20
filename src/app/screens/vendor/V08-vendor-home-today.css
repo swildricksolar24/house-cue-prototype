@@ -22,3 +22,37 @@
 /* "Next payout Fri" (Released this week) opens Earnings; "paid in full" in the frozen banner opens V35 */
 .hc-v08-link { color: var(--hc-link); text-decoration: underline; }
 
+
+/* Review change: Needs You: one row per next step, with a count */
+.hc-v08-needs { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-v08-needs > li + li { border-top: 1px solid var(--hc-border); }
+.hc-v08-needs__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+  min-height: 44px;
+  padding: var(--hc-space-3) 0;
+  color: var(--hc-text);
+  text-decoration: none;
+}
+.hc-v08-needs__row > svg { flex-shrink: 0; color: var(--hc-text-muted); }
+.hc-v08-needs__row:hover .hc-medium-semibold { text-decoration: underline; text-underline-offset: 2px; }
+.hc-v08-needs__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.hc-v08-needs__count {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--hc-space-2);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-fill-10);
+  font: var(--hc-type-small-semibold);
+}
+.hc-mobile-shell .hc-v08-needs {
+  padding: 0 var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+}

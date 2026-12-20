@@ -184,3 +184,8 @@
 /* Review change: on the web, Report Emergency at the end of the breadcrumb row (was by the title, before the icons) */
 .hc-c95-crumbs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2) var(--hc-space-4); }
 .hc-c95-crumbs > .hc-c95-emergency__button { margin-left: auto; }
+
+/* Review change: with Messages and Calendar by the title, the phone's Report Emergency takes its own line and the icons
+   sit in a row under it */
+.hc-c95-mobile-head:has(.hc-c95-emergency__button) .hc-c95-records { flex-wrap: wrap; }
+.hc-c95-mobile-head .hc-c95-records > .hc-c95-emergency__button { flex: 1 1 100%; }

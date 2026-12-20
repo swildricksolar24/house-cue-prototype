@@ -26,9 +26,11 @@ import {
   ProNotLivePage,
   useProFrom,
 } from './_pro-signup';
+import { FOLLOW_TONE, FOLLOW_UPS } from '../../data/quotes';
 import './V09-agent-outreach-inbox.css';
 
-type Tab = 'new' | 'quoted' | 'expired';
+/** Review change: Follow Up (?tab=followup): quotes that need a nudge (data/quotes.ts) */
+type Tab = 'new' | 'quoted' | 'followup' | 'expired';
 
 type Request = {
   id: string;
@@ -137,6 +139,8 @@ const RENTAL_PHONE = [
  * visit / Decline. Signed-in web pages stack their columns, so the brief sits under the table. The emergency's brief is
  * the emergency card (shared with V08). Phone: the chips, the emergency card, then a card per request.
  * Quote opens V10 for that request (?request=), Ask a question V31 and Request a site visit V32 (?via=requests).
+ * Review change: Follow Up (?tab=followup; data/quotes.ts): quotes about to expire, with a question waiting or no answer,
+ * each with a next step (Extend 7 Days, Reply → V31, Send Reminder); a step done here takes it off the list with a note.
  * Quoted rows open V59 / V60 (by plan) or V61 once decided; Expired rows V61 "No winner"; Neighborhood deals → V44;
  * the water heater's brief links its customer score (V58). Decline offers an optional reason (the note: too busy, out of scope, too far, other; review change: was required) and takes the request off the list with a banner.
  * Figma draws rows for New only: Quoted (latest 2 of 5) and Expired are invented, the same shape.
@@ -158,14 +162,55 @@ function AgentOutreachInbox(_: ScreenProps) {
   // Review change: Quoted rows open where the quote stands (V59 on Pro, the locked preview V60 on Free) or, once
   // decided, the post-decision standing (V61); Expired rows open V61's "No winner"
   const rowTo = (r: Request) =>
-    tab === 'quoted'
+    tab === 'followup'
+      ? r.window === 'Question waiting'
+        ? link('V31', `request=${r.id}`)
+        : link(standingViewForPlan() === 'locked' ? 'V60' : 'V59', `request=${r.id}`)
+      : tab === 'quoted'
       ? r.window === 'Lost'
         ? link('V61', 'request=water-heater')
         : link(standingViewForPlan() === 'locked' ? 'V60' : 'V59', `request=${r.id}`)
       : link('V61', `request=${r.id}&state=no-winner`);
   const mobile = device === 'mobile';
   const state = screenState as string;
-  const [tab, setTab] = useState<Tab>('new');
+  const [tab, setTab] = useState<Tab>(params.get('tab') === 'followup' ? 'followup' : 'new');
+  // Review change: follow-ups done here (extended, reminded) leave the list, with a note
+  const [handled, setHandled] = useState<{ id: string; title: string; what: string }[]>([]);
+  const followRows: Request[] = FOLLOW_UPS.filter((x) => !handled.some((h) => h.id === x.request)).map((x) => ({
+    id: x.request,
+    title: x.title,
+    area: x.area,
+    window: x.reason,
+    tone: FOLLOW_TONE[x.reason],
+    match: `${x.quote} · $${x.price}`,
+    lines: [x.detail],
+  }));
+  // The next step for a follow-up: extend an expiring quote, remind a quiet homeowner, or answer their question
+  const followAction = (r: Request) =>
+    r.window === 'Expires tomorrow'
+      ? { label: 'Extend 7 Days', done: 'Quote extended to Nov 26' }
+      : r.window === 'Question waiting'
+        ? { label: 'Reply', to: link('V31', `request=${r.id}`) }
+        : { label: 'Send Reminder', done: 'Reminder sent' };
+  const followButton = (r: Request) => {
+    const a = followAction(r);
+    return (
+      <Button
+        variant="secondary"
+        size="small"
+        aria-label={`${a.label}: ${r.title}`}
+        onClick={() => ('to' in a && a.to ? navigate(a.to) : setHandled((h) => [...h, { id: r.id, title: r.title, what: (a as { done: string }).done }]))}
+      >
+        {a.label}
+      </Button>
+    );
+  };
+  const lastHandled = handled[handled.length - 1];
+  const handledBanner = lastHandled && tab === 'followup' && (
+    <Banner tone="success" title={`${lastHandled.what}: ${lastHandled.title}`}>
+      The homeowner’s agent passes it on. It’s off your follow-ups.
+    </Banner>
+  );
   const [selected, setSelected] = useState(() => NEW.find((r) => r.id === params.get('request'))?.id ?? NEW[0].id);
   const [declined, setDeclined] = useState<{ id: string; reason: string | null }[]>([]);
   const [declining, setDeclining] = useState<string | null>(null);
@@ -173,7 +218,7 @@ function AgentOutreachInbox(_: ScreenProps) {
 
   const open = NEW.filter((r) => !declined.some((d) => d.id === r.id));
   const current = open.find((r) => r.id === selected) ?? open[0];
-  const rows = tab === 'new' ? open : tab === 'quoted' ? QUOTED : EXPIRED;
+  const rows = tab === 'new' ? open : tab === 'quoted' ? QUOTED : tab === 'followup' ? followRows : EXPIRED;
 
   const decline = (id: string) => {
     setDeclined((d) => [...d, { id, reason }]);
@@ -191,6 +236,7 @@ function AgentOutreachInbox(_: ScreenProps) {
     <div className="hc-pro-chips" role="group" aria-label="Show requests">
       <ProChip label={`New · ${open.length}`} selected={tab === 'new'} onClick={() => setTab('new')} />
       <ProChip label="Quoted · 5" selected={tab === 'quoted'} onClick={() => setTab('quoted')} />
+      <ProChip label={`Follow Up · ${followRows.length}`} selected={tab === 'followup'} onClick={() => setTab('followup')} />
       <ProChip label="Expired" selected={tab === 'expired'} onClick={() => setTab('expired')} />
     </div>
   );
@@ -232,6 +278,13 @@ function AgentOutreachInbox(_: ScreenProps) {
           <button type="button" className="hc-v09-pick hc-focus-ring" aria-pressed={current?.id === r.id} onClick={() => pickRequest(r.id)}>
             {r.title}
           </button>
+        ) : tab === 'followup' ? (
+          <span className="hc-v09-follow">
+            <Link className="hc-v09-pick hc-focus-ring" to={rowTo(r)}>
+              {r.title}
+            </Link>
+            <span className="hc-small hc-muted">{r.lines?.[0]}</span>
+          </span>
         ) : (
           <Link className="hc-v09-pick hc-focus-ring" to={rowTo(r)}>
             {r.title}
@@ -241,13 +294,16 @@ function AgentOutreachInbox(_: ScreenProps) {
     { key: 'area', label: 'Area', className: 'hc-medium', filter: true, value: (r) => r.area, render: (r) => r.area },
     {
       key: 'window',
-      label: 'Window',
+      label: tab === 'followup' ? 'Follow up' : 'Window',
       className: 'hc-medium',
       // Time left sorts by minutes ("12 min" before "11 h left"); the other tabs' labels sort as text
       value: (r) => windowMinutes(r.window) ?? r.window,
       render: (r) => <StatusPill label={r.window} tone={r.tone} />,
     },
-    { key: 'match', label: 'Match', className: 'hc-medium', filter: true, value: (r) => r.match, render: (r) => r.match },
+    { key: 'match', label: tab === 'followup' ? 'Quote' : 'Match', className: 'hc-medium', filter: tab !== 'followup', value: (r) => r.match, render: (r) => r.match },
+    ...(tab === 'followup'
+      ? [{ key: 'next', label: 'Next step', sortable: false, value: (r: Request) => followAction(r).label, render: followButton } as DataTableColumn<Request>]
+      : []),
   ];
   const requestTable = (list: Request[], renderList?: (shown: Request[]) => ReactNode) => (
     <DataTable<Request>
@@ -266,7 +322,11 @@ function AgentOutreachInbox(_: ScreenProps) {
   );
 
   const tabNote =
-    tab === 'quoted' ? (
+    tab === 'followup' ? (
+      <p className="hc-small hc-muted">
+        {followRows.length ? 'Quotes that need a nudge: about to expire, a question waiting, or no answer after 3 days.' : 'You’re all caught up. Nothing needs a follow-up.'}
+      </p>
+    ) : tab === 'quoted' ? (
       <p className="hc-small hc-muted">Latest 3 of 5 quotes. Open one to see where it stands.</p>
     ) : tab === 'expired' ? (
       <p className="hc-small hc-muted">When a quote window closes the request expires. There’s no penalty.</p>
@@ -398,7 +458,29 @@ function AgentOutreachInbox(_: ScreenProps) {
             </>
           ) : (
             <>
-              {requestTable(rows, (shown) => (
+              {handledBanner}
+              {tab === 'followup' ? (
+                requestTable(rows, (shown) =>
+                  shown.map((r) => (
+                    <ProCard key={r.id} title={r.title} aside={<StatusPill label={r.window} tone={r.tone} />}>
+                      <p className="hc-small hc-muted">
+                        {r.area} · {r.match}
+                      </p>
+                      {r.lines?.map((l) => (
+                        <p key={l} className="hc-small">
+                          {l}
+                        </p>
+                      ))}
+                      <div className="hc-pro-buttons">
+                        {followButton(r)}
+                        <Button variant="secondary" size="small" onClick={() => navigate(rowTo(r))}>
+                          Open
+                        </Button>
+                      </div>
+                    </ProCard>
+                  )),
+                )
+              ) : requestTable(rows, (shown) => (
                 <div className="hc-v09-rows">
                   {shown.map((r) => (
                     <TaskRow key={r.id} icon="email" title={r.title} meta={`${r.area} · ${r.window}`} to={rowTo(r)} />
@@ -433,6 +515,7 @@ function AgentOutreachInbox(_: ScreenProps) {
       {stateContent ?? (
         <>
           {declinedBanner}
+          {handledBanner}
           {requestTable(rows)}
           {tabNote}
           {tab === 'new' &&

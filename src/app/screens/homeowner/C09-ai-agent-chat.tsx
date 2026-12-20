@@ -90,15 +90,17 @@ export default function AiAgentChat(_: ScreenProps) {
   // What the agent knows about the item, leaving out what wasn't entered: "Bosch SHX78B75UC, kitchen, installed 2021"
   const itemFacts = item ? [item.model !== 'Not added' && item.model, lc(item.where), item.installed && `installed ${item.installed}`].filter(Boolean).join(', ') : '';
   const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${itemFacts}): ` : ''));
+  // Review change: Agent on a suggestion (the property's Suggestions pop-up) opens here with ?ask=<its title>, filled in the same way
+  const ask = !landlord && !tenantUser ? params.get('ask') : null;
+  const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${itemFacts}): ` : ask ? `About your suggestion “${ask}”: ` : ''));
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // Cursor at the end of the filled-in message
-    if (!item || !inputRef.current) return;
+    if ((!item && !ask) || !inputRef.current) return;
     const el = inputRef.current;
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
-  }, [item]);
+  }, [item, ask]);
   const [cardDone, setCardDone] = useState<'approved' | 'rejected' | null>(null);
   const [sheetOpen, setSheetOpen] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);

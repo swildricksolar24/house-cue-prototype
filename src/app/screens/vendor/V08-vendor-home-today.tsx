@@ -3,6 +3,8 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { ListRow } from '../../../components/ListRow/ListRow';
+import { Icon, type IconName } from '../../../components/Icon/Icon';
+import { FOLLOW_UPS } from '../../data/quotes';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
@@ -45,6 +47,8 @@ const REQUESTS = [
  * Review changes: route jobs open V13 / V32; "See requests that fit the gap" / Fill your day → V45; Messages → V15; the
  * "You're in the Phoenix beta" row → V67 (joined). Figma gives V23 Notification center (under Today) no way in: a "Notifications · 2" button in the web
  * header and a Notifications row on the phone open it.
+ * Review change: Needs You, after the emergency card: To Quote (V09), Follow Up (V09 ?tab=followup: quotes about to
+ * expire, questions waiting, no answers; data/quotes.ts), To Schedule (V32) and To Invoice (V14), each with a count.
  */
 export default function VendorHomeToday(_: ScreenProps) {
   const { device, screenState } = usePrototype();
@@ -62,6 +66,46 @@ export default function VendorHomeToday(_: ScreenProps) {
     <Link className="hc-pro-row-link" to={`${screenPath('V67', 'pro')}?${from ? `from=${from}&` : ''}state=joined`}>
       <ListRow icon="star" title="You’re in the Phoenix beta" description="$86.75 in fee credits · rate cases or review specs to earn more" />
     </Link>
+  );
+  // Review change: Needs You: what's waiting on the pro, grouped by the next step, each opening the page to do it on
+  const to = (code: string, query = '') => {
+    const q = [from ? `from=${from}` : '', query].filter(Boolean).join('&');
+    return `${screenPath(code, 'pro')}${q ? `?${q}` : ''}`;
+  };
+  const expiring = FOLLOW_UPS.filter((f) => f.reason === 'Expires tomorrow').length;
+  const questions = FOLLOW_UPS.filter((f) => f.reason === 'Question waiting').length;
+  const quiet = FOLLOW_UPS.length - expiring - questions;
+  const needs: { icon: IconName; label: string; count: number; detail: string; to: string }[] = noJobs
+    ? [{ icon: 'edit', label: 'To Quote', count: 1, detail: 'Slow kitchen drain · 2 days left', to: to('V09') }]
+    : [
+        { icon: 'edit', label: 'To Quote', count: 3, detail: 'Burst pipe (emergency), water heater and 1 more', to: to('V09') },
+        {
+          icon: 'notification',
+          label: 'Follow Up',
+          count: FOLLOW_UPS.length,
+          detail: [expiring && `${expiring} expires tomorrow`, questions && `${questions} question waiting`, quiet && `${quiet} with no answer`].filter(Boolean).join(' · '),
+          to: to('V09', 'tab=followup'),
+        },
+        { icon: 'calendar', label: 'To Schedule', count: 1, detail: 'Shower valve replacement · you won it, pick a visit time', to: to('V32') },
+        { icon: 'dollar-sign', label: 'To Invoice', count: 1, detail: 'Water heater repair · after today’s 9:00 AM visit', to: to('V14', 'job=water-heater') },
+      ];
+  const needsList = (
+    <ul className="hc-v08-needs" aria-label="Needs you">
+      {needs.map((n) => (
+        <li key={n.label}>
+          <Link className="hc-v08-needs__row hc-focus-ring" to={n.to}>
+            <Icon name={n.icon} size={20} />
+            <span className="hc-v08-needs__text">
+              <span className="hc-medium-semibold">{n.label}</span>
+              <span className="hc-small hc-muted">{n.detail}</span>
+            </span>
+            <span className="hc-v08-needs__count" aria-label={`${n.count} ${n.count === 1 ? 'item' : 'items'}`}>
+              {n.count}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
   const jobTo = (j: (typeof JOBS)[number]) => {
     const q = [from ? `from=${from}` : '', j.query].filter(Boolean).join('&');
@@ -164,6 +208,12 @@ export default function VendorHomeToday(_: ScreenProps) {
           <StatTile label="Released this week" value="$1,240" />
         </div>
         {emergency}
+        {state !== 'frozen' && (
+          <>
+            <p className="hc-medium-semibold">Needs you</p>
+            {needsList}
+          </>
+        )}
         {noJobs ? (
           empty
         ) : (
@@ -208,6 +258,7 @@ export default function VendorHomeToday(_: ScreenProps) {
         <StatTile label="Held (10%, 30 days)" value="$310" meta="Releases from Dec 4" />
       </div>
       {emergency}
+      {state !== 'frozen' && <ProCard title="Needs You">{needsList}</ProCard>}
       {noJobs ? (
         empty
       ) : (

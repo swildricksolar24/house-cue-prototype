@@ -100,6 +100,9 @@ export type SideNavShellProps<K extends string> = {
   hideSwitcher?: boolean;
   /** Review change: a small muted note after an item's label, after a dash, by item key (e.g. "Account – Landlord") */
   itemNotes?: Partial<Record<K, string>>;
+  /** Review change: a count at the end of an item, by item key, with what it counts for screen readers (e.g. Projects 2,
+   *  "2 quotes to review"); a dot on the icon when the menu is folded */
+  itemCounts?: Partial<Record<K, { count: number; label: string }>>;
   /** Route of the logo link. Default "/" */
   logoTo?: string;
   /** Row(s) above the first item */
@@ -136,6 +139,7 @@ export function SideNavShell<K extends string>({
   switcherExpanded,
   hideSwitcher = false,
   itemNotes,
+  itemCounts,
   logoTo = '/',
   lead,
   trail,
@@ -237,6 +241,12 @@ export function SideNavShell<K extends string>({
               ) : (
                 <span className="hc-side-nav__label">{item.label}</span>
               )}
+              {itemCounts?.[item.key] && itemCounts[item.key]!.count > 0 && (
+                <span className="hc-side-nav__count">
+                  <span aria-hidden>{itemCounts[item.key]!.count}</span>
+                  <span className="hc-visually-hidden">, {itemCounts[item.key]!.label}</span>
+                </span>
+              )}
             </>
           );
           return (
@@ -337,6 +347,8 @@ export type WebSideNavProps<R extends AppRole = AppRole> = {
   disabled?: RoleNavKey[R][];
   /** Review change: a small muted note after an item's label (e.g. "Account – Landlord") */
   itemNotes?: Partial<Record<RoleNavKey[R], string>>;
+  /** Review change: a count at the end of an item (e.g. quotes waiting on Projects) */
+  itemCounts?: Partial<Record<RoleNavKey[R], { count: number; label: string }>>;
   /** Tooltip on disabled items and a disabled Emergency row. Default "Not available yet" */
   disabledTitle?: string;
   /** Emergency row greyed out and not clickable */

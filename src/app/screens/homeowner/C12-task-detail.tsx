@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Explainer, ExplainedTitle } from '../../shells/Explainer';
+import { ExplainedTitle } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
@@ -614,12 +614,8 @@ function TaskPage({ t }: { t: TaskT }) {
   ];
 
   const pill = <StatusPill label={t.status} tone={t.tone} />;
-  const summary = (
-    <div className="hc-explained">
-      <TaskSummary t={t} />
-      <Explainer k="task-page" />
-    </div>
-  );
+  // Review change: no explainer under the title (was "task-page")
+  const summary = <TaskSummary t={t} />;
   const noteBanner = note && (
     <Banner tone="success" title={note}>
       {' '}
@@ -661,7 +657,8 @@ function TaskPage({ t }: { t: TaskT }) {
     <WebShell nav={origin.nav}>
       <div className="hc-c12-web hc-c12-page">
         <div className="hc-c12-crumbs">
-          <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={origin.trail} current={t.title} />
+          {/* Review change: the breadcrumb ends with the task's number (T-5102); its name is the title below */}
+          <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={origin.trail} current={t.ref} />
           {pager}
         </div>
         <div className="hc-c12-top">

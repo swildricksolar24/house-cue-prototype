@@ -48,3 +48,7 @@
 .hc-v09-facts__row dt,
 .hc-v09-facts__row dd { margin: 0; }
 
+
+/* Review change: a follow-up's name with what to do under it */
+.hc-v09-follow { display: flex; flex-direction: column; gap: 2px; }
+.hc-v09-follow .hc-small { font-weight: 400; }
