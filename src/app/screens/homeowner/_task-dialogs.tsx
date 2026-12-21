@@ -301,7 +301,27 @@ const TYPE_LABEL: Record<TaskType, string> = { 'Your task': 'Task', Reminder: 'R
  * by its buttons, so a task is changed where it was set up. A maintenance plan task keeps its type and appliance (the plan
  * set them); its name, notes, files, dates and priority are yours to change. Each kind of change is logged in History.
  */
-export function EditTaskDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: boolean; onDone: (message: string) => void; onCancel: () => void }) {
+/** Review change: the field Edit Task opens at (an item under the task's title) */
+export type EditFocus = 'priority' | 'due' | 'repeat' | 'remind';
+const FOCUS_TARGET: Record<EditFocus, string[]> = {
+  priority: ['[role="radiogroup"][aria-label="Priority"] [aria-checked="true"]', '[role="radiogroup"][aria-label="Priority"] button'],
+  due: ['[role="radiogroup"][aria-label="Due"] [aria-checked="true"]', '[role="radiogroup"][aria-label="Due"] button'],
+  repeat: ['.hc-task-detail fieldset input', '.hc-task-detail fieldset select', '.hc-task-detail fieldset button', '.hc-task-detail-chip[data-detail="repeat"]'],
+  remind: ['[role="radiogroup"][aria-label="Remind me"] [aria-checked="true"]', '[role="radiogroup"][aria-label="Remind me"] button'],
+};
+
+export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task: Task; fresh: boolean; focus?: EditFocus; onDone: (message: string) => void; onCancel: () => void }) {
+  // Opened from an item under the title: that field gets focus (and comes into view); Reminder opens its block
+  useEffect(() => {
+    if (!focus) return;
+    const id = window.setTimeout(() => {
+      const box = document.querySelector('.hc-edit-dialog');
+      const el = FOCUS_TARGET[focus].map((q) => box?.querySelector<HTMLElement>(q)).find(Boolean);
+      el?.focus();
+      el?.scrollIntoView({ block: 'center' });
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [focus]);
   const typeHelp = useExplainer('field-task-type');
   const priorityHelp = useExplainer('field-task-priority');
   const dueHelp = useExplainer('field-due');
@@ -327,7 +347,7 @@ export function EditTaskDialog({ task, fresh, onDone, onCancel }: { task: Task; 
       submitLabel="Save Changes"
       width="wide"
       fields={taskFields({ fresh, upkeep, projects: [...(linked && !projects.some((p) => linkLabel(p) === linkLabel(linked)) ? [linked] : []), ...projects].map(projectOption), typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp })}
-      values={{ ...current, more: openDetails(current, upkeep) }}
+      values={{ ...current, more: [openDetails(current, upkeep), focus === 'remind' && !openDetails(current, upkeep).split(',').includes('remind') && 'remind'].filter(Boolean).join(',') }}
       summary={addTaskSummary}
       onSave={(v) => {
         const x = readExtras(v.extras);

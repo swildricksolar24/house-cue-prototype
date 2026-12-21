@@ -21,12 +21,16 @@ import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { homeTab } from './_home-links';
+import { homeTab, roomPath } from './_home-links';
+import { homeItemsFor } from './_items';
+import { loadRooms } from './_rooms';
 import { findPlanTask } from './_saved-tasks';
 import { taskOrigin } from './_finding-pros';
 import { usePropertyMenu } from './_property-menu';
 import {
   addDays,
+  daysBetween,
+  TODAY,
   countedLabel,
   dayLabel,
   editTask,
@@ -56,7 +60,7 @@ import {
 import { PriorityMark } from './_task-fields';
 import { AttachmentsEditor, fromFile } from './_task-attachments';
 import { NotesPopup, RecordNotes } from './_record-notes';
-import { EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
+import { type EditFocus, EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -242,6 +246,8 @@ function TaskPage({ t }: { t: TaskT }) {
   const linkables = useLinkables();
   useMessagesChanged();
   const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | null>(null);
+  // Review change: which field Edit Task opens at (an item under the title), or the top (the pencil)
+  const [editFocus, setEditFocus] = useState<EditFocus | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
   const origin = taskOrigin(params);
   // Review change: a task opened from a property keeps the property's side menu (Tasks highlighted)
@@ -316,7 +322,7 @@ function TaskPage({ t }: { t: TaskT }) {
     todo = [{ label: 'Start the check-up', detail: d?.time, onClick: startCheckUp }, filesStep];
   } else {
     todo = [
-      ...(!t.due ? [{ label: 'Set a due date', detail: 'Someday for now', onClick: () => setDialog('schedule') }] : t.remind == null ? [{ label: 'Set a reminder', detail: 'None yet', onClick: () => setDialog('edit') }] : []),
+      ...(!t.due ? [{ label: 'Set a due date', detail: 'Someday for now', onClick: () => setDialog('schedule') }] : t.remind == null ? [{ label: 'Set a reminder', detail: 'None yet', onClick: () => (setEditFocus('remind'), setDialog('edit')) }] : []),
       filesStep,
       { label: 'Mark it done', onClick: markDone },
     ];
@@ -387,19 +393,35 @@ function TaskPage({ t }: { t: TaskT }) {
       {sub && <span className="hc-small hc-muted">{sub}</span>}
     </div>
   );
-  // Review change: Priority, Due Date, Repeats and Reminder under the title, each an icon and what it's set to; they're
-  // changed with the pencil (Edit Task), not here
+  // Review change: Priority, Due Date, Repeats and Reminder under the title, each an icon and what it's set to. Each is a
+  // button that opens Edit Task at that field (the only place they change; the pencil opens it at the top)
   const remindDay = t.due && t.remind != null ? dayLabel(addDays(t.snoozed ?? t.due, -t.remind)) : null;
-  const metaItem = (key: string, icon: ReactNode, label: string, value: ReactNode, sub?: ReactNode) => (
+  const dueDay = t.snoozed ?? t.due;
+  // How soon it's due: "17 days overdue" (red), "Today", "Tomorrow", "In 10 days"
+  const dueIn = dueDay && !t.off ? daysBetween(TODAY, dueDay) : null;
+  const dueSoon =
+    dueIn == null ? null : dueIn < 0 ? `${-dueIn} day${dueIn === -1 ? '' : 's'} overdue` : dueIn === 0 ? 'Today' : dueIn === 1 ? 'Tomorrow' : `In ${dueIn} days`;
+  const metaItem = (key: EditFocus, icon: ReactNode, label: string, value: ReactNode, sub?: ReactNode, subTone?: 'danger') => (
     <li key={key} className="hc-c12-meta__item">
-      <span className="hc-c12-meta__icon" aria-hidden>
-        {icon}
-      </span>
-      <span className="hc-c12-meta__text">
-        <span className="hc-small hc-muted">{label}</span>
-        <span className="hc-medium-semibold">{value}</span>
-        {sub && <span className="hc-small hc-muted">{sub}</span>}
-      </span>
+      <button
+        type="button"
+        className="hc-c12-meta__btn hc-focus-ring"
+        aria-label={`${label}: ${typeof value === 'string' ? value : ''}${typeof sub === 'string' ? `, ${sub}` : ''}. Change in Edit Task`}
+        title={`Change ${label.toLowerCase()}`}
+        onClick={() => {
+          setEditFocus(key);
+          setDialog('edit');
+        }}
+      >
+        <span className="hc-c12-meta__icon" aria-hidden>
+          {icon}
+        </span>
+        <span className="hc-c12-meta__text" aria-hidden>
+          <span className="hc-small hc-muted">{label}</span>
+          <span className="hc-medium-semibold">{value}</span>
+          {sub && <span className={subTone === 'danger' ? 'hc-small hc-c12-meta__sub--danger' : 'hc-small hc-muted'}>{sub}</span>}
+        </span>
+      </button>
     </li>
   );
   const scheduleStrip = (
@@ -409,11 +431,12 @@ function TaskPage({ t }: { t: TaskT }) {
         'due',
         <Icon name="calendar" size={20} />,
         'Due Date',
-        t.off ? 'Turned off' : t.due ? dayLabel(t.snoozed ?? t.due, true) : 'Someday',
-        t.snoozed ? `Snoozed from ${dayLabel(t.due!)}` : undefined,
+        t.off ? 'Turned off' : dueDay ? dayLabel(dueDay, true) : 'Someday',
+        [dueSoon, t.snoozed && `snoozed from ${dayLabel(t.due!)}`].filter(Boolean).join(' · ') || undefined,
+        dueIn != null && dueIn < 0 ? 'danger' : undefined,
       )}
-      {metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Once', t.repeat ? countedLabel(t.repeat) : undefined)}
-      {metaItem('remind', <Icon name="notification" size={20} />, 'Reminder', t.due ? remindLabel(t.remind) : 'None', remindDay ?? undefined)}
+      {metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Doesn’t repeat', t.repeat ? countedLabel(t.repeat) : undefined)}
+      {metaItem('remind', <Icon name="notification" size={20} />, 'Reminder', t.due && t.remind != null ? remindLabel(t.remind) : 'No reminder', remindDay ?? undefined)}
     </ul>
   );
   const applianceValue = t.system || itemName;
@@ -424,6 +447,8 @@ function TaskPage({ t }: { t: TaskT }) {
     ...(projectNow && !projectOptions.some((o) => o.value === projectNow.id) ? [{ value: projectNow.id, label: projectNow.title, detail: [projectNow.ref, projectNow.detail].filter(Boolean).join(' · ') }] : []),
     ...projectOptions,
   ];
+  const location = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === applianceValue.toLowerCase())?.where;
+  const locationRoom = location ? loadRooms(fresh).find((r) => r.name.toLowerCase() === location.toLowerCase()) : undefined;
   const detailsCard = (
     <Card className={card()} padding="large" gap={4} aria-labelledby="hc-c12-details-title">
       <ExplainedTitle k="task-schedule">
@@ -457,6 +482,18 @@ function TaskPage({ t }: { t: TaskT }) {
             setNote(v ? `Now for the ${v}.` : 'No appliance now.');
           }}
         />
+        {/* Review change: Location, where the appliance is (it follows the appliance; a room opens its page) */}
+        {readOnly(
+          'Location',
+          locationRoom ? (
+            <Button variant="link" onClick={() => navigate(roomPath(locationRoom.id))}>
+              {location}
+            </Button>
+          ) : (
+            location ?? 'Not set'
+          ),
+          location ? 'Where the appliance is' : 'Comes from the appliance',
+        )}
         <ComboBox
           label="Project"
           options={projectChoices}
@@ -686,13 +723,13 @@ function TaskPage({ t }: { t: TaskT }) {
   };
   const dialogEl =
     dialog === 'edit' ? (
-      <EditTaskDialog task={t} fresh={fresh} onDone={done} onCancel={() => setDialog(null)} />
+      <EditTaskDialog task={t} fresh={fresh} focus={editFocus} onDone={done} onCancel={() => setDialog(null)} />
     ) : (
       dialog && <TaskDialog kind={dialog} task={t} fresh={fresh} onDone={done} onCancel={() => setDialog(null)} />
     );
   const tabsEl = <PageTabs tabs={tabs} label="Task sections" />;
   const pencil = (
-    <Button variant="tertiary" size="small" icon="edit" aria-label="Edit task" title="Edit task" className="hc-c12-pencil" onClick={() => setDialog('edit')} />
+    <Button variant="tertiary" size="small" icon="edit" aria-label="Edit task" title="Edit task" className="hc-c12-pencil" onClick={() => (setEditFocus(undefined), setDialog('edit'))} />
   );
   if (mobile) {
     return (

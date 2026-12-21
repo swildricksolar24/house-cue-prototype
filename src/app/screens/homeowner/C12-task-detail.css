@@ -384,7 +384,7 @@
 .hc-c12-schedule--mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3); }
 .hc-c12-schedule--mobile > :first-child { grid-column: 1 / -1; }
 /* Details: Appliance and Project on the first row, the rest beneath */
-.hc-c12-fields--details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hc-c12-fields--details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hc-c12-card--mobile .hc-c12-fields--details { grid-template-columns: minmax(0, 1fr); }
 .hc-c12-locked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
 
@@ -399,3 +399,8 @@
 /* Details: Who Does It, Last Done and From on one line under Appliance and Project */
 .hc-c12-fields--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hc-c12-card--mobile .hc-c12-fields--three { grid-template-columns: minmax(0, 1fr); }
+/* each item opens Edit Task at its field */
+.hc-c12-meta__btn { display: flex; align-items: flex-start; gap: var(--hc-space-2); margin: calc(var(--hc-space-1) * -1) calc(var(--hc-space-2) * -1); padding: var(--hc-space-1) var(--hc-space-2); border: 0; border-radius: var(--hc-radius-md); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.hc-c12-meta__btn:hover { background: var(--hc-tint); }
+.hc-c12-meta__btn:hover .hc-c12-meta__icon { background: var(--hc-card); }
+.hc-c12-meta__sub--danger { color: var(--hc-danger); font-weight: 600; }
