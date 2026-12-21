@@ -111,3 +111,7 @@
 /* Review change (accessibility): the dialog and sheet take focus when they open (for Esc); no focus ring on them */
 .hc-c18-dialog:focus,
 .hc-c18-sheet:focus { outline: none; }
+
+/* Review change (Edit Project): Edit at the end of the About this project card's heading */
+.hc-c18-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-c18-priority { display: inline-flex; align-items: center; gap: var(--hc-space-1); }

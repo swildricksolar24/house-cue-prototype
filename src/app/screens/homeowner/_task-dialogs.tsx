@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { ComboBox, type ComboBoxOption } from '../../../components/ComboBox/ComboBox';
-import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { Fragment, useEffect } from 'react';
+import type { ComboBoxOption } from '../../../components/ComboBox/ComboBox';
+import { ListPicker, makeDetails } from './_form-details';
 import { Banner } from '../../../components/Banner/Banner';
 import { Icon } from '../../../components/Icon/Icon';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
@@ -125,66 +125,27 @@ const safetyNote = (t: Task) =>
  * already uses. Replaces What and When side by side with every field showing at once.
  */
 type Detail = 'system' | 'project' | 'remind' | 'repeat' | 'extras';
-const DETAILS: { key: Detail; label: string }[] = [
-  { key: 'system', label: 'Appliance' },
-  { key: 'project', label: 'Project' },
-  { key: 'repeat', label: 'Repeats' },
-  { key: 'remind', label: 'Reminder' },
-  { key: 'extras', label: 'Notes & Files' },
-];
-/** What a detail goes back to when it's removed */
-const CLEARED: Record<Detail, string> = { system: 'None', project: '', remind: '1 day before', repeat: repeatValue(null), extras: '' };
-const openList = (v: Record<string, string>) => (v.more || '').split(',').filter(Boolean);
-const isOpen = (v: Record<string, string>, k: Detail) => openList(v).includes(k);
+const details = makeDetails<Detail>([
+  { key: 'system', label: 'Appliance', cleared: 'None' },
+  { key: 'project', label: 'Project', cleared: '' },
+  { key: 'repeat', label: 'Repeats', cleared: repeatValue(null) },
+  { key: 'remind', label: 'Reminder', cleared: '1 day before' },
+  { key: 'extras', label: 'Notes & Files', cleared: '' },
+]);
+const { isOpen, Block: DetailBlock } = details;
 /** A follow-up must have a project, so picking Follow-up shows Project (with no Remove) */
 const projectNeeded = (v: Record<string, string>) => v.type === 'Follow-up';
 const projectShown = (v: Record<string, string>) => isOpen(v, 'project') || projectNeeded(v);
-/** The detail whose chip was just tapped: a list picker opens straight away (not when Edit opens with it) */
-let justOpened: Detail | null = null;
-function useJustOpened(k: Detail) {
-  const [open] = useState(() => justOpened === k);
-  useEffect(() => {
-    if (justOpened === k) justOpened = null;
-  }, [k]);
-  return open;
-}
 /** The details a task already uses start open */
 function openDetails(v: Record<string, string>, upkeep = false): string {
   const x = readExtras(v.extras);
-  const used: Record<Detail, boolean> = {
+  return details.used({
     system: !upkeep && !!v.system && v.system !== 'None',
     project: !!v.project,
     remind: !!v.due && !!v.remind && v.remind !== '1 day before' && v.remind !== 'None',
     repeat: !!readRepeat(v.repeat),
     extras: !!x.notes.trim() || x.attachments.length > 0,
-  };
-  return DETAILS.filter((d) => used[d.key]).map((d) => d.key).join(',');
-}
-type Setter = ((key: string, v: string) => void) | undefined;
-/**
- * Review change (removable details): an opened detail with Remove at the end of its label row: it goes back to how it
- * was (Normal, no appliance, no repeat…), closes, and its chip comes back under Add Details, focused
- */
-function DetailBlock({ k, label, values, set, fixed, children }: { k: Detail; label?: string; values: Record<string, string>; set: Setter; fixed?: boolean; children: ReactNode }) {
-  const name = DETAILS.find((d) => d.key === k)!.label;
-  const remove = () => {
-    if (!set) return;
-    set(k, CLEARED[k]);
-    set('more', openList(values).filter((x) => x !== k).join(','));
-    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(`.hc-task-detail-chip[data-detail="${k}"]`)?.focus()));
-  };
-  return (
-    <div className="hc-task-detail">
-      {label && <span className="hc-input__label">{label}</span>}
-      {!fixed && (
-        <button type="button" className="hc-task-detail__remove hc-focus-ring" onClick={remove} aria-label={`Remove ${name}`}>
-          <Icon name="close" size={16} />
-          Remove
-        </button>
-      )}
-      {children}
-    </div>
-  );
+  });
 }
 /** Repeats opened from its chip starts on; Remove takes the place of its switch */
 function RepeatOpened({ value, onChange, due, fromHelp }: { value: string; onChange: (v: string) => void; due?: string; fromHelp?: string }) {
@@ -195,43 +156,7 @@ function RepeatOpened({ value, onChange, due, fromHelp }: { value: string; onCha
   return <RepeatPicker value={value} onChange={onChange} due={due} fromHelp={fromHelp} noSwitch />;
 }
 function DetailChips({ onChange, values, upkeep }: { value: string; onChange: (v: string) => void; values: Record<string, string>; upkeep: boolean }) {
-  const left = DETAILS.filter((d) => !isOpen(values, d.key) && !(d.key === 'project' && projectNeeded(values)) && !(upkeep && d.key === 'system') && (d.key !== 'remind' || !!values.due));
-  if (!left.length) return null;
-  return (
-    <div className="hc-task-field">
-      <span className="hc-input__label">
-        Add Details <span className="hc-muted hc-small">(optional)</span>
-      </span>
-      <ChipGroup className="hc-task-chips" aria-label="Add details">
-        {left.map((d) => (
-          <Chip key={d.key} size="small" className="hc-task-detail-chip" data-detail={d.key} onClick={() => ((justOpened = d.key), onChange([...openList(values), d.key].join(',')))}>
-            <Icon name="plus" size={16} />
-            {d.label}
-          </Chip>
-        ))}
-      </ChipGroup>
-    </div>
-  );
-}
-/** Appliance or Project: a search box over the list, open at once when its chip was just tapped */
-function ListPicker({ k, label, options, value, onChange, error, required, search }: { k: Detail; label: string; options: ComboBoxOption[]; value: string; onChange: (v: string) => void; error?: string; required?: boolean; search: string }) {
-  const open = useJustOpened(k);
-  return (
-    <ComboBox
-      label={label}
-      inline
-      defaultOpen={open}
-      required={required}
-      noneLabel={required ? undefined : 'None'}
-      placeholder={required ? 'Choose one' : 'None'}
-      searchPlaceholder={search}
-      options={options}
-      value={value === 'None' ? '' : value}
-      onValueChange={onChange}
-      error={error}
-      helper={options.length === 0 ? `No ${label.toLowerCase()}s yet` : undefined}
-    />
-  );
+  return <details.Chips values={values} onChange={onChange} hide={(k) => (k === 'project' && projectNeeded(values)) || (upkeep && k === 'system') || (k === 'remind' && !values.due)} />;
 }
 function taskFields({ fresh, upkeep, projects, typeHelp, priorityHelp, dueHelp, fromHelp }: { fresh: boolean; upkeep: boolean; projects: ComboBoxOption[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string }): FormDialogField[] {
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);

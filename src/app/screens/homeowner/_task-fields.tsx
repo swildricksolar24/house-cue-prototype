@@ -130,7 +130,8 @@ const longDay = (day: string) => `${WEEKDAYS_SHORT[new Date(`${day}T12:00`).getD
 
 /** Review change (simpler Add Task): `short`: Today, This Weekend, Next Week and Pick a Date… only (Next Month is in the
  *  calendar); no date is Someday, and tapping the chosen one again clears it; the line under it shows only once there's a date */
-export function DueChips({ value, onChange, helper, short }: { value: string; onChange: (v: string) => void; helper?: string; short?: boolean }) {
+export function DueChips({ value, onChange, helper, short, label = 'Due' }: { value: string; onChange: (v: string) => void; helper?: string; short?: boolean; /** Review change: "Needed By" on Edit Project */ label?: string }) {
+  const word = label.charAt(0) + label.slice(1).toLowerCase();
   const quick = short ? quickDays().filter((q) => q.id !== 'month') : quickDays();
   const matched = quick.find((q) => q.day === value);
   const [picking, setPicking] = useState(!!value && !matched);
@@ -143,8 +144,8 @@ export function DueChips({ value, onChange, helper, short }: { value: string; on
   const on = (id: string) => (id === 'pick' ? picking : id === 'someday' ? !picking && !value : !picking && matched?.id === id);
   return (
     <div className="hc-task-field">
-      <span className="hc-input__label">Due</span>
-      <ChipGroup role="radiogroup" aria-label="Due" className="hc-task-chips">
+      <span className="hc-input__label">{label}</span>
+      <ChipGroup role="radiogroup" aria-label={label} className="hc-task-chips">
         {quick.map((q) => (
           <Chip key={q.id} size="small" role="radio" aria-checked={on(q.id)} selected={on(q.id)} title={longDay(q.day)} onClick={() => pick(short && on(q.id) ? '' : q.day)}>
             {q.label}
@@ -159,8 +160,8 @@ export function DueChips({ value, onChange, helper, short }: { value: string; on
           Pick a Date…
         </Chip>
       </ChipGroup>
-      {picking && <DatePicker key={asked} label="Due date" hideLabel inline value={value} onValueChange={onChange} defaultOpen={asked > 0 || !value} today={new Date(`${TODAY}T12:00`)} />}
-      {(value || !short) && <p className="hc-small hc-muted">{value ? `Due ${longDay(value)}` : 'No due date (Someday).'}</p>}
+      {picking && <DatePicker key={asked} label={`${label} date`} hideLabel inline value={value} onValueChange={onChange} defaultOpen={asked > 0 || !value} today={new Date(`${TODAY}T12:00`)} />}
+      {(value || !short) && <p className="hc-small hc-muted">{value ? `${word} ${longDay(value)}` : 'No due date (Someday).'}</p>}
       {helper && <p className="hc-small hc-muted">{helper}</p>}
     </div>
   );

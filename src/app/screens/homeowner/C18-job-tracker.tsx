@@ -35,6 +35,12 @@ import { Card } from '../../../components/Card/Card';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { plural } from '../../format';
 import { getOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
+import { useNewUser } from '../../prototype/newUser';
+import { EditProjectDialog } from './_project-dialog';
+import { useProjectEdits } from './_project-edits';
+import { readExtras } from './_task-attachments';
+import { PriorityMark } from './_task-fields';
+import { dayLabel } from './_tasks';
 
 /*
  * C18 Job tracker — Figma batch B4 (33:6).
@@ -923,10 +929,24 @@ type OwnerAction = 'approved' | 'declined' | 'signed-off' | 'problem';
  * off. Approve / Decline and Sign off / Something's wrong only change this page until you leave it. No "Getting in"
  * card (that's the tenant's access times).
  */
-function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; openedFrom: keyof typeof OWNER_FROM }) {
+function OwnerJobDetailsPage({ job: sample, openedFrom }: { job: TenantJob; openedFrom: keyof typeof OWNER_FROM }) {
   const { device } = usePrototype();
   const flow = useFlow();
   const [action, setAction] = useState<OwnerAction | null>(null);
+  // Review change (Edit Project): Edit on About this project, laid out like Add Task; what's saved shows here and in the lists
+  const fresh = useNewUser() === 'homeowner';
+  const edit = useProjectEdits()[sample.id];
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState('');
+  // The date in the status line ("Due Nov 28"; the plan runs Nov 2026 to Apr 2027) is Needed By; an edited one replaces it
+  const dueMatch = /^Due ([A-Z][a-z]{2}) (\d{1,2})\b/.exec(sample.next ?? '');
+  const mi = dueMatch ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(dueMatch[1]) : -1;
+  const sampleDue = mi >= 0 ? `${mi >= 10 ? 2026 : 2027}-${String(mi + 1).padStart(2, '0')}-${dueMatch![2].padStart(2, '0')}` : '';
+  const base: TenantJob = {
+    ...sample,
+    title: edit?.title || sample.title,
+    next: edit?.needBy !== undefined && sampleDue ? (edit.needBy ? `Due ${dayLabel(edit.needBy)}` : 'No date set') : sample.next,
+  };
   const from = OWNER_FROM[openedFrom];
   // Review change: opened from a later page of My jobs' Past jobs (?past=), Back and the breadcrumb return to that page
   const [params] = useSearchParams();
@@ -954,9 +974,52 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
     attachments: 'None',
     reported: '—',
   };
-  const d: TenantJobDetails = { ...raw, description: ownerText(raw.description), attachments: ownerText(raw.attachments), reported: ownerText(raw.reported) };
+  const told: TenantJobDetails = { ...raw, description: ownerText(raw.description), attachments: ownerText(raw.attachments), reported: ownerText(raw.reported) };
+  const d: TenantJobDetails = edit
+    ? { ...told, description: edit.description ?? told.description, room: edit.room !== undefined ? edit.room || '—' : told.room, category: edit.category || told.category }
+    : told;
   const closed = job.kind === 'closed';
   const upkeep = isUpkeep(job, d);
+  const extras = readExtras(edit?.extras);
+  const editStart = {
+    title: job.title,
+    category: d.category,
+    priority: edit?.priority ?? 'Normal',
+    needBy: edit?.needBy ?? sampleDue,
+    room: d.room === '—' ? '' : d.room,
+    description: d.description === '—' ? '' : d.description,
+    home: edit?.home ?? [],
+    extras: edit?.extras ?? '',
+  } as const;
+  // The rows Edit adds to About this project once they're set
+  const editedRows = edit && (
+    <>
+      {edit.priority && edit.priority !== 'Normal' && (
+        <DetailRow label="Priority" value={<span className="hc-c18-priority"><PriorityMark priority={edit.priority} decorative /> {edit.priority}</span>} />
+      )}
+      {edit.needBy && !sampleDue && <DetailRow label="Needed by" value={dayLabel(edit.needBy, true)} />}
+      {!!edit.home?.length && <DetailRow label="You’re home" value={edit.home.join(', ')} />}
+      {extras.notes.trim() && <DetailRow label="Notes" value={extras.notes.trim()} />}
+      {extras.attachments.length > 0 && <DetailRow label="Files and links" value={extras.attachments.map((a) => a.name).join(', ')} />}
+    </>
+  );
+  const editButton = !closed && (
+    <Button variant="secondary" size="small" onClick={() => setEditing(true)}>
+      Edit
+    </Button>
+  );
+  const editDialog = editing && (
+    <EditProjectDialog
+      id={sample.id}
+      start={editStart}
+      fresh={fresh}
+      onDone={(m) => (setEditing(false), setSaved(m))}
+      onCancel={() => setEditing(false)}
+    />
+  );
+  const savedNote = saved && (
+    <Banner tone="success" onClose={() => setSaved('')}>{saved}</Banner>
+  );
   const price = ownerPrice(job);
   const triage = ownerTriage(job);
 
@@ -996,18 +1059,26 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
   // Review change: a DIY job shows what you did, where, and its category
   const reported = diy ? (
     <Card {...COMPACT}>
-      <h2 className="hc-large-bold">What you did</h2>
+      <div className="hc-c18-card-head">
+        <h2 className="hc-large-bold">What you did</h2>
+        {editButton}
+      </div>
       <DetailRow label="Work" value={d.description} />
       {d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
       <DetailRow label="Category" value={d.category} />
+      {editedRows}
       <DetailRow label="Done by" value="You (DIY)" />
     </Card>
   ) : (
     <Card {...COMPACT}>
-      <h2 className="hc-large-bold">{upkeep ? 'About this project' : 'What was reported'}</h2>
+      <div className="hc-c18-card-head">
+        <h2 className="hc-large-bold">{upkeep ? 'About this project' : 'What was reported'}</h2>
+        {editButton}
+      </div>
       <DetailRow label={upkeep ? 'Project' : 'What’s wrong'} value={d.description || '—'} />
       {d.room && d.room !== '—' && <DetailRow label="Room or item" value={d.room} />}
       <DetailRow label="Category" value={d.category} />
+      {editedRows}
       {!upkeep && <DetailRow label="Photos and video" value={d.attachments} />}
       {triage && <DetailRow label="Agent’s read" value={triage} />}
       <DetailRow label={upkeep ? 'From' : 'Reported'} value={d.reported} />
@@ -1075,11 +1146,13 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
       <MobileShell tab={from.nav} header={{ title: job.title, onBack: backTo }} bottom={bottom}>
         <StatusLine pill={pill} text={job.next} small />
         {done}
+        {savedNote}
         <Timeline steps={steps} />
         {reported}
         {costCard}
         {quotesCard}
         {visit}
+        {editDialog}
       </MobileShell>
     );
   }
@@ -1114,6 +1187,8 @@ function OwnerJobDetailsPage({ job: base, openedFrom }: { job: TenantJob; opened
           )}
         </header>
         {done}
+        {savedNote}
+        {editDialog}
         <div className="hc-web__cols">
           <div className="hc-c18-web__tenant-main">
             <Card {...COMPACT}>

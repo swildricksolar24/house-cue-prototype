@@ -15,6 +15,7 @@ import { useTenantRequests } from '../../prototype/tenantRequests';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { useNewUser } from '../../prototype/newUser';
 import { ownerJobRow } from './_owner-jobs';
+import { useProjectEdits, withEditedTitle } from './_project-edits';
 import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { emergencyRow } from './_tenant-emergency';
@@ -55,8 +56,10 @@ export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: Ten
   const freshOwner = useNewUser() === 'homeowner' && owner;
   const savedRows = owner ? ownerJobs.map((j) => ownerJobRow(j, from)) : [];
 
+  // Review change (Edit Project): a project renamed with Edit shows its new name
+  const edits = useProjectEdits();
   const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...(freshOwner ? [] : tenantJobList(persona))].map((j) =>
-    owner ? ownerWording(j) : j,
+    owner ? withEditedTitle(ownerWording(j), edits) : j,
   );
   // Review change: the homeowner's own DIY jobs (never on the tenant's lists)
   // Review change: a DIY job whose Plan task was marked done this visit is listed as done
