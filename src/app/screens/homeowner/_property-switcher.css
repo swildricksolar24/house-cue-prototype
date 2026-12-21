@@ -1,0 +1,32 @@
+/* Review change: the property pull-down at the top of a property's side menu (_property-switcher.tsx), styled as the
+   account switcher; the property it shows and the ones it lists use the same label */
+/* the menu's width is tight: the box uses the head's full width, and the caret sits in the top corner */
+.hc-section-nav__head:has(.hc-property-switcher) { padding-left: 0; padding-right: 0; }
+.hc-property-switcher { position: relative; align-items: flex-start; margin-bottom: 0; padding: var(--hc-space-2); }
+.hc-property-switcher .hc-account-switcher__caret { position: absolute; top: var(--hc-space-2); right: var(--hc-space-2); }
+.hc-property-switcher .hc-property-label__top { padding-right: var(--hc-space-3); }
+.hc-property-menu { max-width: 320px; }
+.hc-property-menu__item { align-items: flex-start; }
+.hc-property-menu__foot { margin-top: var(--hc-space-1); padding-top: var(--hc-space-1); border-top: 1px solid var(--hc-border); }
+.hc-property-menu__foot .hc-account-menu__item .hc-icon { flex-shrink: 0; color: var(--hc-text-muted); }
+
+/* The label: ● address; under it, lined up with the address: nickname, city and zip, type, role, [Inactive] */
+.hc-property-label { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; text-align: left; }
+.hc-property-label__top { display: flex; align-items: center; gap: var(--hc-space-2); min-width: 0; }
+.hc-property-label__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-success);
+}
+.hc-property-label__dot--off { background: var(--hc-text-muted); }
+.hc-property-label__address { min-width: 0; font: var(--hc-type-medium-semibold); color: var(--hc-text); overflow-wrap: anywhere; }
+.hc-account-menu__item.is-current .hc-property-label__address { color: var(--hc-link); }
+.hc-property-label__rest .hc-status-pill { align-self: flex-start; margin-top: var(--hc-space-1); }
+.hc-property-label__rest { display: flex; flex-direction: column; gap: 2px; padding-left: calc(8px + var(--hc-space-2)); }
+.hc-property-label__nick { font: var(--hc-type-small-semibold); color: var(--hc-text); overflow-wrap: anywhere; }
+.hc-property-label__place { font: var(--hc-type-small); color: var(--hc-text-muted); }
+.hc-property-label__facts { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.hc-property-label__fact { display: flex; align-items: flex-start; gap: var(--hc-space-1); font: var(--hc-type-small); color: var(--hc-text-muted); }
+.hc-property-label__fact .hc-icon { flex-shrink: 0; margin-top: 2px; }

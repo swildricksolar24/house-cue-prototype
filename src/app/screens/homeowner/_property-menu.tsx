@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SectionNavConfig, SectionNavItem } from '../../../components/SectionNav/SectionNav';
 import { useCurrentHome } from '../../prototype/HomeContext';
-import { useHomeNickname } from '../../prototype/homeNickname';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
 import { getPeople, usePeopleChanged } from '../../prototype/propertyPeople';
@@ -11,6 +10,7 @@ import { homeownerPaths } from '../../shells/navPaths';
 import { useUnseen } from '../../shells/navNews';
 import { homeDocCount } from './C24-document-vault';
 import { homeTab, propertiesPath } from './_home-links';
+import { PropertySwitcher } from './_property-switcher';
 import { homeItemsFor, useItemsChanged } from './_items';
 import { loadRooms } from './_rooms';
 import { SuggestionsPanel, useSuggestionsWaiting } from './_task-suggestions';
@@ -34,8 +34,6 @@ export function usePropertyMenu({ active, onPeople, onSettings }: { active?: Pro
   useItemsChanged();
   usePeopleChanged();
   useRentalsChanged();
-  // Review change: the menu is headed by the street address; a nickname, when there is one, sits under it
-  const nickname = useHomeNickname();
   const hasRecords = home.id === recordsHomeId;
   const off = inactive[home.id];
   const planCount = useTasks().tasks.filter((t) => !t.off).length;
@@ -84,7 +82,10 @@ export function usePropertyMenu({ active, onPeople, onSettings }: { active?: Pro
     label: 'Property menu',
     title: home.address,
     subtitle: `${home.city} ${home.zip ?? ''}`.trim(),
-    extra: nickname ? <p className="hc-small hc-section-nav__nickname">{nickname}</p> : undefined,
+    // Review change: the head is a pull-down (like the account switcher) to switch property or add one; the property is
+    // named the same way there and in its list (_property-switcher.tsx PropertyLabel: status, address, nickname, city,
+    // Property Type and role)
+    head: <PropertySwitcher />,
     icon: 'house',
     back: homes.length > 1 ? { label: 'All Properties', to: propertiesPath() } : undefined,
     groups: [

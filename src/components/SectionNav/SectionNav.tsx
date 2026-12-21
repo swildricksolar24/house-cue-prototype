@@ -42,6 +42,8 @@ export type SectionNavConfig = {
   back?: { label: string; to: string };
   /** Something under the title (e.g. a switcher) */
   extra?: ReactNode;
+  /** In place of the title, subtitle and extra when open (a pull-down: the property switcher) */
+  head?: ReactNode;
   groups: SectionNavGroup[];
   /** Pinned at the bottom, above the panel button */
   footer?: SectionNavItem[];
@@ -128,9 +130,13 @@ export function SectionNav({ config, collapsed, onToggle }: { config: SectionNav
                 {config.back.label}
               </Link>
             )}
-            <p className="hc-section-nav__title">{config.title}</p>
-            {config.subtitle && <p className="hc-small hc-muted hc-section-nav__subtitle">{config.subtitle}</p>}
-            {config.extra}
+            {config.head ?? (
+              <>
+                <p className="hc-section-nav__title">{config.title}</p>
+                {config.subtitle && <p className="hc-small hc-muted hc-section-nav__subtitle">{config.subtitle}</p>}
+                {config.extra}
+              </>
+            )}
           </>
         )}
       </div>

@@ -1,33 +1,26 @@
-/* Review change: Previous and Next at the foot of an appliance's page (_item-dialog.tsx ItemSteps), kept in view */
-.hc-item-dialog__nav {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-md);
-  background: var(--hc-card);
-}
-.hc-mobile-shell .hc-item-dialog__nav { bottom: var(--hc-space-2); }
-.hc-item-dialog__step {
+/* Review change: Previous and Next by an appliance's name (_item-dialog.tsx ItemSteps): ‹ 2 of 14 › */
+.hc-item-steps {
   display: inline-flex;
   align-items: center;
-  gap: var(--hc-space-2);
-  min-width: 0;
-  max-width: 40%;
-  padding: var(--hc-space-2);
+  flex-shrink: 0;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-pill);
+  background: var(--hc-card);
+}
+.hc-item-steps__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 0;
-  border-radius: var(--hc-radius-sm);
+  border-radius: var(--hc-radius-pill);
   background: none;
   color: var(--hc-text);
-  font: var(--hc-type-medium-semibold);
   cursor: pointer;
 }
-.hc-item-dialog__step:hover:not(:disabled) { background: var(--hc-tint); }
-.hc-item-dialog__step:disabled { color: var(--hc-text-muted); opacity: 0.5; cursor: default; }
-.hc-item-dialog__step--next .hc-icon { transform: scaleX(-1); }
-.hc-item-dialog__step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-item-steps__btn:hover:not(:disabled) { background: var(--hc-tint); }
+.hc-item-steps__btn:disabled { color: var(--hc-text-muted); opacity: 0.45; cursor: default; }
+.hc-item-steps__btn--next .hc-icon { transform: scaleX(-1); }
+.hc-item-steps__count { padding: 0 var(--hc-space-1); white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -79,3 +79,9 @@
 /* Review change: the appliance type dropdown that takes the title's place in Edit */
 .hc-c23-type { flex: 1; min-width: 0; max-width: 320px; }
 .hc-mobile-shell .hc-c23-type { max-width: none; }
+
+/* Review change: Overview as a property's Details (titled cards of fields): the warranty's status, read here and changed
+   on its own tab */
+.hc-c23-warranty-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-c23-warranty-field .hc-input__label { margin: 0; }
+.hc-c23-head { flex-wrap: wrap; row-gap: var(--hc-space-2); }

@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { isValidElement, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { logActivity } from '../../prototype/activityLog';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
@@ -6,8 +6,7 @@ import { usePropertyAddress } from '../../prototype/homeNickname';
 import { homeTab, itemPath, propertiesPath, roomPath } from './_home-links';
 import { ItemSteps } from './_item-dialog';
 import { Button } from '../../../components/Button/Button';
-import { DatePicker, formatIsoDate, fromIsoDate } from '../../../components/DatePicker/DatePicker';
-import { DetailRow } from '../../../components/DetailRow/DetailRow';
+import { DatePicker, fromIsoDate } from '../../../components/DatePicker/DatePicker';
 import { Input } from '../../../components/Input/Input';
 import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
@@ -40,6 +39,7 @@ import { Card } from '../../../components/Card/Card';
 import { FormDialog } from '../../shells/EditDialog';
 import './C40-my-jobs.css';
 import './C79-portfolio-dashboard.css';
+import './C95-home.css';
 import './C23-system-detail.css';
 import { DataTable } from '../../../components/DataTable/DataTable';
 
@@ -50,6 +50,9 @@ type Tab = 'Overview' | 'History' | 'Warranty' | 'Documents' | 'Upcoming' | 'Liv
 /** Review change: the brand in "<brand> <model>" (a known brand, else the first word), and the model without it */
 const brandOf = (full: string) => BRANDS.find((b) => b !== 'Other' && (full === b || full.startsWith(`${b} `))) ?? full.split(' ')[0] ?? '';
 const withoutBrand = (full: string, brand: string) => (brand && (full === brand || full.startsWith(`${brand} `)) ? full.slice(brand.length).trim() : full);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FACT_LABELS = { type: 'Appliance Type', brand: 'Brand', model: 'Model', serial: 'Serial', location: 'Location', manufactured: 'Manufactured Date', installed: 'Installation Date', life: 'Expected Life' } as const;
 
 const KIND_TONE: Record<HistoryKind, StatusTone> = { Project: 'info', Task: 'success', 'Check-up': 'neutral' };
 
@@ -107,7 +110,6 @@ function ItemPage(_: ScreenProps) {
   const askAgent = () => flow.go('C09', `?item=${item.id}${fromList ? '&from=items' : ''}`);
   // Review change: ?itab= opens a tab other than Overview (a room's Documents tab opens the item's Documents)
   const [tab, setTab] = useState<Tab>(() => (['History', 'Warranty', 'Documents', 'Upcoming', 'Live Data'] as Tab[]).find((t) => t.toLowerCase().replace(' ', '-') === (params.get('itab') === 'tasks' ? 'upcoming' : params.get('itab'))) ?? 'Overview');
-  const [editing, setEditing] = useState<string | null>(null);
   // Review change: the photo, dates and details set here are kept for the tab (_items.ts item extras)
   const extras = loadItemExtras(fresh, item.id);
   // Review change: Overview's fields, in this order: Brand, Model, Serial, Manufactured Date (its age in brackets),
@@ -118,118 +120,91 @@ function ItemPage(_: ScreenProps) {
     const n = 2025 - year;
     return n <= 0 ? 'Under a year old' : `${n} ${n === 1 ? 'year' : 'years'} old`;
   };
-  const manufacturedText = (iso: string | undefined) => {
-    if (iso !== undefined) {
-      const d = fromIsoDate(iso);
-      return d ? `${formatIsoDate(iso)} (${yearsOld(d.getFullYear())})` : 'Not added';
-    }
-    const made = details?.manufactured;
-    return made ? `${made} (${yearsOld(Number(made.slice(-4)))})` : 'Not added';
-  };
-  const installedText = (iso: string | undefined) => {
-    if (iso !== undefined) return iso ? formatIsoDate(iso) : 'Not added';
-    if (blankFacts || !item.installed) return 'Not added';
-    return details?.installed.endsWith(String(item.installed)) ? details.installed : String(item.installed);
-  };
   const full = blankFacts || item.model === 'Not added' ? '' : item.model;
   const firstBrand = blankFacts ? '' : (extras.brand ?? details?.brand ?? brandOf(full));
   const firstModel = extras.brand === undefined && extras.model === undefined && details?.model ? details.model : withoutBrand(full, firstBrand);
-  const [facts, setFacts] = useState({
-    brand: firstBrand || 'Not added',
-    model: firstModel || 'Not added',
-    serial: extras.serial ?? details?.serial ?? item.serial ?? 'Not added',
-    manufactured: manufacturedText(extras.manufacturedOn),
-    installed: installedText(extras.installedOn),
-    // a saved Expected Life is the homeowner's own: its source reads "Your entry" (else "Care Library")
-    life: item.life.replace(/\s*\(Care Library\)$/, ''),
-    location: blankFacts ? 'Not added' : item.where,
+  // Review change: Overview works like a property's Details: every fact is a field, saved as it's changed (Enter or
+  // leaving a text field; a pick or a date at once), with Undo stepping back through this visit's changes. Kept with the
+  // item (item extras): a new type renames it everywhere; Brand and Model are also kept as the lists' model ("Rheem
+  // Performance 50"); an Expected Life you type is yours (else it's the Care Library's).
+  type Facts = { type: string; brand: string; model: string; serial: string; location: string; manufactured: string; installed: string; life: string; lifeMine: boolean };
+  const real = (v: string | number | undefined | null) => (v === undefined || v === null || v === '' || v === 'Not added' || v === 'Not known' ? '' : String(v));
+  /** The sample's "Mar 2019" (or a year) as a date the calendar can show: the 1st of that month */
+  const toIso = (v: string | number | undefined) => {
+    const s = String(v ?? '');
+    const m = /^([A-Z][a-z]{2}) (\d{4})$/.exec(s);
+    const at = m ? MONTHS.indexOf(m[1]) : -1;
+    if (m && at >= 0) return `${m[2]}-${String(at + 1).padStart(2, '0')}-01`;
+    return /^\d{4}$/.test(s) ? `${s}-01-01` : '';
+  };
+  // Location: only the rooms added on the property's Rooms tab; it starts on the item's room when that's one of them
+  const homeRooms = loadRooms(fresh).map((r) => r.name);
+  const firstLocation = blankFacts
+    ? ''
+    : (homeRooms.find((r) => r === item.where) ?? homeRooms.find((r) => itemRooms(item).includes(r) || item.where.toLowerCase().includes(r.toLowerCase())) ?? '');
+  const [saved, setSaved] = useState<Facts>(() => ({
+    type: item.name,
+    brand: real(firstBrand),
+    model: real(firstModel),
+    serial: real(extras.serial ?? details?.serial ?? item.serial),
+    location: firstLocation,
+    manufactured: extras.manufacturedOn ?? (blankFacts ? '' : toIso(details?.manufactured)),
+    installed: extras.installedOn ?? (blankFacts ? '' : toIso(details?.installed ?? item.installed)),
+    life: real(item.life.replace(/\s*\(Care Library\)$/, '')),
+    lifeMine: extras.life !== undefined,
+  }));
+  const [facts, setFacts] = useState<Facts>(saved);
+  const [changes, setChanges] = useState<{ label: string; before: Facts }[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const typeName = saved.type;
+  /** Keeps what differs between `f` and `was` (item extras) */
+  const store = (f: Facts, was: Facts) =>
+    saveItemExtras(fresh, item.id, {
+      ...(f.type !== was.type && { name: f.type }),
+      ...((f.brand !== was.brand || f.model !== was.model) && { brand: f.brand, model: [f.brand, f.model].filter(Boolean).join(' ') || 'Not added' }),
+      ...(f.serial !== was.serial && { serial: f.serial || 'Not added' }),
+      ...(f.location !== was.location && { where: f.location || 'Not added' }),
+      ...(f.manufactured !== was.manufactured && { manufacturedOn: f.manufactured }),
+      ...(f.installed !== was.installed && { installedOn: f.installed }),
+      ...((f.life !== was.life || f.lifeMine !== was.lifeMine) && { life: f.lifeMine ? f.life || 'Not known' : undefined }),
+    });
+  /** Saves `next` if it differs from what's saved, and adds the change to the Undo list */
+  const commit = (next: Facts) => {
+    const n: Facts = { ...next, brand: next.brand.trim(), model: next.model.trim(), serial: next.serial.trim(), life: next.life.trim() };
+    const changed = (Object.keys(FACT_LABELS) as (keyof typeof FACT_LABELS)[]).filter((k) => n[k] !== saved[k]);
+    if (!changed.length) return setFacts(n);
+    if (changed.includes('life')) n.lifeMine = true;
+    const label = changed.map((k) => FACT_LABELS[k]).join(', ');
+    store(n, saved);
+    setChanges((c) => [...c, { label, before: saved }].slice(-50));
+    setSaved(n);
+    setFacts(n);
+    setNote(`${label} saved`);
+    logActivity({ category: 'home', title: `Changed ${label}`, detail: `${n.type} · ${propertyAddress}` });
+  };
+  const undo = () => {
+    const last = changes[changes.length - 1];
+    if (!last) return;
+    store(last.before, saved);
+    setChanges((c) => c.slice(0, -1));
+    setSaved(last.before);
+    setFacts(last.before);
+    setNote(`${last.label} undone`);
+    logActivity({ category: 'home', title: `Undid a change to ${last.label}`, detail: `${last.before.type} · ${propertyAddress}` });
+  };
+  /** A text field: typing changes it; Enter or leaving the field saves it */
+  const text = (key: 'brand' | 'model' | 'serial' | 'life') => ({
+    value: facts[key],
+    onValueChange: (v: string) => setFacts((f) => ({ ...f, [key]: v })),
+    onBlur: () => commit(facts),
   });
-  const [lifeSource, setLifeSource] = useState(extras.life !== undefined ? 'Your entry' : 'Care Library');
-  const [webEdit, setWebEdit] = useState(false);
   const addedDocs: DocRow[] = extras.docs ?? [];
   const [addingDoc, setAddingDoc] = useState(false);
   const [docView, setDocView] = useState<DocView | null>(null);
-  // Review change: edits to Brand, Model, Serial, Location and Expected Life are kept too (item extras), once the edit
-  // ends: web's Done, or the phone row closing (Enter, tapping away, or a room picked). Only what changed is saved; an
-  // emptied field reads "Not added". Brand and Model are also kept together as the model the lists show ("Trane XR14").
-  const kept = useRef({ brand: facts.brand, model: facts.model, serial: facts.serial, location: facts.location, life: facts.life });
-  useEffect(() => {
-    if (webEdit || editing) return;
-    const tidy = (v: string) => v.trim() || 'Not added';
-    const now = { brand: tidy(facts.brand), model: tidy(facts.model), serial: tidy(facts.serial), location: facts.location, life: tidy(facts.life) };
-    const was = kept.current;
-    const changed = (k: keyof typeof now) => now[k] !== was[k];
-    if (!(Object.keys(now) as (keyof typeof now)[]).some(changed)) return;
-    const real = (v: string) => (v === 'Not added' ? '' : v);
-    saveItemExtras(fresh, item.id, {
-      ...((changed('brand') || changed('model')) && {
-        brand: real(now.brand),
-        model: [real(now.brand), real(now.model)].filter(Boolean).join(' ') || 'Not added',
-      }),
-      ...(changed('serial') && { serial: now.serial }),
-      ...(changed('location') && { where: now.location }),
-      ...(changed('life') && { life: now.life }),
-    });
-    if (changed('life')) setLifeSource('Your entry');
-    kept.current = now;
-    setFacts((f) => ({ ...f, brand: now.brand, model: now.model, serial: now.serial, life: now.life }));
-  }, [webEdit, editing, facts.brand, facts.model, facts.serial, facts.location, facts.life, fresh, item.id]);
-  // Review change: Manufactured Date and Installation Date are picked on a calendar: it opens on January of the year
-  // known for it, with a year dropdown. Web: in Edit; phone: tap the row.
-  type DateKey = 'manufactured' | 'installed';
-  const [dates, setDates] = useState<Record<DateKey, string>>({ manufactured: extras.manufacturedOn ?? '', installed: extras.installedOn ?? '' });
-  const pickDate = (key: DateKey, iso: string) => {
-    setDates((d) => ({ ...d, [key]: iso }));
-    saveItemExtras(fresh, item.id, key === 'installed' ? { installedOn: iso } : { manufacturedOn: iso });
-    setFacts((f) => ({ ...f, [key]: key === 'installed' ? installedText(iso) : manufacturedText(iso) }));
-  };
-  const openYear = (key: DateKey) => (blankFacts ? 0 : key === 'manufactured' && details ? Number(details.manufactured.slice(-4)) : item.installed);
   const savePhoto = (photo: string | null) => saveItemExtras(fresh, item.id, { photo: photo ?? undefined });
-  const datePicker = (key: DateKey, label: string, open: boolean) => (
-    <div className="hc-c23-edit" key={key}>
-      <DatePicker
-        label={label}
-        value={dates[key]}
-        onValueChange={(iso) => pickDate(key, iso)}
-        placeholder={facts[key]}
-        openTo={openYear(key) ? new Date(openYear(key), 0, 1) : undefined}
-        years={[1970, 2026]}
-        defaultOpen={open}
-        onClose={open ? () => setEditing(null) : undefined}
-      />
-    </div>
-  );
-  // Expected Life with its source: "15–20 years (Care Library)"
-  const shown = (key: keyof typeof facts) =>
-    key === 'life' && !/^Not (known|added)$/.test(facts.life) ? `${facts.life} (${lifeSource})` : facts[key];
-  // Review change: in Edit the title (the appliance type) is a dropdown; a new type renames the item everywhere
-  const [typeName, setTypeName] = useState(item.name);
   const typeOptions = [...new Set([...ITEM_TYPES, homeItems.find((i) => i.id === item.id)?.name ?? '', typeName])]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b));
-  const pickType = (v: string) => {
-    if (!v || v === typeName) return;
-    logActivity({ category: 'home', title: `Changed ${typeName} to ${v}`, detail: 'Appliance type' });
-    setTypeName(v);
-    saveItemExtras(fresh, item.id, { name: v });
-  };
-  const typeSelect = (onDone?: () => void) => (
-    <div id="hc-item-dialog-title" className="hc-c23-type">
-      <Select
-        label="Appliance Type"
-        hideLabel
-        placeholder=""
-        options={typeOptions.map((t) => ({ value: t, label: t }))}
-        value={typeName}
-        onValueChange={(v) => {
-          pickType(v);
-          onDone?.();
-        }}
-        onBlur={onDone}
-        autoFocus={!!onDone}
-      />
-    </div>
-  );
 
   // Review change: the tabs head the pop-up, the same on web and phone (Live data was web only)
   // Review change: Upcoming right after Overview (what's next), then History, Warranty, Documents and Live Data
@@ -639,62 +614,99 @@ function ItemPage(_: ScreenProps) {
     return allWarranties[0] ? `Inactive, expired ${warrantyEnds(allWarranties[0])}` : 'Not added';
   })();
 
-  // Review change: Location is a dropdown of only the rooms the homeowner has added on Rooms and materials (was every
-  // place: the sample rooms, Outside, Whole home), as on Add an item. It starts on the item's room when that's one of them
-  // ("Kitchen", or the room in "Garage wall"), else empty; with no rooms yet it's greyed out with a link to add them.
-  const homeRooms = loadRooms(fresh).map((r) => r.name);
-  const locationValue =
-    homeRooms.find((r) => r === facts.location) ??
-    homeRooms.find((r) => itemRooms(item).includes(r) || facts.location.toLowerCase().includes(r.toLowerCase())) ??
-    '';
+  // Review change: Overview as a property's Details: titled cards of fields, edited right there (no Edit pencil), then
+  // the Undo row. Appliance (type, room, brand, model, serial), Age and Warranty (dates, expected life, the warranty's
+  // status with a link to its tab), Photo.
   const noRooms = homeRooms.length === 0;
-  // Phone (review change): a Location row too, between Age and Ask the agent; its Edit shows this dropdown and a pick closes it
-  const locationSelect = (label: string, onPicked?: () => void) => (
-    <Select
-      label={label}
-      placeholder={noRooms ? 'No rooms yet' : 'Choose a room'}
-      options={homeRooms.map((p) => ({ value: p, label: p }))}
-      disabled={noRooms}
-      helper={
-        noRooms ? (
-          <>
-            Add your rooms first on{' '}
-            <a className="hc-link" href={homeTab('rooms')} onClick={(e) => { e.preventDefault(); navigate(homeTab('rooms')); }}>
-              this property's Rooms tab
-            </a>
-            .
-          </>
-        ) : undefined
-      }
-      value={locationValue}
-      onValueChange={(v) => {
-        setFacts((f) => ({ ...f, location: v }));
-        onPicked?.();
-      }}
-    />
+  const madeYear = fromIsoDate(facts.manufactured)?.getFullYear();
+  const group = (title: string, body: ReactNode) => (
+    <Card padding="large" gap={3} className="hc-c95-group">
+      <h3 className="hc-large-bold">{title}</h3>
+      <div className="hc-c95-grid">{body}</div>
+    </Card>
   );
-  const field = (key: keyof typeof facts, label: string) =>
-    editing === key && (key === 'installed' || key === 'manufactured') ? (
-      datePicker(key, label, true)
-    ) : editing === key && key === 'location' ? (
-      <div className="hc-c23-edit" key={key}>
-        {locationSelect(label, () => setEditing(null))}
-      </div>
-    ) : editing === key ? (
-      <div className="hc-c23-edit" key={key}>
-        <Input
-          label={label}
-          value={facts[key]}
-          onValueChange={(v) => setFacts((f) => ({ ...f, [key]: v }))}
-          onBlur={() => setEditing(null)}
-          onKeyDown={(e) => e.key === 'Enter' && setEditing(null)}
-          autoFocus
-        />
-      </div>
-    ) : (
-      // Review change: a pencil (was the word Edit), like the web pop-up's
-      <DetailRow key={key} label={label} value={shown(key)} onAction={() => setEditing(key)} actionIcon />
-    );
+  const lastChange = changes[changes.length - 1];
+  const overview = (
+    <div
+      className="hc-c95-stack hc-c23-details"
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+        e.preventDefault();
+        commit(facts);
+      }}
+    >
+      {group(
+        'Appliance',
+        <>
+          <Select label="Appliance Type" placeholder="Choose…" options={typeOptions.map((t) => ({ value: t, label: t }))} value={facts.type} onValueChange={(v) => v && commit({ ...facts, type: v })} />
+          <Select
+            label="Location"
+            placeholder={noRooms ? 'No rooms yet' : 'Choose a room'}
+            options={homeRooms.map((p) => ({ value: p, label: p }))}
+            disabled={noRooms}
+            helper={
+              noRooms ? (
+                <>
+                  Add your rooms first on{' '}
+                  <a className="hc-link" href={homeTab('rooms')} onClick={(e) => { e.preventDefault(); navigate(homeTab('rooms')); }}>
+                    this property's Rooms tab
+                  </a>
+                  .
+                </>
+              ) : undefined
+            }
+            value={facts.location}
+            onValueChange={(v) => commit({ ...facts, location: v })}
+          />
+          <Input label="Brand" placeholder="e.g. Rheem" {...text('brand')} />
+          <Input label="Model" placeholder="e.g. Performance 50" {...text('model')} />
+          <Input className="hc-c95-wide" label="Serial" placeholder="On the label on the unit" {...text('serial')} />
+        </>,
+      )}
+      {group(
+        'Age and Warranty',
+        <>
+          <DatePicker
+            label="Manufactured Date"
+            value={facts.manufactured}
+            onValueChange={(iso) => commit({ ...facts, manufactured: iso })}
+            helper={madeYear ? yearsOld(madeYear) : undefined}
+            years={[1970, 2026]}
+          />
+          <DatePicker label="Installation Date" value={facts.installed} onValueChange={(iso) => commit({ ...facts, installed: iso })} years={[1970, 2026]} />
+          <Input label="Expected Life" placeholder="e.g. 8–12 years" helper={facts.lifeMine ? 'Your entry' : 'From the Care Library'} {...text('life')} />
+          <div className="hc-c23-warranty-field">
+            <span className="hc-input__label">Warranty</span>
+            <span className="hc-medium">{warrantyLine}</span>
+            <Button variant="link" size="small" onClick={() => setTab('Warranty')}>
+              {allWarranties.length ? 'See Warranty' : 'Add a Warranty'}
+            </Button>
+          </div>
+        </>,
+      )}
+      {group(
+        'Photo',
+        <div className="hc-c95-wide">
+          <PhotoDrop label="Photo of the unit" height={device === 'mobile' ? 160 : 220} compact={device === 'mobile'} value={extras.photo} onChange={savePhoto} />
+        </div>,
+      )}
+      {(lastChange || note) && (
+        <div className="hc-c95-undo">
+          <p className="hc-small hc-c95-saved" role="status">
+            <Icon name="check" size={16} /> {note ?? 'All changes saved'}
+          </p>
+          <Button variant="secondary" size="small" onClick={undo} disabled={!lastChange}>
+            {lastChange ? `Undo ${lastChange.label}` : 'Undo'}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+  const askButton = (
+    <Button variant="secondary" size={device === 'mobile' ? 'small' : undefined} leadingIcon="agent" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
+      Ask Agent
+    </Button>
+  );
 
   // Review change: where it was opened from: the breadcrumb, Previous and Next, and where the phone's back goes
   const from = params.get('from');
@@ -717,132 +729,52 @@ function ItemPage(_: ScreenProps) {
     />
   );
 
-  if (device === 'mobile') {
-    // Review change: Overview is the details (tap a row to change it), then the photo
-    const overview = (
-      <Card className="hc-c23-overview" padding="large" gap={1}>
-        {field('brand', 'Brand')}
-        {field('model', 'Model')}
-        {field('serial', 'Serial')}
-        {field('manufactured', 'Manufactured Date')}
-        {field('installed', 'Installation Date')}
-        {field('life', 'Expected Life')}
-        <DetailRow label="Warranty" value={warrantyLine} />
-        {field('location', 'Location')}
-        <PhotoDrop label="Photo of the unit" height={140} compact value={extras.photo} onChange={savePhoto} />
-      </Card>
-    );
-    return (
-      <MobileShell header={{ title: typeName, onBack: () => navigate(listPath) }} tab="house">
-        {/* Review change: the app bar names it; Edit Type (a dropdown; a pick closes it) and Ask Agent under it */}
-        <div className="hc-c23-head">
-          {editing === 'type' ? (
-            typeSelect(() => setEditing(null))
-          ) : (
-            <Button variant="tertiary" size="small" leadingIcon="edit" onClick={() => setEditing('type')} aria-label={`Change the appliance type (${typeName})`}>
-              Edit Type
-            </Button>
-          )}
-          <Button variant="secondary" size="small" leadingIcon="agent" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
-            Ask Agent
-          </Button>
-        </div>
-        {tabRow}
-        <div id="hc-c23-panel" className="hc-c23-tabpanel" role="tabpanel" aria-labelledby={tabId(tab)}>
-          {tab === 'Overview' ? overview : <Card className="hc-c23-panel" padding="large" gap={1}>{panel[tab]}</Card>}
-        </div>
-        {steps}
-        {docDialog}
-        {warrantyPopup}
-        {confirmPopup}
-        {recordPopup}
-        {docView && <DocumentDialog doc={docView} siblings={docSiblings} onGo={setDocView} onClose={() => setDocView(null)} />}
-        {docBulk.dialog}
-      </MobileShell>
-    );
-  }
-
-  const webField = (key: keyof typeof facts, label: string) =>
-    webEdit && key === 'location' ? (
-      <div className="hc-c23-edit" key={key}>
-        {locationSelect(label)}
-      </div>
-    ) : webEdit && (key === 'installed' || key === 'manufactured') ? (
-      datePicker(key, label, false)
-    ) : webEdit ? (
-      <div className="hc-c23-edit" key={key}>
-        <Input label={label} value={facts[key]} onValueChange={(v) => setFacts((f) => ({ ...f, [key]: v }))} />
-      </div>
-    ) : (
-      <DetailRow key={key} label={label} value={shown(key)} />
-    );
-
-  // Review change: Edit is a pencil (a tick while editing, which ends it) at the top right of the Overview card (was by
-  // the name, where it read as renaming); while editing, the appliance type is a dropdown at the top of the card
-  const toggleEdit = () => setWebEdit((e) => !e);
-
-  // Review change: Overview: the details on the left (two to a row), the photo on the right
-  const overview = (
-    <Card className="hc-c23-overview" padding="large" gap={3}>
-      <button
-        type="button"
-        className="hc-c23-icon-btn hc-c23-card-edit hc-focus-ring"
-        onClick={toggleEdit}
-        aria-label={webEdit ? 'Done editing' : `Edit ${typeName} details`}
-        title={webEdit ? 'Done' : 'Edit'}
-        aria-pressed={webEdit}
-      >
-        <Icon name={webEdit ? 'check' : 'edit'} size={20} />
-      </button>
-      <div className="hc-c23-facts">
-        {webEdit && (
-          <div className="hc-c23-edit hc-c23-edit--type">
-            <Select
-              label="Appliance Type"
-              placeholder=""
-              options={typeOptions.map((t) => ({ value: t, label: t }))}
-              value={typeName}
-              onValueChange={pickType}
-            />
-          </div>
-        )}
-        {webField('brand', 'Brand')}
-        {webField('model', 'Model')}
-        {webField('serial', 'Serial')}
-        {webField('manufactured', 'Manufactured Date')}
-        {webField('installed', 'Installation Date')}
-        {webField('life', 'Expected Life')}
-        <DetailRow label="Warranty" value={warrantyLine} />
-        {webField('location', 'Location')}
-      </div>
-      <PhotoDrop label="Photo of the unit" height={220} value={extras.photo} onChange={savePhoto} />
-    </Card>
+  const panelBody = (card: boolean) => (
+    <div id="hc-c23-panel" className="hc-c23-tabpanel" role="tabpanel" aria-labelledby={tabId(tab)}>
+      {tab === 'Overview' ? overview : card ? <Card className="hc-c23-panel" padding="large" gap={1}>{panel[tab]}</Card> : <div className="hc-c23-panel">{panel[tab]}</div>}
+    </div>
   );
-  return (
-    <WebShell nav={fromAll ? 'appliances' : 'house'}>
-      <div className="hc-web">
-        {crumb}
-        <div className="hc-c23-head">
-          <h1 className="hc-h2">{typeName}</h1>
-          <span className="hc-c23-head__spacer" />
-          {/* Review change: Ask Agent (was Ask the agent) opens the agent with this item's details filled in */}
-          {/* Review change: secondary, with the side menu's Agent icon */}
-          <Button variant="secondary" leadingIcon="agent" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
-            Ask Agent
-          </Button>
-        </div>
-        {tabRow}
-        <div id="hc-c23-panel" className="hc-c23-tabpanel" role="tabpanel" aria-labelledby={tabId(tab)}>
-          {tab === 'Overview' ? overview : <div className="hc-c23-panel">{panel[tab]}</div>}
-        </div>
-        {steps}
-      </div>
+  const popups = (
+    <>
       {docDialog}
       {warrantyPopup}
       {confirmPopup}
       {recordPopup}
       {docView && <DocumentDialog doc={docView} siblings={docSiblings} onGo={setDocView} onClose={() => setDocView(null)} />}
-        {docBulk.dialog}
+      {docBulk.dialog}
+    </>
+  );
+
+  if (device === 'mobile')
+    return (
+      <MobileShell header={{ title: typeName, onBack: () => navigate(listPath) }} tab="house">
+        {/* Review change: the app bar names it; ‹ 2 of 14 › and Ask Agent under it, then the tabs */}
+        <div className="hc-c23-head">
+          {steps}
+          <span className="hc-c23-head__spacer" />
+          {askButton}
+        </div>
+        {tabRow}
+        {panelBody(true)}
+        {popups}
+      </MobileShell>
+    );
+
+  return (
+    <WebShell nav={fromAll ? 'appliances' : 'house'}>
+      <div className="hc-web">
+        {crumb}
+        {/* Review change: ‹ 2 of 14 › by the name, then Ask Agent (Previous and Next were a bar at the foot) */}
+        <div className="hc-c23-head">
+          <h1 className="hc-h2">{typeName}</h1>
+          <span className="hc-c23-head__spacer" />
+          {steps}
+          {askButton}
+        </div>
+        {tabRow}
+        {panelBody(false)}
+      </div>
+      {popups}
     </WebShell>
   );
 }
