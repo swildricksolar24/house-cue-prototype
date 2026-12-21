@@ -1,8 +1,10 @@
 import { isValidElement, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { logActivity } from '../../prototype/activityLog';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useEmbedded } from '../../shells/Embedded';
-import { homeTab, itemPath } from './_home-links';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { usePropertyAddress } from '../../prototype/homeNickname';
+import { homeTab, itemPath, propertiesPath, roomPath } from './_home-links';
+import { ItemSteps } from './_item-dialog';
 import { Button } from '../../../components/Button/Button';
 import { DatePicker, formatIsoDate, fromIsoDate } from '../../../components/DatePicker/DatePicker';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
@@ -17,13 +19,13 @@ import { TaskIcon } from './_task-icon';
 import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
 import { useNewUser } from '../../prototype/newUser';
-import { loadRooms } from './_rooms';
+import { itemsInRoomOf, loadRooms } from './_rooms';
 import { PhotoDrop } from './_photo-drop';
 import { AddDocumentDialog } from './_c24-add-document';
 import { AddWarrantyDialog, WarrantyDetailsDialog } from './_add-warranty-dialog';
 import { fromSampleWarranty, warrantyActive, warrantyEnds, warrantySummary, type Warranty } from './_warranties';
 import { asDocRow, docsLinkedToItem, useLinkedDocsChanged } from './_linked-docs';
-import { findItem, isAddedItem, loadItemExtras, saveItemExtras } from './_items';
+import { findItem, homeItemsFor, isAddedItem, listOrder, loadItemExtras, saveItemExtras } from './_items';
 import { planTaskId, savedItemTasks } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
 import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
@@ -57,16 +59,17 @@ const KIND_TONE: Record<HistoryKind, StatusTone> = { Project: 'info', Task: 'suc
  * C05 ?view=items); with no item it's the AC as before. Each item's history, warranty, documents and devices come from
  * _item-details.ts.
  * Opened from the list (&from=items) the back link returns to it, otherwise to Home.
- * Review change: an appliance lives on My Home: it opens as a pop-up on the Appliances tab (_item-dialog.tsx shows this
- * screen inside it). Opened on its own (an old link, the journey step) it goes there, so there's no page for it under
- * the Dashboard any more.
+ * Review change: an appliance is its own page under the property (was a pop-up on the Appliances tab), so its sections
+ * can grow: the property's side menu (Appliances highlighted, or Rooms when opened from a room), a breadcrumb
+ * (Properties / <property> / Appliances / <appliance>, or … / Rooms / <room> / <appliance>, or Appliances / <appliance>
+ * from all properties' Appliances), the tabs, then Previous and Next through the list it was opened from (?from=room&room=,
+ * ?from=all; _home-links.ts itemPath).
  */
 export default function SystemDetail(props: ScreenProps) {
-  const embedded = useEmbedded();
   const [params] = useSearchParams();
   const fresh = useNewUser() === 'homeowner';
-  if (!embedded) return <Navigate to={itemPath(findItem(params.get('item'), fresh).id)} replace />;
-  return <ItemPage {...props} />;
+  // key: another appliance (Previous, Next) starts on its own Overview
+  return <ItemPage key={findItem(params.get('item'), fresh).id} {...props} />;
 }
 
 function ItemPage(_: ScreenProps) {
@@ -88,6 +91,8 @@ function ItemPage(_: ScreenProps) {
   // appliances or the Dashboard), so the pages it opens (the agent, a task) lead back there
   const fromList = true;
   const navigate = useNavigate();
+  // Review change: the breadcrumb names the property by its street address
+  const propertyAddress = usePropertyAddress();
   // Review change: a saved item's Tasks are its care tasks from the plan (_saved-tasks.ts); each opens its own task
   const upcoming: { title: string; meta: string; tag: string; id?: string }[] = isAddedItem(item)
     ? savedItemTasks(fresh)
@@ -691,6 +696,27 @@ function ItemPage(_: ScreenProps) {
       <DetailRow key={key} label={label} value={shown(key)} onAction={() => setEditing(key)} actionIcon />
     );
 
+  // Review change: where it was opened from: the breadcrumb, Previous and Next, and where the phone's back goes
+  const from = params.get('from');
+  const pageRoom = from === 'room' ? (loadRooms(fresh).find((r) => r.id === params.get('room')) ?? null) : null;
+  const fromAll = from === 'all';
+  const listPath = pageRoom ? roomPath(pageRoom.id, 'appliances') : fromAll ? `${propertiesPath()}?all=appliances` : homeTab('appliances');
+  const stepIds = pageRoom ? itemsInRoomOf(pageRoom, fresh).map((i) => i.id) : listOrder(homeItemsFor(fresh));
+  const steps = <ItemSteps current={item.id} ids={stepIds} onGo={(id) => navigate(itemPath(id, { room: pageRoom?.id, all: fromAll }), { replace: true })} />;
+  const crumb = fromAll ? (
+    <ConsoleBreadcrumb parent="Appliances" parentTo={listPath} current={typeName} />
+  ) : (
+    <ConsoleBreadcrumb
+      parent="Properties"
+      parentTo={propertiesPath()}
+      trail={[
+        { label: propertyAddress, to: homeTab('property') },
+        ...(pageRoom ? [{ label: 'Rooms', to: homeTab('rooms') }, { label: pageRoom.name, to: listPath }] : [{ label: 'Appliances', to: listPath }]),
+      ]}
+      current={typeName}
+    />
+  );
+
   if (device === 'mobile') {
     // Review change: Overview is the details (tap a row to change it), then the photo
     const overview = (
@@ -707,21 +733,15 @@ function ItemPage(_: ScreenProps) {
       </Card>
     );
     return (
-      <MobileShell header={{ title: typeName }} tab="home">
-        {/* In the pop-up (no app bar) the name heads it, with Ask Agent next to it */}
+      <MobileShell header={{ title: typeName, onBack: () => navigate(listPath) }} tab="house">
+        {/* Review change: the app bar names it; Edit Type (a dropdown; a pick closes it) and Ask Agent under it */}
         <div className="hc-c23-head">
-          {/* Review change: the pencil by the name changes the appliance type (a dropdown; a pick closes it) */}
           {editing === 'type' ? (
             typeSelect(() => setEditing(null))
           ) : (
-            <>
-              <h2 id="hc-item-dialog-title" className="hc-h3">
-                {typeName}
-              </h2>
-              <button type="button" className="hc-c23-icon-btn hc-focus-ring" onClick={() => setEditing('type')} aria-label={`Change the appliance type (${typeName})`} title="Edit">
-                <Icon name="edit" size={20} />
-              </button>
-            </>
+            <Button variant="tertiary" size="small" leadingIcon="edit" onClick={() => setEditing('type')} aria-label={`Change the appliance type (${typeName})`}>
+              Edit Type
+            </Button>
           )}
           <Button variant="secondary" size="small" leadingIcon="agent" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
             Ask Agent
@@ -731,6 +751,7 @@ function ItemPage(_: ScreenProps) {
         <div id="hc-c23-panel" className="hc-c23-tabpanel" role="tabpanel" aria-labelledby={tabId(tab)}>
           {tab === 'Overview' ? overview : <Card className="hc-c23-panel" padding="large" gap={1}>{panel[tab]}</Card>}
         </div>
+        {steps}
         {docDialog}
         {warrantyPopup}
         {confirmPopup}
@@ -798,13 +819,11 @@ function ItemPage(_: ScreenProps) {
     </Card>
   );
   return (
-    <WebShell nav="home">
+    <WebShell nav={fromAll ? 'appliances' : 'house'}>
       <div className="hc-web">
-        {/* Review change: in the pop-up there's no breadcrumb or back link (× closes it), and the name is its title */}
+        {crumb}
         <div className="hc-c23-head">
-          <h2 id="hc-item-dialog-title" className="hc-h2">
-            {typeName}
-          </h2>
+          <h1 className="hc-h2">{typeName}</h1>
           <span className="hc-c23-head__spacer" />
           {/* Review change: Ask Agent (was Ask the agent) opens the agent with this item's details filled in */}
           {/* Review change: secondary, with the side menu's Agent icon */}
@@ -816,6 +835,7 @@ function ItemPage(_: ScreenProps) {
         <div id="hc-c23-panel" className="hc-c23-tabpanel" role="tabpanel" aria-labelledby={tabId(tab)}>
           {tab === 'Overview' ? overview : <div className="hc-c23-panel">{panel[tab]}</div>}
         </div>
+        {steps}
       </div>
       {docDialog}
       {warrantyPopup}

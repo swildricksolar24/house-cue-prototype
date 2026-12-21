@@ -237,6 +237,7 @@ function SettingsPage(_: ScreenProps) {
   // days of activity, older on request: _activity-log.tsx), for the homeowner, the landlord and the tenant
   const withTabs = (settings: ReactNode, firstLabel = 'Settings') => (
     <PageTabs
+      menu
       label="Account"
       tabs={[
         { id: 'settings', label: firstLabel, content: settings },

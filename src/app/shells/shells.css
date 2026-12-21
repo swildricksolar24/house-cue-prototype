@@ -437,5 +437,6 @@ h1 {
 }
 /* Wider than a phone, a page whose sections are in the section menu (shell class hc-section-tabs) hides its own tab row */
 @media (min-width: 768px) {
-  .hc-web-shell--sectioned.hc-section-tabs .hc-c79-tabs { display: none; }
+  /* only the page's own row (PageTabs menu), not tab rows inside its content or pop-ups (an appliance's tabs) */
+  .hc-web-shell--sectioned.hc-section-tabs .hc-page-tabs--menu { display: none; }
 }

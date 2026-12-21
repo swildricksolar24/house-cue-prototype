@@ -37,6 +37,7 @@ Ports 5174 / 6008 are chosen so House Cue can run next to hub360 (5173 / 6007). 
 - Class names use the `hc-` prefix with BEM-style modifiers; screen CSS uses `hc-<code>-`.
 - Style with the token variables, not hardcoded colours or sizes. Figma copy verbatim.
 - Every component gets a story linked to its Figma node via `design: figma('<node-id>')` (`src/storybook/figma.ts`).
+- Pages or pop-ups: anything with sections of its own (tabs), or that will grow, is a page under its section's side menu; pop-ups are for quick one-step things and never have tabs (`docs/screens.md`).
 - Run `npm run typecheck` before committing.
 
 ## Known gaps

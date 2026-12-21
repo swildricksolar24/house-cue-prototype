@@ -4,7 +4,7 @@ import { Button } from '../../../components/Button/Button';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { logActivity } from '../../prototype/activityLog';
 import { useFlow } from '../../prototype/flow';
 import { useNewUser } from '../../prototype/newUser';
@@ -32,8 +32,7 @@ import { AddDocumentDialog } from './_c24-add-document';
 import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { PageTabs } from './_page-tabs';
 import { AddApplianceDialog } from './_add-appliance-dialog';
-import { homeTab, ITEM_DIALOG_STATE, propertiesPath } from './_home-links';
-import { ItemDialog, type ItemBack } from './_item-dialog';
+import { homeTab, itemPath, propertiesPath } from './_home-links';
 import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
@@ -59,8 +58,7 @@ const HISTORY_TONE: Record<HistoryKind, StatusTone> = { Project: 'info', Task: '
 export default function RoomDetail(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  const [params, setParams] = useSearchParams();
-  const location = useLocation();
+  const [params] = useSearchParams();
   const fresh = useNewUser() === 'homeowner';
   const propName = usePropertyAddress();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -177,60 +175,12 @@ export default function RoomDetail(_: ScreenProps) {
       <Icon name="edit" size={20} />
     </button>
   );
-  // Review change: an appliance opens as a pop-up right here in the room (?item=<id>; it was on the property's
-  // Appliances tab). Back or × closes it and you're still in the room
+  // Review change: an appliance opens its own page (C23), from this room: its breadcrumb runs through the room, Previous
+  // and Next go through the room's appliances and Back comes here (_home-links.ts itemPath). An old link to the pop-up
+  // (?item=) goes there. From the Documents tab or a record, it opens on that tab (Documents, History, Upcoming)
   const openItemId = params.get('item');
-  // Review change: from the Documents tab an appliance's document opens the pop-up on its Documents tab (?itab=)
-  const openItem = (id: string, itemTab?: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('item', id);
-        if (itemTab) next.set('itab', itemTab);
-        else next.delete('itab');
-        return next;
-      },
-      { state: ITEM_DIALOG_STATE },
-    );
-  // Review change: Open Appliance from a document or record pop-up gives the appliance pop-up Back to it
-  const [itemBack, setItemBack] = useState<ItemBack | null>(null);
-  useEffect(() => {
-    if (!openItemId) setItemBack(null);
-  }, [openItemId]);
-  const closeItem = () => {
-    setItemBack(null);
-    if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.delete('item');
-        next.delete('itab');
-        return next;
-      },
-      { replace: true },
-    );
-  };
-  // Review change: Previous and Next go through this room's appliances (the address changes in place)
-  const goItem = (id: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('item', id);
-        // another appliance opens on its Overview
-        next.delete('itab');
-        return next;
-      },
-      { replace: true, state: location.state },
-    );
-  const itemDialog = openItemId && (
-    <ItemDialog
-      current={openItemId}
-      ids={items.map((i) => i.id)}
-      onGo={goItem}
-      onClose={closeItem}
-      back={itemBack ? { label: itemBack.label, onClick: () => (closeItem(), itemBack.onClick()) } : undefined}
-    />
-  );
+  const openItem = (id: string, itemTab?: string) => navigate(itemPath(id, { room: room?.id, tab: itemTab }));
+  const itemDialog = openItemId && <Navigate to={itemPath(openItemId, { room: room?.id, tab: params.get('itab') ?? undefined })} replace />;
   const addItem = () => setDialog('item');
 
   const noRoom = <StateBlock title="No rooms yet" body="Add rooms to track materials and finishes." actionLabel="Add Room" onAction={backToRooms} />;
@@ -502,10 +452,8 @@ export default function RoomDetail(_: ScreenProps) {
       onOpenAppliance={
         docView.itemId
           ? () => {
-              const saved = docView;
               setDocView(null);
               openItem(docView.itemId!, 'documents');
-              setItemBack({ label: saved.doc.title, onClick: () => setDocView(saved) });
             }
           : undefined
       }
@@ -518,11 +466,9 @@ export default function RoomDetail(_: ScreenProps) {
       onOpenAppliance={
         record.itemId
           ? () => {
-              const saved = record;
-              const v = saved.view;
+              const v = record.view;
               setRecord(null);
-              openItem(saved.itemId!, v.kind === 'history' ? 'history' : 'upcoming');
-              setItemBack({ label: v.kind === 'project' ? v.job.title : v.kind === 'history' ? v.entry.title : v.title, onClick: () => setRecord(saved) });
+              openItem(record.itemId!, v.kind === 'history' ? 'history' : 'upcoming');
             }
           : undefined
       }

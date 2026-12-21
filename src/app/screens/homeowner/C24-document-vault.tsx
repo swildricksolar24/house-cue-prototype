@@ -7,7 +7,7 @@ import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import { Upload } from '../../../components/Upload/Upload';
 import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { DOCUMENT_RECORDS, RecordLinks } from './_home-records';
-import { homeItemsFor, listOrder, loadItemExtras } from './_items';
+import { homeItemsFor, loadItemExtras } from './_items';
 import { useItemPopup } from './_item-dialog';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -129,7 +129,7 @@ export default function DocumentVault(_: ScreenProps) {
   const [viewing, setViewing] = useState<Doc | null>(null);
   // Review change: Open Appliance (an appliance's document) opens the appliance pop-up here, on its Documents tab
   const homeList = homeItemsFor(fresh);
-  const itemPopup = useItemPopup(listOrder(homeList));
+  const itemPopup = useItemPopup();
   const viewingItem = viewing && (viewing.itemId ?? homeList.find((i) => i.name.toLowerCase() === viewing.item.toLowerCase())?.id);
   const toView = (d: Doc): DocView => ({ id: d.id, title: d.title, tag: d.tag, tone: d.tone, for: d.item, meta: d.details });
   // The shared documents table's row for a document, and back
@@ -150,10 +150,9 @@ export default function DocumentVault(_: ScreenProps) {
       onOpenAppliance={
         viewingItem
           ? () => {
-              // Review change: the appliance pop-up has Back to this document
-              const doc = viewing;
+              // Review change: the appliance's page, on its Documents tab (the browser's Back returns here)
               setViewing(null);
-              itemPopup.open(viewingItem, 'documents', { label: doc.title, onClick: () => setViewing(doc) });
+              itemPopup.open(viewingItem, 'documents');
             }
           : undefined
       }

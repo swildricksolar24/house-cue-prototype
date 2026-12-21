@@ -19,18 +19,22 @@ export const propertiesPath = () => screenPath('C95', 'homeowner');
 /** The start of a breadcrumb inside a property: Properties / <property name> (its page) */
 export const propertyCrumb = (name: string) => ({ parent: 'Properties', parentTo: propertiesPath(), trail: [{ label: name, to: homeTab('property') }] });
 
-/** An appliance: My Home's Appliances tab with its pop-up open */
-export const itemPath = (id: string) => homeTab('appliances', `&item=${id}`);
+/**
+ * Review change: an appliance is its own page (C23, was a pop-up on the Appliances tab), under the property. Where it was
+ * opened from sets its breadcrumb, its Previous and Next and where Back goes: a room (`room`: that room's appliances), all
+ * properties' Appliances (`all`), else the property's Appliances tab. `tab`: start on one of its tabs (documents …).
+ */
+export type ItemFrom = { room?: string; all?: boolean; tab?: string };
+export const itemPath = (id: string, from: ItemFrom = {}) =>
+  `${screenPath('C23', 'homeowner')}?item=${id}${from.room ? `&from=room&room=${from.room}` : from.all ? '&from=all' : ''}${from.tab ? `&itab=${from.tab}` : ''}`;
 
-/** Marks an appliance pop-up opened from My Home itself, so closing it steps back instead of adding a page */
-export const ITEM_DIALOG_STATE = { itemDialog: true };
+/** Review change: a room's page (C64), on one of its tabs */
+export const roomPath = (room: string, tab?: string) => `${screenPath('C64', 'homeowner')}?room=${room}${tab ? `&tab=${tab}` : ''}`;
 
-/** Opens an appliance's pop-up on My Home (from anywhere; on My Home it just opens over the tab) */
+/** Opens an appliance's page (from Appliances for all properties, ?all=appliances, it remembers that) */
 export function useOpenItem() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const onHome = pathname === screenPath('C95', 'homeowner');
-  // Review change: on Appliances for all properties (?all=appliances) the pop-up opens there, not on a property's tab
-  const allView = onHome && new URLSearchParams(search).get('all') === 'appliances';
-  return (id: string) => navigate(allView ? `${pathname}?all=appliances&item=${id}` : itemPath(id), onHome ? { state: ITEM_DIALOG_STATE } : undefined);
+  const allView = pathname === screenPath('C95', 'homeowner') && new URLSearchParams(search).get('all') === 'appliances';
+  return (id: string, tab?: string) => navigate(itemPath(id, { all: allView, tab }));
 }

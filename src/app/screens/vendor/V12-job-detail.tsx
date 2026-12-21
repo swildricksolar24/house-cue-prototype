@@ -17,6 +17,8 @@ import './V12-job-detail.css';
 import { FieldPaperwork } from './_field-paperwork';
 
 /** The two jobs V12 draws (?job=): the water heater repair (default) and the rental kitchen sink (?job=sink / ?state=rental) */
+import { ProPropertyName } from './_pro-property';
+
 export const PRO_JOBS = {
   'water-heater': {
     title: 'Water heater repair',
@@ -155,7 +157,8 @@ function JobDetail(_: ScreenProps) {
           <h1 className="hc-visually-hidden">{j.title}</h1>
           {confirmedBanner}
           <div className="hc-v12-when">
-            <p className="hc-medium-semibold">{j.address}</p>
+            {/* Review change: the pro's nickname for the property, else the primary contact, under its address */}
+            <ProPropertyName address={j.address} />
             <StatusPill label="Rental" tone="info" />
           </div>
           {person('Contact (tenant)', 'Marisol Ortega · 602-555-0148', call)}
@@ -196,6 +199,7 @@ function JobDetail(_: ScreenProps) {
           <ProCol>
             <ProCard title="Job">
               <dl className="hc-v12-facts">
+                <div><dt>Property</dt><dd><ProPropertyName address={j.address} /></dd></div>
                 <div><dt>Scope</dt><dd>Replace cracked P-trap under kitchen sink</dd></div>
                 <div><dt>Visit</dt><dd>Thu Nov 13, 8–10 AM</dd></div>
                 <div><dt>Entry notice</dt><dd>Sent Nov 10 · Arizona 2 days</dd></div>
@@ -292,7 +296,7 @@ function JobDetail(_: ScreenProps) {
         {assistantPanel}
         <ProKeyValues
           rows={[
-            { key: 'Address', value: j.address },
+            { key: 'Property', value: <ProPropertyName address={j.address} /> },
             { key: 'On site', value: onSite },
             ...(caregiver ? [{ key: 'Approver', value: 'Dana L. · account owner' }] : []),
             { key: 'Price as quoted', value: '$373' },
@@ -337,6 +341,7 @@ function JobDetail(_: ScreenProps) {
           <ProCard title="Job">
             <ProKeyValues
               rows={[
+                { key: 'Property', value: <ProPropertyName address={j.address} /> },
                 { key: 'Scope', value: 'Replace lower element and thermostat; flush tank' },
                 { key: 'Price as quoted', value: '$373' },
                 { key: 'Payment', value: 'Held by HouseCue until sign-off' },

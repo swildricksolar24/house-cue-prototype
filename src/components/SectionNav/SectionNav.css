@@ -49,6 +49,7 @@
 .hc-section-nav__back:hover { color: var(--hc-text); text-decoration: underline; text-underline-offset: 2px; }
 .hc-section-nav__title { margin: 0; font: 600 16px/22px var(--hc-font); color: var(--hc-text); overflow-wrap: anywhere; }
 .hc-section-nav__subtitle { margin: 0; }
+.hc-section-nav__nickname { margin: var(--hc-space-1) 0 0; font-weight: 600; }
 
 /* Groups */
 .hc-section-nav__group { display: flex; flex-direction: column; gap: 2px; align-self: stretch; }

@@ -13,6 +13,8 @@ export type PeopleRow = {
   detail?: string;
   role: string;
   property: string;
+  /** Review change: a line under the property (the pro's nickname for it, else its primary contact) */
+  propertyLabel?: string;
   /** "Active", "Invited Nov 4", or what they do on a pro's job */
   status: string;
   /** Pill tone for the status: invited ones are pending */
@@ -53,7 +55,21 @@ export function PeopleTable({ id, rows, statusLabel = 'Status' }: { id: string; 
           ),
         },
         { key: 'role', label: 'Role', filter: true, value: (r) => r.role, render: (r) => r.role },
-        { key: 'property', label: 'Property', filter: true, value: (r) => r.property, render: (r) => r.property },
+        {
+          key: 'property',
+          label: 'Property',
+          filter: true,
+          value: (r) => r.property,
+          render: (r) =>
+            r.propertyLabel ? (
+              <span className="hc-people-table__name">
+                <span>{r.property}</span>
+                <span className="hc-small hc-muted">{r.propertyLabel}</span>
+              </span>
+            ) : (
+              r.property
+            ),
+        },
         {
           key: 'status',
           label: statusLabel,
@@ -80,6 +96,7 @@ export function PeopleTable({ id, rows, statusLabel = 'Status' }: { id: string; 
                 <span className="hc-medium-semibold">{r.name}</span>
                 <span className="hc-small hc-muted">
                   {r.role} · {r.property}
+                  {r.propertyLabel ? ` (${r.propertyLabel})` : ''}
                 </span>
               </span>
               <StatusPill label={r.status} tone={r.pending ? 'warning' : 'neutral'} />

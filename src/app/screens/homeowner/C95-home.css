@@ -195,4 +195,15 @@
 @media (min-width: 768px) {
   .hc-web-shell--sectioned.hc-c95 .hc-c95-head .hc-c95-records,
   .hc-web-shell--sectioned.hc-c95 .hc-c95-crumbs .hc-c95-emergency__button { display: none; }
+  /* Review change: the property's name, type, role and status header goes too: the side menu names the property and
+     its status, the breadcrumb names it, and Details has Sell, Mark as Inactive, Leave and Remove. The h1 stays for
+     screen readers */
+  .hc-web-shell--sectioned.hc-c95 .hc-c95-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

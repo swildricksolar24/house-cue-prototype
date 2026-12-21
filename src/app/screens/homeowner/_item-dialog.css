@@ -1,26 +1,18 @@
-/* Review change: the appliance pop-up on My Home (_item-dialog.tsx): wide enough for the item page's two columns on web,
-   nearly full height on the phone */
-.hc-item-dialog__panel { width: 1000px; }
-.hc-item-dialog__panel:focus { outline: none; }
-.hc-edit-dialog--mobile .hc-item-dialog__panel { height: 92%; }
-/* Review change: room for the × at the end of the item's title row (Ask Agent sat under it) */
-.hc-item-dialog__panel .hc-c23-head { padding-right: var(--hc-space-6); }
-
-/* Review change: Previous and Next at the foot of the pop-up, kept in view while it scrolls */
+/* Review change: Previous and Next at the foot of an appliance's page (_item-dialog.tsx ItemSteps), kept in view */
 .hc-item-dialog__nav {
   position: sticky;
-  bottom: calc(-1 * var(--hc-space-6));
+  bottom: 0;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--hc-space-3);
-  margin: 0 calc(-1 * var(--hc-space-6)) calc(-1 * var(--hc-space-6));
-  padding: var(--hc-space-3) var(--hc-space-6);
-  border-top: var(--hc-hairline);
+  padding: var(--hc-space-3) var(--hc-space-4);
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-md);
   background: var(--hc-card);
 }
-.hc-edit-dialog--mobile .hc-item-dialog__nav { bottom: calc(-1 * (var(--hc-space-5) + var(--hc-space-6))); margin: 0 calc(-1 * var(--hc-space-5)) calc(-1 * (var(--hc-space-5) + var(--hc-space-6))); padding: var(--hc-space-3) var(--hc-space-5) calc(var(--hc-space-5) + var(--hc-space-4)); }
+.hc-mobile-shell .hc-item-dialog__nav { bottom: var(--hc-space-2); }
 .hc-item-dialog__step {
   display: inline-flex;
   align-items: center;
@@ -39,8 +31,3 @@
 .hc-item-dialog__step:disabled { color: var(--hc-text-muted); opacity: 0.5; cursor: default; }
 .hc-item-dialog__step--next .hc-icon { transform: scaleX(-1); }
 .hc-item-dialog__step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Review change: Back to the pop-up it was opened from (a document, a history entry …), above the item's title */
-.hc-item-dialog__back { display: inline-flex; align-items: center; gap: var(--hc-space-2); align-self: flex-start; max-width: calc(100% - 48px); margin: calc(-1 * var(--hc-space-2)) 0 var(--hc-space-2) calc(-1 * var(--hc-space-2)); padding: var(--hc-space-2); border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-link); font: var(--hc-type-small-semibold); cursor: pointer; }
-.hc-item-dialog__back:hover { background: var(--hc-tint); }
-.hc-item-dialog__back-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

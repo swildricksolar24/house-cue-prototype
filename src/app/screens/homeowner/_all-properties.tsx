@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Explainer } from '../../shells/Explainer';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -15,10 +15,9 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import AddSystems from './C05-add-systems';
 import DocumentVault, { homeDocCount } from './C24-document-vault';
-import { homeTab, type HomeTab } from './_home-links';
+import { homeTab, itemPath, type HomeTab } from './_home-links';
 import { BudgetBody } from './_budget';
-import { ItemDialog } from './_item-dialog';
-import { homeItemsFor, listOrder, useItemsChanged } from './_items';
+import { homeItemsFor, useItemsChanged } from './_items';
 import { plural } from '../../format';
 import './_all-properties.css';
 
@@ -42,8 +41,7 @@ const MOBILE_TAB = { appliances: 'house', documents: 'house', plan: 'plan', jobs
  */
 export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; body?: ReactNode }) {
   const { device } = usePrototype();
-  const [params, setParams] = useSearchParams();
-  const location = useLocation();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   // Review change: active properties only (an inactive one's records are on its own page, from Properties); the sample
   // records belong to recordsHomeId (HomeContext), not just the first one listed
@@ -54,27 +52,8 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
   const title = TITLES[kind];
   const dataHome = homes.find((h) => h.id === recordsHomeId);
 
+  // Review change: an appliance is its own page now; an old link to the pop-up here (?item=) goes there
   const openItemId = kind === 'appliances' ? params.get('item') : null;
-  const goItem = (id: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('item', id);
-        return next;
-      },
-      { replace: true, state: location.state },
-    );
-  const closeItem = () => {
-    if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.delete('item');
-        return next;
-      },
-      { replace: true },
-    );
-  };
 
   const count = kind === 'appliances' ? plural(homeItemsFor(fresh).length, 'appliance') : kind === 'documents' ? plural(homeDocCount(fresh), 'document') : null;
   const openProperty = (h: AccountHome) => {
@@ -130,7 +109,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
     );
   });
 
-  const dialog = openItemId && <ItemDialog current={openItemId} ids={listOrder(homeItemsFor(fresh))} onGo={goItem} onClose={closeItem} />;
+  const dialog = openItemId && <Navigate to={itemPath(openItemId, { all: true })} replace />;
 
   if (device === 'mobile')
     return (

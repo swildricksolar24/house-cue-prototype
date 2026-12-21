@@ -178,23 +178,24 @@ export function PropertiesList() {
             </span>
           ),
         },
-        // Inactive: why, with since when under it
-        ...(fromActive
-          ? []
-          : [
-              {
-                key: 'status',
-                label: 'Inactive',
-                filter: true,
-                value: (r: Row) => r.reason,
-                render: (r: Row) => (
-                  <span className="hc-properties-name">
-                    <span>{r.reason}</span>
-                    <span className="hc-small hc-muted">{r.since}</span>
+        // Review change: Status on both tables: Active, or Inactive with why and since when under it (the property's own
+        // page no longer repeats it in a header on the web: its side menu shows it)
+        fromActive
+          ? { key: 'status', label: 'Status', value: () => 'Active', render: () => <StatusPill label="Active" tone="success" /> }
+          : {
+              key: 'status',
+              label: 'Status',
+              filter: true,
+              value: (r: Row) => r.reason,
+              render: (r: Row) => (
+                <span className="hc-properties-name">
+                  <StatusPill label="Inactive" tone="neutral" />
+                  <span className="hc-small hc-muted">
+                    {r.reason} · {r.since}
                   </span>
-                ),
-              },
-            ]),
+                </span>
+              ),
+            },
         { key: 'type', label: 'Type', className: 'hc-properties-col-wide', filter: true, value: (r) => r.types.join(', '), render: (r) => typePills(r.types) },
         { key: 'role', label: 'Your Role', filter: true, value: (r) => r.role, render: (r) => r.role },
         ...(fromActive ? [{ key: 'plan', label: 'Plan', filter: true, value: (r: Row) => r.plan, render: (r: Row) => r.plan }] : []),
@@ -209,7 +210,7 @@ export function PropertiesList() {
                 </span>
                 <div className="hc-c40-tenant-row__text">
                   <p className="hc-medium-semibold">{r.name}</p>
-                  <p className="hc-small hc-muted">{[r.address, ...(r.status ? [`Inactive: ${r.status}`] : r.types)].join(' · ')}</p>
+                  <p className="hc-small hc-muted">{[r.address, ...(r.status ? [`Inactive: ${r.status}`] : ['Active', ...r.types])].join(' · ')}</p>
                 </div>
               </div>
             );

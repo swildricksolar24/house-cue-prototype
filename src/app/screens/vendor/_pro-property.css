@@ -1,0 +1,11 @@
+/* Review change: a property's address with the pro's nickname or the primary contact under it (_pro-property.tsx) */
+.hc-pro-property { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-pro-property__label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1) var(--hc-space-2); font-weight: 400; }
+.hc-pro-property__label .hc-button { min-height: 0; padding-block: 2px; }
+.hc-pro-property__edit { display: flex; flex-direction: column; gap: var(--hc-space-2); margin-top: var(--hc-space-2); font-weight: 400; }
+.hc-pro-property__buttons { display: flex; gap: var(--hc-space-2); }
+/* In a key–value row (right-aligned values): line up on the right, the form reads left to right */
+.hc-pro-kv .hc-pro-property { align-items: flex-end; }
+.hc-pro-kv .hc-pro-property__label { justify-content: flex-end; }
+.hc-pro-property__label .hc-button { padding-inline: var(--hc-space-1); margin-inline-end: calc(var(--hc-space-1) * -1); }
+.hc-pro-property__edit { align-self: stretch; text-align: start; }

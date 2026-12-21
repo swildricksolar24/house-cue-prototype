@@ -26,7 +26,7 @@ import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { homeDocCount } from './C24-document-vault';
 import { useProjectCount } from './_tenant-jobs-list';
 import { NoPropertyPage, PropertiesList } from './_properties-list';
-import { homeTab, propertiesPath } from './_home-links';
+import { homeTab, itemPath, propertiesPath } from './_home-links';
 import { usePropertyMenu, type PropertyMenuKey } from './_property-menu';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useNewUser } from '../../prototype/newUser';
@@ -42,13 +42,12 @@ import MaintenanceCalendar from './C11-maintenance-calendar';
 import { useTasks } from './_tasks';
 import MyJobs from './C40-my-jobs';
 import PeopleAndAccess from './C35-household-and-caregiver-access';
-import { ItemDialog } from './_item-dialog';
 import { AllPropertiesPage, type AllKind } from './_all-properties';
 import { AllPeoplePage } from './_all-people';
 import { AddPropertyDialog } from './_add-property-dialog';
 import { BudgetBody } from './_budget';
 import { CalendarPage } from './_calendar';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { screenPath } from '../../prototype/journeys';
 import {
   addProvider,
@@ -70,7 +69,7 @@ import {
   type UpkeepMode,
   type UtilityKey,
 } from './_home-record';
-import { homeItemsFor, listOrder, setSystemItem, type SystemKey, useItemsChanged } from './_items';
+import { homeItemsFor, setSystemItem, type SystemKey, useItemsChanged } from './_items';
 import { getSavedHome } from './_onboarding';
 import { PageTabs, type PageTab } from './_page-tabs';
 import { RentalProjects } from './_rental-projects';
@@ -616,35 +615,13 @@ export default function Home(props: ScreenProps) {
 function PropertyPage(_: ScreenProps) {
   const { device } = usePrototype();
   const single = useSingleProperty();
-  // Review change: an appliance opens as a pop-up over the Appliances tab (?item=<id>, _home-links.ts). Closing it steps
-  // back when it was opened here (so Back doesn't reopen it), else just drops ?item=
-  const [params, setParams] = useSearchParams();
-  const location = useLocation();
+  // Review change: an appliance is its own page now (C23, _home-links.ts itemPath); an old link to the pop-up
+  // (?tab=appliances&item=<id>) goes there
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const openItemId = params.get('tab') === 'appliances' ? params.get('item') : null;
   // The tab counts follow appliances added in its pop-ups
   useItemsChanged();
-  // Review change: Previous and Next in the pop-up go through the Appliances list in its order (the address changes in place)
-  const goItem = (id: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('item', id);
-        return next;
-      },
-      { replace: true, state: location.state },
-    );
-  const closeItem = () => {
-    if ((location.state as { itemDialog?: boolean } | null)?.itemDialog) return navigate(-1);
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.delete('item');
-        return next;
-      },
-      { replace: true },
-    );
-  };
   const { home, recordsHomeId, inactive, homes } = useCurrentHome();
   const fresh = useNewUser() === 'homeowner';
   const onlyHome = homes.length <= 1;
@@ -771,7 +748,7 @@ function PropertyPage(_: ScreenProps) {
           <Embedded>
             <AddSystems variant="" />
           </Embedded>
-          {openItemId && <ItemDialog current={openItemId} ids={listOrder(homeItemsFor(fresh))} onGo={goItem} onClose={closeItem} />}
+          {openItemId && <Navigate to={itemPath(openItemId)} replace />}
         </>
       ),
     },
@@ -971,7 +948,7 @@ function PropertyPage(_: ScreenProps) {
   const tabsEl = (
     <>
       {inactiveBanner}
-      <PageTabs tabs={shownTabs} label="Home sections" />
+      <PageTabs tabs={shownTabs} label="Home sections" menu />
     </>
   );
   // Review change: by the title, only the gear: the property's settings (was the Settings tab). The Shutoff Map is on

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SectionNavConfig, SectionNavItem } from '../../../components/SectionNav/SectionNav';
 import { useCurrentHome } from '../../prototype/HomeContext';
-import { usePropertyName } from '../../prototype/homeNickname';
+import { useHomeNickname } from '../../prototype/homeNickname';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
 import { getPeople, usePeopleChanged } from '../../prototype/propertyPeople';
@@ -34,7 +34,8 @@ export function usePropertyMenu({ active, onPeople, onSettings }: { active?: Pro
   useItemsChanged();
   usePeopleChanged();
   useRentalsChanged();
-  const name = usePropertyName();
+  // Review change: the menu is headed by the street address; a nickname, when there is one, sits under it
+  const nickname = useHomeNickname();
   const hasRecords = home.id === recordsHomeId;
   const off = inactive[home.id];
   const planCount = useTasks().tasks.filter((t) => !t.off).length;
@@ -81,8 +82,9 @@ export function usePropertyMenu({ active, onPeople, onSettings }: { active?: Pro
   ];
   const menu: SectionNavConfig = {
     label: 'Property menu',
-    title: name,
+    title: home.address,
     subtitle: `${home.city} ${home.zip ?? ''}`.trim(),
+    extra: nickname ? <p className="hc-small hc-section-nav__nickname">{nickname}</p> : undefined,
     icon: 'house',
     back: homes.length > 1 ? { label: 'All Properties', to: propertiesPath() } : undefined,
     groups: [

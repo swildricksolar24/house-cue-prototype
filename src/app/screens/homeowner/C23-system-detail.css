@@ -30,7 +30,7 @@
 /* Overview: the details on the left, the photo on the right (web); one column on the phone */
 .hc-card.hc-c23-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 220px; /* review change: 220 (was 280) beside the side menus on the page */
   align-items: start;
   column-gap: var(--hc-space-6);
 }

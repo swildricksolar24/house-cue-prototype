@@ -30,7 +30,7 @@ export function useAutoSectionMenu(role: AppRole, activeNav: string | undefined)
 
 /** Which row of the property's menu a page under Property sits under */
 function propertyKeyFor(code: string | undefined, params: URLSearchParams): PropertyMenuKey {
-  if (code === 'C64') return 'rooms';
+  if (code === 'C64' || (code === 'C23' && params.get('from') === 'room')) return 'rooms';
   if (code === 'C12' || (code === 'C13' && params.get('prop') === 'plan')) return 'plan';
   if (code === 'C13' || code === 'C18' || code === 'C40') return 'jobs';
   if (code === 'C71' || code === 'C27') return 'budget';

@@ -10,7 +10,8 @@ export type PageTab = { id: string; label: string; count?: number | string; cont
  * tab is kept in the address (?tab=), so a reload or Back returns to it; arrow keys move between tabs; the chosen tab's
  * chip fades in and the content fades up.
  */
-export function PageTabs({ tabs, label }: { tabs: PageTab[]; label: string }) {
+/** `menu`: the page's sections are also in its side menu (shells/SectionNav), which hides this row beside it on the web */
+export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string; menu?: boolean }) {
   const [params, setParams] = useSearchParams();
   const tab = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0];
   // Review change: when the row is wider than the screen (a phone), the chosen tab scrolls into view
@@ -33,7 +34,7 @@ export function PageTabs({ tabs, label }: { tabs: PageTab[]; label: string }) {
     );
   return (
     <>
-      <div ref={row} className="hc-c79-tabs" role="tablist" aria-label={label}>
+      <div ref={row} className={menu ? 'hc-c79-tabs hc-page-tabs--menu' : 'hc-c79-tabs'} role="tablist" aria-label={label}>
         {tabs.map((t, i) => {
           const selected = t.id === tab.id;
           return (
