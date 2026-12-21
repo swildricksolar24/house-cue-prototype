@@ -30,3 +30,27 @@
 .hc-task-priority > button { display: inline-flex; align-items: center; justify-content: center; gap: var(--hc-space-2); }
 .hc-task-priority--compact > button { min-height: 36px; padding: 0 var(--hc-space-3); }
 .hc-edit-dialog--mobile .hc-task-type > button { gap: var(--hc-space-1); }
+/* Review change (simpler Add Task): "+ Appliance" and the other detail chips: the plus in line with the word */
+.hc-task-detail-chip { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+/* Review change (removable details): an opened detail's Remove at the end of its label row */
+.hc-task-detail { position: relative; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-task-detail > .hc-repeat, .hc-task-detail > .hc-task-field { margin: 0; }
+.hc-task-detail__remove {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hc-space-1);
+  padding: 0 var(--hc-space-1);
+  border: 0;
+  border-radius: var(--hc-radius-sm);
+  background: none;
+  color: var(--hc-text-muted);
+  font: var(--hc-type-small-semibold);
+  cursor: pointer;
+}
+.hc-task-detail__remove:hover { color: var(--hc-text); background: var(--hc-tint); }
+/* Review change (simpler Add Task): Type's icon and Priority's dot in line with the word in their chips */
+.hc-task-chip-lead { display: inline-flex; align-items: center; gap: var(--hc-space-1); }

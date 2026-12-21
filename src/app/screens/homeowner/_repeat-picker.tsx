@@ -68,6 +68,9 @@ export const repeatValue = (r: Repeat | null): string =>
   );
 
 /** The repeat the form value stands for (null: once) */
+/** Review change (simpler Add Task): the same settings with Repeats turned on (opening Repeats from the task's details) */
+export const repeatTurnedOn = (v: string): string => JSON.stringify({ ...parse(v), on: true });
+
 export const readRepeat = (v: string): Repeat | null => {
   const d = parse(v);
   if (!d.on) return null;
@@ -120,7 +123,7 @@ export function Segments<T extends string | number>({
   );
 }
 
-export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string; onChange: (v: string) => void; due?: string; fromHelp?: string }) {
+export function RepeatPicker({ value, onChange, due, fromHelp, noSwitch }: { value: string; onChange: (v: string) => void; due?: string; fromHelp?: string; noSwitch?: boolean }) {
   const d = parse(value);
   const set = (patch: Partial<Draft>) => onChange(JSON.stringify({ ...d, ...patch }));
   // Review change: turning Repeats on scrolls the form so its settings come into view (not when it opens already on)
@@ -151,9 +154,13 @@ export function RepeatPicker({ value, onChange, due, fromHelp }: { value: string
   return (
     <fieldset className="hc-repeat" ref={box}>
       <legend className="hc-visually-hidden">Repeats</legend>
+      {noSwitch ? (
+        <span className="hc-input__label">Repeats</span>
+      ) : (
       <div className="hc-repeat__box hc-repeat__box--switch">
         <Switch label="Repeats" switchPosition="end" checked={d.on} onCheckedChange={(on) => ((justOn.current = on), set({ on, days: on && d.unit === 'week' && !d.days.length ? [weekdayOf(start)] : d.days }))} />
       </div>
+      )}
       {d.on && (
         <>
           {/* Review change (design pass): what it comes to first, in words, then the settings under it */}

@@ -30,6 +30,9 @@
   background: var(--hc-card);
   box-shadow: 0 8px 24px color-mix(in srgb, #000 18%, transparent);
 }
+/* Review change: inline, the calendar takes its place in the flow under the field (no float, no shadow) */
+.hc-date-picker--inline .hc-date-picker__popover,
+.hc-date-picker--inline:has(.hc-input__helper, .hc-input__error) .hc-date-picker__popover { position: static; margin-top: var(--hc-space-1); box-shadow: none; }
 /* With helper or error text under the field, the calendar opens right under the field itself */
 .hc-date-picker:has(.hc-input__helper, .hc-input__error) .hc-date-picker__popover { top: calc(20px + 6px + 44px + var(--hc-space-1)); }
 .hc-date-picker__head { display: flex; align-items: center; justify-content: space-between; }

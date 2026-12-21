@@ -28,6 +28,9 @@ export type DatePickerProps = {
   defaultOpen?: boolean;
   /** Review change: called when the calendar closes (a day picked, Esc or a click outside) */
   onClose?: () => void;
+  /** Review change: the calendar opens in the page's flow, under the field, pushing what follows down (in a pop-up, so
+   *  the pop-up grows to fit it instead of the calendar being cut off), and scrolls into view */
+  inline?: boolean;
   className?: string;
 };
 
@@ -60,7 +63,7 @@ export const parseDisplayDate = (text: string) => {
  * 2026") with a calendar icon; it opens a month calendar under it: ‹ › for the month, today ringed, the chosen day
  * filled. Arrow keys move a day (↑↓ a week), Page Up / Down a month, Enter or Space picks, Esc or a click outside closes.
  */
-export function DatePicker({ label, hideLabel = false, required = false, value = '', onValueChange, placeholder = 'Choose a date', helper, error, disabled, today = new Date(), openTo, years, defaultOpen = false, onClose, className }: DatePickerProps) {
+export function DatePicker({ label, hideLabel = false, required = false, value = '', onValueChange, placeholder = 'Choose a date', helper, error, disabled, today = new Date(), openTo, years, defaultOpen = false, onClose, inline = false, className }: DatePickerProps) {
   const id = useId();
   const fieldId = `hc-date-${id}`;
   const helperId = helper ? `${fieldId}-helper` : undefined;
@@ -71,6 +74,13 @@ export function DatePicker({ label, hideLabel = false, required = false, value =
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  // Inline: bring the whole calendar into view when it opens
+  useEffect(() => {
+    if (!inline || !open) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    pop.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [inline, open]);
 
   // Close on a click outside
   useEffect(() => {
@@ -132,7 +142,7 @@ export function DatePicker({ label, hideLabel = false, required = false, value =
   const cells: (Date | null)[] = [...Array.from({ length: first }, () => null), ...Array.from({ length: daysIn }, (_, i) => new Date(year, month, i + 1))];
   const same = (a: Date | null, b: Date | null) => !!a && !!b && toIsoDate(a) === toIsoDate(b);
 
-  const classes = ['hc-input', 'hc-date-picker', error && 'hc-input--error', disabled && 'hc-input--disabled', className].filter(Boolean).join(' ');
+  const classes = ['hc-input', 'hc-date-picker', inline && 'hc-date-picker--inline', error && 'hc-input--error', disabled && 'hc-input--disabled', className].filter(Boolean).join(' ');
   return (
     <div className={classes} ref={root}>
       <label htmlFor={fieldId} className={hideLabel ? 'hc-input__label hc-input__label--hidden' : 'hc-input__label'}>
@@ -156,7 +166,7 @@ export function DatePicker({ label, hideLabel = false, required = false, value =
         <Icon name="calendar" size={20} className="hc-input__icon" />
       </button>
       {open && (
-        <div className="hc-date-picker__popover" role="dialog" aria-label="Choose a date" onKeyDown={onKeyDown}>
+        <div ref={pop} className="hc-date-picker__popover" role="dialog" aria-label="Choose a date" onKeyDown={onKeyDown}>
           <div className="hc-date-picker__head">
             <button type="button" className="hc-date-picker__nav hc-date-picker__nav--prev" aria-label="Previous month" onClick={() => move(0, -1)} />
             {years ? (

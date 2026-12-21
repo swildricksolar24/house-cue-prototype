@@ -19,7 +19,7 @@ type EditField =
   | { kind: 'date'; placeholder?: string }
   | { kind: 'text' | 'number' | 'email' | 'password'; placeholder?: string }
   /** Review change: a control the screen draws itself (e.g. the repeat picker), given its value, a setter and the form so far */
-  | { kind: 'custom'; render: (value: string, onChange: (v: string) => void, values: Record<string, string>, error?: string) => ReactNode };
+  | { kind: 'custom'; render: (value: string, onChange: (v: string) => void, values: Record<string, string>, error?: string, set?: (key: string, v: string) => void) => ReactNode };
 
 export type FormDialogField = {
   key: string;
@@ -27,7 +27,9 @@ export type FormDialogField = {
   field: EditField;
   /** Optional fields may be left empty; required ones show "Enter a value." / "Choose an option." Review change: in a
    * dialog with more than one field the required ones get an asterisk; optional ones are no longer labelled "(optional)" */
-  optional?: boolean;
+  optional?: boolean | ((values: Record<string, string>) => boolean);
+  /** Review change: what to say when a required field is left empty (default: Enter a value. / Choose an option.) */
+  missingText?: string;
   /** Extra check on a filled-in value; return the error message, or nothing when it's fine */
   validate?: (value: string) => string | undefined;
   /** Review change: show the field only when this returns true for the values so far (hidden fields aren't checked or saved) */
@@ -111,6 +113,9 @@ type FormDialogProps = {
  * form, which would nest one form in another), so it shows on top of it */
 const DialogHost = createContext<HTMLElement | null>(null);
 
+/** Review change: a field can be optional depending on the others (a follow-up needs its project) */
+const isOptional = (f: FormDialogField, values: Record<string, string>) => (typeof f.optional === 'function' ? f.optional(values) : !!f.optional);
+
 export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, extraAction, summary, sides, onSave, onCancel }: FormDialogProps) {
   const root = useRef<HTMLDivElement>(null);
   const { device } = usePrototype();
@@ -144,7 +149,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
         else missing[otherKey(f.key)] = 'Enter what it is.';
       }
     for (const f of shown) {
-      if (!f.optional && !clean[f.key]) missing[f.key] = f.field.kind === 'select' ? 'Choose an option.' : f.field.kind === 'date' ? 'Choose a date.' : 'Enter a value.';
+      if (!isOptional(f, clean) && !clean[f.key]) missing[f.key] = f.missingText ?? (f.field.kind === 'select' ? 'Choose an option.' : f.field.kind === 'date' ? 'Choose a date.' : 'Enter a value.');
       else if (clean[f.key] && f.validate) {
         const err = f.validate(clean[f.key]);
         if (err) missing[f.key] = err;
@@ -196,12 +201,12 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
   // One field (a section's fields go in its column when there are sections)
   const renderField = (f: FormDialogField) =>
           f.field.kind === 'custom' ? (
-            <Fragment key={f.key}>{f.field.render(draft[f.key] ?? '', change(f.key), draft, errors[f.key])}</Fragment>
+            <Fragment key={f.key}>{f.field.render(draft[f.key] ?? '', change(f.key), draft, errors[f.key], (k, v) => change(k)(v))}</Fragment>
           ) : f.field.kind === 'date' ? (
             <DatePicker
               key={f.key}
               label={titleCase(f.label)}
-              required={!f.optional && shown.length > 1}
+              required={!isOptional(f, draft) && shown.length > 1}
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}
               onValueChange={change(f.key)}
@@ -212,7 +217,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             <div key={f.key} className="hc-edit-dialog__select">
               <Select
                 label={titleCase(f.label)}
-                required={!f.optional && shown.length > 1}
+                required={!isOptional(f, draft) && shown.length > 1}
                 placeholder={draft[f.key] ? '' : 'Choose…'}
                 options={f.field.options.map((o) => ({ value: o, label: titleCase(o) }))}
                 value={draft[f.key] ?? ''}
@@ -235,7 +240,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             <Input
               key={f.key}
               label={titleCase(f.label)}
-              required={!f.optional && shown.length > 1}
+              required={!isOptional(f, draft) && shown.length > 1}
               type={f.field.kind}
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}

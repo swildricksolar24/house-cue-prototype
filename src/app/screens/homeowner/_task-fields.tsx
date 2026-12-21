@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
+import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Segments } from './_repeat-picker';
 import { addDays, dayLabel, REMIND_OPTIONS, TODAY, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
@@ -50,19 +51,41 @@ const TYPES = [
   { id: 'Reminder', label: 'Reminder', icon: 'notification' as const, help: 'A date to remember: a renewal, a deadline, a warranty ending.' },
   { id: 'Follow-up', label: 'Follow-up', icon: 'chat' as const, help: 'Checking back on a project with a pro.' },
 ];
-export function TypeButtons({ value, onChange, explain }: { value: string; onChange: (v: string) => void; explain: boolean }) {
+/** Review change (simpler Add Task): `chips`: small chips like Due's, each with its icon (was a row of large buttons) */
+export function TypeButtons({ value, onChange, explain, chips }: { value: string; onChange: (v: string) => void; explain: boolean; chips?: boolean }) {
   return (
     <div className="hc-task-field">
       <span className="hc-input__label">Type</span>
-      <Segments label="Type" options={TYPES} isOn={(x) => value === x} onPick={onChange} className="hc-repeat__segments--fill hc-task-type" />
+      {chips ? (
+        <ChipGroup role="radiogroup" aria-label="Type" className="hc-task-chips">
+          {TYPES.map((t) => (
+            <Chip key={t.id} size="small" role="radio" aria-checked={value === t.id} selected={value === t.id} className="hc-task-chip-lead" onClick={() => onChange(t.id)}>
+              <Icon name={t.icon} size={16} />
+              {t.label}
+            </Chip>
+          ))}
+        </ChipGroup>
+      ) : (
+        <Segments label="Type" options={TYPES} isOn={(x) => value === x} onPick={onChange} className="hc-repeat__segments--fill hc-task-type" />
+      )}
       {explain && <p className="hc-small hc-muted">{TYPES.find((t) => t.id === value)?.help}</p>}
     </div>
   );
 }
 
 const PRIORITY_OPTIONS = (['High', 'Normal', 'Low'] as TaskPriority[]).map((p) => ({ id: p, label: p, lead: <PriorityMark priority={p} decorative /> }));
-export function PriorityButtons({ value, onChange, help, compact }: { value: string; onChange: (v: TaskPriority) => void; help?: string; compact?: boolean }) {
-  const buttons = (
+/** Review change (simpler Add Task): `chips`: small chips like Due's, each with its dot */
+export function PriorityButtons({ value, onChange, help, compact, chips }: { value: string; onChange: (v: TaskPriority) => void; help?: string; compact?: boolean; chips?: boolean }) {
+  const buttons = chips ? (
+    <ChipGroup role="radiogroup" aria-label="Priority" className="hc-task-chips">
+      {PRIORITY_OPTIONS.map((p) => (
+        <Chip key={p.id} size="small" role="radio" aria-checked={value === p.id} selected={value === p.id} className="hc-task-chip-lead" onClick={() => onChange(p.id)}>
+          {p.lead}
+          {p.label}
+        </Chip>
+      ))}
+    </ChipGroup>
+  ) : (
     <Segments
       label="Priority"
       options={PRIORITY_OPTIONS}
@@ -105,10 +128,14 @@ function quickDays() {
 }
 const longDay = (day: string) => `${WEEKDAYS_SHORT[new Date(`${day}T12:00`).getDay()]}, ${dayLabel(day, true)}`;
 
-export function DueChips({ value, onChange, helper }: { value: string; onChange: (v: string) => void; helper?: string }) {
-  const quick = quickDays();
+/** Review change (simpler Add Task): `short`: Today, This Weekend, Next Week and Pick a Date… only (Next Month is in the
+ *  calendar); no date is Someday, and tapping the chosen one again clears it; the line under it shows only once there's a date */
+export function DueChips({ value, onChange, helper, short }: { value: string; onChange: (v: string) => void; helper?: string; short?: boolean }) {
+  const quick = short ? quickDays().filter((q) => q.id !== 'month') : quickDays();
   const matched = quick.find((q) => q.day === value);
   const [picking, setPicking] = useState(!!value && !matched);
+  // Review change: each tap on Pick a Date… opens the calendar (a task opened with its own date shows the date, closed)
+  const [asked, setAsked] = useState(0);
   const pick = (day: string) => {
     setPicking(false);
     onChange(day);
@@ -119,19 +146,21 @@ export function DueChips({ value, onChange, helper }: { value: string; onChange:
       <span className="hc-input__label">Due</span>
       <ChipGroup role="radiogroup" aria-label="Due" className="hc-task-chips">
         {quick.map((q) => (
-          <Chip key={q.id} size="small" role="radio" aria-checked={on(q.id)} selected={on(q.id)} title={longDay(q.day)} onClick={() => pick(q.day)}>
+          <Chip key={q.id} size="small" role="radio" aria-checked={on(q.id)} selected={on(q.id)} title={longDay(q.day)} onClick={() => pick(short && on(q.id) ? '' : q.day)}>
             {q.label}
           </Chip>
         ))}
-        <Chip size="small" role="radio" aria-checked={on('someday')} selected={on('someday')} title="No date: it waits at the end of your list" onClick={() => pick('')}>
-          Someday
-        </Chip>
-        <Chip size="small" role="radio" aria-checked={on('pick')} selected={on('pick')} onClick={() => setPicking(true)}>
+        {!short && (
+          <Chip size="small" role="radio" aria-checked={on('someday')} selected={on('someday')} title="No date: it waits at the end of your list" onClick={() => pick('')}>
+            Someday
+          </Chip>
+        )}
+        <Chip size="small" role="radio" aria-checked={on('pick')} selected={on('pick')} onClick={() => (setPicking(true), setAsked((n) => n + 1))}>
           Pick a Date…
         </Chip>
       </ChipGroup>
-      {picking && <DatePicker label="Due date" hideLabel value={value} onValueChange={onChange} defaultOpen={!value} today={new Date(`${TODAY}T12:00`)} />}
-      <p className="hc-small hc-muted">{value ? `Due ${longDay(value)}` : 'No due date (Someday).'}</p>
+      {picking && <DatePicker key={asked} label="Due date" hideLabel inline value={value} onValueChange={onChange} defaultOpen={asked > 0 || !value} today={new Date(`${TODAY}T12:00`)} />}
+      {(value || !short) && <p className="hc-small hc-muted">{value ? `Due ${longDay(value)}` : 'No due date (Someday).'}</p>}
       {helper && <p className="hc-small hc-muted">{helper}</p>}
     </div>
   );
