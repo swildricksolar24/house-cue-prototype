@@ -18,7 +18,7 @@ import './_record-notes.css';
 
 /**
  * Review change: Notes, the same everywhere: a room (the end of its Details tab), an appliance (the end of its Overview),
- * a task (its Overview) and a project (its page). Add Note adds one or several at once, each with a Pop-up checkbox. The
+ * a task (its Overview), a project (its page) and a property (the end of its Details tab). Add Note adds one or several at once, each with a Pop-up checkbox. The
  * notes are a table (a list on the phone) with search, filter (Pop-up, By) and sort: the note, its Pop-up switch, when it
  * was last changed (date and time) and by whom, Edit and Delete. A note with Pop-up on shows in a pop-up each time that
  * page opens (Got It, or Stop Showing This turns its Pop-up off). Saved for the visit, per user (`hc-record-notes`).
@@ -26,7 +26,7 @@ import './_record-notes.css';
  * A task's or project's own note (written in Add Task, Edit Task or Edit Project) is the first row (`seed`): changing it
  * here changes it there. Not a screen.
  */
-export type NoteTarget = { kind: 'room' | 'item' | 'task' | 'project'; id: string; name: string };
+export type NoteTarget = { kind: 'room' | 'item' | 'task' | 'project' | 'property'; id: string; name: string };
 /** added and modified: YYYY-MM-DDTHH:MM (or a day alone for an older note) */
 export type RecordNote = { id: string; text: string; popUp: boolean; added: string; modified: string; by: string };
 /** The record's own note, kept on the record (a task's notes, a project's) */
@@ -109,12 +109,13 @@ export function useRecordNotes(t: NoteTarget, seed?: NoteSeed) {
   };
 }
 
-const WHAT: Record<NoteTarget['kind'], string> = { room: 'room', item: 'appliance', task: 'task', project: 'project' };
+const WHAT: Record<NoteTarget['kind'], string> = { room: 'room', item: 'appliance', task: 'task', project: 'project', property: 'property' };
 const PLACEHOLDER: Record<NoteTarget['kind'], string> = {
   room: 'Walls are Swiss Coffee, eggshell (Behr)',
   item: 'Takes the 4-inch semi-rigid vent hose',
   task: 'Filter size is 16 × 25 × 1',
   project: 'Gate code is 4417; the dog stays inside',
+  property: 'Water shutoff is by the front hose bib',
 };
 const popLabel = (t: NoteTarget) => `Pop-up: show it each time I open this ${WHAT[t.kind]}`;
 

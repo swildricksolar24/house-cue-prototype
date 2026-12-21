@@ -387,3 +387,15 @@
 .hc-c12-fields--details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hc-c12-card--mobile .hc-c12-fields--details { grid-template-columns: minmax(0, 1fr); }
 .hc-c12-locked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+
+/* Review change: under the title, Priority, Due Date, Repeats and Reminder as an icon and what each is set to (changed
+   with the pencil) */
+.hc-c12-meta { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--hc-space-3) var(--hc-space-6); }
+.hc-c12-page > .hc-c12-meta { align-self: stretch; }
+.hc-c12-meta--mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3); }
+.hc-c12-meta__item { display: flex; align-items: flex-start; gap: var(--hc-space-2); min-width: 0; }
+.hc-c12-meta__icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text); }
+.hc-c12-meta__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+/* Details: Who Does It, Last Done and From on one line under Appliance and Project */
+.hc-c12-fields--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hc-c12-card--mobile .hc-c12-fields--three { grid-template-columns: minmax(0, 1fr); }

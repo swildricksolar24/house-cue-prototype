@@ -77,6 +77,7 @@ import { RentalProjects } from './_rental-projects';
 import { ApprovalLimitCard, RentalUnits } from './_rental-setup';
 import { endAllTenants, isRental, RENTAL_TYPE, rentalProjectCount, tenantsOf, useRentalsChanged } from '../../prototype/rentals';
 import { loadRooms } from './_rooms';
+import { NotesPopup, RecordNotes } from './_record-notes';
 import './C79-portfolio-dashboard.css';
 import './C95-home.css';
 
@@ -421,6 +422,8 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
         </div>
       )}
       </fieldset>
+      {/* Review change: Notes, as on rooms, appliances, tasks and projects (_record-notes.tsx) */}
+      <RecordNotes target={{ kind: 'property', id: home.id, name: propName }} />
       <div className="hc-c95-remove">
         {!mine ? (
           <Button variant="destructive" onClick={() => setLeaving(true)}>
@@ -1028,6 +1031,7 @@ function PropertyPage(_: ScreenProps) {
         </div>
         {tabsEl}
         {statusDialogs}
+        <NotesPopup target={{ kind: 'property', id: home.id, name }} />
       </MobileShell>
     );
   }
@@ -1055,6 +1059,7 @@ function PropertyPage(_: ScreenProps) {
         {tabsEl}
       </div>
       {statusDialogs}
+      <NotesPopup target={{ kind: 'property', id: home.id, name }} />
       {propertyMenu.panel}
     </WebShell>
   );

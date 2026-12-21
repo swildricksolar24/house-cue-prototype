@@ -12,8 +12,6 @@ import { Input } from '../../../components/Input/Input';
 import { Radio } from '../../../components/Radio/Radio';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { ComboBox } from '../../../components/ComboBox/ComboBox';
-import { DatePicker } from '../../../components/DatePicker/DatePicker';
-import { Select } from '../../../components/Select/Select';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { convosForTask, useMessagesChanged } from '../../messages/store';
 import { useFlow } from '../../prototype/flow';
@@ -38,15 +36,11 @@ import {
   linkLabel,
   linkTask,
   linkType,
-  REMIND_OPTIONS,
+  remindLabel,
   repeatLabel,
   setAttachments,
   setNotes,
-  setPriority,
-  setRemind,
-  setSchedule,
   SYSTEM_NAMES,
-  TODAY,
   unlinkTask,
   useLinkables,
   useStepFiles,
@@ -55,12 +49,11 @@ import {
   useTasks,
   type HistoryWhat,
   type LinkKind,
-  type RepeatUnit,
   type Task as TaskT,
   type TaskAttachment,
   type TaskEdit,
 } from './_tasks';
-import { PriorityButtons } from './_task-fields';
+import { PriorityMark } from './_task-fields';
 import { AttachmentsEditor, fromFile } from './_task-attachments';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
@@ -206,18 +199,6 @@ function ActionsCard({ main, rows, className }: { main?: { label: string; onClic
   );
 }
 
-const REPEAT_PRESETS: { key: string; every: number; unit: RepeatUnit; label: string }[] = [
-  { key: '1-week', every: 1, unit: 'week', label: 'Every week' },
-  { key: '1-month', every: 1, unit: 'month', label: 'Every month' },
-  { key: '3-month', every: 3, unit: 'month', label: 'Every 3 months' },
-  { key: '6-month', every: 6, unit: 'month', label: 'Every 6 months' },
-  { key: '1-year', every: 1, unit: 'year', label: 'Every year' },
-];
-const repeatKey = (r: TaskT['repeat']) => {
-  if (!r) return 'once';
-  const key = `${r.every}-${r.unit}`;
-  return !r.days?.length && !r.until && !r.times && REPEAT_PRESETS.some((p) => p.key === key) ? key : 'custom';
-};
 const editOf = (t: TaskT): TaskEdit => ({
   title: t.title,
   type: t.type,
@@ -335,7 +316,7 @@ function TaskPage({ t }: { t: TaskT }) {
     todo = [{ label: 'Start the check-up', detail: d?.time, onClick: startCheckUp }, filesStep];
   } else {
     todo = [
-      ...(!t.due ? [{ label: 'Set a due date', detail: 'Someday for now', onClick: () => setDialog('schedule') }] : t.remind == null ? [{ label: 'Set a reminder', detail: 'None yet', onClick: () => goTab('overview', '#hc-c12-remind') }] : []),
+      ...(!t.due ? [{ label: 'Set a due date', detail: 'Someday for now', onClick: () => setDialog('schedule') }] : t.remind == null ? [{ label: 'Set a reminder', detail: 'None yet', onClick: () => setDialog('edit') }] : []),
       filesStep,
       { label: 'Mark it done', onClick: markDone },
     ];
@@ -390,14 +371,6 @@ function TaskPage({ t }: { t: TaskT }) {
   const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
   const savedTask = id.includes('~');
   const itemModel = fresh && !savedTask ? '' : modelParts.join(' · ');
-  const remindValue = !t.due || t.remind == null ? 'none' : String(t.remind);
-  const repeatValue = repeatKey(t.repeat);
-  const repeatOptions = [
-    { value: 'once', label: 'Once' },
-    ...REPEAT_PRESETS.map((p) => ({ value: p.key, label: p.label })),
-    ...(repeatValue === 'custom' ? [{ value: 'custom', label: repeatLabel(t.repeat) }] : []),
-    { value: 'more', label: 'More options…' },
-  ];
   const projectOptions = linkables.Project.map((p) => ({ value: p.id, label: p.title, detail: [p.ref, p.detail].filter(Boolean).join(' · ') }));
   const pickProject = (v: string) => {
     const was = t.links.find((l) => l.kind === 'Project');
@@ -414,54 +387,43 @@ function TaskPage({ t }: { t: TaskT }) {
       {sub && <span className="hc-small hc-muted">{sub}</span>}
     </div>
   );
-  // Review change: Priority, Due Date, Repeats and Reminder under the title, each changed in place (they were in Details)
-  const scheduleStrip = (
-    <div className={mobile ? 'hc-c12-schedule hc-c12-schedule--mobile' : 'hc-c12-schedule'} role="group" aria-label="Priority and schedule">
-          <div className="hc-c12-field" role="group" aria-labelledby="hc-c12-priority-label">
-            <span id="hc-c12-priority-label" className="hc-c12-field__label">
-              Priority
-            </span>
-            <PriorityButtons compact value={t.priority} onChange={(p) => setPriority(fresh, t, p)} />
-          </div>
-          {t.off ? (
-            readOnly('Due Date', 'Turned off', 'Turn it on to set a date')
-          ) : (
-            <DatePicker
-              label="Due Date"
-              value={t.due ?? ''}
-              placeholder="Someday"
-              today={new Date(`${TODAY}T12:00`)}
-              helper={t.snoozed ? `Snoozed to ${dayLabel(t.snoozed)}` : !t.due ? 'No due date' : undefined}
-              onValueChange={(v) => {
-                if ((v || null) === t.due) return;
-                setSchedule(fresh, t, v || null, t.repeat, t.remind);
-                setNote(v ? `Due ${dayLabel(v)}.` : 'No due date now.');
-              }}
-            />
-          )}
-          <Select
-            label="Repeats"
-            options={repeatOptions}
-            value={repeatValue}
-            helper={t.repeat ? countedLabel(t.repeat) : undefined}
-            onValueChange={(v) => {
-              if (v === 'more') return setDialog('schedule');
-              if (v === 'custom' || v === repeatValue) return;
-              const p = REPEAT_PRESETS.find((x) => x.key === v);
-              setSchedule(fresh, t, t.due, p ? { every: p.every, unit: p.unit, from: t.repeat?.from ?? 'done' } : null, t.remind);
-            }}
-          />
-          <Select
-            label="Reminder"
-            id="hc-c12-remind"
-            options={REMIND_OPTIONS.map((o) => ({ value: o.days == null ? 'none' : String(o.days), label: o.label }))}
-            value={remindValue}
-            disabled={!t.due}
-            helper={!t.due ? 'Set a due date first' : t.remind != null ? dayLabel(addDays(t.snoozed ?? t.due, -t.remind)) : undefined}
-            onValueChange={(v) => setRemind(fresh, t, v === 'none' ? null : Number(v))}
-          />
-    </div>
+  // Review change: Priority, Due Date, Repeats and Reminder under the title, each an icon and what it's set to; they're
+  // changed with the pencil (Edit Task), not here
+  const remindDay = t.due && t.remind != null ? dayLabel(addDays(t.snoozed ?? t.due, -t.remind)) : null;
+  const metaItem = (key: string, icon: ReactNode, label: string, value: ReactNode, sub?: ReactNode) => (
+    <li key={key} className="hc-c12-meta__item">
+      <span className="hc-c12-meta__icon" aria-hidden>
+        {icon}
+      </span>
+      <span className="hc-c12-meta__text">
+        <span className="hc-small hc-muted">{label}</span>
+        <span className="hc-medium-semibold">{value}</span>
+        {sub && <span className="hc-small hc-muted">{sub}</span>}
+      </span>
+    </li>
   );
+  const scheduleStrip = (
+    <ul className={mobile ? 'hc-c12-meta hc-c12-meta--mobile' : 'hc-c12-meta'} aria-label="Priority and schedule">
+      {metaItem('priority', <PriorityMark priority={t.priority} decorative large />, 'Priority', t.priority)}
+      {metaItem(
+        'due',
+        <Icon name="calendar" size={20} />,
+        'Due Date',
+        t.off ? 'Turned off' : t.due ? dayLabel(t.snoozed ?? t.due, true) : 'Someday',
+        t.snoozed ? `Snoozed from ${dayLabel(t.due!)}` : undefined,
+      )}
+      {metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Once', t.repeat ? countedLabel(t.repeat) : undefined)}
+      {metaItem('remind', <Icon name="notification" size={20} />, 'Reminder', t.due ? remindLabel(t.remind) : 'None', remindDay ?? undefined)}
+    </ul>
+  );
+  const applianceValue = t.system || itemName;
+  const applianceNames = SYSTEM_NAMES(fresh);
+  const applianceOptions = [...(applianceValue && !applianceNames.includes(applianceValue) ? [applianceValue] : []), ...applianceNames].map((n) => ({ value: n, label: n }));
+  const projectNow = t.links.find((l) => l.kind === 'Project') ?? t.project;
+  const projectChoices = [
+    ...(projectNow && !projectOptions.some((o) => o.value === projectNow.id) ? [{ value: projectNow.id, label: projectNow.title, detail: [projectNow.ref, projectNow.detail].filter(Boolean).join(' · ') }] : []),
+    ...projectOptions,
+  ];
   const detailsCard = (
     <Card className={card()} padding="large" gap={4} aria-labelledby="hc-c12-details-title">
       <ExplainedTitle k="task-schedule">
@@ -470,66 +432,48 @@ function TaskPage({ t }: { t: TaskT }) {
         </h2>
       </ExplainedTitle>
       <div className="hc-c12-fields hc-c12-fields--details">
-        {/* A maintenance plan task is its appliance's: it opens the appliance; your own task's appliance can change */}
-        {/* Review change: Appliance and Project first, both dropdowns; the care plan's appliance and a booked project are
-            locked (the plan or the pro set them), with a link under each to open it */}
-        {d ? (
-          <ComboBox
-            label="Appliance"
-            options={[{ value: itemName, label: itemName }]}
-            value={itemName}
-            disabled
-            helper={
+        {/* Review change: Appliance and Project first, always changeable (searchable dropdowns); a link under each opens it */}
+        <ComboBox
+          label="Appliance"
+          options={applianceOptions}
+          noneLabel="None"
+          value={applianceValue}
+          searchPlaceholder="Search appliances"
+          helper={
+            (itemModel || applianceLink) && (
               <span className="hc-c12-locked">
-                {itemModel && <span>{itemModel} · Set by its care plan</span>}
-                {!itemModel && <span>Set by its care plan</span>}
+                {itemModel && <span>{itemModel}</span>}
                 {applianceLink && (
                   <Button variant="link" onClick={() => navigate(applianceLink.to)}>
-                    Open the {itemName}
+                    Open the {applianceValue}
                   </Button>
                 )}
               </span>
-            }
-          />
-        ) : (
-          <ComboBox
-            label="Appliance"
-            options={SYSTEM_NAMES(fresh).map((n) => ({ value: n, label: n }))}
-            noneLabel="None"
-            value={t.system}
-            searchPlaceholder="Search appliances"
-            onValueChange={(v) => {
-              if (v === t.system) return;
-              editTask(fresh, t, { ...editOf(t), system: v, icon: v ? iconForSystem(v, fresh) : t.icon });
-              setNote(v ? `Now for the ${v}.` : 'No appliance now.');
-            }}
-          />
-        )}
-        {t.project ? (
-          <ComboBox
-            label="Project"
-            options={[{ value: t.project.title, label: t.project.title }]}
-            value={t.project.title}
-            disabled
-            helper={
-              <span className="hc-c12-locked">
-                <span>With a pro</span>
-                <Button variant="link" onClick={() => navigate(t.project!.to)}>
-                  Open the project
-                </Button>
-              </span>
-            }
-          />
-        ) : (
-          <ComboBox
-            label="Project"
-            options={projectOptions}
-            noneLabel="None"
-            value={t.links.find((l) => l.kind === 'Project')?.id ?? ''}
-            searchPlaceholder="Search projects"
-            onValueChange={pickProject}
-          />
-        )}
+            )
+          }
+          onValueChange={(v) => {
+            if (v === applianceValue) return;
+            editTask(fresh, t, { ...editOf(t), system: v, icon: v ? iconForSystem(v, fresh) : t.icon });
+            setNote(v ? `Now for the ${v}.` : 'No appliance now.');
+          }}
+        />
+        <ComboBox
+          label="Project"
+          options={projectChoices}
+          noneLabel="None"
+          value={projectNow?.id ?? ''}
+          searchPlaceholder="Search projects"
+          helper={
+            projectNow && (
+              <Button variant="link" onClick={() => navigate(projectNow.to)}>
+                Open the project
+              </Button>
+            )
+          }
+          onValueChange={pickProject}
+        />
+      </div>
+      <div className="hc-c12-fields hc-c12-fields--three">
         {t.kind && readOnly('Who Does It', t.kind === 'Check-up' ? 'You (a check-up)' : t.kind === 'DIY' ? 'You (DIY)' : 'A pro', d ? `${d.time} · ${d.cost}` : undefined)}
         {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
         {readOnly('From', t.source, t.ref)}
