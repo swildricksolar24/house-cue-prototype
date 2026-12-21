@@ -15,7 +15,6 @@ import { homeItems, itemRooms } from '../../data/sample';
 import { BRANDS, ITEM_TYPES } from './_appliance-options';
 import { accountState, itemDetails, type HistoryKind, type ItemHistory, type ItemRow as DocRow } from './_item-details';
 import { TaskIcon } from './_task-icon';
-import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
 import { useNewUser } from '../../prototype/newUser';
 import { itemsInRoomOf, loadRooms } from './_rooms';
@@ -104,10 +103,6 @@ function ItemPage(_: ScreenProps) {
     : fresh
       ? []
       : (item.tasks ?? []);
-  // Review change: Ask the agent is greyed out while the agent is paused (shortcuts panel switch)
-  const agentPaused = useAgentPaused();
-  // Review change: Ask the agent opens the agent with this item's details filled in (was an empty chat)
-  const askAgent = () => flow.go('C09', `?item=${item.id}${fromList ? '&from=items' : ''}`);
   // Review change: ?itab= opens a tab other than Overview (a room's Documents tab opens the item's Documents)
   const [tab, setTab] = useState<Tab>(() => (['History', 'Warranty', 'Documents', 'Upcoming', 'Live Data'] as Tab[]).find((t) => t.toLowerCase().replace(' ', '-') === (params.get('itab') === 'tasks' ? 'upcoming' : params.get('itab'))) ?? 'Overview');
   // Review change: the photo, dates and details set here are kept for the tab (_items.ts item extras)
@@ -704,11 +699,6 @@ function ItemPage(_: ScreenProps) {
       )}
     </div>
   );
-  const askButton = (
-    <Button variant="secondary" size={device === 'mobile' ? 'small' : undefined} leadingIcon="agent" onClick={askAgent} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
-      Ask Agent
-    </Button>
-  );
 
   // Review change: where it was opened from: the breadcrumb, Previous and Next, and where the phone's back goes
   const from = params.get('from');
@@ -750,11 +740,10 @@ function ItemPage(_: ScreenProps) {
   if (device === 'mobile')
     return (
       <MobileShell header={{ title: typeName, onBack: () => navigate(listPath) }} tab="house">
-        {/* Review change: the app bar names it; ‹ 2 of 14 › and Ask Agent under it, then the tabs */}
+        {/* Review change: the app bar names it; ‹ 2 of 14 › under it, then the tabs (no Ask Agent: the floating agent
+            icon is on every page, shells/AskAgent.tsx) */}
         <div className="hc-c23-head">
           {steps}
-          <span className="hc-c23-head__spacer" />
-          {askButton}
         </div>
         {tabRow}
         {panelBody(true)}
@@ -766,12 +755,12 @@ function ItemPage(_: ScreenProps) {
     <WebShell nav={fromAll ? 'appliances' : 'house'}>
       <div className="hc-web">
         {crumb}
-        {/* Review change: ‹ 2 of 14 › by the name, then Ask Agent (Previous and Next were a bar at the foot) */}
+        {/* Review change: ‹ 2 of 14 › by the name (Previous and Next were a bar at the foot); no Ask Agent (the floating
+            agent icon is on every page) */}
         <div className="hc-c23-head">
           <h1 className="hc-h2">{typeName}</h1>
           <span className="hc-c23-head__spacer" />
           {steps}
-          {askButton}
         </div>
         {tabRow}
         {panelBody(false)}

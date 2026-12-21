@@ -172,20 +172,13 @@ function useRun(project: string) {
   return (s: Suggestion) => (s.go === 'service-plan' ? flow.go('C69') : s.go === 'savings' ? flow.go('C27') : flow.go('C13', project));
 }
 
-function Actions({ s, project, agent = false }: { s: Suggestion; project: string; agent?: boolean }) {
+function Actions({ s, project }: { s: Suggestion; project: string }) {
   const run = useRun(project);
-  const flow = useFlow();
   return (
     <div className="hc-task-suggest__actions">
       <Button size="small" onClick={() => run(s)}>
         {s.action}
       </Button>
-      {/* Review change: on Suggestions, Agent opens a chat with the agent about this suggestion (C09 ?ask=) */}
-      {agent && (
-        <Button size="small" variant="secondary" leadingIcon="agent" aria-label={`Ask the agent: ${s.title}`} onClick={() => flow.go('C09', `?ask=${encodeURIComponent(s.title)}`)}>
-          Agent
-        </Button>
-      )}
       <Button size="small" variant="secondary" title="Remind me in a week" onClick={() => snooze(s.id)}>
         Snooze
       </Button>
@@ -350,7 +343,7 @@ export function SuggestionsPage({ project, mobile }: { project: string; mobile: 
         </p>
         <div className="hc-suggest-page__foot">
           {waiting ? (
-            <Actions s={s} project={project} agent />
+            <Actions s={s} project={project} />
           ) : (
             <Button size="small" variant="secondary" onClick={() => restore(s.id)}>
               Bring Back

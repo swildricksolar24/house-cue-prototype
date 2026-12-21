@@ -6,7 +6,6 @@ import { Input } from '../../../components/Input/Input';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { vendors } from '../../data/sample';
 import { loadDocFile } from '../../prototype/docFiles';
-import { useFlow } from '../../prototype/flow';
 import { loadJson, saveJson } from '../../prototype/store';
 import { listJoin, plural } from '../../format';
 import { FormDialog } from '../../shells/EditDialog';
@@ -428,7 +427,6 @@ export function DocumentDialog({
   siblings?: DocView[];
   onGo?: (doc: DocView) => void;
 }) {
-  const flow = useFlow();
   const [file, setFile] = useState<Kept | null>(null);
   const [layer, setLayer] = useState<'read' | 'share' | null>(null);
   const [shared, setShared] = useState<string[]>(() => loadShares()[doc.id] ?? []);
@@ -548,7 +546,8 @@ export function DocumentDialog({
                 {note}
               </p>
             )}
-            {/* Review change: the details one field a line, stacked, under a Details heading; then Ask Agent */}
+            {/* Review change: the details one field a line, stacked, under a Details heading (no Ask Agent: the floating
+                agent icon is on every page) */}
             <div className="hc-warranty-form">
               <Section id="hc-doc-details" title="Details">
                 <dl className="hc-warranty-details hc-doc-details">
@@ -560,11 +559,6 @@ export function DocumentDialog({
                   ))}
                 </dl>
               </Section>
-            </div>
-            <div className="hc-doc-ask">
-              <Button variant="secondary" size="small" leadingIcon="agent" onClick={() => flow.go('C09')}>
-                Ask Agent
-              </Button>
             </div>
           </div>
         </div>

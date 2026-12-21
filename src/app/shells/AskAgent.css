@@ -1,22 +1,4 @@
-/* Review change: Ask Agent (AskAgent.tsx): in the web side menu under the search, an icon above the phone's tab bar, and its chat */
-.hc-ask-agent__box {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--hc-space-2);
-  width: 100%;
-  height: 40px;
-  margin-top: var(--hc-space-2);
-  padding: 0 var(--hc-space-3);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-md);
-  background: var(--hc-card);
-  color: var(--hc-text);
-  font: 600 14px/20px var(--hc-font);
-  cursor: pointer;
-}
-.hc-ask-agent__box:hover { background: var(--hc-fill-10); }
-.hc-ask-agent__box[aria-pressed='true'], .hc-ask-agent__item[aria-pressed='true'] { border-color: var(--hc-info); background: var(--hc-info-bg); color: var(--hc-info); }
+/* Review change: Ask Agent (AskAgent.tsx): a floating agent icon at the bottom right, and its chat */
 /* The phone: a zero-height line between the page and its tab bar or bottom buttons; the icon floats just above it, at the right */
 .hc-ask-agent__anchor { position: relative; z-index: 20; flex: none; height: 0; }
 .hc-ask-agent__anchor .hc-ask-agent__fab { position: absolute; right: var(--hc-space-4); bottom: var(--hc-space-4); width: 52px; height: 52px; }

@@ -62,13 +62,12 @@
 .hc-doc-tool { position: relative; display: inline-flex; }
 .hc-doc-tool::after { content: attr(data-tip); position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; padding: 4px var(--hc-space-2); border-radius: var(--hc-radius-sm); background: var(--hc-text); color: var(--hc-page); font: var(--hc-type-small-semibold); white-space: nowrap; opacity: 0; transform: translate(-50%, -2px); transition: opacity 120ms, transform 120ms; pointer-events: none; }
 .hc-doc-tool:hover::after, .hc-doc-tool:focus-within::after { opacity: 1; transform: translate(-50%, 0); }
-/* Review change: one field a line (label, then its value on the right), stacked; Ask Agent at the column's foot; For as a link */
+/* Review change: one field a line (label, then its value on the right), stacked; For as a link */
 .hc-doc-details { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .hc-doc-details { gap: var(--hc-space-4); }
 .hc-doc-details .hc-warranty-details__row { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--hc-space-4); }
 .hc-doc-details dt { flex: none; }
 .hc-doc-details dd { text-align: right; }
-.hc-doc-ask { display: flex; justify-content: flex-end; margin-top: auto; padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
 .hc-doc-for { padding: 0; min-height: 0; height: auto; font: inherit; }
 
 

@@ -7,7 +7,6 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { currentHome } from '../../data/sample';
-import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
 import { getNewHome, useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -73,8 +72,6 @@ export default function AgentMemory(_: ScreenProps) {
   const newUser = useNewUser();
   const place = newUser === 'landlord' ? 'your rentals' : newUser === 'tenant' ? 'your home' : (getNewHome()?.address ?? currentHome.address);
   const flow = useFlow();
-  // Review change: Ask the agent is greyed out while the agent is paused (shortcuts panel switch)
-  const agentPaused = useAgentPaused();
   const [tab, setTab] = useState<Tab>('Memory');
   const [facts, setFacts] = useState(initialFacts);
   const [editing, setEditing] = useState<FactKey | null>(null);
@@ -132,10 +129,6 @@ export default function AgentMemory(_: ScreenProps) {
       <StateBlock
         title="No agent activity yet"
         body="What your agent does and remembers about your home shows up here."
-        actionLabel="Ask the agent"
-        onAction={() => flow.go('C09')}
-        actionDisabled={agentPaused}
-        actionTitle={AGENT_PAUSED}
       />
     ) : screenState === 'error' ? (
       <StateBlock

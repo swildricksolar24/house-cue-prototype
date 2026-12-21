@@ -3,7 +3,6 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
-import { AGENT_PAUSED, useAgentPaused } from '../../prototype/agentPaused';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -20,8 +19,6 @@ import './C62-check-up-result.css';
 export default function CheckUpResult(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  // Review change: Ask the agent is greyed out while the agent is paused (shortcuts panel switch)
-  const agentPaused = useAgentPaused();
 
   const compare = (height: number) => (
     <div className="hc-c62-compare">
@@ -35,13 +32,9 @@ export default function CheckUpResult(_: ScreenProps) {
       <MobileShell
         header={{ title: 'Check-up result' }}
         bottom={
-          <BottomActions
-            primaryLabel="Ask the agent"
-            onPrimary={() => flow.go('C09')}
-            primaryDisabled={agentPaused}
-            secondaryLabel="Get quotes"
-            onSecondary={() => flow.go('C13')}
-          />
+          // Review change: Get quotes and Do it myself (was Ask the agent and Get quotes, with Do it myself a link): the
+          // floating agent icon is on every page
+          <BottomActions primaryLabel="Get quotes" onPrimary={() => flow.go('C13')} secondaryLabel="Do it myself" onSecondary={flow.goNext} />
         }
       >
         <div className="hc-c62-stack">
@@ -53,9 +46,6 @@ export default function CheckUpResult(_: ScreenProps) {
             <MetricRow label="Likely cause" value="Slow drip at the valve" />
             <MetricRow label="Next check" value="3 months (was 6)" />
           </div>
-          <button type="button" className="hc-c62-link" onClick={flow.goNext}>
-            Do it myself
-          </button>
         </div>
       </MobileShell>
     );
@@ -77,9 +67,6 @@ export default function CheckUpResult(_: ScreenProps) {
             <h2 className="hc-large-bold">What to do</h2>
             <div className="hc-c62-card__actions">
               <Button onClick={() => flow.go('C13')}>Get quotes</Button>
-              <Button variant="secondary" onClick={() => flow.go('C09')} disabled={agentPaused} title={agentPaused ? AGENT_PAUSED : undefined}>
-                Ask the agent
-              </Button>
               <Button variant="secondary" onClick={flow.goNext}>
                 Do it myself
               </Button>

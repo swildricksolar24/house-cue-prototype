@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useSideNavCollapsed } from '../../components/WebSideNav/WebSideNav';
 import { Button } from '../../components/Button/Button';
 import { Icon } from '../../components/Icon/Icon';
 import { Input } from '../../components/Input/Input';
@@ -10,10 +9,10 @@ import { AgentFab } from './AgentFab';
 import './AskAgent.css';
 
 /**
- * Review change: Ask Agent, in the same place on every signed-in page: on the web the side menu, under the search
- * (AskAgentMenuItem; the agent icon alone when the menu is folded; was a floating button at the bottom right), on the
+ * Review change: Ask Agent, in the same place on every signed-in page: a floating agent icon at the bottom right (on the
+ * web; review change: no longer also in the side menus or on pages of their own, like an appliance's), on the
  * phone a floating agent icon at the bottom right of every signed-in page, above its tab bar or bottom buttons
- * (AskAgentFab; MobileShell; not on the Agent page, sign-up or onboarding). It opens this page's own
+ * (AskAgentFab; WebShell, MobileShell; not on the Agent page, sign-up or onboarding). It opens this page's own
  * chat with the agent in a panel at the side (a sheet on the phone), with its history; what's said in any chat is
  * remembered in all of them (prototype/agentChats.ts). The panel stays open as you move between pages, on the chat it
  * has; All Chats lists every page's chat to go back to.
@@ -35,28 +34,6 @@ function useStartChat() {
   const { pathname, search } = useLocation();
   const here = chatKeyFor(pathname, search);
   return { here, start: (frame: Element | null = null) => openChat(here, { title: readPageTitle(frame), path: `${pathname}${search}` }) };
-}
-
-/** Review change: Ask Agent in the web side menu, under the search: a box like the search's; the icon alone when folded */
-export function AskAgentMenuItem() {
-  useAgentChatsChanged();
-  const collapsed = useSideNavCollapsed();
-  const { here, start } = useStartChat();
-  const open = openChatKey();
-  const onHere = open === here;
-  const toggle = () => (onHere ? openChat(null) : start());
-  const label = 'Ask Agent about this page';
-  return collapsed ? (
-    <button type="button" className="hc-side-nav__item hc-ask-agent__item" aria-pressed={!!open} aria-label={label} onClick={toggle}>
-      <Icon name="agent" size={24} />
-      <span className="hc-side-nav__label">Ask Agent</span>
-    </button>
-  ) : (
-    <button type="button" className="hc-ask-agent__box hc-focus-ring" aria-pressed={!!open} title={label} onClick={toggle}>
-      <Icon name="agent" size={20} />
-      <span>Ask Agent</span>
-    </button>
-  );
 }
 
 /**

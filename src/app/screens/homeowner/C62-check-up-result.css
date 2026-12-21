@@ -22,20 +22,6 @@
   gap: var(--hc-space-2);
 }
 
-.hc-c62-link {
-  align-self: stretch;
-  padding: 0;
-  border: 0;
-  border-radius: var(--hc-radius-sm);
-  background: none;
-  color: var(--hc-link);
-  font: var(--hc-type-medium-semibold);
-  text-align: left;
-  cursor: pointer;
-  outline: none;
-}
-.hc-c62-link:hover { text-decoration: underline; }
-.hc-c62-link:focus-visible { box-shadow: var(--hc-focus-ring); }
 
 /* Web 1440: header, banner, then photos + 360px "What to do" card */
 .hc-c62-web__head {

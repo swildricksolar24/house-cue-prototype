@@ -88,7 +88,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
       countsAsEdit={false}
       submitLabel={j.stage === 'draft' ? 'Finish Draft' : 'Open Project'}
       cancelLabel="Close"
-      extraAction={j.stage === 'booked' ? { label: 'Message Pro', variant: 'secondary', onClick: () => flow.go('C19') } : { label: 'Ask Agent', variant: 'secondary', onClick: () => flow.go('C09') }}
+      extraAction={j.stage === 'booked' ? { label: 'Message Pro', variant: 'secondary', onClick: () => flow.go('C19') } : undefined}
       onSave={() => navigate(ownerJobHref(j, 'jobs'))}
       onCancel={onClose}
     >
