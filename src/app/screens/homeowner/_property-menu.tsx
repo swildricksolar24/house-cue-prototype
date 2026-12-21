@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SectionNavConfig, SectionNavItem } from '../../../components/SectionNav/SectionNav';
 import { useCurrentHome } from '../../prototype/HomeContext';
@@ -13,21 +12,21 @@ import { homeTab, propertiesPath } from './_home-links';
 import { PropertySwitcher } from './_property-switcher';
 import { homeItemsFor, useItemsChanged } from './_items';
 import { loadRooms } from './_rooms';
-import { SuggestionsPanel, useSuggestionsWaiting } from './_task-suggestions';
+import { useSuggestionsWaiting } from './_task-suggestions';
 import { useTasks } from './_tasks';
 import { useProjectCount } from './_tenant-jobs-list';
 
-export type PropertyMenuKey = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'budget' | 'documents' | 'messages' | 'calendar';
+export type PropertyMenuKey = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'budget' | 'documents' | 'suggestions' | 'people' | 'settings' | 'messages' | 'calendar';
 
 /**
  * Review change: a property's section menu (shells/SectionNav, beside the main menu on the web): its pages, which were the
  * tabs at the top of its page, with their counts; then its tools, which were the icons by its title (Suggestions,
  * Messages, Calendar, People and Access, Settings); Report Emergency pinned at the bottom. On the property's page
- * (C95) and the pages opened from it (a task, its Messages and Calendar). `onPeople` / `onSettings`: open those
- * pop-ups in place (C95); elsewhere they open the property's page with them open. Returns the menu and the Suggestions
- * panel (render it on the page).
+ * (C95) and the pages opened from it (a task, its Messages and Calendar). Review change: Suggestions, People and Property
+ * Settings are pages of the property (were pop-ups). Returns the menu (and `panel`, now always empty, kept for the pages
+ * that render it).
  */
-export function usePropertyMenu({ active, onPeople, onSettings }: { active?: PropertyMenuKey; onPeople?: () => void; onSettings?: () => void }) {
+export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
   const navigate = useNavigate();
   const fresh = useNewUser() === 'homeowner';
   const { home, homes, recordsHomeId, inactive } = useCurrentHome();
@@ -40,7 +39,6 @@ export function usePropertyMenu({ active, onPeople, onSettings }: { active?: Pro
   const projectCount = useProjectCount();
   const waiting = useSuggestionsWaiting();
   const newMessages = useUnseen('messages', fresh);
-  const [suggestAt, setSuggestAt] = useState<DOMRect | null>(null);
   const peopleCount = getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length;
   const forHome = (p: string) => `${p}${p.includes('?') ? '&' : '?'}home=${home.id}`;
   const page = (key: PropertyMenuKey, label: string, icon: SectionNavItem['icon'], count?: number): SectionNavItem => ({
@@ -52,31 +50,11 @@ export function usePropertyMenu({ active, onPeople, onSettings }: { active?: Pro
     active: active === key,
   });
   const tools: SectionNavItem[] = [
-    ...(hasRecords && !off
-      ? [
-          {
-            key: 'suggestions',
-            label: 'Suggestions',
-            icon: 'agent' as const,
-            count: waiting,
-            countLabel: `${waiting} waiting`,
-            expanded: !!suggestAt,
-            data: { 'data-suggest-trigger': '' },
-            onClick: (row: HTMLElement) => setSuggestAt((r) => (r ? null : row.getBoundingClientRect())),
-          },
-        ]
-      : []),
+    ...(hasRecords && !off ? [{ ...page('suggestions', 'Suggestions', 'agent', waiting), countLabel: `${waiting} waiting` }] : []),
     { key: 'messages', label: 'Messages', icon: 'chat', to: forHome(homeownerPaths.messages), active: active === 'messages', alert: hasRecords && newMessages && active !== 'messages' },
     { key: 'calendar', label: 'Calendar', icon: 'schedule', to: forHome(homeownerPaths.calendar), active: active === 'calendar' },
-    {
-      key: 'people',
-      label: 'People',
-      icon: 'users',
-      count: peopleCount,
-      countLabel: `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}`,
-      ...(onPeople ? { onClick: () => onPeople() } : { to: homeTab('people') }),
-    },
-    { key: 'settings', label: 'Property Settings', icon: 'settings', ...(onSettings ? { onClick: () => onSettings() } : { to: homeTab('settings') }) },
+    { ...page('people', 'People', 'users', peopleCount), countLabel: `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` },
+    page('settings', 'Property Settings', 'settings'),
   ];
   const menu: SectionNavConfig = {
     label: 'Property menu',
@@ -104,6 +82,6 @@ export function usePropertyMenu({ active, onPeople, onSettings }: { active?: Pro
     ],
     footer: off ? undefined : [{ key: 'emergency', label: 'Report Emergency', icon: 'warning', tone: 'danger', onClick: () => navigate(screenPath('C22', 'homeowner')) }],
   };
-  const panel = suggestAt && <SuggestionsPanel project="?from=plan&prop=plan" anchor={suggestAt} onClose={() => setSuggestAt(null)} />;
+  const panel = null;
   return { menu, panel };
 }

@@ -27,6 +27,9 @@ export const EXPLAINERS = {
   'tab-jobs': 'Work pros are doing or have done on this home.',
   'tab-budget': 'What this home is likely to cost you, and the rebates and savings you can claim.',
   'tab-documents': 'Receipts, warranties, manuals and permits for this home, kept together.',
+  'tab-suggestions': 'Ideas from your agent to save you time or money on this home, and where each one shows.',
+  'tab-people': 'Who this home is shared with, and what each person can see and do.',
+  'tab-settings': 'How your agent looks after this home. Changes save as you make them.',
   // Cards
   'coming-replacements': 'Things likely to need replacing soon, and roughly what to set aside for them.',
   savings: 'Rebates, credits and discounts you can claim for this home.',

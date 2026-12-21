@@ -25,48 +25,27 @@
 .hc-mobile-shell .hc-task-suggest { padding-left: var(--hc-space-3); }
 .hc-mobile-shell .hc-task-suggest__body { flex-direction: column; align-items: stretch; gap: var(--hc-space-2); }
 
-/* Review change: the Suggestions button's panel in the property's header (SuggestionsButton) */
-.hc-suggest-menu__anchor { position: relative; }
-.hc-suggest-menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + var(--hc-space-2));
-  right: calc(-1 * var(--hc-space-2));
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-3);
-  width: min(520px, calc(100vw - 32px));
-  max-height: 70vh;
-  overflow: auto;
-  padding: var(--hc-space-4);
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
-  text-align: left;
-}
-.hc-suggest-menu__head { display: flex; align-items: center; justify-content: space-between; }
-.hc-suggest-menu__head > h2 { margin: 0; }
-.hc-suggest-menu__close.hc-button { width: 28px; height: 28px; padding: 4px; }
+/* Review change: the line that takes the box's place when its X hides a suggestion (where it went, Undo) */
+.hc-task-suggest-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-2) var(--hc-space-3); border: 1px solid var(--hc-border); border-radius: var(--hc-radius-md); background: var(--hc-card); }
+.hc-task-suggest-note__text { flex: 1 1 240px; min-width: 0; }
+.hc-task-suggest-note strong { font-weight: 600; }
+.hc-task-suggest-note > :first-child { flex: none; color: var(--hc-text-muted); }
+.hc-task-suggest-note__link { color: var(--hc-link); text-decoration: underline; }
+.hc-c95 .hc-c79-tabpanel > .hc-task-suggest-note { margin-bottom: var(--hc-space-2); }
+
+/* Review change: Suggestions, a page of the property: the how-it-works line, then the list (cards) */
+.hc-suggest-page { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-suggest-page__how { display: flex; align-items: flex-start; gap: var(--hc-space-2); margin: 0; }
+.hc-suggest-page__how > svg, .hc-suggest-page__how > .hc-icon { flex: none; margin-top: 2px; }
+.hc-suggest-page__how strong { font-weight: 600; color: var(--hc-text); }
 .hc-suggest-menu__list { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }
-/* Review change: white cards with a line (were blue), each with a tag for what it's connected to */
-.hc-suggest-menu__item { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-2); padding: var(--hc-space-3); border: 1px solid var(--hc-border); border-radius: var(--hc-radius-md); background: var(--hc-card); }
+.hc-suggest-menu__item { display: flex; flex-direction: column; align-items: stretch; gap: var(--hc-space-2); padding: var(--hc-space-3) var(--hc-space-4); border: 1px solid var(--hc-border); border-radius: var(--hc-radius-md); background: var(--hc-card); }
 .hc-suggest-menu__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
 .hc-suggest-menu__item > p { margin: 0; }
 .hc-suggest-menu__item strong { font-weight: 600; }
-.hc-suggest-menu__item--held { flex-direction: row; align-items: center; justify-content: space-between; }
-.hc-suggest-menu__held { display: flex; flex-direction: column; gap: var(--hc-space-2); padding-top: var(--hc-space-3); border-top: var(--hc-hairline); }
-.hc-suggest-menu__toggle { display: inline-flex; align-items: center; gap: var(--hc-space-1); align-self: flex-start; padding: 0; border: 0; background: none; color: var(--hc-text-muted); font: inherit; cursor: pointer; }
-.hc-suggest-menu__toggle:hover { color: var(--hc-text); }
-.hc-suggest-menu__toggle:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-.hc-suggest-menu__toggle svg { transform: rotate(-90deg); }
-.hc-suggest-menu__toggle svg.is-open { transform: rotate(90deg); }
-/* The box at the top of Appliances or Budget */
-.hc-c95 .hc-c79-tabpanel > .hc-task-suggest { margin-bottom: var(--hc-space-2); }
-/* Phone: the panel spans the header row (the button isn't at the screen's edge) */
-.hc-mobile-shell .hc-c95-records { position: relative; }
-.hc-mobile-shell .hc-suggest-menu__anchor { position: static; }
-.hc-mobile-shell .hc-suggest-menu { left: 0; right: 0; width: auto; }
-
-/* Review change: opened from the property side menu's Suggestions row: beside the row, over the page */
-.hc-suggest-menu.hc-suggest-menu--side { position: fixed; right: auto; z-index: 60; }
+.hc-suggest-page__item--held { background: transparent; }
+.hc-suggest-page__item--held > p { color: var(--hc-text-muted); }
+.hc-suggest-page__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2) var(--hc-space-4); }
+.hc-suggest-page__show { flex: none; }
+.hc-mobile-shell .hc-suggest-page__foot { flex-direction: column; align-items: stretch; }
+.hc-mobile-shell .hc-suggest-page__foot .hc-task-suggest__actions { flex-wrap: wrap; }

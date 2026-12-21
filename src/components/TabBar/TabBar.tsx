@@ -50,7 +50,8 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     { key: 'findPro', label: 'Find a Pro', icon: 'service', to: '/find-a-pro', webOnly: true, dividerAfter: true },
     // Review change: Home (the home's record, C95) under Agent
     // Review change: Property (was Home): the homeowner's properties, then each one's page
-    { key: 'house', label: 'Property', icon: 'house', to: '/house', section: 'Overview' },
+    // Review change: the section reads Properties (was Overview); with two or more its first item reads List (WebShell)
+    { key: 'house', label: 'Property', icon: 'house', to: '/house', section: 'Properties' },
     // Review change: Appliances and Documents (web menu only): they open My Home's Appliances and Documents tabs
     { key: 'appliances', label: 'Appliances', icon: 'devices', to: '/appliances', webOnly: true },
     { key: 'plan', label: 'Tasks', icon: 'checkbox-checked', to: '/plan' },

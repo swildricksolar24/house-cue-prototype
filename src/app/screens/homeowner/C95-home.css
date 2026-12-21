@@ -207,3 +207,6 @@
     white-space: nowrap;
   }
 }
+
+/* Review change: the icon of the open page (Suggestions, People, Settings) on the phone, where no tab is chosen */
+.hc-c95-records .hc-button[aria-current="page"] { border-color: var(--hc-info); background: var(--hc-info-bg); color: var(--hc-info); }

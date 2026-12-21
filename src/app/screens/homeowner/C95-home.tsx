@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Explainer, TabExplainerProvider } from '../../shells/Explainer';
-import { SuggestionsButton, TaskSuggestions } from './_task-suggestions';
+import { SuggestionsButton, SuggestionsPage, TaskSuggestions } from './_task-suggestions';
 import type { ExplainerKey } from '../../explainers';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
@@ -830,56 +830,44 @@ function PropertyPage(_: ScreenProps) {
         </div>
       ),
     },
+    // Review change: Suggestions, People and Property Settings are pages under the side menu's Tools (were pop-ups); on
+    // the phone the icons by the title open them (menuOnly: not in the tab row)
+    ...(hasRecords && !off
+      ? [{ id: 'suggestions', label: 'Suggestions', menuOnly: true, content: <SuggestionsPage project="?from=plan&prop=plan" mobile={mobile} /> }]
+      : []),
+    {
+      id: 'people',
+      label: 'People',
+      menuOnly: true,
+      content: (
+        <div className="hc-c95-stack">
+          <h2 className="hc-visually-hidden">People</h2>
+          <p className="hc-small hc-muted">Who {name} is shared with, and what they can do.</p>
+          <Embedded>
+            <PeopleAndAccess variant="" />
+          </Embedded>
+        </div>
+      ),
+    },
+    {
+      id: 'settings',
+      label: 'Property Settings',
+      menuOnly: true,
+      content: (
+        <div className="hc-c95-stack">
+          <h2 className="hc-visually-hidden">Property Settings</h2>
+          <p className="hc-small hc-muted">How your agent looks after {name}. Changes save as you make them.</p>
+          <SettingsTab key={home.id} fresh={fresh} />
+        </div>
+      ),
+    },
   ];
-  // Review change: People is no longer a tab: the people icon left of the gear (with how many people it's shared with)
-  // opens C35 People and access as a pop-up: co-owners, caregivers, property managers and a long-term rental's tenants.
-  // An old link to ?tab=people opens Details with the pop-up open
+  // Review change: People and Property Settings are pages of the property again (were pop-ups, before that tabs): the
+  // side menu's Tools on the web, the icons by the title on the phone
   const peopleCount = getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length;
-  const [peopleOpen, setPeopleOpen] = useState(params.get('tab') === 'people');
-  const peopleDialog = peopleOpen && (
-    <FormDialog
-      title="People and access"
-      description={`Who ${name} is shared with, and what they can do.`}
-      fields={[]}
-      values={{}}
-      submitLabel="Done"
-      cancelLabel={null}
-      countsAsEdit={false}
-      width="wide"
-      onSave={() => setPeopleOpen(false)}
-      onCancel={() => setPeopleOpen(false)}
-    >
-      <Embedded>
-        <PeopleAndAccess variant="" />
-      </Embedded>
-    </FormDialog>
-  );
-  // Review change: Settings is no longer a tab: the gear after Health Report opens it as a pop-up (its changes save as
-  // they're made, so the pop-up has just Done). An old link to ?tab=settings opens Details with the pop-up open
-  const [settingsOpen, setSettingsOpen] = useState(params.get('tab') === 'settings');
   // Review change: on the web the property's tabs and tools are its own side menu (_property-menu.tsx), beside the main
   // menu; the tab row and the icons by the title are hidden while it shows (wider than a phone: shells.css, C95-home.css)
-  const propertyMenu = usePropertyMenu({
-    active: (params.get('tab') === 'people' || params.get('tab') === 'settings' ? 'property' : params.get('tab') ?? 'property') as PropertyMenuKey,
-    onPeople: () => setPeopleOpen(true),
-    onSettings: () => setSettingsOpen(true),
-  });
-  const settingsDialog = settingsOpen && (
-    <FormDialog
-      title="Property settings"
-      description={`How your agent looks after ${name}. Changes save as you make them.`}
-      fields={[]}
-      values={{}}
-      submitLabel="Done"
-      cancelLabel={null}
-      countsAsEdit={false}
-      width="wide"
-      onSave={() => setSettingsOpen(false)}
-      onCancel={() => setSettingsOpen(false)}
-    >
-      <SettingsTab key={home.id} fresh={fresh} />
-    </FormDialog>
-  );
+  const propertyMenu = usePropertyMenu({ active: (params.get('tab') ?? 'property') as PropertyMenuKey });
   // Review change: an inactive property says so above its tabs, with why, since when and Reactivate
   // Review change: a sale says where it stands instead (pending: waiting for the buyer, Cancel Sale; transferred: read-only)
   const sale = off ? off.sale : undefined;
@@ -968,7 +956,7 @@ function PropertyPage(_: ScreenProps) {
       {mobile && emergency}
       {/* Review change: the agent's suggestions for the property (_task-suggestions.tsx), with how many are waiting; the
           same list as the suggestion boxes on Tasks, Appliances and Budget */}
-      {hasRecords && !off && <SuggestionsButton project="?from=plan&prop=plan" />}
+      {hasRecords && !off && <SuggestionsButton />}
       {/* Review change: this property's Messages and Calendar (?home=); the side menu's are for every property */}
       <Button variant="secondary" size="small" icon="chat" title="Messages" aria-label="Messages for this property" onClick={() => navigate(forHome(homeownerPaths.messages))} />
       <Button variant="secondary" size="small" icon="schedule" title="Calendar" aria-label="Calendar for this property" onClick={() => navigate(forHome(homeownerPaths.calendar))} />
@@ -978,7 +966,8 @@ function PropertyPage(_: ScreenProps) {
           variant="secondary"
           size="small"
           icon="users"
-          onClick={() => setPeopleOpen(true)}
+          onClick={() => navigate(homeTab('people'))}
+          aria-current={params.get('tab') === 'people' ? 'page' : undefined}
           title="People and access"
           aria-label={peopleCount ? `People and access, ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` : 'People and access'}
         />
@@ -988,7 +977,7 @@ function PropertyPage(_: ScreenProps) {
           </span>
         )}
       </span>
-      <Button variant="secondary" size="small" icon="settings" onClick={() => setSettingsOpen(true)} title="Property settings" aria-label="Property settings" />
+      <Button variant="secondary" size="small" icon="settings" onClick={() => navigate(homeTab('settings'))} aria-current={params.get('tab') === 'settings' ? 'page' : undefined} title="Property settings" aria-label="Property settings" />
     </div>
   );
 
@@ -1039,8 +1028,6 @@ function PropertyPage(_: ScreenProps) {
         </div>
         {tabsEl}
         {statusDialogs}
-        {settingsDialog}
-        {peopleDialog}
       </MobileShell>
     );
   }
@@ -1067,8 +1054,6 @@ function PropertyPage(_: ScreenProps) {
         {tabsEl}
       </div>
       {statusDialogs}
-      {settingsDialog}
-      {peopleDialog}
       {propertyMenu.panel}
     </WebShell>
   );

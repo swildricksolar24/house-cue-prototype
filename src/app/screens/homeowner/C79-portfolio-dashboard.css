@@ -503,3 +503,6 @@
 /* The address row opens nothing when it has units under it */
 .hc-c79-tenants__row--static { cursor: default; }
 .hc-c79-tenants__table .hc-c79-dt .hc-c79-tenants__row--static:hover { background: none; }
+
+/* Review change: a page of the side menu's Tools (Suggestions, People, Settings) isn't in the tab row: the icons by the title open it */
+.hc-c79-tab[hidden] { display: none; }

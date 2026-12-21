@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 
 /** `intro`: a line at the top of the tab's panel, before its content (review change: Explainer mode's snippet) */
 /** Review change: the count can be text, e.g. a task's steps "2/5" */
-export type PageTab = { id: string; label: string; count?: number | string; content: ReactNode; intro?: ReactNode };
+/** `menuOnly`: a page of the side menu's Tools (Suggestions, People, Settings): not in the phone's tab row, where the icons by the title open it */
+export type PageTab = { id: string; label: string; count?: number | string; content: ReactNode; intro?: ReactNode; menuOnly?: boolean };
 
 /**
  * Review change: the tab row and tab content on a property's page and a unit's page (styles in C79's CSS). The chosen
@@ -23,6 +24,8 @@ export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string
     const from = chosen.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
     list.scrollTo({ left: from - (list.clientWidth - chosen.offsetWidth) / 2, behavior: 'smooth' });
   }, [tab.id]);
+  // The tabs in the row (arrow keys move among these)
+  const row_ = tabs.filter((t) => !t.menuOnly);
   const pick = (id: string) =>
     setParams(
       (prev) => {
@@ -35,8 +38,9 @@ export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string
   return (
     <>
       <div ref={row} className={menu ? 'hc-c79-tabs hc-page-tabs--menu' : 'hc-c79-tabs'} role="tablist" aria-label={label}>
-        {tabs.map((t, i) => {
+        {tabs.map((t) => {
           const selected = t.id === tab.id;
+          const i = row_.indexOf(t);
           return (
             <button
               key={t.id}
@@ -47,11 +51,12 @@ export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string
               aria-controls="hc-c79-tabpanel"
               tabIndex={selected ? 0 : -1}
               className={selected ? 'hc-c79-tab is-selected' : 'hc-c79-tab'}
+              hidden={t.menuOnly}
               onClick={() => pick(t.id)}
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
-                const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+                const next = row_[(i + (e.key === 'ArrowRight' ? 1 : row_.length - 1)) % row_.length];
                 pick(next.id);
                 document.getElementById(`hc-c79-tab-${next.id}`)?.focus();
               }}
