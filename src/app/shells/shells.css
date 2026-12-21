@@ -35,16 +35,16 @@
 .hc-web-shell--page { background: var(--hc-page); }
 .hc-web-shell--card { background: var(--hc-card); }
 
-/* Signed-in web (review change): the side menu and the content sit together in one centred 1024px area, the same
-   width as the landing page, so the menu's left edge lines up with the landing logo and the content ends on the
-   same right edge. Outside it the page background shows. */
+/* Signed-in web. Review change: full width (was one centred 1024px area with the landing page's width, which left
+   the content about 700px wide on a property page): the side menus are pinned to the window's left edge and run its
+   full height, and the content fills the rest with 48px on each side. How wide the content gets depends on the page:
+   up to 1600px. Forms fill it too, their fields in a grid that adds columns (.hc-form-grid below), so no field gets long;
+   a page that is only text to read can keep 800px with WebShell width "read" (hc-web-shell--read). */
 .hc-web-shell--app {
   display: grid;
   grid-template-columns: var(--hc-web-menu) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto; /* content row, then the footer row (see .hc-app-footer below) */
   width: 100%;
-  max-width: 1024px;
-  margin: 0 auto;
   transition: grid-template-columns 0.2s ease;
 }
 /* Review change: the side menu folded to its icons (80px column) */
@@ -67,33 +67,75 @@
   margin: 0 auto;
 }
 
-/* Signed-in content: fills the rest of the 1024px area, a 48px gap after the menu and flush with the right edge.
-   Big side-by-side columns are stacked by each screen; small cards may still sit side by side. */
+/* Signed-in content: fills the rest of the window, 48px from the menu and from the right edge, up to its page type's
+   width (--hc-content-max) */
 .hc-web-shell--app > .hc-web-shell__main {
+  --hc-content-max: 1600px;
   width: auto;
   max-width: none;
-  padding-right: 0;
 }
+/* Review change: once the window is wide enough for the cap (about 2,000px), the content sits in the middle of the space
+   beside the menus, with equal room on both sides (was kept to the left, all the extra room on the right) */
+.hc-web-shell--app > .hc-web-shell__main > :not(.hc-title-back) {
+  max-width: var(--hc-content-max);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Review change: wide forms. Forms fill the width like every other page, and their fields sit in a grid that adds
+   columns as the card gets wider, so no field gets long: each at least 280px, up to 4 across (2 in an 800px card, 3 at
+   1440, 4 on a wide window). Use .hc-form-grid (the property's Details, the appliance page and a room's Materials use
+   their own grid classes, laid out the same here). A long field (a street address) spans two with
+   .hc-form-grid__span2; chips, notes and link rows take the whole row (each screen's own "wide" class). */
+.hc-form-grid,
+.hc-web-shell--app :is(.hc-c95-grid, .hc-c64-grid, .hc-c95-options) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - 3 * var(--hc-space-4)) / 4)), 1fr));
+  gap: var(--hc-space-4);
+}
+/* A card that lists rows (label and value with an edit button, DetailRow; or a title with a switch, SettingRow: every
+   Settings section, Property Settings, a record's facts) puts them in the same columns, so the button or switch stays
+   by its label; its title, notes and buttons take the whole row, a lone dropdown or field one column. In a narrow
+   column (a side panel) that's one column, as before. */
+.hc-web-shell--app > .hc-web-shell__main .hc-card:has(> :is(.hc-detail-row, .hc-setting-row) ~ :is(.hc-detail-row, .hc-setting-row)) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - 3 * var(--hc-space-5)) / 4)), 1fr));
+  column-gap: var(--hc-space-5);
+  align-content: start;
+}
+.hc-web-shell--app > .hc-web-shell__main .hc-card:has(> :is(.hc-detail-row, .hc-setting-row) ~ :is(.hc-detail-row, .hc-setting-row)) > :not(.hc-detail-row, .hc-setting-row, .hc-input, .hc-select) {
+  grid-column: 1 / -1;
+}
+.hc-form-grid__span2,
+.hc-web-shell--app .hc-c64-grid > .hc-c64-wide { grid-column: span 2; } /* a room's long material fields: two, not the whole row */
+@media (max-width: 767px) {
+  .hc-form-grid__span2,
+  .hc-web-shell--app .hc-c64-grid > .hc-c64-wide { grid-column: 1 / -1; }
+}
+.hc-web-shell--read > .hc-web-shell__main { --hc-content-max: 800px; }
 /* Shared web page layout (phase 3 cleanup: replaces each screen's own copy). hc-web is the page column (title,
    then sections, 24px apart); hc-web__cols is the main + side column row; hc-web__col is a column in it that takes
    the free width. A screen adds its own class next to these only for what differs (a side column's width, …). */
 .hc-web { display: flex; flex-direction: column; gap: var(--hc-space-5); }
 .hc-web__cols { display: flex; align-items: flex-start; gap: var(--hc-space-5); }
 .hc-web__col { display: flex; flex-direction: column; flex: 1 1 0; gap: var(--hc-space-4); min-width: 0; }
-/* Every screen's main/side column wrapper is named "hc-web__cols" or "hc-<code>-web__cols": stack its columns in reading order and let
-   each take the full width (side panels lose their fixed widths). Card grids inside the columns are left alone. */
-.hc-web-shell--app [class*='-web__cols'] {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  grid-template-columns: none !important;
-}
-.hc-web-shell--app [class*='-web__cols'] > * {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  position: static !important; /* side panels were sticky beside the main column */
+/* Every screen's main/side column wrapper is named "hc-web__cols" or "hc-<code>-web__cols". Review change: on a wide
+   window (1360px and up) they sit side by side again, as each screen draws them; narrower, they stack in reading order
+   and each takes the full width (side panels lose their fixed widths). Card grids inside the columns are left alone. */
+@media (max-width: 1359px) {
+  .hc-web-shell--app [class*='-web__cols'] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    grid-template-columns: none !important;
+  }
+  .hc-web-shell--app [class*='-web__cols'] > * {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    position: static !important; /* side panels were sticky beside the main column */
+  }
 }
 
 /* Always reserve the scrollbar's space, so centred content and the top bar don't shift by a few pixels between short
@@ -357,8 +399,9 @@ h1 {
    bottom, where it meets the footer */
 .hc-web-shell--app .hc-web-shell__nav {
   max-height: 100vh;
-  border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
-  box-shadow: inset 1px 0 0 var(--hc-border), inset -1px 0 0 var(--hc-border), inset 0 -1px 0 var(--hc-border);
+  /* Review change: at the window's edge now, so no left border or left corner */
+  border-radius: 0 0 var(--hc-radius-lg) 0;
+  box-shadow: inset -1px 0 0 var(--hc-border), inset 0 -1px 0 var(--hc-border);
 }
 
 /* Review change: the automatic breadcrumb at the top of every signed-in page (AutoBreadcrumb.tsx); the slot takes no
@@ -417,7 +460,7 @@ h1 {
    menu sits between the main menu and the page (shells/sectionLayout.tsx). Only one is open at a time, so together they
    take about the main menu's width. Each column's width comes from the shell (--hc-main-col, --hc-sec-col). */
 .hc-web-shell--app.hc-web-shell--sectioned { grid-template-columns: var(--hc-main-col) var(--hc-sec-col) minmax(0, 1fr); }
-.hc-web-shell--sectioned > .hc-web-shell__main { padding-left: var(--hc-space-6); }
+.hc-web-shell--sectioned > .hc-web-shell__main { padding-left: var(--hc-space-8); }
 .hc-web-shell__seccol { min-width: 0; }
 .hc-web-shell__seccol > .hc-section-nav {
   position: sticky;

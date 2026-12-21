@@ -660,6 +660,7 @@ export function ProAppMobilePage({
   onBack,
   backInPage,
   bottom,
+  aboveTabs,
   children,
 }: {
   active?: VendorNavKey;
@@ -669,6 +670,8 @@ export function ProAppMobilePage({
   backInPage?: boolean;
   /** Sticky bottom actions in place of the tab bar (V39 draws Send appeal there) */
   bottom?: ReactNode;
+  /** Above the tab bar (V15's message box) */
+  aboveTabs?: ReactNode;
   children: ReactNode;
 }) {
   const paths = useProNavPaths();
@@ -677,6 +680,7 @@ export function ProAppMobilePage({
       className="hc-pro-mobile"
       background="page"
       header={onBack ? { title: appTitle, onBack, backInPage } : { title: appTitle, showBack: false }}
+      aboveBottom={aboveTabs}
       bottom={bottom ?? <VendorTabBar active={active} paths={paths} disabled={proNavDisabled(active)} disabledTitle={NOT_BUILT} />}
     >
       {children}

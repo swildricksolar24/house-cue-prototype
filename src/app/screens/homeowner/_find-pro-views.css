@@ -27,3 +27,10 @@
 .hc-fp-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
 .hc-fp-fav.is-on { color: var(--hc-warning); }
 .hc-mobile-shell .hc-fp-row { padding: var(--hc-space-3) var(--hc-space-4); }
+
+/* Your Pro Network pages (_pro-network-views.tsx) */
+.hc-pn-name { display: flex; flex-direction: column; gap: 2px; }
+.hc-pn-actions { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+.hc-pn-row { cursor: pointer; }
+.hc-pn-stars { display: inline-flex; gap: 2px; color: var(--hc-warning); }
+.hc-pn-col-pro { width: 42%; min-width: 280px; }

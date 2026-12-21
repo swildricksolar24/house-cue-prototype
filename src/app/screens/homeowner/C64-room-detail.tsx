@@ -11,6 +11,8 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { onActivateKey } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { ConversationsList } from '../../messages/ConversationsList';
+import { convosForRoom, useMessagesChanged } from '../../messages/store';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import { plural } from '../../format';
@@ -32,7 +34,7 @@ import { AddDocumentDialog } from './_c24-add-document';
 import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { PageTabs } from './_page-tabs';
 import { AddApplianceDialog } from './_add-appliance-dialog';
-import { homeTab, itemPath, propertiesPath } from './_home-links';
+import { homeTab, itemPath, usePropertyCrumbs } from './_home-links';
 import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
@@ -61,6 +63,7 @@ export default function RoomDetail(_: ScreenProps) {
   const [params] = useSearchParams();
   const fresh = useNewUser() === 'homeowner';
   const propName = usePropertyAddress();
+  const crumbs = usePropertyCrumbs();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [dialog, setDialog] = useState<'photo' | 'room' | 'delete' | 'doc' | 'item' | null>(null);
   // Review change: an Upcoming or History row opens its details in a pop-up (_record-dialog.tsx); from History, the
@@ -78,6 +81,7 @@ export default function RoomDetail(_: ScreenProps) {
   const items = room ? itemsInRoomOf(room, fresh) : [];
   // Review change: re-reads when a document is changed or deleted (_doc-edits.ts)
   useDocEditsChanged();
+  useMessagesChanged();
   const docs = room ? roomDocs(room, items, fresh) : [];
   // Review change: a room document's pop-up view (and its appliance, for Open Appliance); Previous and Next use the same
   const roomDocView = (d: (typeof docs)[number]): { doc: DocView; itemId?: string } => ({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta, editKey: d.editKey }, itemId: d.itemId });
@@ -480,6 +484,8 @@ export default function RoomDetail(_: ScreenProps) {
   // Review change: on the web no card around it, as on an appliance's tabs: the search line on top, then the table in
   // its own border
   const panel = (body: ReactNode) => (mobile ? <Card>{body}</Card> : body);
+  // Review change: the chats with pros about this room, its appliances, or projects and tasks in it (messages/store.ts)
+  const roomConvos = room ? convosForRoom(room, fresh) : [];
   const tabs = room && (
     <PageTabs
       label="Room sections"
@@ -493,6 +499,12 @@ export default function RoomDetail(_: ScreenProps) {
         { id: 'upcoming', label: 'Upcoming', count: upcoming.length, content: panel(upcomingSection) },
         { id: 'history', label: 'History', count: done.length, content: panel(historySection) },
         { id: 'documents', label: 'Documents', count: docs.length, content: panel(documents) },
+        {
+          id: 'conversations',
+          label: 'Conversations',
+          count: roomConvos.length,
+          content: panel(<ConversationsList convos={roomConvos} empty="No conversations with pros about this room or its appliances yet." />),
+        },
       ]}
     />
   );
@@ -526,7 +538,7 @@ export default function RoomDetail(_: ScreenProps) {
       <div className="hc-web">
         {/* Review change: Properties / <property> / Rooms / <room> (was My Home / Rooms / <room>, and before that Dashboard / Rooms and
             materials / <room>) */}
-        <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} trail={[{ label: propName, to: homeTab('property') }, { label: 'Rooms', to: homeTab('rooms') }]} current={name} />
+        <ConsoleBreadcrumb {...crumbs(propName, [{ label: 'Rooms', to: homeTab('rooms') }])} current={name} />
         {room ? (
           <>
             <header className="hc-c64-web__head">

@@ -31,3 +31,5 @@
 }
 .hc-all-props .hc-c05-web__head { justify-content: flex-end; }
 .hc-all-props .hc-c24-web__head > h2 + .hc-button { margin-left: auto; }
+/* Review change: a property's name with Open Property beside it (Suggestions for all properties) */
+.hc-all-props__group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }

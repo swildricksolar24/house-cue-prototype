@@ -3,7 +3,7 @@ import { logActivity } from '../../prototype/activityLog';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { usePropertyAddress } from '../../prototype/homeNickname';
-import { homeTab, itemPath, propertiesPath, roomPath } from './_home-links';
+import { homeTab, itemPath, propertiesPath, roomPath, usePropertyCrumbs } from './_home-links';
 import { ItemSteps } from './_item-dialog';
 import { Button } from '../../../components/Button/Button';
 import { DatePicker, fromIsoDate } from '../../../components/DatePicker/DatePicker';
@@ -34,6 +34,8 @@ import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { ConversationsList } from '../../messages/ConversationsList';
+import { convosForItem, useMessagesChanged } from '../../messages/store';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import { FormDialog } from '../../shells/EditDialog';
@@ -45,7 +47,7 @@ import { DataTable, TableAddButton } from '../../../components/DataTable/DataTab
 
 // Review change: Overview first (the item's details and photo), then the rest
 // Review change: Upcoming (was Tasks): the appliance's upkeep from the plan and its open projects
-type Tab = 'Overview' | 'History' | 'Warranty' | 'Documents' | 'Upcoming' | 'Live Data';
+type Tab = 'Overview' | 'History' | 'Warranty' | 'Documents' | 'Conversations' | 'Upcoming' | 'Live Data';
 
 /** Review change: the brand in "<brand> <model>" (a known brand, else the first word), and the model without it */
 const brandOf = (full: string) => BRANDS.find((b) => b !== 'Other' && (full === b || full.startsWith(`${b} `))) ?? full.split(' ')[0] ?? '';
@@ -96,6 +98,7 @@ function ItemPage(_: ScreenProps) {
   const navigate = useNavigate();
   // Review change: the breadcrumb names the property by its street address
   const propertyAddress = usePropertyAddress();
+  const crumbs = usePropertyCrumbs();
   // Review change: a saved item's Tasks are its care tasks from the plan (_saved-tasks.ts); each opens its own task
   const upcoming: { title: string; meta: string; tag: string; id?: string }[] = isAddedItem(item)
     ? savedItemTasks(fresh)
@@ -105,7 +108,7 @@ function ItemPage(_: ScreenProps) {
       ? []
       : (item.tasks ?? []);
   // Review change: ?itab= opens a tab other than Overview (a room's Documents tab opens the item's Documents)
-  const [tab, setTab] = useState<Tab>(() => (['History', 'Warranty', 'Documents', 'Upcoming', 'Live Data'] as Tab[]).find((t) => t.toLowerCase().replace(' ', '-') === (params.get('itab') === 'tasks' ? 'upcoming' : params.get('itab'))) ?? 'Overview');
+  const [tab, setTab] = useState<Tab>(() => (['History', 'Warranty', 'Documents', 'Conversations', 'Upcoming', 'Live Data'] as Tab[]).find((t) => t.toLowerCase().replace(' ', '-') === (params.get('itab') === 'tasks' ? 'upcoming' : params.get('itab'))) ?? 'Overview');
   // Review change: the photo, dates and details set here are kept for the tab (_items.ts item extras)
   const extras = loadItemExtras(fresh, item.id);
   // Review change: Overview's fields, in this order: Brand, Model, Serial, Manufactured Date (its age in brackets),
@@ -203,8 +206,9 @@ function ItemPage(_: ScreenProps) {
     .sort((a, b) => a.localeCompare(b));
 
   // Review change: the tabs head the pop-up, the same on web and phone (Live data was web only)
-  // Review change: Upcoming right after Overview (what's next), then History, Warranty, Documents and Live Data
-  const tabs: Tab[] = ['Overview', 'Upcoming', 'History', 'Warranty', 'Documents', 'Live Data'];
+  // Review change: Upcoming right after Overview (what's next), then History, Warranty, Documents, Conversations (the
+  // chats with pros linked to this item, messages/ConversationsList.tsx) and Live Data
+  const tabs: Tab[] = ['Overview', 'Upcoming', 'History', 'Warranty', 'Documents', 'Conversations', 'Live Data'];
 
   const tabId = (t: Tab) => `hc-c23-tab-${t.toLowerCase().replace(' ', '-')}`;
   // Arrow keys, Home and End move between the tabs (and show that tab)
@@ -562,11 +566,16 @@ function ItemPage(_: ScreenProps) {
     empty('No device connected for this item.')
   );
 
+  // Review change: the conversations linked to this item, or to a project or task on it (messages/store.ts)
+  useMessagesChanged();
+  const itemConvos = convosForItem(item.id, fresh);
+
   // Review change: no All warranties and claims or Open the document vault links in their tabs
   const panel: Record<Exclude<Tab, 'Overview'>, ReactNode> = {
     History: historyBody,
     Warranty: warrantyBody,
     Documents: docsBody,
+    Conversations: <ConversationsList convos={itemConvos} empty="No conversations with pros about this item yet. Quotes you ask for on it show up here." />,
     Upcoming: tasksBody,
     'Live Data': devicesBody,
   };
@@ -578,6 +587,7 @@ function ItemPage(_: ScreenProps) {
     History: history.length,
     Warranty: allWarranties.length,
     Documents: docs.length,
+    Conversations: itemConvos.length,
   };
   const liveConnected = devices.some((d) => (accountState[d.platform] ?? 'Live') === 'Live');
 
@@ -720,12 +730,7 @@ function ItemPage(_: ScreenProps) {
     <ConsoleBreadcrumb parent="Appliances" parentTo={listPath} current={typeName} />
   ) : (
     <ConsoleBreadcrumb
-      parent="Properties"
-      parentTo={propertiesPath()}
-      trail={[
-        { label: propertyAddress, to: homeTab('property') },
-        ...(pageRoom ? [{ label: 'Rooms', to: homeTab('rooms') }, { label: pageRoom.name, to: listPath }] : [{ label: 'Appliances', to: listPath }]),
-      ]}
+      {...crumbs(propertyAddress, pageRoom ? [{ label: 'Rooms', to: homeTab('rooms') }, { label: pageRoom.name, to: listPath }] : [{ label: 'Appliances', to: listPath }])}
       current={typeName}
     />
   );

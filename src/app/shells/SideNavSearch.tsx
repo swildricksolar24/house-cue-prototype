@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../components/Icon/Icon';
 import { roleNavItems, type AppRole } from '../../components/TabBar/TabBar';
@@ -14,28 +15,73 @@ import './SideNavSearch.css';
 type Result = { key: string; label: string; kind: string; icon: IconName; to: string };
 
 /**
- * Review change: the search bar at the top of the web side menu, right above Dashboard. It finds the menu's pages and,
- * for a homeowner, the home's rooms and appliances; picking one opens it (↑ ↓ to move, Enter to open, Esc to clear).
- * With the menu folded to icons it's a search icon that unfolds the menu and puts the cursor in the box.
+ * Review change: the side menu's search is an icon in the top row, after Calendar (was a search bar above the menu's
+ * items). It opens a small pop-up beside it (under it with the menu open, to its right when folded) with the search box
+ * focused: it finds the menu's pages and, for a homeowner, the home's rooms and appliances; picking one opens it (↑ ↓ to
+ * move, Enter to open, Esc or a click outside closes it).
  */
-export function SideNavSearch({ role, onExpand }: { role: AppRole; onExpand: () => void }) {
+export function SideNavSearchButton({ role }: { role: AppRole }) {
   const collapsed = useSideNavCollapsed();
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const r = button.current?.getBoundingClientRect();
+    if (r) setPos(collapsed ? { left: r.right + 8, top: r.top } : { left: r.left, top: r.bottom + 6 });
+  }, [open, collapsed]);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!pop.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={['hc-side-nav__toggle', open && 'is-active'].filter(Boolean).join(' ')}
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Search"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        data-tip="Search"
+      >
+        <Icon name="search" size={20} />
+      </button>
+      {open &&
+        pos &&
+        createPortal(
+          <div ref={pop} className="hc-side-search-pop" role="dialog" aria-label="Search" style={{ left: pos.left, top: pos.top }}>
+            <SearchBox role={role} onDone={close} />
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/** The search box and its results, in the pop-up */
+function SearchBox({ role, onDone }: { role: AppRole; onDone: () => void }) {
   const navigate = useNavigate();
   const fresh = useNewUser() === 'homeowner';
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const wantFocus = useRef(false);
   const listId = useId();
-
-  // After the folded menu's search icon unfolds the menu, the cursor goes in the box
   useEffect(() => {
-    if (!collapsed && wantFocus.current) {
-      wantFocus.current = false;
-      input.current?.focus();
-    }
-  }, [collapsed]);
+    input.current?.focus();
+  }, []);
 
   // Everything searchable, built when the search opens (rooms and appliances can change during the visit)
   const all = useMemo<Result[]>(() => {
@@ -67,7 +113,7 @@ export function SideNavSearch({ role, onExpand }: { role: AppRole; onExpand: () 
   const go = (r: Result) => {
     setQuery('');
     setOpen(false);
-    input.current?.blur();
+    onDone();
     navigate(r.to);
   };
 
@@ -80,25 +126,10 @@ export function SideNavSearch({ role, onExpand }: { role: AppRole; onExpand: () 
       e.preventDefault();
       go(results[active]);
     } else if (e.key === 'Escape') {
-      setQuery('');
-      setOpen(false);
+      e.preventDefault();
+      onDone();
     }
   };
-
-  if (collapsed)
-    return (
-      <button
-        type="button"
-        className="hc-side-nav__item hc-side-search__icon"
-        onClick={() => {
-          wantFocus.current = true;
-          onExpand();
-        }}
-      >
-        <Icon name="search" size={24} />
-        <span className="hc-side-nav__label">Search</span>
-      </button>
-    );
 
   return (
     <div className="hc-side-search">
@@ -122,7 +153,6 @@ export function SideNavSearch({ role, onExpand }: { role: AppRole; onExpand: () 
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
           onKeyDown={onKey}
         />
       </label>

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Explainer, TabExplainerProvider } from '../../shells/Explainer';
 import { SuggestionsButton, SuggestionsPage, TaskSuggestions } from './_task-suggestions';
+import { AllSuggestionsPage } from './_all-suggestions';
 import type { ExplainerKey } from '../../explainers';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
@@ -341,22 +342,17 @@ function PropertyTab({ fresh }: { fresh: boolean }) {
       {/* Review change: a long-term rental's units (_rental-setup.tsx); its tenants are on People */}
       <RentalUnits fresh={fresh} disabled={!!off} />
       <FieldGroup title="Address">
-        <Input className="hc-c95-wide" label="Street Address" required placeholder="e.g. 2218 W Palm Ln" {...text('street')} />
+        {/* Review change: the field grid adds columns on a wide page (shells.css .hc-form-grid): the street spans two,
+            the rest take one each (State and ZIP were a pair in one column) */}
+        <Input className="hc-form-grid__span2" label="Street Address" required placeholder="e.g. 2218 W Palm Ln" {...text('street')} />
         {/* Review change: a second line for an apartment, suite or unit */}
-        <Input
-          className="hc-c95-wide"
-          label="Street Address 2"
-          placeholder="Apartment, suite or unit number"
-          {...text('street2')}
-        />
+        <Input label="Street Address 2" placeholder="Apartment, suite or unit number" {...text('street2')} />
         <Input label="City" required placeholder="e.g. Phoenix" {...text('city')} />
-        <div className="hc-c95-pair">
-          <Input label="State" required maxLength={2} {...text('state', (v) => v.toUpperCase())} />
-          <Input label="ZIP" required inputMode="numeric" maxLength={5} placeholder="85015" {...text('zip')} />
-        </div>
+        <Input label="State" required maxLength={2} {...text('state', (v) => v.toUpperCase())} />
+        <Input label="ZIP" required inputMode="numeric" maxLength={5} placeholder="85015" {...text('zip')} />
         {/* Review change: the nickname, after City, State and ZIP; once saved it shows in place of the address under page
             titles (blank: the address shows) */}
-        <Input className="hc-c95-wide" label="Property Nickname" placeholder="e.g. Palm Lane House" {...text('nickname')} />
+        <Input label="Property Nickname" placeholder="e.g. Palm Lane House" {...text('nickname')} />
       </FieldGroup>
       <FieldGroup title="Building">
         {select('homeType', 'Home Type')}
@@ -604,6 +600,7 @@ export default function Home(props: ScreenProps) {
   const all = params.get('all');
   if (all === 'appliances' || all === 'documents' || all === 'budget') return <AllPropertiesPage kind={all as AllKind} />;
   if (all === 'people') return <AllPeoplePage />;
+  if (all === 'suggestions') return <AllSuggestionsPage />;
   if (all === 'calendar') return <CalendarPage />;
   // Review change: no Properties list until there's a second property: with one, Property is that property's page; with
   // none (the only one was removed), a page that asks you to add one first (an Add Property pop-up)
@@ -1037,10 +1034,11 @@ function PropertyPage(_: ScreenProps) {
     // are for all properties: _all-properties.tsx)
     <WebShell nav="house" className="hc-c95 hc-section-tabs" section={propertyMenu.menu}>
       <div className="hc-web">
-        <div ref={topRef} className="hc-c95-top">
-          {/* Review change: with one property there's no Properties list to go up to */}
-          <div className="hc-c95-crumbs">
-            {onlyHome ? <ConsoleBreadcrumb parent="Property" current={null} onBack={null} /> : <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />}
+        <div ref={topRef} className={onlyHome ? "hc-c95-top hc-c95-top--bare" : "hc-c95-top"}>
+          {/* Review change: with one property there's no Properties list to go up to, and a breadcrumb only shows with
+              more than one level, so there's none (was "Property" on its own); Report Emergency keeps the row */}
+          <div className={onlyHome ? 'hc-c95-crumbs hc-c95-crumbs--bare' : 'hc-c95-crumbs'}>
+            {!onlyHome && <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />}
             {emergency}
           </div>
           <header className="hc-c95-head">

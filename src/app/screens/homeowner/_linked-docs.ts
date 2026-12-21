@@ -14,7 +14,8 @@ import { loadRooms, roomNames, type Room } from './_rooms';
  * homeowner's are cleared with the rest of their data (prototype/newUser.ts). Not a screen.
  */
 
-export type LinkKind = 'room' | 'item' | 'job';
+/** Review change: 'task' too, for a conversation linked to a task (Messages) */
+export type LinkKind = 'room' | 'item' | 'job' | 'task';
 /** One link: a room (its id), an appliance (its id) or a job (an open one's id, or past:<item id>:<title>) */
 export type LinkTarget = {
   kind: LinkKind;

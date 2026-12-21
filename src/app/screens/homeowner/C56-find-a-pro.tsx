@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Explainer } from '../../shells/Explainer';
 import { ListRow } from '../../../components/ListRow/ListRow';
@@ -9,7 +10,9 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import { useSearchParams } from 'react-router-dom';
-import { FavoritesView, HiredView } from './_find-pro-views';
+import { MyProsView, ProSearchView } from './_pro-network-views';
+import { Navigate } from 'react-router-dom';
+import type { ProNetworkKey } from '../../../components/TabBar/TabBar';
 import './C56-find-a-pro.css';
 
 /** C56 Find a pro (coming soon) — Figma mobile 216:19249, web 216:20663 (J1 Request quotes step 7) */
@@ -17,10 +20,22 @@ export default function FindAPro(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const mobile = device === 'mobile';
-  // Review change: Find a Pro's side menu (shells/sectionMenus.tsx) opens Favorites and Pros You've Hired here (?view=)
+  // Review change: the side menu's Your Pro Network opens its pages here (?view=): Find a Pro (search) and My Pros
+  // (Favorites, Hired, Reviews and Complaints are its tabs; their old views open those tabs). Without a view, the Figma
+  // "coming soon" page (an area HouseCue doesn't serve yet).
   const [params] = useSearchParams();
   const view = params.get('view');
-  const other = view === 'favorites' ? { title: 'Favorites', body: <FavoritesView /> } : view === 'hired' ? { title: 'Pros You’ve Hired', body: <HiredView /> } : null;
+  const views: Record<string, { title: string; nav: ProNetworkKey; body: ReactNode }> = {
+    search: { title: 'Find a Pro', nav: 'findPro', body: <ProSearchView /> },
+    pros: { title: 'My Pros', nav: 'pros', body: <MyProsView /> },
+  };
+  if (view && ['favorites', 'hired', 'reviews', 'complaints'].includes(view)) {
+    const next = new URLSearchParams(params);
+    next.set('view', 'pros');
+    next.set('tab', view);
+    return <Navigate replace to={{ search: `?${next}` }} />;
+  }
+  const other = view ? views[view] : undefined;
   if (other && mobile)
     return (
       <MobileShell header={{ title: other.title }} tab="plan">
@@ -29,7 +44,7 @@ export default function FindAPro(_: ScreenProps) {
     );
   if (other)
     return (
-      <WebShell nav="findPro">
+      <WebShell nav={other.nav}>
         <div className="hc-web">
           <h1 className="hc-h2">{other.title}</h1>
           {other.body}

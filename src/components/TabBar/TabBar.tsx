@@ -19,12 +19,26 @@ export type NavItem<K extends string = string> = {
 export type AppRole = 'homeowner' | 'landlord' | 'tenant';
 
 /** Review change: + house, the Home page (the home's record: property, rooms, appliances, documents, agent settings) */
-export type HomeownerNavKey = 'home' | 'messages' | 'calendar' | 'findPro' | 'house' | 'appliances' | 'plan' | 'budget' | 'documents' | 'people' | 'help' | 'agent' | 'jobs' | 'account';
+export type HomeownerNavKey = 'home' | 'messages' | 'calendar' | 'house' | 'appliances' | 'plan' | 'budget' | 'documents' | 'suggestions' | 'people' | 'help' | 'agent' | 'jobs' | 'account' | ProNetworkKey;
+
+/** Review change: the Your Pro Network section of the web side menu (homeowner, landlord, and a tenant whose landlord allows it) */
+export type ProNetworkKey = 'findPro' | 'pros' | 'quotes';
 
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
-export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account';
-export type TenantNavKey = 'home' | 'agent' | 'jobs' | 'account';
+export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account' | ProNetworkKey;
+export type TenantNavKey = 'home' | 'agent' | 'jobs' | 'account' | ProNetworkKey;
+
+/**
+ * Review change: Your Pro Network (web side menu only): Find a Pro (search pros by any of their details; Recommend a Pro
+ * is a button there), My Pros (every pro you've starred, hired, reviewed or complained about, with a tab for each) and
+ * Quotes. Each role's paths are in shells/navPaths.ts.
+ */
+export const proNetworkItems: NavItem<ProNetworkKey>[] = [
+  { key: 'findPro', label: 'Find a Pro', icon: 'service', to: '/find-a-pro', webOnly: true, section: 'Your Pro Network' },
+  { key: 'pros', label: 'My Pros', icon: 'star', to: '/my-pros', webOnly: true },
+  { key: 'quotes', label: 'Quotes', icon: 'orders', to: '/quotes', webOnly: true },
+];
 
 export type RoleNavKey = {
   homeowner: HomeownerNavKey;
@@ -47,7 +61,7 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     { key: 'messages', label: 'Messages', icon: 'chat', to: '/messages', webOnly: true },
     // Review change: Calendar after Messages (web menu only): every task, project, follow-up and reminder on its day
     { key: 'calendar', label: 'Calendar', icon: 'schedule', to: '/calendar', webOnly: true },
-    { key: 'findPro', label: 'Find a Pro', icon: 'service', to: '/find-a-pro', webOnly: true, dividerAfter: true },
+    // Review change: Find a Pro moved to the Your Pro Network section (proNetworkItems), after People
     // Review change: Home (the home's record, C95) under Agent
     // Review change: Property (was Home): the homeowner's properties, then each one's page
     // Review change: the section reads Properties (was Overview); with two or more its first item reads List (WebShell)
@@ -60,8 +74,11 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     // Review change: Budget (Coming Replacements and Savings, for every property) before Documents
     { key: 'budget', label: 'Budget', icon: 'dollar-sign', to: '/budget', webOnly: true },
     { key: 'documents', label: 'Documents', icon: 'document', to: '/documents', webOnly: true },
+    // Review change: Suggestions (web menu only, two or more properties): the agent's suggestions for every property (C95 ?all=suggestions)
+    { key: 'suggestions', label: 'Suggestions', icon: 'agent', to: '/suggestions', webOnly: true },
     // Review change: People (web menu only, two or more properties): everyone across the properties (C95 ?all=people)
-    { key: 'people', label: 'People', icon: 'users', to: '/people', webOnly: true, dividerAfter: true },
+    { key: 'people', label: 'People', icon: 'users', to: '/people', webOnly: true },
+    ...proNetworkItems,
     // Review change: Settings (split out of Account) and Help above Account, web menu only, after a separator
     // Review change: no Settings item: Account holds the settings too (C34)
     { key: 'help', label: 'Help', icon: 'help', to: '/help', webOnly: true, section: 'General' },
@@ -71,12 +88,15 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
     { key: 'portfolio', label: 'Portfolio', icon: 'dashboard', to: '/landlord/portfolio' },
     { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/landlord/jobs' },
     { key: 'managers', label: 'Managers', icon: 'users', to: '/landlord/managers' },
+    ...proNetworkItems,
     { key: 'account', label: 'Account', icon: 'account', to: '/landlord/account' },
   ],
   tenant: [
     { key: 'home', label: 'Dashboard', icon: 'home', to: '/tenant/home' },
     { key: 'agent', label: 'Agent', icon: 'agent', to: '/tenant/agent' },
     { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/tenant/jobs' },
+    // Review change: only when the landlord lets the tenant work with pros (WebShell drops them otherwise)
+    ...proNetworkItems,
     { key: 'account', label: 'Account', icon: 'account', to: '/tenant/account' },
   ],
 };
@@ -88,7 +108,7 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
  */
 export const homeownerSinglePropertyMenu: NavItem<HomeownerNavKey>[] = (() => {
   const get = (k: HomeownerNavKey) => roleNavItems.homeowner.find((i) => i.key === k)!;
-  return [get('home'), get('agent'), get('messages'), get('calendar'), { ...get('house'), section: undefined }, get('findPro'), get('help'), get('account')];
+  return [get('home'), get('agent'), get('messages'), get('calendar'), { ...get('house'), section: undefined }, ...proNetworkItems, get('help'), get('account')];
 })();
 
 /** Applies a `paths` override ({ key: '/route' }) to a nav config. */

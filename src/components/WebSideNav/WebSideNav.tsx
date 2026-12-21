@@ -107,6 +107,11 @@ export type SideNavShellProps<K extends string> = {
   logoTo?: string;
   /** Row(s) above the first item */
   lead?: ReactNode;
+  /** Review change: a row above the logo (the app's Dashboard, Agent, Messages, Calendar and Search icons); give its
+   *  buttons the class `hc-side-nav__toggle` and a `data-tip` */
+  head?: ReactNode;
+  /** Review change: the account switcher: under the logo; folded to icons, first, above `head`, and no logo */
+  account?: ReactNode;
   /** Review change: row(s) right after the last item, before the spacer (e.g. Emergency under Account) */
   trail?: ReactNode;
   footer?: ReactNode;
@@ -142,6 +147,8 @@ export function SideNavShell<K extends string>({
   itemCounts,
   logoTo = '/',
   lead,
+  head,
+  account,
   trail,
   footer,
   collapsed: collapsedProp = false,
@@ -205,10 +212,16 @@ export function SideNavShell<K extends string>({
       {...(onToggleCollapsed ? {} : tipEvents)}
       onScroll={() => setTip(null)}
     >
-      <Link to={logoTo} className="hc-side-nav__logo" aria-label="HouseCue home">
-        {/* Review change: the logo stretches across the column (216px inside the padding); folded, just the symbol */}
-        {collapsed ? <Logo type="symbol" height={40} /> : <Logo fill />}
-      </Link>
+      {/* Review change: folded, the account comes first, then the top row, and the logo is left out (with a top row) */}
+      {collapsed && account}
+      {head}
+      {(!collapsed || !head) && (
+        <Link to={logoTo} className="hc-side-nav__logo" aria-label="HouseCue home">
+          {/* Review change: the logo stretches across the column (216px inside the padding); folded, just the symbol */}
+          {collapsed ? <Logo type="symbol" height={40} /> : <Logo fill />}
+        </Link>
+      )}
+      {!collapsed && account}
       {!hideSwitcher && !collapsed && (
         <button
           type="button"
@@ -368,6 +381,10 @@ export type WebSideNavProps<R extends AppRole = AppRole> = {
   logoTo?: string;
   /** Review change: row(s) above the first item (e.g. the menu's search) */
   lead?: ReactNode;
+  /** Review change: a row above the logo (Dashboard, Agent, Messages, Calendar and Search icons) */
+  head?: ReactNode;
+  /** Review change: the account switcher (folded: first, above the top row) */
+  account?: ReactNode;
   /** Review change: folded to icons, with a tooltip per icon; `onToggleCollapsed` shows the panel button at the bottom */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;

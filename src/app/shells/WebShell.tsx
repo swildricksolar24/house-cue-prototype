@@ -16,7 +16,7 @@ import { useCurrentHome } from '../prototype/HomeContext';
 import { AutoBreadcrumb, TitleBack } from './AutoBreadcrumb';
 import { BreadcrumbBackContext } from '../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useHistoryBack } from '../prototype/historyBack';
-import { setSideNavMode, toggleSideNav, useSideNavMode } from '../prototype/sideNavMode';
+import { toggleSideNav, useSideNavMode } from '../prototype/sideNavMode';
 import { HomePicker } from './HomePicker';
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupBackButton, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
@@ -34,9 +34,13 @@ import {
   utilityPaths,
 } from './navPaths';
 import { SiteFooter } from './SiteFooter';
-import { SideNavSearch } from './SideNavSearch';
+import { SideNavSearchButton } from './SideNavSearch';
 import { AccountSwitcher } from './AccountSwitcher';
-import { SideNavTools } from './SideNavTools';
+import { SideNavTools, SideNavTop } from './SideNavTools';
+import { PRO_NETWORK_KEYS, useTenantPros } from './proNetwork';
+import type { NewsKey } from './navNews';
+import { useQuotesToReview } from '../screens/homeowner/_quotes';
+import { useSuggestionsWaiting } from '../screens/homeowner/_task-suggestions';
 import { screenPath } from '../prototype/journeys';
 import { useEmbedded } from './Embedded';
 import { AskAgent, AskAgentFab } from './AskAgent';
@@ -51,8 +55,9 @@ type WebShellProps<R extends AppRole = 'homeowner'> = {
   role?: R;
   /** Active side-nav item (layout "app") */
   nav?: RoleNavKey[R];
-  /** Content width: "full" fills the area; "narrow" centres a 640px column (onboarding forms) */
-  width?: 'full' | 'narrow';
+  /** Content width: "full" fills the area; "narrow" centres a 640px column (onboarding forms); review change: "read"
+   *  keeps a page that is only text to read to 800px, at the left (forms fill the width, with their fields in a grid) */
+  width?: 'full' | 'narrow' | 'read';
   /** Page background: page (default) or card */
   background?: 'page' | 'card';
   children: ReactNode;
@@ -169,11 +174,13 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: a page opened from Settings (?from=settings) sits under Account (menu and breadcrumb), e.g. a connection
   // page that is also a setup step. Review change: the homeowner's Settings is its own menu item now, so theirs sit under
   // Settings; a page opened from their Account (?from=account, e.g. Billing) sits under Account
-  const from = new URLSearchParams(useLocation().search).get('from');
+  const query = new URLSearchParams(useLocation().search);
+  const from = query.get('from');
   // Review change: Settings and Account are one menu item again (Account)
-  // Review change: a page opened from Find a Pro's menu (?from=find-pro: Quotes, Messages) sits under Find a Pro
-  const fromNav = from === 'settings' || from === 'account' ? 'account' : from === 'find-pro' && r === 'homeowner' ? 'findPro' : null;
-  const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromNav ? (fromNav as RoleNavKey[R]) : nav;
+  const fromNav = from === 'settings' || from === 'account' ? 'account' : null;
+  // Review change: Projects' Quotes view (C40 ?view=quotes) is Your Pro Network's Quotes
+  const quotesView = nav === 'jobs' && query.get('view') === 'quotes';
+  const activeNav = fromSetup && r === 'homeowner' ? 'home' : fromNav ? (fromNav as RoleNavKey[R]) : quotesView ? ('quotes' as RoleNavKey[R]) : nav;
   // Review change: a homeowner with one property gets the shorter menu (homeownerSinglePropertyMenu): Property above Find a
   // Pro, no Overview section; Property opens that property's page. The all-properties Appliances, Plan, Projects and
   // Documents pages, when reached another way, highlight Property.
@@ -186,11 +193,17 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const plural: Record<string, string> = { house: 'List' };
   const navItems = (single ? homeownerSinglePropertyMenu : r === 'homeowner' ? roleNavItems.homeowner.map((i) => ({ ...i, label: plural[i.key] ?? i.label })) : roleNavItems[r]) as NavItem<RoleNavKey[R]>[];
   const highlight = (single && ['appliances', 'plan', 'jobs', 'budget', 'documents'].includes(activeNav ?? '') ? 'house' : activeNav) as RoleNavKey[R] | undefined;
-  // Review change: the homeowner's side menu has no General section: Help is an icon at the bottom (with Dark Mode and
-  // Settings) and Account is the Settings icon. The ☰ menu at phone width keeps them.
-  // Review change: Messages and Calendar are icons at the bottom too (SideNavTools), before Help
-  const bottomKeys = ['help', 'account', 'messages', 'calendar'];
-  const sideItems = r === 'homeowner' ? navItems.filter((i) => !bottomKeys.includes(i.key)).map((i, n, all) => ({ ...i, section: single ? undefined : i.section, dividerAfter: n === all.length - 1 ? false : i.dividerAfter })) : navItems;
+  // Review change: Dashboard, Agent, Messages and Calendar are icons in a row above the logo (SideNavTop); Help and
+  // Account are icons at the bottom (SideNavTools: Help, Explainer, Settings, Dark). The ☰ menu at phone width keeps them
+  // all. A landlord's Dashboard is Portfolio; a tenant sees Your Pro Network only when their landlord allows it.
+  const topKeys: string[] = r === 'landlord' ? ['portfolio'] : ['home', 'agent', 'messages', 'calendar'];
+  const bottomKeys = ['help', 'account'];
+  const tenantPros = useTenantPros();
+  const hidden = (k: string) => topKeys.includes(k) || bottomKeys.includes(k) || (r === 'tenant' && !tenantPros && PRO_NETWORK_KEYS.includes(k));
+  const sideItems = navItems.filter((i) => !hidden(i.key)).map((i, n, all) => ({ ...i, dividerAfter: n === all.length - 1 ? false : i.dividerAfter }));
+  const quotesToReview = useQuotesToReview();
+  // Review change: the main menu's Suggestions (two or more properties) shows how many wait
+  const suggestionsWaiting = useSuggestionsWaiting();
   // Review change: the homeowner's Emergency is Report Emergency on a property's Details (a high-priority project)
   const sideEmergency = r !== 'homeowner';
   // Setup steps: Save turns on once something on the page is edited
@@ -207,7 +220,9 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const sectionPath = (rolePaths[r] as Record<string, string>)[section];
   const history = useHistoryBack({
     basePaths: navPathList,
-    strict: r === 'homeowner' ? [homeownerPaths.house] : [],
+    // Review change: with one property there's no Properties list: Property opens that property's page, so none of its
+    // tabs has Back (with two or more, ?tab= tells a property's page from the list)
+    strict: r === 'homeowner' && !single ? [homeownerPaths.house] : [],
     fallback: sectionPath,
   });
   const pageBack = layout === 'app' && !fromSetup && history.show ? history.goBack : null;
@@ -218,7 +233,9 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   const mainCollapsed = sectionLayout.mainCollapsed;
   const toggleMainRef = useRef(sectionLayout.toggleMain);
   toggleMainRef.current = sectionLayout.toggleMain;
-  const classes = ['hc-web-shell', `hc-web-shell--${layout}`, `hc-web-shell--${background}`, layout === 'app' && mainCollapsed && 'hc-web-shell--nav-collapsed', layout === 'app' && sectionLayout.className, className].filter(Boolean).join(' ');
+  // Review change: a page that is only text to read keeps a readable width on a wide window
+  const readWidth = layout === 'app' && width === 'read';
+  const classes = ['hc-web-shell', `hc-web-shell--${layout}`, readWidth && 'hc-web-shell--read', `hc-web-shell--${background}`, layout === 'app' && mainCollapsed && 'hc-web-shell--nav-collapsed', layout === 'app' && sectionLayout.className, className].filter(Boolean).join(' ');
   const content = (
     <BreadcrumbBackContext.Provider value={pageBack}>
     <main
@@ -344,24 +361,38 @@ export function WebShell<R extends AppRole = 'homeowner'>({
         logoTo={logoPaths[r]}
         // Review change: a search bar right above Dashboard
         // Review change: the account switcher above it (your home, Pro business, rental company), not for tenants
-        lead={
-          <>
-            {r !== 'tenant' && <AccountSwitcher collapsed={mainCollapsed} />}
-            <SideNavSearch role={r} onExpand={() => (sectionLayout.sectioned ? mainCollapsed && sectionLayout.toggleMain() : navMode === 'collapsed' && setSideNavMode('open'))} />
-          </>
-        }
+        // Review change: the search is an icon in the top row now (SideNavSearchButton)
+        account={r !== 'tenant' ? <AccountSwitcher collapsed={mainCollapsed} /> : undefined}
         collapsed={mainCollapsed}
         onToggleCollapsed={sectionLayout.toggleMain}
-        // Review change: Messages, Calendar, Help and Settings icons at the bottom of the menu, before the panel button
-        tools={
-          <SideNavTools
-            messagesTo={r === 'homeowner' ? homeownerPaths.messages : undefined}
-            calendarTo={r === 'homeowner' ? homeownerPaths.calendar : undefined}
-            active={highlight === ('messages' as RoleNavKey[R]) ? 'messages' : highlight === ('calendar' as RoleNavKey[R]) ? 'calendar' : undefined}
-            helpTo={screenPath('C32', r)}
-            helpActive={highlight === ('help' as RoleNavKey[R])}
-            settingsActive={highlight === ('account' as RoleNavKey[R])}
+        // Review change: Dashboard, Agent, Messages and Calendar in a row above the logo
+        head={
+          <SideNavTop
+            after={<SideNavSearchButton role={r} />}
+            tools={navItems
+              .filter((i) => topKeys.includes(i.key))
+              .map((i) => ({
+                key: i.key,
+                label: i.key === 'home' ? 'Dashboard' : i.label,
+                icon: i.icon,
+                to: (menuPaths as Record<string, string>)[i.key],
+                on: i.key === highlight,
+                news: i.key === 'messages' || i.key === 'calendar' ? (i.key as NewsKey) : undefined,
+                disabled: disabledNav.includes(i.key),
+                note: disabledNav.includes(i.key) ? disabledTitle : undefined,
+              }))}
           />
+        }
+        // Review change: Help, Explainer, Settings and Dark icons at the bottom of the menu, before the panel button
+        tools={<SideNavTools helpTo={screenPath('C32', r)} helpActive={highlight === ('help' as RoleNavKey[R])} settingsActive={highlight === ('account' as RoleNavKey[R])} />}
+        // Review change: Quotes shows how many are waiting for you
+        itemCounts={
+          r === 'homeowner'
+            ? ({
+                ...(quotesToReview > 0 ? { quotes: { count: quotesToReview, label: `${quotesToReview} to review` } } : {}),
+                ...(suggestionsWaiting > 0 ? { suggestions: { count: suggestionsWaiting, label: `${suggestionsWaiting} waiting` } } : {}),
+              } as Partial<Record<RoleNavKey[AppRole], { count: number; label: string }>>)
+            : undefined
         }
         hoverExpand={navMode === 'hover'}
         toggleShortcut="["

@@ -14,6 +14,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
+import { playJobDay } from '../../messages/store';
 import type { ScreenProps } from '../registry';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Input } from '../../../components/Input/Input';
@@ -205,7 +206,7 @@ function HomeownerJobTracker({ booked }: { booked?: OwnerJob }) {
         >
           Approve $374
         </Button>
-        <Button size="large" variant="secondary" fullWidth onClick={() => flow.go('C19')}>
+        <Button size="large" variant="secondary" fullWidth onClick={() => (playJobDay('zephyrline-ac'), flow.go('C19', '?chat=zephyrline&c=zephyrline-ac'))}>
           Ask a question
         </Button>
       </div>

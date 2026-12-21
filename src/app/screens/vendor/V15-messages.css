@@ -53,3 +53,6 @@
 
 .hc-v15-loading { display: flex; flex-direction: column; gap: var(--hc-space-3); }
 
+
+/* Review change: Open job, Warranty callbacks and Report beside the tools */
+.hc-v15-links { display: inline-flex; flex-wrap: wrap; gap: var(--hc-space-3); }

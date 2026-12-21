@@ -24,6 +24,12 @@ const PROS: Record<string, Pro> = {
   brightline: { id: 'brightline', name: 'Bright Line Electric', trade: 'Electrical', rating: 4.7, reviews: 93 },
   zephyrline: { id: 'zephyrline', name: 'Zephyrline HVAC', trade: 'HVAC', rating: 4.8, reviews: 301 },
   bluequail: { id: 'bluequail', name: 'Bluequail Air Service', trade: 'HVAC', rating: 4.6, reviews: 58 },
+  // Review change: the rest of Find a Pro's search (_pro-network-views.tsx), so a pro starred there shows in Favorites
+  valley: { id: 'valley', name: 'Valley Water Works', trade: 'Plumbing', rating: 4.5, reviews: 77 },
+  sonoran: { id: 'sonoran', name: 'Sonoran Roof & Gutter', trade: 'Roofing', rating: 4.7, reviews: 140 },
+  cactuswren: { id: 'cactuswren', name: 'Cactus Wren Pest', trade: 'Pest control', rating: 4.4, reviews: 210 },
+  tumbleweed: { id: 'tumbleweed', name: 'Tumbleweed Handyman', trade: 'Handyman', rating: 4.3, reviews: 36 },
+  saltriver: { id: 'saltriver', name: 'Salt River Pools', trade: 'Pool and spa', rating: 4.6, reviews: 88 },
 };
 /** Why each favorite is there */
 const FAVORITE_NOTES: Record<string, string> = {
@@ -31,7 +37,7 @@ const FAVORITE_NOTES: Record<string, string> = {
   copperwick: 'Flushed your water heater in June',
   brightline: 'Quoting your ceiling fan install',
 };
-const HIRED: { pro: string; work: string; when: string; status: string; tone: StatusTone; active?: boolean }[] = [
+export const HIRED: { pro: string; work: string; when: string; status: string; tone: StatusTone; active?: boolean }[] = [
   { pro: 'zephyrline', work: 'AC repair', when: 'Today', status: 'In progress', tone: 'info', active: true },
   { pro: 'copperwick', work: 'Water heater flushed', when: 'Jun 2026', status: 'Done', tone: 'success' },
   { pro: 'bluequail', work: 'HVAC filter replaced', when: 'Apr 2026', status: 'Done', tone: 'success' },
@@ -39,8 +45,10 @@ const HIRED: { pro: string; work: string; when: string; status: string; tone: St
 
 const KEY = 'hc-pro-favorites';
 const signal = createSignal();
-const favorites = () => loadJson<string[]>('session', KEY, ['saguaro', 'copperwick', 'brightline']);
-const setFavorite = (id: string, on: boolean) => {
+/** Changes to the favorites (the pro search's stars use them too) */
+export const favoritesChanged = signal;
+export const favorites = () => loadJson<string[]>('session', KEY, ['saguaro', 'copperwick', 'brightline']);
+export const setFavorite = (id: string, on: boolean) => {
   const list = favorites().filter((x) => x !== id);
   saveJson('session', KEY, on ? [...list, id] : list);
   signal.emit();
@@ -107,7 +115,7 @@ export function FavoritesView() {
         </Banner>
       )}
       {list.length === 0 ? (
-        <StateBlock title="No favorites yet" body="Star a pro on a quote or on Pros You’ve Hired to keep them here, ready to ask again." />
+        <StateBlock title="No favorites yet" body="Star a pro on Find a Pro, a quote or Pros You’ve Hired to keep them here, ready to ask again." />
       ) : (
         <Card className="hc-fp-list">
           {list.map((p) => (

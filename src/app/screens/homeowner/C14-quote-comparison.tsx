@@ -16,6 +16,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { ChooseProDialog } from '../../messages/ChooseProDialog';
 import './C14-quote-comparison.css';
 
 /**
@@ -222,6 +223,9 @@ const PUSH = {
   body: 'Now $179 (was $189). Earliest start moved to Thu, Nov 20. Tap to compare.',
 };
 
+/** A quote's pro, as Messages knows them */
+const PRO_ID: Record<string, string> = { saguaro: 'saguaro-air', mesa: 'mesa-comfort' };
+
 const HOW_WE_RANK =
   'A weighted blend of trust (license, insurance, background check, reviews, complaints, warranty record) and price. Your Balanced setting weights trust 70% and price 30%. No pro pays for placement.';
 
@@ -247,10 +251,18 @@ export default function QuoteComparison(_: ScreenProps) {
     setPushOpen(branch === 'revised');
   }, [branch]);
 
-  const choose = (q: Quote) => {
+  // Review change: Choose first confirms why the other pros weren't chosen (the agent drafts it); their conversations
+  // turn Not selected and the chosen pro's turns Hired (messages/ChooseProDialog.tsx)
+  const [choosing, setChoosing] = useState<Quote | null>(null);
+  const choose = (q: Quote) => setChoosing(q);
+  const chosen = (q: Quote) => {
+    setChoosing(null);
     if (q.oon) navigate(`${screenPath('C16')}?state=oon`);
     else flow.go('C16');
   };
+  const chooseDialog = choosing && (
+    <ChooseProDialog quote="Q-3104" pro={PRO_ID[choosing.id] ?? choosing.id} onConfirm={() => chosen(choosing)} onCancel={() => setChoosing(null)} />
+  );
   const profile = (q: Quote) => {
     if (q.pending) navigate(`${screenPath('C15')}?state=pending`);
     else flow.goNext();
@@ -322,6 +334,8 @@ export default function QuoteComparison(_: ScreenProps) {
           {row(negotiatedQuote)}
           {timeline}
           <p className="hc-small hc-muted">{NEGOTIATION_NOTE}</p>
+          {chooseDialog}
+
         </MobileShell>
       );
     }
@@ -342,6 +356,8 @@ export default function QuoteComparison(_: ScreenProps) {
             <PushCard {...PUSH} />
           </button>
         )}
+        {chooseDialog}
+
       </MobileShell>
     );
   }
@@ -403,6 +419,8 @@ export default function QuoteComparison(_: ScreenProps) {
             {side}
           </div>
         </div>
+        {chooseDialog}
+
       </WebShell>
     );
   }
@@ -431,6 +449,8 @@ export default function QuoteComparison(_: ScreenProps) {
           <PushCard {...PUSH} />
         </button>
       )}
+      {chooseDialog}
+
     </WebShell>
   );
 }

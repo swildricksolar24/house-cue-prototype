@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { usePropertyAddress } from '../../prototype/homeNickname';
-import { homeTab, itemPath, propertiesPath } from './_home-links';
+import { homeTab, itemPath, usePropertyCrumbs } from './_home-links';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { ActionCard } from '../../../components/ActionCard/ActionCard';
@@ -69,6 +69,7 @@ export default function AiAgentChat(_: ScreenProps) {
   const flow = useFlow();
   const navigateTo = useNavigate();
   const propName = usePropertyAddress();
+  const crumbs = usePropertyCrumbs();
   const state: C09State = C09_STATES.includes(screenState as C09State) ? (screenState as C09State) : 'default';
   const landlordState = state === 'tenant-report' || state === 'rental-emergency';
   // Review change: a landlord who opens the agent from their app (Ask your agent on Portfolio or Jobs) gets the landlord
@@ -414,13 +415,10 @@ export default function AiAgentChat(_: ScreenProps) {
               item && (
                 // The way here: the item, on its property's Appliances tab (review change: it was under the Dashboard)
                 <ConsoleBreadcrumb
-                  parent="Properties"
-                  parentTo={propertiesPath()}
-                  trail={[
-                    { label: propName, to: homeTab('property') },
+                  {...crumbs(propName, [
                     { label: 'Appliances', to: homeTab('appliances') },
                     { label: item.name, to: itemPath(item.id) },
-                  ]}
+                  ])}
                   current="Agent"
                 />
               )

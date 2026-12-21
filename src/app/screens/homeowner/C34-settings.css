@@ -15,7 +15,8 @@
 
 
 /* Review change (Figma 5. Tenant, T10): the tenant's Account stacks its cards in one column */
-.hc-c34-web__cols--single { flex-direction: column; max-width: 728px; }
+/* Review change: full width (was 728px); a section's rows sit in columns (shells.css) */
+.hc-c34-web__cols--single { flex-direction: column; }
 .hc-c34-web__cols--single > .hc-c34-web__col { width: 100%; }
 
 /* Review change: the homeowner's Account page has two tabs, Settings and Activity Log (PageTabs, styled in C79's CSS);
@@ -94,7 +95,7 @@
   .hc-web-shell--sectioned .hc-c34-group__head { display: none; }
   .hc-web-shell--sectioned .hc-c34-web__col:not(:has(.hc-c34-sec:not(.hc-c34-sec--off))),
   .hc-web-shell--sectioned .hc-c34-group:not(:has(.hc-c34-sec:not(.hc-c34-sec--off))) { display: none; }
-  .hc-web-shell--sectioned .hc-c34-sec { max-width: 640px; }
+
 }
 .hc-c34-sec { display: flex; flex-direction: column; }
 .hc-c34-title--one { display: none; }

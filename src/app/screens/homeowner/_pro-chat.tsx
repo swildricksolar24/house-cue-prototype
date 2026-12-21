@@ -3,8 +3,12 @@ import { AgentCard } from '../../../components/AgentCard/AgentCard';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { UserBubble } from '../../../components/UserBubble/UserBubble';
+import { useNavigate } from 'react-router-dom';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { screenPath } from '../../prototype/journeys';
 import { DialogClose } from '../../shells/DialogClose';
+import { canUndoNotSelected, convoState, ensureQuoteConvo, getConvo, messagesOf, OWNER, registerParty, replyLater, sendMessage, undoNotSelected, useMessagesChanged } from '../../messages/store';
+import { ConvoSummary } from '../../messages/MessagesView';
 import { type Outreach } from './_finding-pros';
 import './_pro-chat.css';
 
@@ -22,11 +26,6 @@ const saguaroChat: Message[] = [
   { id: 1, from: 'vendor', text: 'Hi! Is the outside unit making any clicking or humming sounds?' },
   { id: 2, from: 'user', text: 'No clicking, just warm air upstairs.' },
   { id: 3, from: 'agent', text: 'I’ve added the model and last service date to the brief so they have it.' },
-];
-const saguaroReplies = [
-  'Thanks, that helps. Sounds like it could be the capacitor. I can take a look Friday morning.',
-  'Got it. I’ll bring the parts for the Trane XR14 just in case.',
-  'Thanks! I’ll update my quote if anything changes.',
 ];
 
 export const byEmail = (pro: Outreach) => pro.meta.startsWith('Not on HouseCue');
@@ -55,41 +54,33 @@ function openingChat(pro: Outreach): Message[] {
   return chat;
 }
 
-function replies(pro: Outreach): string[] {
-  if (pro.id === SAGUARO) return saguaroReplies;
-  if (pro.quote) {
-    return [
-      `Thanks, that helps. I can take a look on ${pro.quote.earliest}.`,
-      'Got it. I’ll bring the common parts just in case.',
-      'Thanks! I’ll update my quote if anything changes.',
-    ];
-  }
-  return ['Thanks for the details! I’ll send you a quote this afternoon.', 'Got it. That helps me price it.'];
-}
-
-// Each pro's chat is kept while the prototype is open, so messages sent on Finding pros are still there on the pro's
-// page (and after closing and reopening the modal)
-const chats = new Map<string, Message[]>();
-
 /**
  * The modal: title, how messages reach the pro, the thread (it scrolls), then the message box. The cursor starts in the
  * message box; ×, Esc or a click outside closes it and focus goes back to the button that opened it; Tab stays inside.
  */
-export function ProChatDialog({ pro, onClose }: { pro: Outreach; onClose: () => void }) {
+export function ProChatDialog({ pro, job = 'AC repair', onClose }: { pro: Outreach; /** The request (prosForTask's job): AC repair is Q-3104 */ job?: string; onClose: () => void }) {
+  useMessagesChanged();
   const { device } = usePrototype();
-  const [messages, setMessages] = useState<Message[]>(() => chats.get(pro.id) ?? openingChat(pro));
+  const navigate = useNavigate();
+  // Review change: the chat is the one in Messages (messages/store.ts): this pro's chat, the request's conversation
+  const [ids] = useState(() => {
+    registerParty(pro.id, { name: pro.name, role: 'pro', sub: pro.trade ?? 'Heating and cooling' });
+    const ac = job === 'AC repair';
+    const quote = ac ? 'Q-3104' : `Q-${3200 + ([...job].reduce((a, c) => a + c.charCodeAt(0), 0) % 700)}`;
+    const opening = openingChat(pro).map((m) => ({ from: m.from === 'vendor' ? pro.id : m.from === 'user' ? OWNER : 'agent', text: m.text }));
+    return ensureQuoteConvo(pro.id, quote, ac ? 'AC not cooling' : job, opening);
+  });
+  const convo = getConvo(ids.convoId);
+  const messages = messagesOf(ids.chatId, OWNER).filter((m) => m.convoId === ids.convoId);
+  const active = convo ? convoState(convo).active : true;
   const [draft, setDraft] = useState('');
   const threadRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const replyIndex = useRef(0);
   // Scroll the thread box (not the page behind it) to the newest message
-  const toNewest = () => threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
-
   useEffect(() => {
-    chats.set(pro.id, messages);
-    toNewest();
-  }, [pro.id, messages]);
+    threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
+  }, [messages.length]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -101,11 +92,9 @@ export function ProChatDialog({ pro, onClose }: { pro: Outreach; onClose: () => 
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    setMessages((m) => [...m, { id: Date.now(), from: 'user', text }]);
+    sendMessage(ids.chatId, ids.convoId, OWNER, text);
     setDraft('');
-    const proReplies = replies(pro);
-    const reply = proReplies[replyIndex.current++ % proReplies.length];
-    window.setTimeout(() => setMessages((m) => [...m, { id: Date.now() + 1, from: 'vendor', text: reply }]), 700);
+    replyLater(ids.chatId, ids.convoId, pro.id);
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -146,21 +135,48 @@ export function ProChatDialog({ pro, onClose }: { pro: Outreach; onClose: () => 
           <p className="hc-medium hc-muted">
             {byEmail(pro) ? 'Not on HouseCue: your agent sends your messages by email.' : 'On HouseCue: they usually reply within 2 hours.'}
           </p>
+          {/* Review change: this request's conversation in the pro's chat in Messages, with its status */}
+          {convo && (
+            <p className="hc-small hc-pro-chat__convo">
+              <span>
+                {convo.title} · {convo.quote}
+              </span>
+              <ConvoSummary convo={convo} />
+              <Button variant="link" size="small" onClick={() => navigate(`${screenPath('C19')}?chat=${ids.chatId}&c=${ids.convoId}`)}>
+                Open in Messages
+              </Button>
+            </p>
+          )}
         </div>
         <div className="hc-pro-chat__thread" ref={threadRef}>
           <div className="hc-pro-chat__messages">
             <Banner>Your phone number stays private unless you share it. Your agent sees this chat.</Banner>
             {messages.map((m) =>
-              m.from === 'user' ? (
+              m.from === OWNER ? (
                 <UserBubble key={m.id}>{m.text}</UserBubble>
+              ) : m.from === 'system' ? (
+                <p key={m.id} className="hc-small hc-muted hc-pro-chat__system">
+                  {m.text}
+                </p>
               ) : (
-                <AgentCard key={m.id} name={m.from === 'vendor' ? pro.name : undefined}>
+                <AgentCard key={m.id} name={m.from === pro.id ? pro.name : undefined}>
                   {m.text}
                 </AgentCard>
               ),
             )}
           </div>
         </div>
+        {!active && convo && (
+          <div className="hc-pro-chat__closed" role="status">
+            <p className="hc-small">{convo.status === 'not-selected' ? `You chose another pro. Reason sent: “${convo.reason}”` : 'This conversation is read-only.'}</p>
+            {canUndoNotSelected(convo) && (
+              <Button variant="secondary" size="small" onClick={() => undoNotSelected(convo.id)}>
+                Undo Not Selected
+              </Button>
+            )}
+          </div>
+        )}
+        {active && (
         <form className="hc-pro-chat__composer" onSubmit={send}>
           <input
             ref={inputRef}
@@ -177,6 +193,7 @@ export function ProChatDialog({ pro, onClose }: { pro: Outreach; onClose: () => 
           )}
           <Button type="submit">Send</Button>
         </form>
+        )}
       </div>
     </div>
   );

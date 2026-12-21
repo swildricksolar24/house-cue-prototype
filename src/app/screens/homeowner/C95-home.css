@@ -31,7 +31,6 @@
   gap: var(--hc-space-4);
 }
 .hc-c95-wide { grid-column: 1 / -1; }
-.hc-c95-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--hc-space-3); }
 .hc-mobile-shell .hc-c95-grid { grid-template-columns: minmax(0, 1fr); }
 
 /* Outside Construction and Roof Type: a label, a hint, then toggle chips (pick one or more) */
@@ -195,6 +194,10 @@
 @media (min-width: 768px) {
   .hc-web-shell--sectioned.hc-c95 .hc-c95-head .hc-c95-records,
   .hc-web-shell--sectioned.hc-c95 .hc-c95-crumbs .hc-c95-emergency__button { display: none; }
+  /* Review change: one property: no breadcrumb, and Report Emergency is in the side menu, so the row goes */
+  .hc-web-shell--sectioned.hc-c95 .hc-c95-crumbs--bare { display: none; }
+  /* …and the page starts in line with the top of the property drop-down (the empty heading row takes no gap) */
+  .hc-web-shell--sectioned.hc-c95 .hc-c95-top--bare { margin-top: calc(-1 * var(--hc-space-4)); margin-bottom: calc(-1 * var(--hc-space-5)); }
   /* Review change: the property's name, type, role and status header goes too: the side menu names the property and
      its status, the breadcrumb names it, and Details has Sell, Mark as Inactive, Leave and Remove. The h1 stays for
      screen readers */
@@ -210,3 +213,9 @@
 
 /* Review change: the icon of the open page (Suggestions, People, Settings) on the phone, where no tab is chosen */
 .hc-c95-records .hc-button[aria-current="page"] { border-color: var(--hc-info); background: var(--hc-info-bg); color: var(--hc-info); }
+
+/* Review change: a tab whose first row holds only its hidden title (Rooms, Documents) starts at the top, like the
+   others (the empty row took the page's gap) */
+.hc-c95 .hc-c79-tabpanel .hc-web > :first-child:has(.hc-visually-hidden):not(:has(button, a, p, input, img, svg, select)) {
+  margin-bottom: calc(-1 * var(--hc-space-5));
+}

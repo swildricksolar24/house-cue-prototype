@@ -5,27 +5,22 @@ import { usePropertyMenu, type PropertyMenuKey } from '../screens/homeowner/_pro
 import type { IconName } from '../../components/Icon/Icon';
 import type { SectionNavConfig } from '../../components/SectionNav/SectionNav';
 import type { AppRole } from '../../components/TabBar/TabBar';
-import { screenPath } from '../prototype/journeys';
-import { useNewUser } from '../prototype/newUser';
-import { quotesPath, useQuotesToReview } from '../screens/homeowner/_quotes';
-import { homeownerPaths, rolePaths } from './navPaths';
-import { useUnseen } from './navNews';
+import { rolePaths } from './navPaths';
 
 /**
- * Review change: the section menus the shell adds by itself (shells/sectionLayout.tsx): Find a Pro (on Find a Pro and on
- * the pages its menu opens, ?from=find-pro) and Settings (the Account page and pages under it). A property's page
+ * Review change: the section menus the shell adds by itself (shells/sectionLayout.tsx): Settings (Find a Pro's menu is
+ * gone: its pages are in the side menu's Your Pro Network section) (the Account page and pages under it). A property's page
  * passes its own (screens/homeowner/_property-menu.tsx); review change: every other page under Property (a room, New
  * project from a property, a record page…) gets the property's menu here too, so going deeper keeps it. `panel`: the
  * Suggestions panel its Suggestions row opens (the shell renders it).
  */
 export function useAutoSectionMenu(role: AppRole, activeNav: string | undefined): { menu: SectionNavConfig | null; panel: ReactNode } {
-  const findPro = useFindProMenu(role === 'homeowner' && activeNav === 'findPro');
   const settings = useSettingsMenu(role, activeNav === 'account');
   const code = useOptionalFlow()?.step.code;
   const { search } = useLocation();
   const property = usePropertyMenu({ active: propertyKeyFor(code, new URLSearchParams(search)) });
   if (role === 'homeowner' && activeNav === 'house') return { menu: property.menu, panel: property.panel };
-  return { menu: findPro ?? settings, panel: null };
+  return { menu: settings, panel: null };
 }
 
 /** Which row of the property's menu a page under Property sits under */
@@ -37,47 +32,6 @@ function propertyKeyFor(code: string | undefined, params: URLSearchParams): Prop
   if (code === 'C24' || code === 'C72') return 'documents';
   if (code === 'C05' || code === 'C23') return 'appliances';
   return 'property';
-}
-
-/* ---------------- Find a Pro ---------------- */
-
-export type FindProView = 'browse' | 'favorites' | 'hired';
-
-function useFindProMenu(on: boolean): SectionNavConfig | null {
-  const { pathname, search } = useLocation();
-  const params = new URLSearchParams(search);
-  const fresh = useNewUser() === 'homeowner';
-  const quotes = useQuotesToReview();
-  const newMessages = useUnseen('messages', fresh);
-  if (!on) return null;
-  const c56 = screenPath('C56', 'homeowner');
-  const onC56 = pathname === c56;
-  const view = params.get('view');
-  const from = params.get('from') === 'find-pro';
-  const onQuotes = from && pathname === screenPath('C40', 'homeowner');
-  const onMessages = from && pathname === homeownerPaths.messages.split('?')[0];
-  return {
-    label: 'Find a Pro menu',
-    title: 'Find a Pro',
-    subtitle: 'Pros, quotes and messages',
-    icon: 'service',
-    groups: [
-      {
-        items: [
-          { key: 'browse', label: 'Browse Pros', icon: 'search', to: c56, active: onC56 && !view },
-          { key: 'favorites', label: 'Favorites', icon: 'star', to: `${c56}?view=favorites`, active: onC56 && view === 'favorites' },
-          { key: 'hired', label: 'Pros You’ve Hired', icon: 'success', to: `${c56}?view=hired`, active: onC56 && view === 'hired' },
-        ],
-      },
-      {
-        heading: 'Talk and compare',
-        items: [
-          { key: 'quotes', label: 'Quotes', icon: 'orders', to: `${quotesPath()}&from=find-pro`, active: onQuotes, count: quotes, countLabel: `${quotes} to review` },
-          { key: 'messages', label: 'Messages', icon: 'chat', to: `${homeownerPaths.messages}?from=find-pro`, active: onMessages, alert: newMessages && !onMessages },
-        ],
-      },
-    ],
-  };
 }
 
 /* ---------------- Settings ---------------- */

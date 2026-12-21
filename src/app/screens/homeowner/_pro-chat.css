@@ -65,3 +65,8 @@
   overflow-y: auto;
 }
 .hc-pro-chat .hc-pro-chat__composer { padding: 0; }
+
+/* Review change: the request's conversation (status, Open in Messages), system lines, and read-only */
+.hc-pro-chat__convo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); margin: 0; }
+.hc-pro-chat__system { align-self: center; text-align: center; }
+.hc-pro-chat__closed { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }

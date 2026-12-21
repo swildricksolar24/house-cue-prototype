@@ -4,7 +4,7 @@ import { usePropertyAddress } from '../../prototype/homeNickname';
 import { DataTable, TableAddButton, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { AddApplianceDialog } from './_add-appliance-dialog';
-import { homeTab, propertiesPath, useOpenItem } from './_home-links';
+import { homeTab, usePropertyCrumbs, useOpenItem } from './_home-links';
 import { Banner } from '../../../components/Banner/Banner';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -55,6 +55,7 @@ export default function AddSystems(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const propName = usePropertyAddress();
+  const crumbs = usePropertyCrumbs();
   const [params] = useSearchParams();
   const [stage, setStage] = useState<'scan' | 'review'>('scan');
   // Review change: the form starts blank for everyone (no category, room or brand chosen, empty model and serial); the
@@ -469,7 +470,7 @@ export default function AddSystems(_: ScreenProps) {
             (My Home / Appliances / Add an item); elsewhere it's the automatic one */}
         <div className="hc-c05-web__title">
           {adding && !embedded && (
-            <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} trail={[{ label: propName, to: homeTab('property') }, { label: 'Appliances', to: homeTab('appliances') }]} current="Add an item" />
+            <ConsoleBreadcrumb {...crumbs(propName, [{ label: 'Appliances', to: homeTab('appliances') }])} current="Add an item" />
           )}
           {/* Review change: on the Home page's Appliances tab the form is a section of that page (h2, no breadcrumb) */}
           {embedded ? <h2 className="hc-h3">Add an item</h2> : <h1 className="hc-h2">Add an item</h1>}

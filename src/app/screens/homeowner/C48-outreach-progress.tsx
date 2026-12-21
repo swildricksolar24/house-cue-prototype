@@ -64,7 +64,7 @@ export default function OutreachProgress(_: ScreenProps) {
   const [noteOpen, setNoteOpen] = useState(true);
   // Review change: Message on a pro card opens the chat with that pro in a modal here (was: their page with the chat open)
   const [chatPro, setChatPro] = useState<Outreach | null>(null);
-  const chatDialog = chatPro && <ProChatDialog key={chatPro.id} pro={chatPro} onClose={() => setChatPro(null)} />;
+  const chatDialog = chatPro && <ProChatDialog key={chatPro.id} pro={chatPro} job={job} onClose={() => setChatPro(null)} />;
   // Review change: Get more quotes: searching (the button spins), then the two more pros join the list, ranked
   const [more, setMore] = useState<'idle' | 'searching' | 'done'>('idle');
   useEffect(() => {

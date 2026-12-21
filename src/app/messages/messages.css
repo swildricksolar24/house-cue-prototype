@@ -1,0 +1,96 @@
+/* Review change: Messages (MessagesView.tsx): chats on the left, the open chat on the right (web); one at a time (phone) */
+.hc-msgs { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: var(--hc-space-5); align-items: start; min-width: 0; }
+.hc-msgs-strong { font-weight: 600; }
+
+/* The chat list */
+.hc-msgs__list { display: flex; flex-direction: column; gap: var(--hc-space-3); min-width: 0; }
+.hc-msgs__chats { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); overflow: hidden; }
+.hc-msgs__chats > li + li { border-top: var(--hc-hairline); }
+.hc-msgs__chat { display: flex; gap: var(--hc-space-3); width: 100%; padding: var(--hc-space-3) var(--hc-space-4); border: 0; background: none; color: var(--hc-text); font: inherit; text-align: left; cursor: pointer; }
+.hc-msgs__chat:hover { background: var(--hc-tint); }
+.hc-msgs__chat:focus-visible { outline: none; box-shadow: inset var(--hc-focus-ring); }
+.hc-msgs__chat--on { background: var(--hc-tint); box-shadow: inset 3px 0 0 var(--hc-primary); }
+.hc-msgs__chat-text { display: flex; flex-direction: column; flex: 1 1 auto; gap: 2px; min-width: 0; }
+.hc-msgs__chat-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--hc-space-2); min-width: 0; }
+.hc-msgs__ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hc-msgs__none { padding: var(--hc-space-4); }
+.hc-msgs__avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text); font: 600 14px/1 var(--hc-font); }
+.hc-msgs__avatar--small { width: 32px; height: 32px; font-size: 12px; }
+.hc-msgs__chat--on .hc-msgs__avatar { background: var(--hc-card); }
+
+/* The open chat */
+.hc-msgs__pane { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; padding: var(--hc-space-5); border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); }
+.hc-msgs__pane--mobile { padding: 0; border: 0; background: none; }
+.hc-msgs__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--hc-space-3); }
+.hc-msgs__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-msgs__who h2 { margin: 0; }
+.hc-msgs__head > .hc-button { flex: none; }
+.hc-msgs__filters .hc-chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hc-msgs__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hc-text-muted); }
+.hc-msgs__dot--info { background: var(--hc-info, var(--hc-link)); }
+.hc-msgs__dot--success { background: var(--hc-success); }
+.hc-msgs__dot--warning { background: var(--hc-warning); }
+
+/* The selected conversation */
+.hc-msgs__convo { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-msgs__convo-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hc-space-2); }
+.hc-msgs__convo-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-msgs__convo-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-msgs-paths { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.hc-msgs-paths__sep { color: var(--hc-text-muted); }
+.hc-msgs-linkfield { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-msgs-choice { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-msgs-summary { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+
+/* The messages */
+.hc-msgs__thread { display: flex; flex-direction: column; gap: var(--hc-space-3); margin: 0; padding: 0; list-style: none; max-height: 52vh; overflow-y: auto; }
+.hc-msgs__pane--mobile .hc-msgs__thread { max-height: none; overflow: visible; }
+.hc-msgs__item { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-msgs__divider { display: flex; align-items: center; gap: var(--hc-space-2); margin-top: var(--hc-space-2); padding: var(--hc-space-2) 0 0; border: 0; border-top: var(--hc-hairline); background: none; color: var(--hc-text); font: inherit; text-align: left; cursor: pointer; }
+.hc-msgs__divider:hover .hc-msgs-strong { text-decoration: underline; }
+.hc-msgs__divider:focus-visible { outline: none; border-radius: 2px; box-shadow: var(--hc-focus-ring); }
+.hc-msgs__system { align-self: center; max-width: 90%; text-align: center; }
+.hc-msgs__row { position: relative; display: flex; align-items: flex-start; gap: var(--hc-space-2); min-width: 0; }
+.hc-msgs__row > .hc-agent-card { flex: 1 1 auto; min-width: 0; }
+.hc-msgs__row--mine { justify-content: flex-end; }
+.hc-msgs__row--mine .hc-msgs__msg { align-items: flex-end; }
+.hc-msgs__row--mine .hc-msgs__move { order: -1; }
+.hc-msgs__msg { display: flex; flex-direction: column; gap: 2px; max-width: min(420px, 80%); min-width: 0; }
+.hc-msgs__bubble { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-sm) var(--hc-radius-lg) var(--hc-radius-lg) var(--hc-radius-lg); background: var(--hc-tint); font: var(--hc-type-medium); overflow-wrap: break-word; }
+.hc-msgs__bubble--mine { border-radius: var(--hc-radius-lg) var(--hc-radius-sm) var(--hc-radius-lg) var(--hc-radius-lg); background: var(--hc-primary); color: var(--hc-on-primary); }
+/* Move: the ⋯ beside a message (shown on hover or focus on the web; always on the phone) */
+.hc-msgs__move { position: relative; flex: none; align-self: center; }
+.hc-msgs__move-btn { display: inline-flex; padding: 4px; border: 0; border-radius: var(--hc-radius-pill); background: none; color: var(--hc-text-muted); cursor: pointer; opacity: 0; }
+.hc-msgs__row:hover .hc-msgs__move-btn, .hc-msgs__move-btn:focus-visible, .hc-msgs__move-btn[aria-expanded='true'], .hc-msgs__pane--mobile .hc-msgs__move-btn { opacity: 1; }
+.hc-msgs__move-btn:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-msgs__move-btn:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-msgs__menu { position: absolute; z-index: 5; top: 100%; right: 0; display: flex; flex-direction: column; gap: 2px; min-width: 200px; padding: var(--hc-space-2); border: var(--hc-hairline); border-radius: var(--hc-radius-md); background: var(--hc-card); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }
+.hc-msgs__row--mine .hc-msgs__menu { right: auto; left: 0; }
+.hc-msgs__menu > span { padding: 2px var(--hc-space-2); }
+.hc-msgs__menu-item { padding: var(--hc-space-2); border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
+.hc-msgs__menu-item:hover { background: var(--hc-tint); }
+.hc-msgs__menu-item:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-msgs__note { color: var(--hc-text); }
+
+/* Read-only, and the message box */
+.hc-msgs__closed { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-msgs__compose { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-msgs__in { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--hc-space-2); padding: 2px var(--hc-space-2); border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text); font: inherit; cursor: pointer; }
+.hc-msgs__in:hover { background: var(--hc-tint); }
+.hc-msgs__in:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-msgs__form { display: flex; align-items: flex-start; gap: var(--hc-space-2); }
+.hc-msgs__form > :first-child { flex: 1 1 auto; min-width: 0; }
+
+@media (max-width: 1100px) {
+  .hc-msgs { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Conversations on an appliance's or a room's page (ConversationsList.tsx) */
+.hc-convos { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-convos__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-convos__row:first-child { border-top: 0; padding-top: 0; }
+.hc-convos__text { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; min-width: 0; }
+.hc-convos__actions { display: flex; flex: none; gap: var(--hc-space-2); }
+
+/* Phone: the message box sits between the page and the tab bar (MobileShell aboveBottom), Ask Agent above it */
+.hc-msgs__dock { flex: none; padding: var(--hc-space-3) var(--hc-space-4); border-top: var(--hc-hairline); background: var(--hc-page); }

@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { screenPath } from '../../prototype/journeys';
+import { useCurrentHome } from '../../prototype/HomeContext';
 
 /**
  * Review change: the home's records live on My Home (C95), not under the Dashboard: links to the home's rooms,
@@ -37,4 +38,17 @@ export function useOpenItem() {
   const { pathname, search } = useLocation();
   const allView = pathname === screenPath('C95', 'homeowner') && new URLSearchParams(search).get('all') === 'appliances';
   return (id: string, tab?: string) => navigate(itemPath(id, { all: allView, tab }));
+}
+
+type Crumb = { label: string; to?: string; onClick?: () => void };
+/**
+ * Review change: the start of a breadcrumb for a page under a property: Properties / <property> / … With one property
+ * there's no Properties list, so it starts at the property: <property> / … Spread the result into ConsoleBreadcrumb.
+ */
+export function usePropertyCrumbs() {
+  const onlyHome = useCurrentHome().homes.length <= 1;
+  return (property: string, trail: Crumb[]) =>
+    onlyHome
+      ? { parent: property, parentTo: homeTab('property'), trail }
+      : { parent: 'Properties', parentTo: propertiesPath(), trail: [{ label: property, to: homeTab('property') }, ...trail] };
 }

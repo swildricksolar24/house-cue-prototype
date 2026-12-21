@@ -1,4 +1,4 @@
-import type { AppRole, HomeownerNavKey, LandlordNavKey, RoleNavKey, TenantNavKey } from '../../components/TabBar/TabBar';
+import type { AppRole, HomeownerNavKey, LandlordNavKey, ProNetworkKey, RoleNavKey, TenantNavKey } from '../../components/TabBar/TabBar';
 import { getActiveUser, screenPath, type UserKey } from '../prototype/journeys';
 import { useCurrentHome, useSingleProperty } from '../prototype/HomeContext';
 
@@ -22,13 +22,21 @@ const paths = <K extends string>(codes: Record<K, string>, userFor?: (key: K) =>
   return out;
 };
 
+/** Review change: Your Pro Network's pages, the same for each role (the user stays in the URL) */
+const proNetworkCodes: Record<ProNetworkKey, string> = {
+  findPro: 'C56?view=search',
+  pros: 'C56?view=pros',
+  // The quotes on your requests (Projects' Quotes view)
+  quotes: 'C40?view=quotes',
+};
+
 export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   home: 'C08',
   // Review change: Messages opens the messages with a pro (C19), Find a Pro opens C56
   messages: 'C19',
   // Review change: everything with a day, for all properties (_calendar.tsx)
   calendar: 'C95?all=calendar',
-  findPro: 'C56',
+  ...proNetworkCodes,
   // Review change: the Home page (C95), under Agent in the menu
   house: 'C95',
   // Review change: the web menu's Appliances and Documents are for all properties (Records is split up, _home-records.tsx) (C95 ?all=…, _all-properties.tsx);
@@ -36,6 +44,7 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
   appliances: 'C95?all=appliances',
   budget: 'C95?all=budget',
   documents: 'C95?all=documents',
+  suggestions: 'C95?all=suggestions',
   // Review change: everyone across the properties (_all-people.tsx)
   people: 'C95?all=people',
   plan: 'C11',
@@ -59,6 +68,7 @@ export const landlordPaths: Record<LandlordNavKey, string> = paths({
   managers: 'C88',
   // Review change: Account opens Settings (C34) with the landlord's profile and a Portfolio billing card (was C89 directly)
   account: 'C34',
+  ...proNetworkCodes,
 });
 
 /** Tooltip on nav items that are disabled because their flow isn't in the prototype yet */
@@ -105,6 +115,7 @@ export const tenantPaths: Record<TenantNavKey, string> = paths({
   agent: 'C09',
   jobs: 'C40',
   account: 'C34',
+  ...proNetworkCodes,
 });
 
 /** Each role's nav paths, for the side nav, tab bar and ☰ menu */

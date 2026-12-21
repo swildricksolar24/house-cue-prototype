@@ -288,7 +288,7 @@ export default function MyContributions({ variant }: ScreenProps) {
             <h1 className="hc-h2">My contributions</h1>
             <p className="hc-medium hc-muted">Pros you recommended and changes you suggested to Care Library guides.</p>
           </div>
-          <Button onClick={() => flow.go('C90')}>Recommend a pro</Button>
+          <Button onClick={() => flow.go('C90', '?from=contributions')}>Recommend a pro</Button>
         </header>
         {segmented}
         <div className="hc-web__cols">

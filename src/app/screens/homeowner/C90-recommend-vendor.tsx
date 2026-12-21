@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -40,6 +41,7 @@ const trades = ['Electrical', 'HVAC', 'Plumbing', 'Pool care', 'Roofing', 'Appli
 export default function RecommendVendor(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
+  const fromContributions = useSearchParams()[0].get('from') === 'contributions';
   // Review change: the new homeowner (prototype/newUser.ts) has hired no one yet, so "From my jobs" lists no pros (a
   // muted "Pros you hire show up here" note instead, and its Recommend button is off), the page opens on "Not on
   // HouseCue", and every field starts blank. The helper menu's fill-in (New homeowner) fills that not-on-HouseCue form.
@@ -169,18 +171,22 @@ export default function RecommendVendor(_: ScreenProps) {
         <Banner tone="info">
           {source === 'jobs'
             ? `Pros see “A homeowner in ${zip}”, never your name. If you delete your account, it keeps counting, de-identified.`
-            : 'We’ll invite them: “A HouseCue homeowner recommended you.” Your recommendation is held and counts when they join. Your name is never shared.'}
+            : 'We’ll invite them: “A HouseCue homeowner recommended you.” Your recommendation is held and counts when they join, and you get a reward. Your name is never shared.'}
         </Banner>
       </MobileShell>
     );
   }
 
   return (
-    <WebShell nav="account">
+    // Review change: Recommend a Pro is a button on Find a Pro, so it sits under Find a Pro; opened from My
+    // contributions (C91, ?from=contributions) it stays under Account with its way back
+    <WebShell nav={fromContributions ? 'account' : 'findPro'}>
       <div className="hc-web">
-        <button type="button" className="hc-c90-back" onClick={() => flow.go('C91')}>
-          ‹ Account · My contributions
-        </button>
+        {fromContributions && (
+          <button type="button" className="hc-c90-back" onClick={() => flow.go('C91')}>
+            ‹ Account · My contributions
+          </button>
+        )}
         <header className="hc-c90-web__head">
           <h1 className="hc-h2">Recommend a pro</h1>
           <p className="hc-medium hc-muted">
@@ -194,8 +200,8 @@ export default function RecommendVendor(_: ScreenProps) {
             {source === 'jobs' ? fromJobs : outside}
             {source === 'outside' && (
               <Banner tone="info">
-                We’ll invite them: “A HouseCue homeowner recommended you.” Your recommendation is held and counts when they join. Your name is never
-                shared.
+                We’ll invite them: “A HouseCue homeowner recommended you.” Your recommendation is held and counts when they join, and you get a
+                reward. Your name is never shared.
               </Banner>
             )}
             <div className="hc-c90-actions">
@@ -215,6 +221,8 @@ export default function RecommendVendor(_: ScreenProps) {
                 • Counts toward their Reputation score. Homeowners with a verified home and completed HouseCue jobs count fully; others count partly.
               </p>
               <p className="hc-medium">• One per pro. Remove it any time in My contributions.</p>
+              {/* Review change: recommending a pro who joins will earn a reward (the incentives are still being set) */}
+              <p className="hc-medium">• When a business you recommend joins HouseCue, you get a reward. Rewards are coming soon.</p>
             </Card>
             <Banner tone="info" title="Your name stays private">
               Pros see “A homeowner in {zip}, Nov 2026”. If you later delete your account, the recommendation keeps counting, de-identified.

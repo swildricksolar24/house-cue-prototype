@@ -1,5 +1,5 @@
-/* J3 Support console (web). Review change: the same centred 1024px area as every other signed-in web page (side nav +
-   content, the shell's hc-web-shell--app; Figma draws it 1440 wide), so the content is about 730px wide */
+/* J3 Support console (web), in the shell's hc-web-shell--app like every other signed-in web page. Review change: full
+   width now, 48px from the menu and the window's edge (was a centred 1024px area, about 730px of content) */
 .hc-support__main {
   display: flex;
   flex-direction: column;
@@ -19,6 +19,12 @@
 .hc-support__cols { display: flex; flex-direction: column; align-items: stretch; gap: var(--hc-space-5); }
 .hc-support__col { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
 .hc-support__side { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
+/* Review change: on a wide window (1360px and up) the side column sits beside the main one again, 420px as in Figma */
+@media (min-width: 1360px) {
+  .hc-support__cols { flex-direction: row; align-items: flex-start; }
+  .hc-support__cols > .hc-support__col { flex: 1 1 0; }
+  .hc-support__cols > .hc-support__side { flex: 0 0 420px; }
+}
 
 /* Stat tiles across */
 .hc-support__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hc-space-3); }

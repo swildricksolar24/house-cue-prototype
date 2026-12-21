@@ -44,6 +44,8 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
   const newMessages = useUnseen('messages', fresh);
   const peopleCount = getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length;
   const forHome = (p: string) => `${p}${p.includes('?') ? '&' : '?'}home=${home.id}`;
+  // Review change: with one property, its Messages and Calendar are the top row's (no property's own in this menu)
+  const onlyHome = useCurrentHome().homes.length <= 1;
   const page = (key: PropertyMenuKey, label: string, icon: SectionNavItem['icon'], count?: number): SectionNavItem => ({
     key,
     label,
@@ -54,8 +56,12 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
   });
   const tools: SectionNavItem[] = [
     ...(hasRecords && !off ? [{ ...page('suggestions', 'Suggestions', 'agent', waiting), countLabel: `${waiting} waiting` }] : []),
-    { key: 'messages', label: 'Messages', icon: 'chat', to: forHome(homeownerPaths.messages), active: active === 'messages', alert: hasRecords && newMessages && active !== 'messages' },
-    { key: 'calendar', label: 'Calendar', icon: 'schedule', to: forHome(homeownerPaths.calendar), active: active === 'calendar' },
+    ...(onlyHome
+      ? []
+      : ([
+          { key: 'messages', label: 'Messages', icon: 'chat', to: forHome(homeownerPaths.messages), active: active === 'messages', alert: hasRecords && newMessages && active !== 'messages' },
+          { key: 'calendar', label: 'Calendar', icon: 'schedule', to: forHome(homeownerPaths.calendar), active: active === 'calendar' },
+        ] as SectionNavItem[])),
     { ...page('people', 'People', 'users', peopleCount), countLabel: `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` },
     page('settings', 'Property Settings', 'settings'),
   ];

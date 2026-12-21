@@ -36,6 +36,8 @@ type MobileShellProps<R extends AppRole = 'homeowner'> = {
   tab?: RoleNavKey[R];
   /** Sticky bottom area, usually <BottomActions>; replaces the tab bar's spot */
   bottom?: ReactNode;
+  /** Between the page and the tab bar or bottom actions, under Ask Agent (Messages' message box) */
+  aboveBottom?: ReactNode;
   /** Body padding: "default" = 16 top / 24 sides / 24 bottom with 16 gap (as Figma "content"); "none" = edge to edge */
   padding?: 'default' | 'none';
   /** Screen background. Mobile screens use card (white) by default; some use page */
@@ -62,6 +64,7 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
   role,
   tab,
   bottom,
+  aboveBottom,
   padding = 'default',
   background = 'card',
   children,
@@ -128,6 +131,7 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
       {/* Review change: Ask Agent, a floating icon at the bottom right of every signed-in page, just above the tab bar or
           bottom buttons (AskAgent.tsx): this page's own chat */}
       {askAgent && <AskAgentFab />}
+      {aboveBottom}
       {/* …and end with Cancel / Save in place of the screen's own bottom actions or tab bar */}
       {fromSetup ? <SetupActions variant="mobile" edited={setupEdits.edited} /> : bottom}
       {!fromSetup && !bottom && tab && (
