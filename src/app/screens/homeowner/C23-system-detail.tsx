@@ -87,7 +87,7 @@ function ItemPage(_: ScreenProps) {
   // Review change: the new homeowner (New homeowner on the shortcuts panel) hasn't added any items, so whichever item
   // they open shows only its type and Care Library facts (name, expected life): Brand and model, Serial, Installed, Age
   // and Location read "Not added" (each with its Edit), and History, Warranty, Documents, Tasks and Live data show their
-  // empty lines. They used to see the demo homeowner's unit (e.g. Trane XR14, serial XR14-•••-2291, installed 2011 ·
+  // empty lines. They used to see the demo homeowner's unit (e.g. Trane XR14, serial XR14-1187-2291, installed 2011 ·
   // 14 years, the Zephyrline HVAC tune-up in History).
   const details = fresh ? undefined : itemDetails[item.id];
   // Review change: it's always the pop-up on My Home's Appliances tab now (it had a back link to a room, Systems and

@@ -61,7 +61,7 @@ const NEW: Request[] = [
     match: 'Past customer',
     brief: [
       { key: 'Item', value: 'Rheem 50 gal electric · 9 yrs' },
-      { key: 'Serial', value: '••••8841' },
+      { key: 'Serial', value: 'RH50-0419-8841' },
       { key: 'Error code', value: 'F28' },
       { key: 'History', value: 'Flushed Mar 2025 (by you)' },
       { key: 'Room', value: 'Garage · concrete floor' },

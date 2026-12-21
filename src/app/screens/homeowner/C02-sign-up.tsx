@@ -397,7 +397,8 @@ export default function SignUp(_: ScreenProps) {
     </Banner>
   );
 
-  const masked = email ?`${email[0]}•••${email.slice(email.indexOf('@'))}` : 'm•••@example.com';
+  // Review change: the email in full (it was masked, m•••@example.com)
+  const sentTo = email || 'marty@example.com';
 
   if (device === 'mobile') {
     return (
@@ -440,7 +441,7 @@ export default function SignUp(_: ScreenProps) {
         ) : (
           <>
             <h1 className="hc-h3">Enter the 6-digit code</h1>
-            <p className="hc-medium hc-muted">We sent it to {masked}. It expires in 10 minutes.</p>
+            <p className="hc-medium hc-muted">We sent it to {sentTo}. It expires in 10 minutes.</p>
             {codeBlock}
           </>
         )}
@@ -488,7 +489,7 @@ export default function SignUp(_: ScreenProps) {
         ) : (
           <>
             <h1 className="hc-h2">Enter the 6-digit code</h1>
-            <p className="hc-large hc-muted">We sent it to {masked}. It expires in 10 minutes.</p>
+            <p className="hc-large hc-muted">We sent it to {sentTo}. It expires in 10 minutes.</p>
             {codeBlock}
             <div className="hc-onb-actions">
               <Button fullWidth onClick={verify} disabled={code.length < 6}>

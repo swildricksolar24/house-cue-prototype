@@ -41,7 +41,7 @@ export default function InsuranceClaim(_: ScreenProps) {
       label: 'Homeowner Demo',
       onClick: () => {
         setInsurerName('Desert Mutual');
-        setPolicy('HO-••••-2291');
+        setPolicy('HO-4417-2291');
         setDeductibleAmount('$1,000');
       },
     },

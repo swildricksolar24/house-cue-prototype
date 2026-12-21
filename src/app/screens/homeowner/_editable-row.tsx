@@ -7,7 +7,7 @@ import './_editable-row.css';
 
 type Base = {
   label: string;
-  /** Value shown when not editing (e.g. a masked email) */
+  /** Value shown when not editing (e.g. the phone number written out) */
   display: string;
   /** Value the editor starts with */
   value: string;
@@ -82,9 +82,11 @@ export function EditableRow(props: EditableRowProps) {
 
 export const isEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v.trim());
 export const isPhone = (v: string) => v.replace(/\D/g, '').length === 10;
-export const maskEmail = (v: string) => (v.includes('@') ? `${v[0]}•••${v.slice(v.indexOf('@'))}` : v);
-export const maskPhone = (v: string) => {
+/**
+ * Review change: all data is shown in full (the email and phone were masked, m•••@example.com and 602-•••-0142); a
+ * phone is written as 602-555-0142, the same form as the phone fields
+ */
+export const showPhone = (v: string) => {
   const d = v.replace(/\D/g, '');
-  // Review change: 602-•••-0142, the same form as the phone fields (was (602) •••-0142)
-  return d.length === 10 ? `${d.slice(0, 3)}-•••-${d.slice(6)}` : v;
+  return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : v;
 };

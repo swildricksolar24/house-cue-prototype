@@ -20,7 +20,7 @@ import { setSignedInAs } from '../../prototype/accounts';
 import { SIDE_NAV_MODES, setSideNavMode, useSideNavMode, type SideNavMode } from '../../prototype/sideNavMode';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { EditableRow, isEmail, isPhone, maskEmail, maskPhone } from './_editable-row';
+import { EditableRow, isEmail, isPhone, showPhone } from './_editable-row';
 import { EXPIRY_OPTIONS, setExpiryDays, useExpiryDays } from './_task-suggestions';
 import { defaultSignIn, signInSummary, SignInDialog } from './_sign-in-dialog';
 import { Card } from '../../../components/Card/Card';
@@ -253,8 +253,8 @@ function SettingsPage(_: ScreenProps) {
       <EditableRow kind="text" label="Name" display={name} value={name} onSave={setName} />
       {/* Review change: landlord only, the business name (shown on Portfolio, billing, tenants' screens, invites) */}
       {isLandlord && <EditableRow kind="text" label="Business name" display={company} value={company} onSave={setCompanyName} />}
-      <EditableRow kind="email" label="Email" display={maskEmail(email)} value={email} validate={isEmail} onSave={setEmail} />
-      <EditableRow kind="phone" label="Phone" display={phone ? maskPhone(phone) : 'Not added'} value={phone} validate={isPhone} onSave={setPhone} />
+      <EditableRow kind="email" label="Email" display={email} value={email} validate={isEmail} onSave={setEmail} />
+      <EditableRow kind="phone" label="Phone" display={phone ? showPhone(phone) : 'Not added'} value={phone} validate={isPhone} onSave={setPhone} />
       <EditableRow
         kind="select"
         label="Language"
@@ -401,7 +401,7 @@ function SettingsPage(_: ScreenProps) {
     <SignInDialog
       landlord={isLandlord}
       email={email}
-      phone={maskPhone(phone)}
+      phone={showPhone(phone)}
       state={signIn}
       onSave={(next) => {
         setSignIn(next);

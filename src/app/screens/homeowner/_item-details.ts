@@ -55,7 +55,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     brand: 'Trane',
     manufactured: 'Jan 2011',
     installed: 'Apr 2011',
-    serial: 'XR14-•••-2291',
+    serial: 'XR14-1187-2291',
     history: [
       h('AC tune-up', 'Mar 12, 2025 · Zephyrline HVAC · $149 · Project'),
       h('Filter replaced (DIY)', 'Jan 8, 2025 · photo added · Task'),
@@ -74,7 +74,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     model: 'Performance 50',
     manufactured: 'Mar 2019',
     installed: 'Jun 2019',
-    serial: 'RH50-•••-8813',
+    serial: 'RH50-0419-8813',
     history: [
       h('Tank flushed', 'Dec 2, 2024 · Ironwood Plumbing · $135 · Project'),
       h('Pressure relief valve tested (DIY)', 'Dec 2, 2024 · works · Task'),
@@ -92,7 +92,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     brand: 'Maytag',
     manufactured: 'Jan 2018',
     installed: 'Mar 2018',
-    serial: 'MD62-•••-4407',
+    serial: 'MD62-2310-4407',
     history: [
       h('Lint screen replaced (DIY)', 'Mar 3, 2025 · $18 · Task'),
       h('Vent cleaned', 'Oct 14, 2024 · Cactus Duct Pros · $95 · Project'),
@@ -107,7 +107,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     model: 'Evolution',
     manufactured: 'Apr 2017',
     installed: 'Jun 2017',
-    serial: 'ISE-•••-1172',
+    serial: 'ISE-7745-1172',
     history: [
       h('Pro visit: grinding noise', 'Today · Desert Bloom Plumbing · on site · Project'),
       h('Jam cleared (DIY)', 'Aug 19, 2025 · hex key · Task'),
@@ -122,7 +122,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     model: 'SuperFlo',
     manufactured: 'Feb 2022',
     installed: 'May 2022',
-    serial: 'PSF-•••-3390',
+    serial: 'PSF-0962-3390',
     history: [
       h('Basket cleaned (DIY)', 'Oct 30, 2025 · Task'),
       h('Pump motor repaired', 'Feb 18, 2025 · Fernhollow Pool Care · $310 · Project'),
@@ -158,7 +158,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     model: 'SCO5CN × 4',
     manufactured: 'Nov 2021',
     installed: 'Feb 2022',
-    serial: 'FA-•••-6620 (4 alarms)',
+    serial: 'FA-3108-6620 (4 alarms)',
     history: [
       h('Monthly test: all 4 working (DIY)', 'Nov 1, 2025 · Task'),
       h('Batteries replaced (DIY)', 'Mar 9, 2025 · $24 · Task'),
@@ -173,7 +173,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     model: '300 Series',
     manufactured: 'Jan 2021',
     installed: 'Apr 2021',
-    serial: 'SHX-•••-5528',
+    serial: 'SHX-5521-5528',
     history: [
       h('Filter cleaned (DIY)', 'Sep 22, 2025 · Task'),
       h('Door gasket replaced', 'May 5, 2024 · Pinnacle Appliance Repair · $85 · Project'),
@@ -187,7 +187,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     brand: 'LG',
     manufactured: 'May 2020',
     installed: 'Jul 2020',
-    serial: 'LRM-•••-6041',
+    serial: 'LRM-8834-6041',
     history: [
       h('Water filter replaced (DIY)', 'Aug 3, 2025 · $45 · Task'),
       h('Ice maker repaired', 'Jan 14, 2024 · Pinnacle Appliance Repair · $165 · Project'),
@@ -201,7 +201,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     brand: 'Maytag',
     manufactured: 'Jan 2018',
     installed: 'Mar 2018',
-    serial: 'MHW-•••-2287',
+    serial: 'MHW-4076-2287',
     history: [
       h('Drain filter cleaned (DIY)', 'Jul 12, 2025 · Task'),
       h('Hoses replaced with braided steel (DIY)', 'Mar 8, 2023 · $60 · Task'),
@@ -215,7 +215,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     brand: 'LiftMaster',
     manufactured: 'Jun 2016',
     installed: 'Aug 2016',
-    serial: 'LM-•••-0915',
+    serial: 'LM-1293-0915',
     history: [
       h('Springs and rollers tuned', 'Apr 22, 2025 · Ocotillo Garage Doors · $129 · Project'),
       h('Remote battery replaced (DIY)', 'Dec 7, 2024 · Task'),
@@ -229,7 +229,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     brand: 'Culligan',
     manufactured: 'Apr 2020',
     installed: 'Jun 2020',
-    serial: 'CHE-•••-7734',
+    serial: 'CHE-6650-7734',
     history: [
       h('Salt added (DIY)', 'Nov 10, 2025 · 2 bags · Task'),
       h('Resin bed serviced', 'Sep 5, 2024 · Clearwater Soft Water · $110 · Project'),
@@ -244,7 +244,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     model: 'Arcadia × 3',
     manufactured: 'Mar 2015',
     installed: 'May 2015',
-    serial: 'HN-•••-5120 (living room)',
+    serial: 'HN-2047-5120 (living room)',
     history: [
       h('Blades cleaned and balanced (DIY)', 'Apr 6, 2025 · Task'),
       h('Photo check-up: wobble fixed', 'Sep 12, 2023 · Check-up'),
@@ -258,7 +258,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     brand: 'Hunter',
     manufactured: 'Feb 2019',
     installed: 'Apr 2019',
-    serial: 'PC-•••-4458',
+    serial: 'PC-9381-4458',
     history: [
       h('Broken drip line fixed', 'Jun 28, 2025 · Greenline Irrigation · $140 · Project'),
       h('Photo check-up: 1 clogged emitter', 'Jun 20, 2025 · Check-up'),

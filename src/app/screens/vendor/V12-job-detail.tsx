@@ -355,7 +355,7 @@ function JobDetail(_: ScreenProps) {
             <ProKeyValues
               rows={[
                 { key: 'Item', value: 'Rheem 50 gal electric' },
-                { key: 'Serial', value: '••••8841' },
+                { key: 'Serial', value: 'RH50-0419-8841' },
                 { key: 'Age', value: '9 years' },
                 { key: 'Last service', value: 'Flush, Mar 2025 (you)' },
               ]}
