@@ -1,7 +1,6 @@
 import { TextDatePicker } from '../../../components/DatePicker/DatePicker';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -274,7 +273,6 @@ export default function TenantsAccess(_: ScreenProps) {
           </aside>
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c82-fab" />
     </WebShell>
   );
 }

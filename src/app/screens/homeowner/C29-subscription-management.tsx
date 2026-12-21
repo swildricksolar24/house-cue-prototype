@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { CreditsMeter } from '../../../components/CreditsMeter/CreditsMeter';
@@ -13,7 +12,6 @@ import { accountHomes, currentHome, homeowner } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { getNewHome, newHomeowner, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { PageBackButton } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
@@ -131,7 +129,6 @@ function NewOwnerBilling() {
           </aside>
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c89-fab" />
     </WebShell>
   );
 }
@@ -278,7 +275,6 @@ function MemberBilling(_: ScreenProps) {
           </aside>
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c89-fab" />
     </WebShell>
   );
 }

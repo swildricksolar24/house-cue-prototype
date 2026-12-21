@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { useFlow } from '../../prototype/flow';
-import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -125,7 +123,6 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
             {showTips && <div className="hc-c78-tips">{tipsList}</div>}
           </div>
         )}
-        {landlord && <AgentFab to={screenPath('C09')} className="hc-c78-fab" />}
       </MobileShell>
     );
   }
@@ -159,7 +156,6 @@ export default function YourCustomerScore({ variant }: ScreenProps) {
           </div>
         </div>
       </div>
-      {landlord && <AgentFab size="extended" to={screenPath('C09')} className="hc-c78-fab" />}
     </WebShell>
   );
 }

@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ActionCard } from '../../../components/ActionCard/ActionCard';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { ListRow } from '../../../components/ListRow/ListRow';
@@ -13,7 +12,6 @@ import { portfolioTasks } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { useRepairAnswers } from '../../prototype/tenantConfirmations';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { useNewUser } from '../../prototype/newUser';
@@ -493,7 +491,6 @@ export function JobsBoard({
             </div>
           </>
         )}
-        <AgentFab to={screenPath('C09')} className="hc-c86-fab hc-c86-fab--mobile" />
       </MobileShell>
     );
   }
@@ -780,7 +777,6 @@ export function JobsBoard({
         {dialogs}
         {sections}
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c86-fab" />
     </WebShell>
   );
 }

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -185,7 +184,6 @@ export default function MoveOutTurnover(_: ScreenProps) {
           </aside>
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c87-fab" />
     </WebShell>
   );
 }

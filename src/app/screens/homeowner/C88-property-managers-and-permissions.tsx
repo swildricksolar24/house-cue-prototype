@@ -17,7 +17,6 @@ import { screenPath } from '../../prototype/journeys';
 import { getPropertyRules, useAddedProperties, withoutRemoved } from '../../prototype/portfolio';
 import { useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { AgentFab } from '../../shells/AgentFab';
 import { FormDialog } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -673,7 +672,6 @@ export default function PropertyManagersAndPermissions(_: ScreenProps) {
           )}
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c88-fab" />
       {dialogs}
     </WebShell>
   );

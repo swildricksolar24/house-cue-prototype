@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -650,7 +649,6 @@ export default function AddProperties(_: ScreenProps) {
           </aside>
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c80-fab" />
     </WebShell>
   );
 }

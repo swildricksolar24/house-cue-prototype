@@ -10,6 +10,10 @@ import { backOr } from '../prototype/historyBack';
 import { useCurrentHome } from '../prototype/HomeContext';
 import { useHomeNickname } from '../prototype/homeNickname';
 import { HomePicker } from './HomePicker';
+import { AskAgent, AskAgentFab } from './AskAgent';
+
+/** Screens with no Ask Agent: the Agent page itself, and the ones before you're signed in (sign-up, onboarding, public pages) */
+const NO_ASK_AGENT = new Set(['C09', 'C01', 'C02', 'C03', 'C04', 'C06', 'C07', 'C39', 'C41', 'C52', 'C53', 'C55', 'C59', 'C85', 'C94', 'X04', 'X05', 'X08', 'X09', 'X10']);
 import { ReceivedInvite } from './ReceivedInvite';
 import { SetupActions, SetupTracker, useSetupEdits, useSetupFlow, useSetupTitle } from './SetupFlow';
 import { disabledNavFor, NOT_BUILT, useMenuPaths, utilityPaths } from './navPaths';
@@ -78,6 +82,8 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
   const menuPaths = useMenuPaths(r);
   // Review change: shown inside another page (Embedded.tsx): just the content and its bottom actions, no frame
   const embedded = useEmbedded();
+  // Review change: Ask Agent on every signed-in page: not the Agent page, sign-up, onboarding or a setup step
+  const askAgent = !fromSetup && tab !== 'agent' && !(flow && NO_ASK_AGENT.has(flow.step.code));
   if (embedded) {
     return (
       <div className={['hc-embedded', className].filter(Boolean).join(' ')}>
@@ -119,11 +125,16 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
         <SetupTracker variant="mobile" />
         {children}
       </main>
+      {/* Review change: Ask Agent, a floating icon at the bottom right of every signed-in page, just above the tab bar or
+          bottom buttons (AskAgent.tsx): this page's own chat */}
+      {askAgent && <AskAgentFab />}
       {/* …and end with Cancel / Save in place of the screen's own bottom actions or tab bar */}
       {fromSetup ? <SetupActions variant="mobile" edited={setupEdits.edited} /> : bottom}
       {!fromSetup && !bottom && tab && (
         <TabBar role={r} active={tab} paths={menuPaths} disabled={disabledNavFor(r, agentPaused)} disabledTitle={agentPaused ? AGENT_PAUSED : NOT_BUILT} />
       )}
+      {/* Review change: Ask Agent's chat, a sheet over the frame (opened from the floating icon) */}
+      {askAgent && <AskAgent mobile />}
       {picking && <HomePicker variant="sheet" onClose={() => setPicking(false)} />}
       {/* Review change: an invite from another home's owner (prototype shortcuts → Receive an invite) */}
       <ReceivedInvite />

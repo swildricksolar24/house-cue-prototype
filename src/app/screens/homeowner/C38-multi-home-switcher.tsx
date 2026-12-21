@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
@@ -9,7 +8,6 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
-import { screenPath } from '../../prototype/journeys';
 import { getNewHome } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -255,7 +253,6 @@ function RolesAndPortfolio() {
         <div className="hc-c38-list" role="radiogroup" aria-label="Other homes">
           {otherHomesMobile.filter(match).map(card)}
         </div>
-        <AgentFab to={screenPath('C09')} className="hc-c38-fab" />
       </MobileShell>
     );
   }
@@ -290,7 +287,6 @@ function RolesAndPortfolio() {
           </div>
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c38-fab" />
     </WebShell>
   );
 }

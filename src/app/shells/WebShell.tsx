@@ -39,6 +39,7 @@ import { AccountSwitcher } from './AccountSwitcher';
 import { SideNavTools } from './SideNavTools';
 import { screenPath } from '../prototype/journeys';
 import { useEmbedded } from './Embedded';
+import { AskAgent, AskAgentFab, AskAgentMenuItem } from './AskAgent';
 import './shells.css';
 
 type WebShellProps<R extends AppRole = 'homeowner'> = {
@@ -347,6 +348,8 @@ export function WebShell<R extends AppRole = 'homeowner'>({
           <>
             {r !== 'tenant' && <AccountSwitcher collapsed={mainCollapsed} />}
             <SideNavSearch role={r} onExpand={() => (sectionLayout.sectioned ? mainCollapsed && sectionLayout.toggleMain() : navMode === 'collapsed' && setSideNavMode('open'))} />
+            {/* Review change: Ask Agent, under the search on every page: opens the open page's own chat (AskAgent.tsx) */}
+            {activeNav !== 'agent' && <AskAgentMenuItem />}
           </>
         }
         collapsed={mainCollapsed}
@@ -420,6 +423,10 @@ export function WebShell<R extends AppRole = 'homeowner'>({
       </footer>
       {/* Review change: an invite from another home's owner (prototype shortcuts → Receive an invite) */}
       <ReceivedInvite />
+      {/* Review change: the Ask Agent chat panel (opened from the side menu's Ask Agent or the floating icon at the bottom
+          right, both for now to see which people use; it stays open between pages) */}
+      {activeNav !== 'agent' && <AskAgent />}
+      {activeNav !== 'agent' && !fromSetup && <AskAgentFab fixed />}
       {picking && (
         <HomePicker
           variant="dropdown"

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AgentFab } from '../../shells/AgentFab';
 import { Button } from '../../../components/Button/Button';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
@@ -20,7 +19,6 @@ import { jobPlace, portfolioJobs, SECTIONS, STAGES } from './_jobs';
 import './C86-approval-queue.css';
 import { JobsBoard } from './C86-approval-queue';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { screenPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { Banner } from '../../../components/Banner/Banner';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
@@ -539,7 +537,6 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
         {/* Review change: the sections as tabs under the dashboard cards */}
         {tabsEl}
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c79-fab" />
     </WebShell>
   );
 }
@@ -716,7 +713,6 @@ function Dashboard() {
             )}
           />
         )}
-        <AgentFab to={screenPath('C09')} className="hc-c79-fab hc-c79-fab--mobile" />
       </MobileShell>
     );
   }
@@ -858,7 +854,6 @@ function Dashboard() {
               rows), so the Properties table uses the full width */}
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c79-fab" />
     </WebShell>
   );
 }

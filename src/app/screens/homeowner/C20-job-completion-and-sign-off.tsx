@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AgentFab } from '../../shells/AgentFab';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -238,7 +237,6 @@ function LandlordSignOff() {
           </div>
         </div>
       </div>
-      <AgentFab size="extended" to={screenPath('C09')} className="hc-c20-fab" />
     </WebShell>
   );
 }
