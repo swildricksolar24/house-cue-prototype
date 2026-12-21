@@ -991,7 +991,10 @@ function PropertyPage(_: ScreenProps) {
     const tabs = box.querySelector<HTMLElement>(':scope > .hc-c79-tabs');
     const set = () => {
       if (!tabs) return;
-      box.style.setProperty('--hc-dt-sticky-top', `${(parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight}px`);
+      // Review change: the web hides the tabs (the side menu has them), so the list pins at the very top: their sticky
+      // `top` left an 8px strip where the rows showed above the tools
+      const shown = getComputedStyle(tabs).display !== 'none';
+      box.style.setProperty('--hc-dt-sticky-top', shown ? `${(parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight}px` : '0px');
     };
     // Once scrolling pins the list's head it gets a line and a soft shadow, so the rows going under it don't look cut
     // off. At rest it already sits right under the tabs, so "pinned" means it has moved down inside its list (it's the
