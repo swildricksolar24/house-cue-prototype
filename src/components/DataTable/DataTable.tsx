@@ -101,6 +101,9 @@ export type DataTableProps<R> = {
   tools?: boolean;
   /** Shown at the end of the tool row (e.g. an Add button) */
   actions?: ReactNode;
+  /** Review change: one line: the search across the row, then Filter, Sort and the actions (an Add button). The tools
+   *  show from one row (not two); with none, just the actions. */
+  compactTools?: boolean;
   /** Review change: shown at the start of the tool row, before the search (e.g. a By room switch) */
   leading?: ReactNode;
   /** Review change: shown above the tool row, in the same block (e.g. the section's title and Add button) */
@@ -155,6 +158,32 @@ function compare(a: unknown, b: unknown): number {
   return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' });
 }
 
+/**
+ * Review change: the Add button at the end of a compact tool row (compactTools): "+ Add Document"; on the phone just
+ * the + (its name for screen readers and as a tooltip), so the row stays on one line
+ */
+export function TableAddButton({ label, onClick, compact = false }: { label: string; onClick: () => void; compact?: boolean }) {
+  return compact ? (
+    <Button icon="plus" aria-label={label} title={label} onClick={onClick} />
+  ) : (
+    <Button leadingIcon="plus" onClick={onClick}>
+      {label}
+    </Button>
+  );
+}
+
+/** Review change: the compact tool row with only its actions (an Add button), for a list with nothing to show yet */
+export function TableActionsRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="hc-dt hc-dt--compact">
+      <div className="hc-dt__tools">
+        <span className="hc-dt__spacer" />
+        <div className="hc-dt__actions">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export function DataTable<R>({
   id,
   label,
@@ -170,6 +199,7 @@ export function DataTable<R>({
   wrapClassName,
   tools = true,
   actions,
+  compactTools = false,
   sortButton = false,
   leading,
   head,
@@ -325,14 +355,19 @@ export function DataTable<R>({
       return { ...f, [key]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] };
     });
 
-  const showTools = tools && (rows.length > 1 || active);
+  const controls = rows.length > (compactTools ? 0 : 1) || active;
+  const showTools = tools && (controls || (compactTools && !!actions));
   const toolRow = showTools && (
     <div className="hc-dt__tools">
       {leading && <div className="hc-dt__leading">{leading}</div>}
-      <div className="hc-dt__search">
-        <Input label={`Search ${label}`} hideLabel type="search" placeholder="Search" value={query} onValueChange={setQuery} />
-      </div>
-      {filterCols.length > 0 && (
+      {controls ? (
+        <div className="hc-dt__search">
+          <Input label={`Search ${label}`} hideLabel type="search" placeholder="Search" value={query} onValueChange={setQuery} />
+        </div>
+      ) : (
+        <span className="hc-dt__spacer" />
+      )}
+      {controls && filterCols.length > 0 && (
         <div className="hc-dt__filter" ref={filterRef}>
           {/* Review change: an icon button (was a Filter text button); a dot with the count once filters are picked */}
           <Button
@@ -408,7 +443,22 @@ export function DataTable<R>({
           )}
         </div>
       )}
-      {listSelect && rows.length > 0 && (
+      {/* compact: an icon (pressed while picking), so the row stays on one line on the phone */}
+      {listSelect && rows.length > 0 && compactTools && (
+        <Button
+          variant="secondary"
+          icon="checklist"
+          className={selectMode ? 'hc-dt__filter-btn hc-dt__filter-btn--on' : 'hc-dt__filter-btn'}
+          aria-label={selectMode ? 'Done selecting' : 'Select'}
+          title={selectMode ? 'Done selecting' : 'Select'}
+          aria-pressed={selectMode}
+          onClick={() => {
+            setSelectMode((m) => !m);
+            clearPicked();
+          }}
+        />
+      )}
+      {listSelect && rows.length > 0 && !compactTools && (
         <Button
           variant="secondary"
           size="small"
@@ -422,7 +472,7 @@ export function DataTable<R>({
         </Button>
       )}
       {/* Review change: a Sort button (was a Sort by drop-down), where there are no column headers to click (or asked for) */}
-      {(layout === 'list' || sortButton) && columns.some(sortable) && (
+      {controls && (layout === 'list' || sortButton || compactTools) && columns.some(sortable) && (
         <div className="hc-dt__filter" ref={sortRef}>
           <Button
             variant="secondary"
@@ -549,7 +599,7 @@ export function DataTable<R>({
     );
   if (layout === 'list' && renderList)
     return (
-      <div className="hc-dt hc-dt--list">
+      <div className={compactTools ? 'hc-dt hc-dt--list hc-dt--compact' : 'hc-dt hc-dt--list'}>
         {top}
         {bulkBar}
         {none || renderList(shown, pick)}
@@ -595,7 +645,7 @@ export function DataTable<R>({
   const cols = ordered.some((c) => c.width) ? [...(selecting ? ['44px'] : []), ...ordered.map((c) => c.width ?? 'auto')] : null;
 
   return (
-    <div className="hc-dt">
+    <div className={compactTools ? 'hc-dt hc-dt--compact' : 'hc-dt'}>
       {top}
       {bulkBar}
       {none || (

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { TabTitle } from '../../shells/Explainer';
 import { usePropertyAddress } from '../../prototype/homeNickname';
-import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
+import { DataTable, TableAddButton, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, propertiesPath, useOpenItem } from './_home-links';
@@ -293,14 +293,16 @@ export default function AddSystems(_: ScreenProps) {
   );
   // Review change: the title and Add Appliance, in the table's head: they, the switch and the search stay at the top
   // while the items scroll (under the property page's own header)
+  // Review change: Add Appliance at the end of the table's line, after the Search, Filter and Sort icons (was by the title)
+  const addAppliance = <TableAddButton label="Add Appliance" onClick={() => setAddOpen(true)} compact={device === 'mobile'} />;
   const titleHead = (
     <header className="hc-c05-web__head">
       <TabTitle>
-        {device === 'mobile' ? <h2 className="hc-h4">Appliances</h2> : embedded ? <h2 className="hc-h3">Appliances</h2> : <h1 className="hc-h2">Appliances</h1>}
+        {/* Review change: on a property's Appliances (and the main menu's page) no title on screen: the highlighted menu
+            item or tab names it (kept for screen readers) */}
+        {embedded ? <h2 className="hc-visually-hidden">Appliances</h2> : device === 'mobile' ? <h2 className="hc-h4">Appliances</h2> : <h1 className="hc-h2">Appliances</h1>}
       </TabTitle>
-      <Button size={device === 'mobile' ? 'small' : undefined} onClick={() => setAddOpen(true)}>
-        Add Appliance
-      </Button>
+      {listItems.length === 0 && addAppliance}
     </header>
   );
   // The one search and filter, over every item; the phone's Table view is one list of rows (no rooms)
@@ -319,6 +321,8 @@ export default function AddSystems(_: ScreenProps) {
       columns={columns}
       leading={viewToggle}
       head={titleHead}
+      actions={addAppliance}
+      compactTools
       sticky
       sortButton
     />

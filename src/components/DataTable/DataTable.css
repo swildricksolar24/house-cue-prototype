@@ -5,6 +5,11 @@
 /* Review change: the search runs the table's full width, the Filter and (in the list layout) Sort icons at its end */
 .hc-dt__search { flex: 1 1 220px; min-width: 0; }
 .hc-dt__actions { margin-left: auto; display: flex; gap: var(--hc-space-2); }
+/* Review change: compact tools (compactTools): the search across the row, then Filter, Sort and the actions, on one line */
+.hc-dt__spacer { flex: 1 1 0; }
+.hc-dt--compact .hc-dt__tools { flex-wrap: nowrap; }
+.hc-dt--compact .hc-dt__search { flex: 1 1 0; }
+.hc-dt--compact .hc-dt__actions { margin-left: 0; flex: none; }
 .hc-dt__count { display: flex; align-items: center; gap: var(--hc-space-2); margin: calc(-1 * var(--hc-space-1)) 0 0; min-height: 0; }
 .hc-dt__count:empty { display: none; }
 /* Review change: selection: the checkbox column, and the bar over the table once rows are picked */
@@ -73,3 +78,10 @@
 .hc-dt__chip-count { margin-left: var(--hc-space-1); color: var(--hc-text-muted); font-weight: 400; }
 .hc-dt__chip--none { opacity: 0.6; }
 .hc-dt__picked { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }
+/* On the phone the icons are a little tighter, so the search keeps room for its word with four icons beside it */
+.hc-mobile-shell .hc-dt--compact .hc-dt__tools { gap: var(--hc-space-1); }
+.hc-mobile-shell .hc-dt--compact .hc-dt__tools .hc-button--icon-only { padding: 10px; }
+.hc-mobile-shell .hc-dt--compact .hc-dt__search { min-width: 96px; }
+/* On the phone a switch at the start (Calendar, By Room) gets its own line above the search line */
+.hc-mobile-shell .hc-dt--compact .hc-dt__tools:has(> .hc-dt__leading) { flex-wrap: wrap; }
+.hc-mobile-shell .hc-dt--compact .hc-dt__tools > .hc-dt__leading { flex-basis: 100%; }

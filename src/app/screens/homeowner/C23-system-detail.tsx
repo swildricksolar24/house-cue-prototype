@@ -41,7 +41,7 @@ import './C40-my-jobs.css';
 import './C79-portfolio-dashboard.css';
 import './C95-home.css';
 import './C23-system-detail.css';
-import { DataTable } from '../../../components/DataTable/DataTable';
+import { DataTable, TableAddButton } from '../../../components/DataTable/DataTable';
 
 // Review change: Overview first (the item's details and photo), then the rest
 // Review change: Upcoming (was Tasks): the appliance's upkeep from the plan and its open projects
@@ -246,8 +246,11 @@ function ItemPage(_: ScreenProps) {
   const textOf = (n: ReactNode) => (typeof n === 'string' || typeof n === 'number' ? n : undefined);
   const pillLabel = (n: ReactNode) => (isValidElement<{ label?: string }>(n) ? n.props.label : undefined);
   const FILTER_COLS = ['Done by', 'Account'];
-  const itemTable = (cols: string[], rows: ItemRow[]) => (
+  // Review change: one line over each table: Search, Filter and Sort icons, then the tab's Add button (compactTools)
+  const itemTable = (cols: string[], rows: ItemRow[], add?: ReactNode) => (
     <DataTable<ItemRow>
+      compactTools
+      actions={add}
       id={`item-${cols[0].toLowerCase()}`}
       label={cols[0] === 'What' ? 'history' : cols[0] === 'Upcoming' ? 'upcoming items' : `${cols[0].toLowerCase()}s`}
       layout={device === 'mobile' ? 'list' : 'table'}
@@ -306,6 +309,17 @@ function ItemPage(_: ScreenProps) {
     />
   );
   const empty = (text: string) => <p className="hc-medium hc-muted">{text}</p>;
+  // With nothing yet, the same line with just the Add button, then why it's empty
+  const emptyWith = (text: string, add: ReactNode) => (
+    <div className="hc-dt hc-dt--compact">
+      <div className="hc-dt__tools">
+        <span className="hc-dt__spacer" />
+        <div className="hc-dt__actions">{add}</div>
+      </div>
+      {empty(text)}
+    </div>
+  );
+  const addButton = (label: string, onClick: () => void) => <TableAddButton label={label} onClick={onClick} compact={device === 'mobile'} />;
   const more = (label: string, code: string) => (
     <button type="button" className="hc-c23-link hc-focus-ring" onClick={() => flow.go(code)}>
       {label} ›
@@ -368,7 +382,8 @@ function ItemPage(_: ScreenProps) {
   // day); its documents are the appliance's warranty documents
   const sampleWarranty: Warranty | null = warranty ? fromSampleWarranty(warranty, (details?.documents ?? []).filter((d) => d.tag === 'Warranty').map((d) => d.title)) : null;
   const allWarranties = [...warranties, ...(sampleWarranty ? [sampleWarranty] : [])];
-  const warrantyTable = allWarranties.length
+  const addWarranty = addButton('Add Warranty', () => setWarrantyDialog('new'));
+  const warrantyBody = allWarranties.length
     ? itemTable(
         ['Warranty', 'Ends', 'Status'],
         allWarranties.map((w) => ({
@@ -381,16 +396,9 @@ function ItemPage(_: ScreenProps) {
           pill: <StatusPill label={warrantyActive(w) ? 'Active' : 'Expired'} tone={warrantyActive(w) ? 'success' : 'neutral'} />,
           onClick: () => setViewing(w),
         })),
+        addWarranty,
       )
-    : empty('No warranty added for this item.');
-  const warrantyBody = (
-    <div className="hc-c23-docs">
-      {warrantyTable}
-      <Button variant="primary" size="small" leadingIcon="plus" onClick={() => setWarrantyDialog('new')}>
-        Add Warranty
-      </Button>
-    </div>
-  );
+    : emptyWith('No warranty added for this item.', addWarranty);
 
   // Documents: the document (where it's from and its date under it), its type
   // Review change: "Add a document" under the list (or under "No documents…") opens the Documents page's Add a document
@@ -407,7 +415,8 @@ function ItemPage(_: ScreenProps) {
   const docBulk = useDocBulk();
   // Review change: the shared documents table (Document, Type, For, Details), as on Documents and a room's Documents
   // (was the pop-up's own table: Document, Type); a row opens the document pop-up over this one
-  const docsTable = docs.length ? (
+  const addDocument = addButton('Add Document', () => setAddingDoc(true));
+  const docsBody = docs.length ? (
     <>
       {docBulk.note}
       <DocumentsTable
@@ -417,18 +426,11 @@ function ItemPage(_: ScreenProps) {
         onOpen={(r) => setDocView(docViews.find((v) => v.id === r.id) ?? null)}
         onShownChange={(rs) => setDocOrder(rs.map((r) => r.id))}
         bulkActions={(picked, clear) => docBulk.actions(picked.flatMap((r) => docViews.filter((v) => v.id === r.id)), clear)}
+        actions={addDocument}
       />
     </>
   ) : (
-    empty('No documents for this item yet.')
-  );
-  const docsBody = (
-    <div className="hc-c23-docs">
-      {docsTable}
-      <Button variant="primary" size="small" leadingIcon="plus" onClick={() => setAddingDoc(true)}>
-        Add Document
-      </Button>
-    </div>
+    emptyWith('No documents for this item yet.', addDocument)
   );
   const docDialog = addingDoc && (
     <AddDocumentDialog

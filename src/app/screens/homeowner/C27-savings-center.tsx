@@ -56,6 +56,7 @@ export default function SavingsCenter(_: ScreenProps) {
   const rebatesTable = (list: Rebate[], renderList?: (shown: Rebate[]) => ReactNode) => (
     <DataTable<Rebate>
       id="savings-rebates"
+      compactTools
       label="rebates"
       layout={renderList ? 'list' : 'table'}
       renderList={renderList}

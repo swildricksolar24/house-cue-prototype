@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TabTitle } from '../../shells/Explainer';
 import { Button } from '../../../components/Button/Button';
-import { DataTable } from '../../../components/DataTable/DataTable';
+import { DataTable, TableAddButton } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
@@ -122,6 +122,9 @@ export default function RoomsMaterials(_: ScreenProps) {
     <DataTable<Shown>
       id="rooms-list"
       label="rooms"
+      // Review change: Search and Sort icons, then Add Room, on one line (Add Room was by the title / under the list)
+      compactTools
+      actions={<TableAddButton label="Add Room" onClick={addRoom} compact={device === 'mobile'} />}
       layout={device === 'mobile' ? 'list' : 'table'}
       rows={shown}
       rowKey={(r) => r.id}
@@ -186,7 +189,7 @@ export default function RoomsMaterials(_: ScreenProps) {
         <div className="hc-c63-list">
           {state ?? roomsTable}
           {/* Review change: with no rooms the No rooms yet card has the only Add a room, like web (it showed twice) */}
-          {screenState !== 'empty' && (
+          {state && screenState !== 'empty' && (
             <div className="hc-c63-actions">
               <Button variant="secondary" onClick={addRoom}>
                 Add Room
@@ -206,15 +209,17 @@ export default function RoomsMaterials(_: ScreenProps) {
         <header className="hc-c63-web__head">
           <div>
             {/* Review change: on the Home page's Rooms tab (C95), a section title (h2) */}
+            {/* Review change: on a property's Rooms no title on screen: the highlighted menu item names it (kept for screen
+                readers) */}
             {embedded ? (
               <TabTitle>
-                <h2 className="hc-h3">Rooms and Materials</h2>
+                <h2 className="hc-visually-hidden">Rooms and Materials</h2>
               </TabTitle>
             ) : (
               <h1 className="hc-h2">Rooms and Materials</h1>
             )}
           </div>
-          <Button onClick={addRoom}>Add Room</Button>
+          {state && <Button onClick={addRoom}>Add Room</Button>}
         </header>
         {/* Review change: with no rooms (or loading / an error) the card shows only its message, without the column
             headings (Room, Floor, Connected items sat over an empty table) */}

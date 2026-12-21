@@ -77,7 +77,7 @@ function useOpenQuote() {
 }
 
 /** The Quotes view: a table on the web, rows on the phone */
-export function QuotesView({ device }: { device: 'web' | 'mobile' }) {
+export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** Review change: at the end of the search line (New Project) */ actions?: ReactNode }) {
   const requests = useQuoteRequests();
   const { open, set } = useOpenQuote();
   const current = requests.find((r) => r.id === open);
@@ -153,6 +153,8 @@ export function QuotesView({ device }: { device: 'web' | 'mobile' }) {
     <DataTable<QuoteRequest>
       id="owner-quotes"
       label="quote requests"
+      actions={actions}
+      compactTools={!!actions}
       layout={device === 'mobile' ? 'list' : 'table'}
       renderList={device === 'mobile' ? list : undefined}
       rows={requests}

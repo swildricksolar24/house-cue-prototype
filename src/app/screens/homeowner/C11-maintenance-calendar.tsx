@@ -6,7 +6,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
-import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
+import { DataTable, TableAddButton, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -270,6 +270,8 @@ function TasksScreen(_: ScreenProps) {
       columns={columns}
       leading={viewSwitch}
       head={head}
+      actions={addTask}
+      compactTools
       sticky
       sortButton
     />
@@ -328,6 +330,16 @@ function TasksScreen(_: ScreenProps) {
     </>
   );
 
+  // Review change: Add Task at the end of the search line (was by the title); no title on a property's Tasks or the
+  // menu's (the highlighted menu item names it; kept for screen readers)
+  const addTask = <TableAddButton label="Add Task" onClick={() => setAdding(true)} compact={mobile} />;
+  const title = allView ? null : embeddedHere ? (
+    <TabTitle>
+      <h2 className="hc-visually-hidden">Tasks</h2>
+    </TabTitle>
+  ) : mobile ? null : (
+    <h1 className="hc-h2">Tasks</h1>
+  );
   const header = (
     <header className={['hc-c11-web__head', allView && 'hc-c11-web__head--end'].filter(Boolean).join(' ')}>
       {allView ? null : embeddedHere ? (
@@ -348,7 +360,7 @@ function TasksScreen(_: ScreenProps) {
         {addedBanner}
         {suggestions}
         {screenState === 'default' ? (
-          sections(<div className="hc-c11-mobile-actions">{buttons}</div>)
+          sections(title)
         ) : (
           <>
             <div className="hc-c11-mobile-actions">{buttons}</div>
@@ -367,7 +379,7 @@ function TasksScreen(_: ScreenProps) {
         {addedBanner}
         {suggestions}
         {screenState === 'default' ? (
-          sections(header)
+          sections(title)
         ) : (
           <>
             {header}

@@ -24,6 +24,7 @@ import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { useEmbedded } from '../../shells/Embedded';
 import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
 import { DocumentsTable, type DocTableRow } from './_documents-table';
+import { TableActionsRow, TableAddButton } from '../../../components/DataTable/DataTable';
 import './C24-document-vault.css';
 
 /** `item` and `details` are the web table's For and Details columns (review change: was one webMeta line) */
@@ -244,13 +245,28 @@ export default function DocumentVault(_: ScreenProps) {
 
   // Review change: on web the documents are a table (Document, Type, For, Details) instead of a list of rows; same
   // filters, search and order. Mobile keeps the list (the DataTable's list layout, with search, filter and Sort by).
+  // Review change: Import from Email and Upload (the phone: Add a Document, just the +) at the end of the search line
+  const docActions = (mobile: boolean) =>
+    mobile ? (
+      <TableAddButton label="Add a Document" onClick={addDocument} compact />
+    ) : (
+      <>
+        <Button variant="secondary" onClick={() => setImporting(true)}>
+          Import from Email
+        </Button>
+        <TableAddButton label="Upload" onClick={addDocument} />
+      </>
+    );
   const table = (docs: Doc[], mobile = false) => {
     const list = shown(docs);
     if (!list.length)
       return (
-        <Card padding="large" gap={3}>
-          <StateBlock title="No matching documents" body="Try another search or document type." />
-        </Card>
+        <>
+          <TableActionsRow>{docActions(mobile)}</TableActionsRow>
+          <Card padding="large" gap={3}>
+            <StateBlock title="No matching documents" body="Try another search or document type." />
+          </Card>
+        </>
       );
     return (
       <>
@@ -264,6 +280,7 @@ export default function DocumentVault(_: ScreenProps) {
         onOpen={(r) => setViewing(byId(r.id))}
         onShownChange={(rs) => setOrder(rs.map((r) => byId(r.id)).filter((d): d is Doc => !!d))}
         bulkActions={(picked, clear) => bulk.actions(picked.flatMap((r) => { const d = byId(r.id); return d ? [toView(d)] : []; }), clear)}
+        actions={docActions(mobile)}
       />
       </>
     );
@@ -287,9 +304,11 @@ export default function DocumentVault(_: ScreenProps) {
         {!state && <NeedsReviewBanner />}
         {state ?? table(docs.filter((d) => d.mobile), true)}
         {recordsCard}
-        <Button fullWidth onClick={addDocument}>
-          Add a document
-        </Button>
+        {state && (
+          <Button fullWidth onClick={addDocument}>
+            Add a document
+          </Button>
+        )}
         {addDialog}
         {importDialog}
         {docDialog}
@@ -302,13 +321,12 @@ export default function DocumentVault(_: ScreenProps) {
   return (
     <WebShell nav="home" className="hc-c24">
       <div className="hc-web">
+        {/* Review change: embedded (a property's Documents, the menu's) no title on screen (the highlighted menu item names
+            it; kept for screen readers); Import from Email and Upload at the end of the search line (here only while
+            there's no list) */}
         <div className="hc-c24-web__head">
-          {/* Review change: on the Home page's Documents tab (C95), a section title (h2) */}
-          {embedded ? <h2 className="hc-h3">Documents</h2> : <h1 className="hc-h2">Documents</h1>}
-          <Button variant="secondary" onClick={() => setImporting(true)}>
-            Import from email
-          </Button>
-          <Button onClick={addDocument}>Upload</Button>
+          {embedded ? <h2 className="hc-visually-hidden">Documents</h2> : <h1 className="hc-h2">Documents</h1>}
+          {state && docActions(false)}
         </div>
         <div className="hc-c24-web__filters">
           {chips(WEB_FILTERS)}

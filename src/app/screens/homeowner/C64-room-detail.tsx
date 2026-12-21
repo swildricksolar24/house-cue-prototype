@@ -1,6 +1,5 @@
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { usePropertyAddress } from '../../prototype/homeNickname';
-import { Button } from '../../../components/Button/Button';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
@@ -36,7 +35,7 @@ import { homeTab, itemPath, propertiesPath } from './_home-links';
 import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
-import { DataTable } from '../../../components/DataTable/DataTable';
+import { DataTable, TableAddButton } from '../../../components/DataTable/DataTable';
 
 /**
  * C64 Room detail — Figma mobile 215:12712 (batch 211:38896), web 215:15651 (batch 211:38897). J1 Onboarding step 14.
@@ -184,31 +183,21 @@ export default function RoomDetail(_: ScreenProps) {
   const addItem = () => setDialog('item');
 
   const noRoom = <StateBlock title="No rooms yet" body="Add rooms to track materials and finishes." actionLabel="Add Room" onAction={backToRooms} />;
-  const heading = device === 'mobile' ? 'hc-medium-semibold' : 'hc-large-bold';
   const mobile = device === 'mobile';
 
-  // A tab's heading, with its count and button on the right
-  // Review change: just the number next to the title (was "3 appliances"), in the same badge as the tab's count
-  const section = (id: string, title: string, count: number | null, action: ReactNode, body: ReactNode) => (
+  // A tab's body. Review change: no title over it (the highlighted tab names it, with its count; the h2 stays for screen
+  // readers), so the table's search, Filter, Sort and Add button are the first line; its Add button is in that line
+  const section = (id: string, title: string, _count: number | null, action: ReactNode, body: ReactNode) => (
     <section className="hc-c64-section" aria-labelledby={`hc-c64-${id}`}>
-      <header className="hc-c64-section__head">
-        <div className="hc-c64-section__title">
-          <h2 id={`hc-c64-${id}`} className={heading}>
-            {title}
-          </h2>
-          {count !== null && <span className="hc-c79-tab__count">{count}</span>}
-        </div>
-        {action}
-      </header>
+      <h2 id={`hc-c64-${id}`} className="hc-visually-hidden">
+        {title}
+      </h2>
+      {action}
       {body}
     </section>
   );
   // Review change: primary buttons (were secondary): Add Appliance, Add Document, New Job
-  const add = (label: string, onClick: () => void) => (
-    <Button variant="primary" size="small" leadingIcon="plus" onClick={onClick}>
-      {label}
-    </Button>
-  );
+  const add = (label: string, onClick: () => void) => <TableAddButton label={label} onClick={onClick} compact={mobile} />;
 
   // My jobs' rows: an icon tile, the name with a line under it, the columns (web), a pill at the right
   // Review change: through the shared DataTable: search, sort by any column, filter (For, Done by and the status column)
@@ -217,8 +206,11 @@ export default function RoomDetail(_: ScreenProps) {
   const FILTER_COLS = ['For', 'Done by'];
   // Review change: bulk Download and Share for the room's documents (picked in the table, or after Select on the phone)
   const docBulk = useDocBulk();
-  const rows = (id: string, cols: string[], list: Row[]) => (
+  // Review change: one line over each table: Search, Filter and Sort icons, then the tab's Add button (compactTools)
+  const rows = (id: string, cols: string[], list: Row[], addAction?: ReactNode) => (
     <DataTable<Row>
+      compactTools
+      actions={addAction}
       id={`room-${id}`}
       label={cols[0] === 'What' ? 'history' : cols[0] === 'Upcoming' ? 'upcoming items' : `${cols[0].toLowerCase()}s`}
       layout={mobile ? 'list' : 'table'}
@@ -226,7 +218,7 @@ export default function RoomDetail(_: ScreenProps) {
       rowKey={(r) => r.key}
       onRowClick={list.some((r) => r.onClick) ? (r) => r.onClick?.() : undefined}
       searchText={(r) => [r.sub, r.mobileSub].join(' ')}
-      wrapClassName="hc-c40-table-wrap hc-c40-table-wrap--flush"
+      wrapClassName="hc-c40-table-wrap"
       tableClassName="hc-c40-table hc-c64-table"
       columns={[
         {
@@ -288,7 +280,7 @@ export default function RoomDetail(_: ScreenProps) {
     'appliances',
     'Appliances',
     items.length || null,
-    items.length > 0 && add('Add Appliance', addItem),
+    null,
     items.length === 0 ? (
       <StateBlock
         title="No appliances in this room yet"
@@ -297,28 +289,31 @@ export default function RoomDetail(_: ScreenProps) {
         onAction={addItem}
       />
     ) : (
-      /* The Systems and appliances rows: icon, name, model and year under it, status on the right */
-      <div className="hc-c40-tenant-list">
-        {items.map((i) => (
-          <div key={i.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => openItem(i.id)} onKeyDown={onActivateKey(() => openItem(i.id))} role="button" tabIndex={0}>
-            <span className="hc-c40-job-icon" aria-hidden>
-              <TaskIcon kind={i.icon} />
-            </span>
-            <div className="hc-c40-tenant-row__text">
-              <p className="hc-medium-semibold">{i.name}</p>
-              <p className="hc-small hc-muted">{i.installed ? `${i.model} · ${i.installed}` : i.model}</p>
-            </div>
-            <StatusPill label={i.status} tone={i.tone} />
-          </div>
-        ))}
-      </div>
+      /* Review change: a table like the other tabs (was a plain list): the appliance (model under it), installed,
+         status; on the phone the same rows */
+      rows(
+        'appliances',
+        ['Appliance', 'Installed', 'Status'],
+        items.map((i) => ({
+          key: i.id,
+          icon: <TaskIcon kind={i.icon} />,
+          title: i.name,
+          sub: i.model,
+          cells: [i.installed ? String(i.installed) : '—'],
+          mobileSub: i.installed ? `${i.model} · ${i.installed}` : i.model,
+          status: i.status,
+          pill: <StatusPill label={i.status} tone={i.tone} />,
+          onClick: () => openItem(i.id),
+        })),
+        add('Add Appliance', addItem),
+      )
     ),
   );
   const documents = section(
     'documents',
     'Documents',
     docs.length || null,
-    docs.length > 0 && add('Add Document', () => setDialog('doc')),
+    null,
     docs.length === 0 ? (
       <StateBlock
         title="No documents for this room yet"
@@ -338,6 +333,7 @@ export default function RoomDetail(_: ScreenProps) {
           const v = roomDocView(d).doc;
           return { id: v.id, title: d.title, tag: d.tag, tone: d.tone, for: d.for, details: d.meta, meta: [d.for, d.meta].filter(Boolean).join(' · ') };
         })}
+        actions={add('Add Document', () => setDialog('doc'))}
         onOpen={(r) => {
           const d = docs.find((x) => roomDocView(x).doc.id === r.id);
           if (d) setDocView(roomDocView(d));
@@ -362,7 +358,7 @@ export default function RoomDetail(_: ScreenProps) {
     'upcoming',
     'Upcoming',
     upcoming.length || null,
-    upcoming.length > 0 && add('New Project', newJob),
+    null,
     upcoming.length === 0 ? (
       <StateBlock title="Nothing coming up in this room" body={`Open projects and scheduled upkeep for your ${name.toLowerCase()} and its appliances show up here.`} actionLabel="New Project" onAction={newJob} />
     ) : (
@@ -411,6 +407,7 @@ export default function RoomDetail(_: ScreenProps) {
             onClick: () => setRecord({ view: { kind: 'task', title: u.title, when: u.when, tag: u.tag, for: u.for, taskId, search: `&item=${u.item.id}` }, itemId: u.item.id }),
           };
         }),
+        add('New Project', newJob),
       )
     ),
   );
@@ -477,7 +474,9 @@ export default function RoomDetail(_: ScreenProps) {
   const undoRow = <UndoRow note={note} top={top} onUndo={undo} />;
   // Review change: no line under the room's name (its level, appliances, documents and projects): the tabs show all of it
   // Review change: each tab's list sits in a card on the phone too, now that the tab panel behind is plain (like Details)
-  const panel = (body: ReactNode) => <Card>{body}</Card>;
+  // Review change: on the web no card around it, as on an appliance's tabs: the search line on top, then the table in
+  // its own border
+  const panel = (body: ReactNode) => (mobile ? <Card>{body}</Card> : body);
   const tabs = room && (
     <PageTabs
       label="Room sections"

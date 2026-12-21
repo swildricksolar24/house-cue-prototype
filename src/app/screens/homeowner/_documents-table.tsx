@@ -31,6 +31,7 @@ export function DocumentsTable({
   onOpen,
   onShownChange,
   bulkActions,
+  actions,
 }: {
   /** Unique per table (keeps its column order for the session) */
   id: string;
@@ -39,6 +40,8 @@ export function DocumentsTable({
   onOpen: (row: DocTableRow) => void;
   onShownChange?: (rows: DocTableRow[]) => void;
   bulkActions?: (picked: DocTableRow[], clear: () => void) => ReactNode;
+  /** Review change: an Add button, at the end of one line of Search, Filter and Sort icons (DataTable compactTools) */
+  actions?: ReactNode;
 }) {
   return (
     <DataTable<DocTableRow>
@@ -51,6 +54,8 @@ export function DocumentsTable({
       onRowClick={onOpen}
       onShownChange={onShownChange}
       bulkActions={bulkActions}
+      actions={actions}
+      compactTools={!!actions}
       rowClassName={() => 'hc-doc-table__row'}
       searchText={(d) => d.meta}
       wrapClassName="hc-doc-table-wrap"

@@ -98,6 +98,7 @@ export default function ReplacementBudget(_: ScreenProps) {
     ) : (
     <DataTable<Item>
       id="replacement-budget"
+      compactTools
       label="replacements"
       layout={mobile ? 'list' : 'table'}
       rows={mobile ? ITEMS.filter((i) => i.mobileMeta) : ITEMS}

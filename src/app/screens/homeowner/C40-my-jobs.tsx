@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ExplainedTitle, TabTitle } from '../../shells/Explainer';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
+import { TableAddButton } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
@@ -83,6 +84,8 @@ function ProjectsScreen(_: ScreenProps) {
     />
   );
 
+  // Review change: New Project at the end of a list's search line (the phone: just the +)
+  const addProject = (compact: boolean) => <TableAddButton label="New Project" onClick={() => flow.go('C13', newProject)} compact={compact} />;
   const empty = (
     <StateBlock
       title="No projects yet"
@@ -180,18 +183,19 @@ function ProjectsScreen(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell tab="jobs" header={{ title: 'My projects', showBack: false }} background={stateContent ? 'card' : 'page'}>
-        {/* Review change: embedded (all properties, a property's tab) there's no tab bar's page title to start from, so New project sits at the top */}
-        {embedded && (
+        {/* Review change: New Project is the + at the end of the search line (was a full-width button at the top);
+            with nothing to list (empty, loading, an error) it's at the top as before */}
+        {embedded && stateContent && !quotesView && (
           <Button fullWidth onClick={() => flow.go('C13', newProject)}>
-            New project
+            New Project
           </Button>
         )}
         {views}
         {quotesView ? (
-          <QuotesView device="mobile" />
+          <QuotesView device="mobile" actions={addProject(true)} />
         ) : stateContent ?? (
           <>
-            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} />
+            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} actions={addProject(true)} />
             <h2 className="hc-large-bold">Past projects</h2>
             <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
           </>
@@ -203,22 +207,29 @@ function ProjectsScreen(_: ScreenProps) {
   return (
     <WebShell nav="jobs">
       <div className="hc-web">
-        <header className={['hc-c40-web__head', allView && 'hc-c40-web__head--end'].filter(Boolean).join(' ')}>
-          {allView ? views : embedded ? (
-            <TabTitle>
-              <h2 className="hc-h3">Projects</h2>
-            </TabTitle>
+        {/* Review change: embedded (a property's Projects, the menu's Projects) no title on screen (the highlighted menu
+            item names it; kept for screen readers): Projects / Quotes is the first line, and New Project sits at the end
+            of the list's search line (it's here only while there's nothing to list) */}
+        <header className="hc-c40-web__head">
+          {embedded ? (
+            <>
+              {!allView && (
+                <TabTitle>
+                  <h2 className="hc-visually-hidden">Projects</h2>
+                </TabTitle>
+              )}
+              {views}
+            </>
           ) : (
             <ExplainedTitle k="projects">
               <h1 className="hc-h2">My projects</h1>
             </ExplainedTitle>
           )}
-          {/* Review change: "New job" (was New request, then New Job) opens the New job page (C13 ?from=jobs; was a dialog over My jobs) */}
-          <Button onClick={() => flow.go('C13', newProject)}>New project</Button>
+          {stateContent && !quotesView && <Button onClick={() => flow.go('C13', newProject)}>New Project</Button>}
         </header>
-        {!allView && views}
+        {!embedded && views}
         {quotesView ? (
-          <QuotesView device="web" />
+          <QuotesView device="web" actions={addProject(false)} />
         ) : stateContent ? (
           <Card padding="large" gap={1}>
             <div className="hc-c40-stack">{stateContent}</div>
@@ -226,7 +237,7 @@ function ProjectsScreen(_: ScreenProps) {
         ) : (
           <>
             <Card padding="large" gap={3} aria-label="Current projects">
-              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} showNote={false} />
+              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} showNote={false} actions={addProject(false)} />
             </Card>
             <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
               <h2 id="hc-c40-past-title" className="hc-large-bold">

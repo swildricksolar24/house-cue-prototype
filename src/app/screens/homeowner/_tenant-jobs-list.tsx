@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { onActivateKey } from '../../shells/DialogClose';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Pagination } from '../../../components/Pagination/Pagination';
@@ -6,7 +6,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { DataTable } from '../../../components/DataTable/DataTable';
+import { DataTable, TableActionsRow } from '../../../components/DataTable/DataTable';
 import { screenPath } from '../../prototype/journeys';
 import { useRepairAnswers } from '../../prototype/tenantConfirmations';
 import { useTenantEmergency } from '../../prototype/tenantEmergency';
@@ -116,8 +116,11 @@ export function TenantJobsList({
   jobIcons = false,
   owner = false,
   pageSize,
+  actions,
 }: {
   device: 'mobile' | 'web';
+  /** Review change: at the end of the search line (New Project), with the search, Filter and Sort on one line */
+  actions?: ReactNode;
   from: 'jobs' | 'home';
   newRequest?: boolean;
   /** The status-only note under the list (Home leaves it out) */
@@ -235,6 +238,8 @@ export function TenantJobsList({
           <DataTable<TenantJob>
             id={tableId}
             label={tableLabel}
+            actions={actions}
+            compactTools={!!actions}
             layout="list"
             rows={filtered}
             rowKey={(j) => j.id}
@@ -271,7 +276,10 @@ export function TenantJobsList({
             }}
           />
         ) : (
-          <div className="hc-c40-tenant-list">{empty}</div>
+          <>
+            {actions && <TableActionsRow>{actions}</TableActionsRow>}
+            <div className="hc-c40-tenant-list">{empty}</div>
+          </>
         )}
         {note}
       </>
@@ -292,6 +300,8 @@ export function TenantJobsList({
         <DataTable<TenantJob>
           id={tableId}
           label={tableLabel}
+          actions={actions}
+          compactTools={!!actions}
           rows={filtered}
           page={(found) => {
             if (!pageSize) return { rows: found };
@@ -354,7 +364,10 @@ export function TenantJobsList({
           ]}
         />
       ) : (
-        empty
+        <>
+          {actions && <TableActionsRow>{actions}</TableActionsRow>}
+          {empty}
+        </>
       )}
       {note}
     </>
