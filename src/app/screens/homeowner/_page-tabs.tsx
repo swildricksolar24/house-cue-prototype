@@ -1,5 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { usePrototype } from '../../prototype/PrototypeContext';
+import { SectionSwitcher } from '../../shells/SectionSwitcher';
+import { SwipeSections } from '../../shells/SwipeSections';
 
 /** `intro`: a line at the top of the tab's panel, before its content (review change: Explainer mode's snippet) */
 /** Review change: the count can be text, e.g. a task's steps "2/5" */
@@ -14,6 +17,7 @@ export type PageTab = { id: string; label: string; count?: number | string; cont
 /** `menu`: the page's sections are also in its side menu (shells/SectionNav), which hides this row beside it on the web */
 export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string; menu?: boolean }) {
   const [params, setParams] = useSearchParams();
+  const mobile = usePrototype().device === 'mobile';
   const tab = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0];
   // Review change: when the row is wider than the screen (a phone), the chosen tab scrolls into view
   const row = useRef<HTMLDivElement>(null);
@@ -34,6 +38,24 @@ export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string
         return next;
       },
       { replace: true },
+    );
+  // Review change: on the phone, one section at a time with ‹ › and a sheet of them all (shells/SectionSwitcher.tsx), in
+  // place of a tab row running off the screen
+  const panel = (
+    <div key={tab.id} id="hc-c79-tabpanel" role={mobile ? 'region' : 'tabpanel'} aria-labelledby={mobile ? undefined : `hc-c79-tab-${tab.id}`} aria-label={mobile ? tab.label : undefined} className="hc-c79-tabpanel">
+      {tab.intro}
+      {tab.content}
+    </div>
+  );
+  if (mobile)
+    return (
+      <>
+        <SectionSwitcher sections={row_.map((t) => ({ id: t.id, label: t.label, count: t.count }))} current={tab.id} onPick={pick} label={label} panelId="hc-c79-tabpanel" />
+        {/* Review change: or swipe the content left and right (shells/SwipeSections.tsx) */}
+        <SwipeSections index={row_.indexOf(tab)} count={row_.length} onGo={(i) => pick(row_[i].id)}>
+          {panel}
+        </SwipeSections>
+      </>
     );
   return (
     <>
@@ -67,10 +89,7 @@ export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string
           );
         })}
       </div>
-      <div key={tab.id} id="hc-c79-tabpanel" role="tabpanel" aria-labelledby={`hc-c79-tab-${tab.id}`} className="hc-c79-tabpanel">
-        {tab.intro}
-        {tab.content}
-      </div>
+      {panel}
     </>
   );
 }

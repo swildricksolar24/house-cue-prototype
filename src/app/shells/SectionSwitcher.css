@@ -1,0 +1,95 @@
+/* Review change: the phone's section switcher (SectionSwitcher.tsx): ‹ [section · count · n of N ▾] › in one bar under
+   the title, in place of the scrolling tab row; it sticks like the tabs did (shells.css "Sticky sub tabs"). */
+.hc-c79-tabs.hc-tabswitch {
+  display: flex;
+  align-items: stretch;
+  gap: var(--hc-space-2);
+  padding: 0;
+  border: var(--hc-hairline);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+  overflow: visible;
+}
+.hc-tabswitch__step {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--hc-radius-lg);
+  background: none;
+  color: var(--hc-text);
+  cursor: pointer;
+}
+.hc-tabswitch__step:disabled { opacity: 0.3; cursor: default; }
+.hc-tabswitch__step:not(:disabled):active { background: var(--hc-tint); }
+.hc-tabswitch__chev { flex: none; }
+
+.hc-tabswitch__chev--down { color: var(--hc-text-muted); }
+.hc-tabswitch__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--hc-space-2);
+  padding: var(--hc-space-2) var(--hc-space-3);
+  border: 0;
+  border-left: var(--hc-hairline);
+  border-right: var(--hc-hairline);
+  background: none;
+  color: var(--hc-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.hc-tabswitch__name:active { background: var(--hc-tint); }
+.hc-tabswitch__title { grid-column: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--hc-space-1); min-width: 0; }
+.hc-tabswitch__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-tabswitch .hc-tabswitch__count { background: var(--hc-info-bg); color: var(--hc-info); }
+.hc-tabswitch__pos { grid-column: 1; }
+.hc-tabswitch__name > .hc-tabswitch__chev--down { grid-column: 2; grid-row: 1 / span 2; }
+
+/* The sheet listing every section */
+.hc-tabsheet .hc-edit-dialog__panel { gap: var(--hc-space-3); }
+.hc-tabsheet h2 { margin: 0; }
+.hc-tabsheet__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hc-tabsheet__list > li + li { border-top: var(--hc-hairline); }
+.hc-tabsheet__item {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--hc-space-2) var(--hc-space-1);
+  border: 0;
+  border-radius: var(--hc-radius-md);
+  background: none;
+  color: var(--hc-text);
+  font: var(--hc-type-medium);
+  text-align: left;
+  cursor: pointer;
+}
+.hc-tabsheet__item.is-current { font: var(--hc-type-medium-semibold); }
+.hc-tabsheet .hc-tabsheet__item.is-current .hc-c79-tab__count { background: var(--hc-info-bg); color: var(--hc-info); }
+.hc-tabsheet__label { flex: 1 1 auto; display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+/* Pinned, it sits over a pinned list head under it (DataTable, z-index 20), whose top padding slides under it */
+.hc-mobile-shell .hc-c79-tabs.hc-tabswitch { z-index: 25; }
+
+/* Review change: swiping between sections (SwipeSections.tsx). Up-and-down stays the page's scroll; the content is
+   clipped at the sides while it slides (clip, so the list heads inside still stick). A new section slides in from the
+   side it came from. */
+.hc-swipe { touch-action: pan-y; overflow-x: clip; overflow-clip-margin: var(--hc-space-2); }
+.hc-swipe.is-swiping { cursor: grabbing; user-select: none; }
+.hc-swipe__inner { display: flex; flex-direction: column; gap: inherit; }
+.hc-swipe__inner--from-next { animation: hc-swipe-from-next 0.2s ease-out; }
+.hc-swipe__inner--from-prev { animation: hc-swipe-from-prev 0.2s ease-out; }
+.hc-swipe__inner[class*='--from-'] > .hc-c79-tabpanel { animation: none; }
+@keyframes hc-swipe-from-next { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes hc-swipe-from-prev { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hc-swipe__inner--from-next, .hc-swipe__inner--from-prev { animation: none; }
+}

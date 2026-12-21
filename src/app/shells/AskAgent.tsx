@@ -26,6 +26,7 @@ function readPageTitle(scope: Element | null) {
   const pick =
     document.querySelector('.hc-section-nav [aria-current="page"]')?.getAttribute('data-tip') ||
     root.querySelector('.hc-c79-tab.is-selected')?.firstChild?.textContent?.trim() ||
+    root.querySelector('.hc-tabswitch__label')?.textContent?.trim() ||
     '';
   return pick && pick !== h1 ? `${h1} · ${pick}` : h1;
 }

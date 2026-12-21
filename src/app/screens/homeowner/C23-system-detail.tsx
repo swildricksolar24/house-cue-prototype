@@ -33,6 +33,8 @@ import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
+import { SectionSwitcher } from '../../shells/SectionSwitcher';
+import { SwipeSections } from '../../shells/SwipeSections';
 import { WebShell } from '../../shells/WebShell';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { convosForItem, useMessagesChanged } from '../../messages/store';
@@ -796,8 +798,29 @@ function ItemPage(_: ScreenProps) {
         <div className="hc-c23-head">
           {steps}
         </div>
-        {tabRow}
-        {panelBody(true)}
+        {/* Review change: one section at a time with ‹ › and a sheet of them all, not a tab row running off the screen */}
+        <SectionSwitcher
+          sections={tabs.map((t) => ({
+            id: t,
+            label: t,
+            count: tabCount[t],
+            extra:
+              t === 'Live Data' ? (
+                <>
+                  <span className={liveConnected ? 'hc-c23-live-dot hc-c23-live-dot--on' : 'hc-c23-live-dot'} aria-hidden />
+                  <span className="hc-visually-hidden">{liveConnected ? '(connected)' : '(not connected)'}</span>
+                </>
+              ) : undefined,
+          }))}
+          current={tab}
+          onPick={(t) => setTab(t as Tab)}
+          label={`${typeName} sections`}
+          panelId="hc-c23-panel"
+        />
+        {/* Review change: or swipe the content left and right (shells/SwipeSections.tsx) */}
+        <SwipeSections index={tabs.indexOf(tab)} count={tabs.length} onGo={(i) => setTab(tabs[i])}>
+          {panelBody(true)}
+        </SwipeSections>
         {popups}
       </MobileShell>
     );
