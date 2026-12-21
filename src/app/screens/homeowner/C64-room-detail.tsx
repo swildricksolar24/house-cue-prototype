@@ -38,7 +38,9 @@ import { homeTab, itemPath, usePropertyCrumbs } from './_home-links';
 import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
-import { DataTable, TableAddButton } from '../../../components/DataTable/DataTable';
+import { DataTable, TableActionsRow, TableAddButton } from '../../../components/DataTable/DataTable';
+import { AddTaskDialog } from './_task-dialogs';
+import { dayLabel, shownDue, useTasks, type Task } from './_tasks';
 
 /**
  * C64 Room detail — Figma mobile 215:12712 (batch 211:38896), web 215:15651 (batch 211:38897). J1 Onboarding step 14.
@@ -86,6 +88,12 @@ export default function RoomDetail(_: ScreenProps) {
   // Review change: a room document's pop-up view (and its appliance, for Open Appliance); Previous and Next use the same
   const roomDocView = (d: (typeof docs)[number]): { doc: DocView; itemId?: string } => ({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta, editKey: d.editKey }, itemId: d.itemId });
   const upcoming = room ? roomUpcoming(room, items, fresh) : [];
+  // Review change: Add Task beside New Project on Upcoming; your own tasks, reminders and follow-ups for the room's
+  // appliances (the Tasks store, `system`) show there too, after the open projects (upkeep comes from the plan above)
+  const [addingTask, setAddingTask] = useState(false);
+  const { tasks: allTasks } = useTasks();
+  const itemNames = items.map((i) => i.name.toLowerCase());
+  const ownTasks = allTasks.filter((t) => t.type !== 'Upkeep' && !t.off && !!t.system && itemNames.includes(t.system.toLowerCase()));
   const done = room ? roomHistory(items) : [];
   const name = room?.name ?? 'Room';
   const history = room ? loadRoomHistory(fresh, room.id) : [];
@@ -209,7 +217,7 @@ export default function RoomDetail(_: ScreenProps) {
   // My jobs' rows: an icon tile, the name with a line under it, the columns (web), a pill at the right
   // Review change: through the shared DataTable: search, sort by any column, filter (For, Done by and the status column)
   // and drag columns into another order; on the phone the same rows as a list, with search, filter and Sort by
-  type Row = { key: string; icon: ReactNode; title: string; sub: string; cells: string[]; mobileSub: string; status: string; pill: ReactNode; onClick?: () => void };
+  type Row = { key: string; icon: ReactNode; title: string; sub: string; cells: string[]; mobileSub: string; status: string; pill: ReactNode; onClick?: () => void; date?: string };
   const FILTER_COLS = ['For', 'Done by'];
   // Review change: bulk Download and Share for the room's documents (picked in the table, or after Select on the phone)
   const docBulk = useDocBulk();
@@ -253,6 +261,9 @@ export default function RoomDetail(_: ScreenProps) {
           render: (r: Row) => r.cells[i],
         })),
         { key: 'status', label: cols[cols.length - 1], filter: true, value: (r) => r.status, render: (r) => r.pill },
+        // Review change: History rows have a date under the title; a hidden Date column lets Sort order by it (newest or
+        // oldest first), not only by what was done. Words that aren't a date ("Today · on site") count as newest
+        ...(list.some((r) => r.date) ? [{ key: 'date', label: 'Date', hidden: true, orderLabels: ['Oldest first', 'Newest first'] as [string, string], sortFirst: -1 as const, render: (r: Row) => r.date, value: (r: Row) => r.date, sortValue: (r: Row) => (r.date ? Date.parse(r.date) || Number.MAX_SAFE_INTEGER : null) }] : []),
       ]}
       renderList={(shown) => (
         <div className="hc-c40-tenant-list">
@@ -359,20 +370,46 @@ export default function RoomDetail(_: ScreenProps) {
     ),
   );
   const newJob = () => flow.go('C13', `?from=jobs&room=${encodeURIComponent(name)}`);
+  const upcomingAdds = (
+    <>
+      {add('New Project', newJob)}
+      <TableAddButton label="Add Task" variant="secondary" compactIcon="tasks" onClick={() => setAddingTask(true)} compact={mobile} />
+    </>
+  );
+  const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Upkeep' };
+  const ownTaskRows: Row[] = ownTasks.map((t) => {
+    const when = shownDue(t) ? dayLabel(shownDue(t)!) : 'Someday';
+    return {
+      key: t.id,
+      icon: <Icon name={t.type === 'Reminder' ? 'notification' : t.type === 'Follow-up' ? 'chat' : 'tasks'} size={24} />,
+      title: t.title,
+      sub: TASK_WORD[t.type],
+      cells: [t.system, when],
+      mobileSub: [t.system, when].join(' · '),
+      status: t.status,
+      pill: <StatusPill label={t.status} tone={t.tone} />,
+      onClick: () => setRecord({ view: { kind: 'task', title: t.title, when, tag: t.status, for: t.system, taskId: t.id } }),
+    };
+  });
+  const projectCount = upcoming.filter((u) => u.kind === 'project').length;
+  const withOwn = (mapped: Row[]) => [...mapped.slice(0, projectCount), ...ownTaskRows, ...mapped.slice(projectCount)];
   // Review change: Upcoming and History (were one Projects tab), the same as an appliance's pop-up: Upcoming is the
   // room's open projects, then the upkeep due for its appliances; History is what was done on them, newest first
   const upcomingSection = section(
     'upcoming',
     'Upcoming',
-    upcoming.length || null,
+    upcoming.length + ownTasks.length || null,
     null,
-    upcoming.length === 0 ? (
-      <StateBlock title="Nothing coming up in this room" body={`Open projects and scheduled upkeep for your ${name.toLowerCase()} and its appliances show up here.`} actionLabel="New Project" onAction={newJob} />
+    upcoming.length + ownTasks.length === 0 ? (
+      <>
+        <TableActionsRow>{upcomingAdds}</TableActionsRow>
+        <StateBlock title="Nothing coming up in this room" body={`Open projects, your tasks and scheduled upkeep for your ${name.toLowerCase()} and its appliances show up here.`} />
+      </>
     ) : (
       rows(
         'upcoming',
         ['Upcoming', 'For', 'When', 'Status'],
-        upcoming.map((u) => {
+        withOwn(upcoming.map<Row>((u) => {
           if (u.kind === 'project') {
             const when = u.job.stage === 'booked' && u.job.visit ? u.job.visit : u.job.needBy ? `Needed by ${shortIso(u.job.needBy)}` : 'Open';
             return {
@@ -413,8 +450,8 @@ export default function RoomDetail(_: ScreenProps) {
             // Review change: opens its details in a pop-up (was the task page, or the appliance for a booked visit)
             onClick: () => setRecord({ view: { kind: 'task', title: u.title, when: u.when, tag: u.tag, for: u.for, taskId, search: `&item=${u.item.id}` }, itemId: u.item.id }),
           };
-        }),
-        add('New Project', newJob),
+        })),
+        upcomingAdds,
       )
     ),
   );
@@ -434,6 +471,7 @@ export default function RoomDetail(_: ScreenProps) {
           icon: h.kind === 'Project' ? <TaskIcon kind="wrench" /> : <Icon name={h.kind === 'Task' ? 'tasks' : 'visibility'} size={24} />,
           title: h.title,
           sub: h.note ? `${h.date} · ${h.note}` : h.date,
+          date: h.date,
           cells: [h.for, h.by, h.cost ?? '—'],
           mobileSub: [h.date, h.for, h.cost].filter(Boolean).join(' · '),
           status: h.kind,
@@ -479,6 +517,18 @@ export default function RoomDetail(_: ScreenProps) {
     />
   );
   const undoRow = <UndoRow note={note} top={top} onUndo={undo} />;
+  // Review change: Add Task from the Upcoming tab (the Tasks page's pop-up); the new task shows on Upcoming when it's for
+  // one of the room's appliances, and on Tasks either way
+  const taskDialog = addingTask && (
+    <AddTaskDialog
+      fresh={fresh}
+      onSaved={(_, title) => {
+        setAddingTask(false);
+        setNote(`${title} added to Tasks`);
+      }}
+      onCancel={() => setAddingTask(false)}
+    />
+  );
   // Review change: no line under the room's name (its level, appliances, documents and projects): the tabs show all of it
   // Review change: each tab's list sits in a card on the phone too, now that the tab panel behind is plain (like Details)
   // Review change: on the web no card around it, as on an appliance's tabs: the search line on top, then the table in
@@ -496,7 +546,7 @@ export default function RoomDetail(_: ScreenProps) {
         { id: 'appliances', label: 'Appliances', count: items.length, content: panel(appliances) },
         // Review change: Upcoming and History (were Projects, after Documents), then Documents: Materials, Appliances,
         // Upcoming, History, Documents, the same order of ideas as the property's tabs and an appliance's pop-up
-        { id: 'upcoming', label: 'Upcoming', count: upcoming.length, content: panel(upcomingSection) },
+        { id: 'upcoming', label: 'Upcoming', count: upcoming.length + ownTasks.length, content: panel(upcomingSection) },
         { id: 'history', label: 'History', count: done.length, content: panel(historySection) },
         { id: 'documents', label: 'Documents', count: docs.length, content: panel(documents) },
         {
@@ -525,6 +575,7 @@ export default function RoomDetail(_: ScreenProps) {
           noRoom
         )}
         {dialogs}
+        {taskDialog}
         {itemDialog}
         {recordDialog}
         {documentDialog}
@@ -557,6 +608,7 @@ export default function RoomDetail(_: ScreenProps) {
         )}
       </div>
       {dialogs}
+      {taskDialog}
       {itemDialog}
       {recordDialog}
       {documentDialog}

@@ -115,7 +115,8 @@ const safetyNote = (t: Task) =>
 
 const TYPES: Record<string, TaskType> = { Task: 'Your task', Reminder: 'Reminder', 'Follow-up': 'Follow-up' };
 
-export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
+/** Review change: `system` starts Appliance or System on that appliance (Add Task on an appliance's Upcoming tab) */
+export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: { fresh: boolean; system?: string; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
   const linkables = useLinkables();
   const projects = linkables.Project;
   const typeHelp = useExplainer('field-task-type');
@@ -152,7 +153,7 @@ export function AddTaskDialog({ fresh, onSaved, onCancel }: { fresh: boolean; on
         { key: 'priority', label: 'Priority', section: 'when', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} help={priorityHelp} /> } },
         { ...repeatField(fromHelp), section: 'when' },
       ]}
-      values={{ title: '', type: 'Task', project: '', system: '', due: '', remind: '1 day before', priority: 'Normal', extras: '', repeat: repeatValue(null) }}
+      values={{ title: '', type: 'Task', project: '', system: forSystem ?? '', due: '', remind: '1 day before', priority: 'Normal', extras: '', repeat: repeatValue(null) }}
       summary={addTaskSummary}
       after={
         <>

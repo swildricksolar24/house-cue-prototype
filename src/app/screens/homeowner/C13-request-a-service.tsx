@@ -261,10 +261,12 @@ function HomeownerRequest() {
   // Review change: the new homeowner's New job starts on Not sure (they have no rooms with items to pick from)
   // Review change: New Job on a room's page (C64, ?room=<name>) starts with that room, when it has items to pick
   const roomParam = pickRooms.includes(params.get('room') ?? '') ? params.get('room')! : '';
+  // Review change: New Project on an appliance's Upcoming tab (C23, ?item=<id>) starts with that appliance and its room
+  const paramItem = !task && !savedJob && params.get('item') ? homeList.find((i) => i.id === params.get('item')) : undefined;
   const [room, setRoom] = useState(
-    savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : noItems ? ROOM_NOT_SURE : roomParam,
+    savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : paramItem ? itemRooms(paramItem)[0] ?? roomParam : noItems ? ROOM_NOT_SURE : roomParam,
   );
-  const [roomItem, setRoomItem] = useState(savedJob ? savedJob.roomItem : taskHome?.id ?? '');
+  const [roomItem, setRoomItem] = useState(savedJob ? savedJob.roomItem : taskHome?.id ?? paramItem?.id ?? '');
   const [roomError, setRoomError] = useState<string | undefined>();
   const [itemError, setItemError] = useState<string | undefined>();
   // Review change: on the New job page Add photo / Add video / Record sound open dialogs (_media-dialogs.tsx); what was

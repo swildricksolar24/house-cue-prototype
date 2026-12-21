@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { Button } from '../Button/Button';
+import { Button, type ButtonVariant } from '../Button/Button';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../Chip/Chip';
-import { Icon } from '../Icon/Icon';
+import { Icon, type IconName } from '../Icon/Icon';
 import { Input } from '../Input/Input';
 import './DataTable.css';
 
@@ -74,6 +74,10 @@ export type DataTableColumn<R> = {
   className?: string;
   /** Keep it where it is: it can't be dragged (e.g. a trailing actions column) */
   fixed?: boolean;
+  /** Review change: the Sort menu's two Order choices for this column (default "A–Z, low to high" / "Z–A, high to low"),
+   *  e.g. Oldest first / Newest first for a date, and which one picking it starts on (default the first) */
+  orderLabels?: [string, string];
+  sortFirst?: 1 | -1;
   /** Its track in a grid-drawn table (e.g. "minmax(0, 2fr)", "120px"): the table gets --hc-dt-cols, the widths in the
    *  current column order, so a row's grid-template-columns: var(--hc-dt-cols) keeps each width with its column */
   width?: string;
@@ -162,11 +166,12 @@ function compare(a: unknown, b: unknown): number {
  * Review change: the Add button at the end of a compact tool row (compactTools): "+ Add Document"; on the phone just
  * the + (its name for screen readers and as a tooltip), so the row stays on one line
  */
-export function TableAddButton({ label, onClick, compact = false }: { label: string; onClick: () => void; compact?: boolean }) {
+/** Review change: `variant` for a second Add button beside the first (secondary); `compactIcon` tells two apart on a phone */
+export function TableAddButton({ label, onClick, compact = false, variant, compactIcon = 'plus' }: { label: string; onClick: () => void; compact?: boolean; variant?: ButtonVariant; compactIcon?: IconName }) {
   return compact ? (
-    <Button icon="plus" aria-label={label} title={label} onClick={onClick} />
+    <Button variant={variant} icon={compactIcon} aria-label={label} title={label} onClick={onClick} />
   ) : (
-    <Button leadingIcon="plus" onClick={onClick}>
+    <Button variant={variant} leadingIcon="plus" onClick={onClick}>
       {label}
     </Button>
   );
@@ -511,7 +516,7 @@ export function DataTable<R>({
                   {columns.filter(sortable).map((c) => {
                     const on = sort?.key === c.key;
                     return (
-                      <Chip key={c.key} size="small" selected={on} aria-pressed={on} onClick={() => setSort({ key: c.key, dir: on ? sort!.dir : 1 })}>
+                      <Chip key={c.key} size="small" selected={on} aria-pressed={on} onClick={() => setSort({ key: c.key, dir: on ? sort!.dir : c.sortFirst ?? 1 })}>
                         {c.label}
                       </Chip>
                     );
@@ -524,7 +529,10 @@ export function DataTable<R>({
                   <ChipGroup aria-label="Order">
                     {([1, -1] as const).map((dir) => (
                       <Chip key={dir} size="small" selected={sort.dir === dir} aria-pressed={sort.dir === dir} onClick={() => setSort({ key: sort.key, dir })}>
-                        {dir === 1 ? 'A–Z, low to high' : 'Z–A, high to low'}
+                        {(() => {
+                          const labels = columns.find((c) => c.key === sort.key)?.orderLabels ?? ['A–Z, low to high', 'Z–A, high to low'];
+                          return dir === 1 ? labels[0] : labels[1];
+                        })()}
                       </Chip>
                     ))}
                   </ChipGroup>

@@ -44,6 +44,8 @@ import './C79-portfolio-dashboard.css';
 import './C95-home.css';
 import './C23-system-detail.css';
 import { DataTable, TableAddButton } from '../../../components/DataTable/DataTable';
+import { AddTaskDialog } from './_task-dialogs';
+import { dayLabel, shownDue, useTasks, type Task } from './_tasks';
 
 // Review change: Overview first (the item's details and photo), then the rest
 // Review change: Upcoming (was Tasks): the appliance's upkeep from the plan and its open projects
@@ -107,6 +109,11 @@ function ItemPage(_: ScreenProps) {
     : fresh
       ? []
       : (item.tasks ?? []);
+  // Review change: your own tasks, reminders and follow-ups for this appliance (the Tasks store, `system`) show on
+  // Upcoming after its open projects; Add Task there starts on this appliance
+  const [addingTask, setAddingTask] = useState(false);
+  const { tasks: allTasks } = useTasks();
+  const ownTasks = allTasks.filter((t) => t.type !== 'Upkeep' && !t.off && t.system.toLowerCase() === item.name.toLowerCase());
   // Review change: ?itab= opens a tab other than Overview (a room's Documents tab opens the item's Documents)
   const [tab, setTab] = useState<Tab>(() => (['History', 'Warranty', 'Documents', 'Conversations', 'Upcoming', 'Live Data'] as Tab[]).find((t) => t.toLowerCase().replace(' ', '-') === (params.get('itab') === 'tasks' ? 'upcoming' : params.get('itab'))) ?? 'Overview');
   // Review change: the photo, dates and details set here are kept for the tab (_items.ts item extras)
@@ -229,7 +236,7 @@ function ItemPage(_: ScreenProps) {
   // Review change: every tab uses My jobs' table card (web) and list rows (mobile): an icon tile with the name (and a
   // line under it), the tab's columns, and a pill at the right. History was first; Warranty, Documents, Tasks and Live
   // data were TaskRow lists.
-  type ItemRow = { key: string; icon: ReactNode; title: string; sub?: string; cells: ReactNode[]; mobileSub: string; pill: ReactNode; onClick?: () => void };
+  type ItemRow = { key: string; icon: ReactNode; title: string; sub?: string; cells: ReactNode[]; mobileSub: string; pill: ReactNode; onClick?: () => void; date?: string };
   const tile = (icon: ReactNode) => (
     <span className="hc-c40-job-icon" aria-hidden>
       {icon}
@@ -284,6 +291,9 @@ function ItemPage(_: ScreenProps) {
           render: (r: ItemRow) => r.cells[i],
         })),
         { key: 'status', label: cols[cols.length - 1], filter: true, value: (r) => pillLabel(r.pill), render: (r) => r.pill },
+        // Review change: History rows have a date under the title; a hidden Date column lets Sort order by it (newest or
+        // oldest first), not only by what was done. Words that aren't a date ("Today · on site") count as newest
+        ...(rows.some((r) => r.date) ? [{ key: 'date', label: 'Date', hidden: true, orderLabels: ['Oldest first', 'Newest first'] as [string, string], sortFirst: -1 as const, render: (r: ItemRow) => r.date, value: (r: ItemRow) => r.date, sortValue: (r: ItemRow) => (r.date ? Date.parse(r.date) || Number.MAX_SAFE_INTEGER : null) }] : []),
       ]}
       renderList={(shown) => (
         <div className="hc-c40-tenant-list">
@@ -339,6 +349,7 @@ function ItemPage(_: ScreenProps) {
           icon: h.kind === 'Project' ? <TaskIcon kind="wrench" /> : <Icon name={h.kind === 'Task' ? 'tasks' : 'visibility'} size={24} />,
           title: h.title,
           sub: h.note ? `${h.date} · ${h.note}` : h.date,
+          date: h.date,
           cells: [h.by, h.cost ?? '—'],
           mobileSub: [h.date, h.by, h.cost].filter(Boolean).join(' · '),
           pill: <StatusPill label={h.kind} tone={KIND_TONE[h.kind]} />,
@@ -512,10 +523,34 @@ function ItemPage(_: ScreenProps) {
     pill: <StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone="info" />,
     onClick: () => setRecord({ kind: 'project', job: j, for: typeName }),
   }));
-  const tasksBody = upcoming.length || projectRows.length
+  const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Upkeep' };
+  const ownTaskRows = ownTasks.map((t) => {
+    const when = shownDue(t) ? dayLabel(shownDue(t)!) : 'Someday';
+    return {
+      key: t.id,
+      icon: <Icon name={t.type === 'Reminder' ? 'notification' : t.type === 'Follow-up' ? 'chat' : 'tasks'} size={24} />,
+      title: t.title,
+      sub: TASK_WORD[t.type],
+      cells: [when],
+      mobileSub: `${TASK_WORD[t.type]} · ${when}`,
+      pill: <StatusPill label={t.status} tone={t.tone} />,
+      onClick: () => setRecord({ kind: 'task', title: t.title, when, tag: t.status, for: typeName, taskId: t.id }),
+    };
+  });
+  // Review change: New Project and Add Task at the end of Upcoming's search line (New Project as on a room's Upcoming)
+  const upcomingAdds = (
+    <>
+      {addButton('New Project', () => flow.go('C13', `?from=jobs&item=${encodeURIComponent(item.id)}`))}
+      <TableAddButton label="Add Task" variant="secondary" compactIcon="tasks" onClick={() => setAddingTask(true)} compact={device === 'mobile'} />
+    </>
+  );
+  const taskDialog = addingTask && (
+    <AddTaskDialog fresh={fresh} system={item.name} onSaved={() => setAddingTask(false)} onCancel={() => setAddingTask(false)} />
+  );
+  const tasksBody = upcoming.length || projectRows.length || ownTaskRows.length
     ? itemTable(
         ['Upcoming', 'When', 'Type'],
-        [...projectRows, ...upcoming.map((t) => ({
+        [...projectRows, ...ownTaskRows, ...upcoming.map((t) => ({
           key: t.title,
           icon: <Icon name="tasks" size={24} />,
           title: t.title,
@@ -528,8 +563,9 @@ function ItemPage(_: ScreenProps) {
           onClick: () =>
             setRecord({ kind: 'task', title: t.title, when: t.meta.replace(/^Due /, ''), tag: t.tag, for: typeName, taskId: t.id ?? planTaskId(item.name, t.title), search: `&item=${item.id}${fromList ? '&items=1' : ''}` }),
         }))],
+        upcomingAdds,
       )
-    : empty('Nothing coming up. Scheduled upkeep and open projects for this appliance show up here.');
+    : emptyWith('Nothing coming up. Open projects, your tasks and scheduled upkeep for this appliance show up here.', upcomingAdds);
 
   // Live data: the device (its room under it), its account, the reading, Live / Paused / Not connected. A reading only
   // while the account is connected; Apple Home's devices are paused until you sign in again, Alexa / Ring's need
@@ -583,7 +619,7 @@ function ItemPage(_: ScreenProps) {
   // Review change: Upcoming, History, Warranty and Documents show how many rows they hold; Live Data a dot, green
   // when a device is connected and reading (Live), red when not (none, paused or not connected)
   const tabCount: Partial<Record<Tab, number>> = {
-    Upcoming: upcoming.length + projectRows.length,
+    Upcoming: upcoming.length + projectRows.length + ownTaskRows.length,
     History: history.length,
     Warranty: allWarranties.length,
     Documents: docs.length,
@@ -743,6 +779,7 @@ function ItemPage(_: ScreenProps) {
   const popups = (
     <>
       {docDialog}
+      {taskDialog}
       {warrantyPopup}
       {confirmPopup}
       {recordPopup}

@@ -365,43 +365,43 @@
 .hc-c79-unit__tenant > p { align-self: stretch; }
 .hc-c79-unit__job { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border: 0; border-top: var(--hc-hairline); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
 
-/* Review changes, merged: the property page's sections as tabs under the dashboard cards. The tab row sits on its own
-   (no line under it); the chosen tab is a rounded card-coloured chip with a full border, and the chip's background,
-   border and label colour ease over 0.3s between tabs. A hovered tab lifts 1px and a click presses it in slightly.
-   The tab's content sits below in its own card (12px radius, 24px inside), fading in. Motion is off for people who
-   prefer reduced motion. */
+/* Review changes, merged: a page's sections as tabs (PageTabs: a property, a room, an appliance, a task, a unit, Settings,
+   My Pros). Review change: underline tabs (were rounded chips stretched across the page's width): each tab is as wide
+   as its label, left-aligned, with a line under the row; the chosen tab is underlined in the text colour, and its label
+   and line ease over 0.3s between tabs. The tab's content sits below in its own card (12px radius, 24px inside),
+   fading in. Motion is off for people who prefer reduced motion. */
 .hc-c79-tabs {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: center;
-  gap: var(--hc-space-1);
+  align-items: flex-end;
+  gap: var(--hc-space-5);
   padding: 0;
+  border-bottom: var(--hc-hairline);
   overflow-x: auto;
   scrollbar-width: none;
 }
 .hc-c79-tabs::-webkit-scrollbar { display: none; }
-/* All six tabs fit across the page: tight padding, and they share the width */
 .hc-c79-tab {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: var(--hc-space-1);
-  padding: var(--hc-space-2);
-  border: 1px solid transparent;
-  border-radius: var(--hc-radius-lg);
+  padding: var(--hc-space-2) 0 var(--hc-space-3);
+  margin-bottom: -1px; /* the chosen tab's line sits on the row's line */
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: none;
   color: var(--hc-text-muted);
   font: var(--hc-type-medium-semibold);
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, transform 0.12s ease;
+  transition: color 0.3s ease, border-color 0.3s ease;
 }
 .hc-c79-tab:hover { color: var(--hc-text); }
-.hc-c79-tab:hover:not(.is-selected) { background: color-mix(in srgb, var(--hc-card) 50%, transparent); transform: translateY(-1px); }
-.hc-c79-tab:active { transform: scale(0.97); }
-.hc-c79-tab.is-selected { position: relative; border-color: var(--hc-border); background: var(--hc-card); color: var(--hc-text); }
+.hc-c79-tab:hover:not(.is-selected) { border-bottom-color: var(--hc-border); }
+.hc-c79-tab.is-selected { border-bottom-color: var(--hc-text); color: var(--hc-text); }
 .hc-c79-tab:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0; }
 .hc-c79-tab__count {
   min-width: 20px;
@@ -414,7 +414,7 @@
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 .hc-c79-tab.is-selected .hc-c79-tab__count { background: var(--hc-info-bg); color: var(--hc-info); }
-.hc-mobile-shell .hc-c79-tab { flex: 0 0 auto; padding-inline: var(--hc-space-2); }
+.hc-mobile-shell .hc-c79-tabs { gap: var(--hc-space-4); }
 .hc-c79-tabpanel {
   display: flex;
   flex-direction: column;
@@ -435,8 +435,6 @@
   .hc-c79-tabpanel { animation: none; }
   .hc-c79-tab,
   .hc-c79-tab__count { transition: none; }
-  .hc-c79-tab:hover:not(.is-selected),
-  .hc-c79-tab:active { transform: none; }
 }
 /* Review change: a tenant row in the Tenants tab opens its unit's page */
 .hc-c79-tenants__row--link { cursor: pointer; }
