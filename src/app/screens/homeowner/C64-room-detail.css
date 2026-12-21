@@ -123,3 +123,6 @@
   background: none;
   gap: var(--hc-space-4);
 }
+
+/* Review change: Details, then Notes (_record-notes.tsx) */
+.hc-c64-details { display: flex; flex-direction: column; gap: var(--hc-space-4); }

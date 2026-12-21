@@ -37,7 +37,8 @@ import { plural } from '../../format';
 import { getOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
 import { useNewUser } from '../../prototype/newUser';
 import { EditProjectDialog } from './_project-dialog';
-import { useProjectEdits } from './_project-edits';
+import { saveProjectEdit, useProjectEdits } from './_project-edits';
+import { NotesPopup, RecordNotes } from './_record-notes';
 import { readExtras } from './_task-attachments';
 import { PriorityMark } from './_task-fields';
 import { dayLabel } from './_tasks';
@@ -999,7 +1000,6 @@ function OwnerJobDetailsPage({ job: sample, openedFrom }: { job: TenantJob; open
       )}
       {edit.needBy && !sampleDue && <DetailRow label="Needed by" value={dayLabel(edit.needBy, true)} />}
       {!!edit.home?.length && <DetailRow label="You’re home" value={edit.home.join(', ')} />}
-      {extras.notes.trim() && <DetailRow label="Notes" value={extras.notes.trim()} />}
       {extras.attachments.length > 0 && <DetailRow label="Files and links" value={extras.attachments.map((a) => a.name).join(', ')} />}
     </>
   );
@@ -1131,6 +1131,12 @@ function OwnerJobDetailsPage({ job: sample, openedFrom }: { job: TenantJob; open
   const showVisit = !diy && !!job.vendor && ['scheduled', 'in-progress', 'needs-access', 'sign-off', 'done', 'disputed'].includes(stage);
   const visit = showVisit && job.vendor && <VisitCard pro={job.vendor} closed={closed} when={job.when ?? job.next} />;
 
+  // Review change: Notes, as on tasks, rooms and appliances (_record-notes.tsx); the note from Add or Edit Project is the first row
+  const noteTarget = { kind: 'project' as const, id: sample.id, name: job.title };
+  const noteSeed = { text: extras.notes, onChange: (text: string) => saveProjectEdit(sample.id, { ...edit, extras: JSON.stringify({ ...extras, notes: text }) }) };
+  const notesCard = <RecordNotes target={noteTarget} seed={noteSeed} />;
+  const notesPopup = <NotesPopup target={noteTarget} seed={noteSeed} />;
+
   const steps = ownerSteps(job, d);
   const signOffLabel = price ? `Sign off and pay ${price}` : 'Sign off and pay';
 
@@ -1152,7 +1158,9 @@ function OwnerJobDetailsPage({ job: sample, openedFrom }: { job: TenantJob; open
         {costCard}
         {quotesCard}
         {visit}
+        {notesCard}
         {editDialog}
+        {notesPopup}
       </MobileShell>
     );
   }
@@ -1203,7 +1211,9 @@ function OwnerJobDetailsPage({ job: sample, openedFrom }: { job: TenantJob; open
             {visit}
           </aside>
         </div>
+        {notesCard}
       </div>
+      {notesPopup}
     </WebShell>
   );
 }

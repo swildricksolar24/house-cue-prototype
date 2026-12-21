@@ -22,6 +22,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import { itemsInRoomOf, loadRooms, renamedRoom, SAMPLE_ROOMS, saveRooms, updateRoom, type Room } from './_rooms';
 import { fromRoomForm, ROOM_FORM_FIELDS, roomFormValues } from './_room-form';
 import { loadRoomHistory, MaterialCards, RoomPhotoDialog, saveRoomHistory, UndoRow } from './_room-materials';
+import { NotesPopup, RecordNotes } from './_record-notes';
 import { roomDocs, roomHistory, roomUpcoming } from './_room-records';
 import { planTaskId } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
@@ -293,7 +294,14 @@ export default function RoomDetail(_: ScreenProps) {
 
   // Review change: just the cards (the Size and Materials heading and Add from a Photo are gone for now; the photo
   // pop-up, RoomPhotoDialog, is still here to bring back). key: each room starts with its own fields
-  const materials = room && <MaterialCards key={room.id} room={room} onCommit={commit} />;
+  // Review change: Notes at the end of Details (_record-notes.tsx); a note with Pop-up on shows each time the room opens
+  const noteTarget = room ? { kind: 'room' as const, id: room.id, name } : null;
+  const materials = room && noteTarget && (
+    <div className="hc-c64-details">
+      <MaterialCards key={room.id} room={room} onCommit={commit} />
+      <RecordNotes target={noteTarget} />
+    </div>
+  );
   const appliances = section(
     'appliances',
     'Appliances',
@@ -580,6 +588,7 @@ export default function RoomDetail(_: ScreenProps) {
         {recordDialog}
         {documentDialog}
         {docBulk.dialog}
+        {noteTarget && <NotesPopup target={noteTarget} />}
       </MobileShell>
     );
   }
@@ -613,6 +622,7 @@ export default function RoomDetail(_: ScreenProps) {
       {recordDialog}
       {documentDialog}
         {docBulk.dialog}
+      {noteTarget && <NotesPopup target={noteTarget} />}
     </WebShell>
   );
 }

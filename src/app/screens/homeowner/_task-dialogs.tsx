@@ -120,7 +120,7 @@ const safetyNote = (t: Task) =>
 /**
  * Review change (simpler Add Task): one column: what needs doing, when (Today, This Weekend, Next Week, Pick a Date…),
  * then Type and Priority as small chips (always showing), then "Add details" as small chips (Appliance, Project, Repeats,
- * Reminder once there's a date, Notes & Files). Appliance and Project open as a search box over the list (ComboBox).
+ * Reminder, Notes & Files; Reminder is always offered and asks for a due date when there's none). Appliance and Project open as a search box over the list (ComboBox).
  * Tapping one opens that field in place, above the chips, and the chip goes; a task being edited opens the ones it
  * already uses. Replaces What and When side by side with every field showing at once.
  */
@@ -156,7 +156,7 @@ function RepeatOpened({ value, onChange, due, fromHelp }: { value: string; onCha
   return <RepeatPicker value={value} onChange={onChange} due={due} fromHelp={fromHelp} noSwitch />;
 }
 function DetailChips({ onChange, values, upkeep }: { value: string; onChange: (v: string) => void; values: Record<string, string>; upkeep: boolean }) {
-  return <details.Chips values={values} onChange={onChange} hide={(k) => (k === 'project' && projectNeeded(values)) || (upkeep && k === 'system') || (k === 'remind' && !values.due)} />;
+  return <details.Chips values={values} onChange={onChange} hide={(k) => (k === 'project' && projectNeeded(values)) || (upkeep && k === 'system')} />;
 }
 function taskFields({ fresh, upkeep, projects, typeHelp, priorityHelp, dueHelp, fromHelp }: { fresh: boolean; upkeep: boolean; projects: ComboBoxOption[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string }): FormDialogField[] {
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
@@ -173,8 +173,17 @@ function taskFields({ fresh, upkeep, projects, typeHelp, priorityHelp, dueHelp, 
     {
       key: 'remind',
       label: 'Remind Me',
-      showIf: (v) => !!v.due && isOpen(v, 'remind'),
-      field: { kind: 'custom', render: (value, onChange, values, _e, set) => <DetailBlock k="remind" values={values} set={set}><RemindChips value={value} onChange={onChange} /></DetailBlock> },
+      // Review change: offered from the start; with no due date yet it says to pick one (the reminder comes before it)
+      showIf: (v) => isOpen(v, 'remind'),
+      field: {
+        kind: 'custom',
+        render: (value, onChange, values, _e, set) => (
+          <DetailBlock k="remind" values={values} set={set}>
+            <RemindChips value={value} onChange={onChange} />
+            {!values.due && <p className="hc-small hc-muted">Pick when it’s due above; the reminder comes that long before.</p>}
+          </DetailBlock>
+        ),
+      },
     },
     ...(upkeep
       ? []

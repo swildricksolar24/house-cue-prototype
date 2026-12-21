@@ -36,8 +36,8 @@ export const linkName = (href: string) => {
   return `${u.hostname.replace(/^www\./, '')}${path}${u.search}`;
 };
 
-/** A picked file as an attachment: a photo with its preview (480px), else the file's name and size */
-async function fromFile(file: File, id = newId()): Promise<TaskAttachment> {
+/** A picked file as an attachment: a photo with its preview (480px), a video playable for the visit, else the file's name and size */
+export async function fromFile(file: File, id = newId()): Promise<TaskAttachment> {
   if (file.type.startsWith('image/')) {
     try {
       return { id, kind: 'image', name: file.name, size: file.size, url: await shrink(file, 480) };
@@ -45,6 +45,8 @@ async function fromFile(file: File, id = newId()): Promise<TaskAttachment> {
       /* a photo the browser can't open (e.g. HEIC): kept as a file */
     }
   }
+  // Review change: a video keeps a link to the picked file while the page is open (a task step's video)
+  if (file.type.startsWith('video/')) return { id, kind: 'file', name: file.name, size: file.size, url: URL.createObjectURL(file) };
   return { id, kind: 'file', name: file.name, size: file.size };
 }
 

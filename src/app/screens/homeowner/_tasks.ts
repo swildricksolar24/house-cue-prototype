@@ -430,6 +430,11 @@ export function snoozeTask(fresh: boolean, t: Task, days: number) {
 export function setSchedule(fresh: boolean, t: Task, due: string | null, repeat: Repeat | null, remind?: number | null) {
   patch(fresh, t.id, (s) => withEntry({ ...s, due, repeat, snoozed: undefined, ended: false, doneOnce: false, ...(remind !== undefined ? { remind } : {}) }, { date: TODAY, what: 'Schedule changed', by: you, note: `${due ? `Due ${dayLabel(due)}` : 'No due date'} · ${repeatLong(repeat, due)}` }));
 }
+/** Review change (task page): Remind me, changed on its own (the due date and any snooze stay) */
+export function setRemind(fresh: boolean, t: Task, remind: number | null) {
+  if ((t.remind ?? null) === remind) return;
+  patch(fresh, t.id, (s) => withEntry({ ...s, remind }, { date: TODAY, what: 'Schedule changed', by: you, note: `Remind me: ${remindLabel(remind)}` }));
+}
 export function setPriority(fresh: boolean, t: Task, priority: TaskPriority) {
   if (priority === t.priority) return;
   patch(fresh, t.id, (s) => withEntry({ ...s, priority }, { date: TODAY, what: 'Priority changed', by: you, note: `${t.priority} to ${priority}` }));
@@ -490,6 +495,20 @@ export function useStepsDone(id: string) {
     signal.emit();
   };
   return { done, toggle: (i: number) => save(done.includes(i) ? done.filter((x) => x !== i) : [...done, i]), reset: () => save([]) };
+}
+/** Review change (task page): a photo, video or file on each step (e.g. the vent before and after), saved for the visit */
+const stepFilesKey = (fresh: boolean) => `hc-task-step-files${fresh ? '-new' : ''}`;
+const allStepFiles = (fresh: boolean) => loadJson<Record<string, Record<number, TaskAttachment[]>>>('session', stepFilesKey(fresh), {});
+export function useStepFiles(id: string) {
+  signal.useChanges();
+  const fresh = useNewUser() === 'homeowner';
+  const mine = allStepFiles(fresh)[id] ?? {};
+  const set = (i: number, list: TaskAttachment[]) => {
+    saveJson('session', stepFilesKey(fresh), { ...allStepFiles(fresh), [id]: { ...mine, [i]: list } });
+    signal.emit();
+  };
+  const all = Object.entries(mine).flatMap(([i, list]) => list.map((a) => ({ step: Number(i), a })));
+  return { of: (i: number) => mine[i] ?? [], set, all };
 }
 export function setTaskOff(fresh: boolean, t: Task, off: boolean) {
   patch(fresh, t.id, (s) => withEntry({ ...s, off }, { date: TODAY, what: off ? 'Turned off' : 'Turned on', by: you }));

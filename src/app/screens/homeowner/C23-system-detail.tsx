@@ -5,6 +5,7 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { usePropertyAddress } from '../../prototype/homeNickname';
 import { homeTab, itemPath, propertiesPath, roomPath, usePropertyCrumbs } from './_home-links';
 import { ItemSteps } from './_item-dialog';
+import { NotesPopup, RecordNotes } from './_record-notes';
 import { Button } from '../../../components/Button/Button';
 import { DatePicker, fromIsoDate } from '../../../components/DatePicker/DatePicker';
 import { Input } from '../../../components/Input/Input';
@@ -680,6 +681,7 @@ function ItemPage(_: ScreenProps) {
     </Card>
   );
   const lastChange = changes[changes.length - 1];
+  const noteTarget = { kind: 'item' as const, id: item.id, name: typeName };
   const overview = (
     <div
       className="hc-c95-stack hc-c23-details"
@@ -754,6 +756,8 @@ function ItemPage(_: ScreenProps) {
           </Button>
         </div>
       )}
+      {/* Review change: Notes at the end of Overview (_record-notes.tsx); one with Pop-up on shows each time it opens */}
+      <RecordNotes target={noteTarget} />
     </div>
   );
 
@@ -822,6 +826,7 @@ function ItemPage(_: ScreenProps) {
           {panelBody(true)}
         </SwipeSections>
         {popups}
+        <NotesPopup target={noteTarget} />
       </MobileShell>
     );
 
@@ -840,6 +845,7 @@ function ItemPage(_: ScreenProps) {
         {panelBody(false)}
       </div>
       {popups}
+      <NotesPopup target={noteTarget} />
     </WebShell>
   );
 }

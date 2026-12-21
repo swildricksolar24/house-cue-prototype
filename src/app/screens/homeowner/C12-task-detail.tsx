@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
@@ -11,7 +11,11 @@ import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Radio } from '../../../components/Radio/Radio';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { homeItems } from '../../data/sample';
+import { ComboBox } from '../../../components/ComboBox/ComboBox';
+import { DatePicker } from '../../../components/DatePicker/DatePicker';
+import { Select } from '../../../components/Select/Select';
+import { ConversationsList } from '../../messages/ConversationsList';
+import { convosForTask, useMessagesChanged } from '../../messages/store';
 import { useFlow } from '../../prototype/flow';
 import { newHomeowner, shortName, useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -21,40 +25,51 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { homeTab } from './_home-links';
 import { findPlanTask } from './_saved-tasks';
-import { jobIconKind, TaskIcon } from './_task-icon';
 import { taskOrigin } from './_finding-pros';
 import { usePropertyMenu } from './_property-menu';
 import {
   addDays,
   countedLabel,
   dayLabel,
+  editTask,
   HISTORY_DONE,
+  iconForSystem,
   linkKey,
   linkLabel,
+  linkTask,
   linkType,
-  remindLabel,
+  REMIND_OPTIONS,
   repeatLabel,
-  repeatLong,
   setAttachments,
   setNotes,
   setPriority,
+  setRemind,
+  setSchedule,
+  SYSTEM_NAMES,
+  TODAY,
   unlinkTask,
+  useLinkables,
+  useStepFiles,
   useStepsDone,
   useTask,
   useTasks,
   type HistoryWhat,
   type LinkKind,
+  type RepeatUnit,
   type Task as TaskT,
-  type TaskType,
+  type TaskAttachment,
+  type TaskEdit,
 } from './_tasks';
-import { PriorityButtons, PriorityMark } from './_task-fields';
-import { AttachmentsEditor } from './_task-attachments';
+import { PriorityButtons } from './_task-fields';
+import { AttachmentsEditor, fromFile } from './_task-attachments';
+import { NotesPopup, RecordNotes } from './_record-notes';
 import { EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { PageTabs, type PageTab } from './_page-tabs';
 import './C79-portfolio-dashboard.css';
+import './_item-dialog.css';
 import './C12-task-detail.css';
 
 /**
@@ -125,141 +140,105 @@ const HISTORY_ICON: Record<HistoryWhat, IconName> = {
   Linked: 'link',
   Unlinked: 'link',
 };
-const TYPE_WORD: Record<TaskType, string> = { Upkeep: 'Upkeep', 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up' };
 
-type Action = { label: string; onClick: () => void };
-/** Each task action's icon, for when it's in More */
-const ACTION_ICON: Record<string, IconName> = {
-  'Mark done': 'check',
-  'Hire a pro': 'users',
-  'Do it myself': 'tasks',
-  'Start check-up': 'tasks',
-  'Get a service plan': 'service',
-  'Message the pro': 'chat',
-  'Open project': 'orders',
-};
-type MenuItem = { label: string; icon?: IconName; onClick: () => void; danger?: boolean } | 'divider';
+type Todo = { label: string; detail?: string; done?: boolean; icon?: IconName; onClick: () => void };
 
-/**
- * Review change (task page): More, the task's less-used actions. On the web a menu under its button (arrow keys move, Esc
- * closes and returns to the button, a click outside closes it); on a phone a sheet from the bottom, as the app's others.
- */
-function MoreMenu({ items, mobile }: { items: MenuItem[]; mobile: boolean }) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLSpanElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const trigger = () => wrap.current?.querySelector<HTMLButtonElement>('.hc-button');
-  useEffect(() => {
-    if (!open) return;
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    if (mobile) return;
-    const outside = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', outside);
-    return () => document.removeEventListener('mousedown', outside);
-  }, [open, mobile]);
-  const close = (refocus = true) => {
-    setOpen(false);
-    if (refocus) trigger()?.focus();
-  };
-  const keys = (e: React.KeyboardEvent) => {
-    const all = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-    const at = all.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'Escape') return e.stopPropagation(), close();
-    if (e.key === 'Tab') return close(false);
-    const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : null;
-    if (to === null) return;
-    e.preventDefault();
-    all[(to + all.length) % all.length]?.focus();
-  };
-  const list = (
-    <div ref={menu} className="hc-c12-menu" role="menu" aria-label="More actions" onKeyDown={keys}>
-      {items.map((it, i) =>
-        it === 'divider' ? (
-          <div key={`d${i}`} className="hc-c12-menu__divider" role="separator" />
-        ) : (
-          <button
-            key={it.label}
-            type="button"
-            role="menuitem"
-            className={['hc-c12-menu__item', it.danger && 'hc-c12-menu__item--danger'].filter(Boolean).join(' ')}
-            onClick={() => {
-              close(false);
-              it.onClick();
-            }}
-          >
-            {it.icon ? <Icon name={it.icon} size={20} /> : <span className="hc-c12-menu__blank" aria-hidden />}
-            {it.label}
-          </button>
-        ),
-      )}
-    </div>
+/** Review change (task page): What to do, the task's next steps in order (numbered, ticked once done), each opening where it's done */
+function WhatToDo({ steps, className }: { steps: Todo[]; className: string }) {
+  const row = (s: Todo, lead: ReactNode) => (
+    <button type="button" className="hc-c12-todo__row hc-focus-ring" onClick={s.onClick}>
+      {lead}
+      <span className="hc-c12-todo__label hc-medium">{s.label}</span>
+      {s.detail && <span className="hc-small hc-muted hc-c12-todo__detail">{s.detail}</span>}
+      <Icon name="arrow-back" size={16} className="hc-c12-todo__go" />
+    </button>
   );
   return (
-    <span ref={wrap} className="hc-c12-more">
-      <Button
-        variant={mobile ? 'tertiary' : 'secondary'}
-        size={mobile ? 'small' : 'medium'}
-        icon="more"
-        aria-label="More actions"
-        title="More actions"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      />
-      {open &&
-        (mobile ? (
-          createPortal(
-          <div className="hc-c12-overlay">
-            <button type="button" className="hc-c12-scrim" aria-label="Close" tabIndex={-1} onClick={() => close()} />
-            <div className="hc-c12-sheet hc-c12-sheet--menu">
-              <span className="hc-c12-grabber" aria-hidden />
-              {list}
-            </div>
-          </div>,
-            wrap.current?.closest('.hc-c12-host') ?? document.body,
-          )
-        ) : (
-          list
+    <Card className={className} padding="large" gap={2} aria-labelledby="hc-c12-todo-title">
+      <ExplainedTitle k="task-todo">
+        <h2 id="hc-c12-todo-title" className="hc-large-bold">
+          What to Do
+        </h2>
+      </ExplainedTitle>
+      <ol className="hc-c12-todo">
+        {steps.map((s, i) => (
+          <li key={s.label} className={s.done ? 'is-done' : undefined}>
+            {row(
+              s,
+              <span className="hc-c12-todo__no" aria-hidden>
+                {s.done ? <Icon name="check" size={16} /> : i + 1}
+              </span>,
+            )}
+          </li>
         ))}
-    </span>
+      </ol>
+    </Card>
   );
 }
 
-/** Review change: the line under the title, as Add Task's summary: ● High · Upkeep · DIY · Every 3 months · T-5102 · Maintenance plan */
-function TaskSummary({ t }: { t: TaskT }) {
-  const items: ReactNode[] = [
-    <span className="hc-c12-summary__pri">
-      <PriorityMark priority={t.priority} decorative /> {t.priority} priority
-    </span>,
-    TYPE_WORD[t.type],
-    t.kind,
-    t.repeat ? repeatLabel(t.repeat) : 'Once',
-    t.ref,
-    t.source,
-    t.safety && 'Safety task',
-  ].filter(Boolean);
+type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean };
+
+/** Review change (task page): Actions, every one in sight (was a More menu): Mark done first, then the rest, Turn off last */
+function ActionsCard({ main, rows, className }: { main?: { label: string; onClick: () => void }; rows: ActionRow[]; className: string }) {
   return (
-    <p className="hc-small hc-muted hc-c12-summary">
-      {items.map((item, i) => (
-        <Fragment key={i}>
-          {i > 0 && <span aria-hidden>·</span>}
-          <span>{item}</span>
-        </Fragment>
-      ))}
-    </p>
+    <Card className={className} padding="large" gap={3} aria-labelledby="hc-c12-actions-title">
+      <ExplainedTitle k="task-actions">
+        <h2 id="hc-c12-actions-title" className="hc-large-bold">
+          Actions
+        </h2>
+      </ExplainedTitle>
+      {main && (
+        <Button fullWidth onClick={main.onClick}>
+          {main.label}
+        </Button>
+      )}
+      <ul className="hc-c12-actions">
+        {rows.map((r) => (
+          <li key={r.label}>
+            <button type="button" className={['hc-c12-actions__row hc-focus-ring', r.danger && 'hc-c12-actions__row--danger'].filter(Boolean).join(' ')} onClick={r.onClick}>
+              <Icon name={r.icon} size={20} />
+              <span className="hc-medium">{r.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
+
+const REPEAT_PRESETS: { key: string; every: number; unit: RepeatUnit; label: string }[] = [
+  { key: '1-week', every: 1, unit: 'week', label: 'Every week' },
+  { key: '1-month', every: 1, unit: 'month', label: 'Every month' },
+  { key: '3-month', every: 3, unit: 'month', label: 'Every 3 months' },
+  { key: '6-month', every: 6, unit: 'month', label: 'Every 6 months' },
+  { key: '1-year', every: 1, unit: 'year', label: 'Every year' },
+];
+const repeatKey = (r: TaskT['repeat']) => {
+  if (!r) return 'once';
+  const key = `${r.every}-${r.unit}`;
+  return !r.days?.length && !r.until && !r.times && REPEAT_PRESETS.some((p) => p.key === key) ? key : 'custom';
+};
+const editOf = (t: TaskT): TaskEdit => ({
+  title: t.title,
+  type: t.type,
+  system: t.system,
+  icon: t.icon,
+  notes: t.notes ?? '',
+  attachments: t.attachments,
+  due: t.due,
+  repeat: t.repeat,
+  remind: t.remind ?? null,
+  priority: t.priority,
+});
 
 /**
  * Review change: a task's page (Tasks, docs/tasks-and-projects.md): any task from the Tasks store (_tasks.ts), the
- * maintenance plan's (with its item, steps, safety note and part) or yours, a reminder or a follow-up. Review change (task
- * page pass): the actions are at the top (Edit, More, then the task's own: its main action as the primary button); a line
- * under the title says what it is (priority, type, who does it, how it repeats, its number and where it came from);
- * Previous and Next go through the list it was opened from; and the page is in tabs: Overview (Schedule, the item, Linked),
- * Steps (ticked off as you go, then Need a part?), Notes & Files and History (filtered: done and skipped, or changes).
- * Mark done returns to where it was opened with ?done=<id>.
+ * maintenance plan's (with its item, steps, safety note and part) or yours, a reminder or a follow-up. Review change (laid
+ * out like an appliance's page): the title with an edit pencil and its status, the facts as chips under it, More and Mark
+ * done at the right; What to Do, the next steps in order, each opening where it's done; then tabs with counts: Overview
+ * (Details, each changed in place, and Other links), Steps (ticked off as you go, a photo or video on each, then Need a
+ * part?), Files (notes, files and links, and the steps' photos), Conversations and History. Previous and Next go through
+ * the list it was opened from. Mark done returns to where it was opened with ?done=<id>.
  */
 function Task() {
   const [params] = useSearchParams();
@@ -276,9 +255,11 @@ function TaskPage({ t }: { t: TaskT }) {
   const mobile = device === 'mobile';
   const flow = useFlow();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const fresh = useNewUser() === 'homeowner';
   const { tasks } = useTasks();
+  const linkables = useLinkables();
+  useMessagesChanged();
   const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const origin = taskOrigin(params);
@@ -287,6 +268,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const id = t.id;
   const d = findPlanTask(id);
   const steps = useStepsDone(id);
+  const stepFiles = useStepFiles(id);
 
   const checkFirst = /electrical|outlet|gfci|switch|light fixture|thermostat/i.test(`${d?.item ?? t.system} ${t.title}`);
   const doItMyself = () => (checkFirst ? flow.go('C92', `?task=${id}${origin.carry}`) : flow.go('C26', `?task=${id}`));
@@ -296,37 +278,80 @@ function TaskPage({ t }: { t: TaskT }) {
   const markDone = () => (params.get('from') === 'property' ? navigate(homeTab('plan', `&done=${id}`)) : flow.go('C11', `?done=${id}`));
   const startCheckUp = () => flow.go('C61', `?task=${id}`);
   const projectLink = t.project ?? t.links.find((l) => l.kind === 'Project');
+  const applianceLink = t.links.find((l) => l.kind === 'Appliance');
   const servicePlan = () => flow.go('C69');
+  const wantsPlan = !t.off && t.type === 'Upkeep' && !!t.repeat && !t.links.some((l) => l.kind === 'Service plan');
 
-  const actions: Action[] = t.off
-    ? [{ label: 'Turn on', onClick: () => setDialog('off') }]
-    : t.type === 'Follow-up'
-      ? [...(projectLink ? [{ label: 'Message the pro', onClick: () => navigate(projectLink.to) }] : []), { label: 'Mark done', onClick: markDone }]
-      : t.project
-        ? [{ label: 'Open project', onClick: () => navigate(t.project!.to) }, { label: 'Mark done', onClick: markDone }]
-        : t.kind === 'Pro'
-          ? [{ label: 'Hire a pro', onClick: hirePro }, { label: 'Mark done', onClick: markDone }, { label: 'Do it myself', onClick: doItMyself }]
-          : t.kind === 'Check-up'
-            ? [{ label: 'Start check-up', onClick: startCheckUp }, { label: 'Mark done', onClick: markDone }, { label: 'Hire a pro', onClick: hirePro }]
-            : t.kind === 'DIY'
-              ? [{ label: 'Mark done', onClick: markDone }, { label: 'Do it myself', onClick: doItMyself }, { label: 'Hire a pro', onClick: hirePro }]
-              : t.type === 'Reminder'
-                ? [{ label: 'Mark done', onClick: markDone }]
-                : [{ label: 'Mark done', onClick: markDone }, { label: 'Hire a pro', onClick: hirePro }];
-  // A repeating upkeep task can go to a pro on a regular schedule
-  if (!t.off && t.type === 'Upkeep' && t.repeat && !t.links.some((l) => l.kind === 'Service plan')) actions.push({ label: 'Get a service plan', onClick: servicePlan });
-  // The main action is the primary button, the next one beside it; the rest are in More
-  const [main, second, ...rest] = actions;
+  // Review change: a step of What to Do can open one of the tabs below (and bring it into view)
+  const goTab = (tab: string, focus?: string) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('tab', tab);
+        return next;
+      },
+      { replace: true },
+    );
+    window.setTimeout(() => {
+      // A field to change (Set a reminder: Remind Me), or the tab itself, brought into view
+      const field = focus ? document.querySelector<HTMLElement>(focus) : null;
+      if (field) return (field.scrollIntoView({ behavior: 'smooth', block: 'center' }), field.focus({ preventScroll: true }));
+      document.querySelector('.hc-c12-page .hc-c79-tabs, .hc-c12-host .hc-section-switcher, #hc-c79-tabpanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  };
 
-  const menuItems: MenuItem[] = [
-    ...(mobile ? [{ label: 'Edit task', icon: 'edit' as IconName, onClick: () => setDialog('edit') }] : []),
-    ...rest.map((a) => ({ label: a.label, icon: ACTION_ICON[a.label], onClick: a.onClick })),
-    ...(mobile || rest.length ? (['divider'] as MenuItem[]) : []),
+  const total = d?.steps.length ?? 0;
+  const ticked = steps.done.filter((i) => i < total).length;
+  const allTicked = total > 0 && ticked === total;
+  const docCount = t.attachments.length + stepFiles.all.length;
+  const filesStep: Todo = {
+    label: t.kind === 'Pro' ? 'Add photos for the pro' : t.kind === 'DIY' ? 'Add a photo when you’re done' : 'Add photos or documents',
+    detail: docCount ? `${docCount} added` : t.kind === 'Pro' ? 'Helps pros quote' : 'Optional',
+    done: docCount > 0,
+    onClick: () => goTab('documents'),
+  };
+
+  // What to Do: the steps that get this task done, in order
+  let todo: Todo[] = [];
+  if (t.off) {
+    todo = [{ label: 'Turn it back on', detail: 'It’s off your list', onClick: () => setDialog('off') }];
+  } else if (t.type === 'Follow-up' || t.project) {
+    todo = [
+      ...(projectLink ? [{ label: 'Open the project', detail: projectLink.ref, onClick: () => navigate(projectLink.to) }] : []),
+      ...(projectLink ? [{ label: 'Message the pro', onClick: () => navigate(projectLink.to) }] : []),
+      filesStep,
+      { label: 'Mark it done', onClick: markDone },
+    ];
+  } else if (t.kind === 'DIY' && d) {
+    todo = [
+      { label: 'Watch how it’s done', detail: checkFirst ? 'Safety check first' : 'Video coach', onClick: doItMyself },
+      ...(d.part ? [{ label: `Get the part: ${d.part.name.split(',')[0]}`, detail: d.part.price.replace(/^about /, ''), onClick: () => goTab('steps') }] : []),
+      ...(total ? [{ label: 'Follow the steps', detail: `${ticked} of ${total}`, done: allTicked, onClick: () => goTab('steps') }] : []),
+      filesStep,
+    ];
+  } else if (t.kind === 'Pro') {
+    todo = [{ label: 'Get quotes from pros', detail: d?.cost.split(' for ')[0], onClick: hirePro }, filesStep, { label: 'Mark it done after the visit', onClick: markDone }];
+  } else if (t.kind === 'Check-up') {
+    todo = [{ label: 'Start the check-up', detail: d?.time, onClick: startCheckUp }, filesStep];
+  } else {
+    todo = [
+      ...(!t.due ? [{ label: 'Set a due date', detail: 'Someday for now', onClick: () => setDialog('schedule') }] : t.remind == null ? [{ label: 'Set a reminder', detail: 'None yet', onClick: () => goTab('overview', '#hc-c12-remind') }] : []),
+      filesStep,
+      { label: 'Mark it done', onClick: markDone },
+    ];
+  }
+
+  const mainAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : { label: 'Mark Done', onClick: markDone };
+  const actionRows: ActionRow[] = [
     ...(!t.off ? [{ label: 'Snooze…', icon: 'clock' as IconName, onClick: () => setDialog('snooze') }] : []),
-    ...(!t.off && t.repeat && t.due ? [{ label: 'Skip this time…', icon: 'schedule' as IconName, onClick: () => setDialog('skip') }] : []),
-    { label: 'Change schedule…', icon: 'calendar', onClick: () => setDialog('schedule') },
-    { label: 'Link to…', icon: 'link', onClick: () => setDialog('link') },
-    ...(!t.off ? (['divider', { label: 'Turn off…', icon: 'close', danger: true, onClick: () => setDialog('off') }] as MenuItem[]) : []),
+    ...(!t.off && t.repeat && t.due ? [{ label: 'Skip This Time…', icon: 'schedule' as IconName, onClick: () => setDialog('skip') }] : []),
+    { label: 'Change Schedule…', icon: 'calendar', onClick: () => setDialog('schedule') },
+    { label: 'Link To…', icon: 'link', onClick: () => setDialog('link') },
+    ...(!t.off && !t.project && t.type !== 'Reminder' ? [{ label: 'Get a Pro', icon: 'users' as IconName, onClick: hirePro }] : []),
+    ...(!t.off && d && total > 0 ? [{ label: 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
+    ...(t.kind === 'Check-up' && !t.off ? [{ label: 'Start Check-Up', icon: 'checklist' as IconName, onClick: startCheckUp }] : []),
+    ...(wantsPlan ? [{ label: 'Get a Service Plan', icon: 'service' as IconName, onClick: servicePlan }] : []),
+    ...(!t.off ? [{ label: 'Turn Off…', icon: 'close' as IconName, danger: true, onClick: () => setDialog('off') }] : []),
   ];
 
   // Review change: Previous and Next through the list (Tasks' order: by the date shown, turned-off ones last)
@@ -339,140 +364,198 @@ function TaskPage({ t }: { t: TaskT }) {
     navigate({ search: search.toString() }, { replace: true });
     window.scrollTo(0, 0);
   };
+  const pageStep = (x: TaskT | undefined, dir: 'Previous' | 'Next') => {
+    const name = x ? `${dir}: ${x.title}` : `No ${dir.toLowerCase()} task`;
+    return (
+      <button type="button" className={`hc-item-steps__btn hc-item-steps__btn--${dir.toLowerCase()} hc-focus-ring`} disabled={!x} aria-label={name} title={name} onClick={() => x && openTask(x)}>
+        <Icon name="arrow-back" size={20} />
+      </button>
+    );
+  };
   const pager = at >= 0 && tasks.length > 1 && (
-    <nav className="hc-c12-pager" aria-label="Tasks">
-      <Button
-        variant="tertiary"
-        size="small"
-        icon="arrow-back"
-        aria-label={prev ? `Previous task: ${prev.title}` : 'Previous task'}
-        title={prev ? `Previous: ${prev.title}` : undefined}
-        disabled={!prev}
-        onClick={() => prev && openTask(prev)}
-      />
-      <span className="hc-small hc-muted" aria-live="polite">
+    <nav className="hc-item-steps" aria-label="Other tasks">
+      {pageStep(prev, 'Previous')}
+      <span className="hc-small hc-item-steps__count" aria-live="polite">
         {at + 1} of {tasks.length}
       </span>
-      <Button
-        variant="tertiary"
-        size="small"
-        icon="arrow-back"
-        className="hc-c12-pager__next"
-        aria-label={next ? `Next task: ${next.title}` : 'Next task'}
-        title={next ? `Next: ${next.title}` : undefined}
-        disabled={!next}
-        onClick={() => next && openTask(next)}
-      />
+      {pageStep(next, 'Next')}
     </nav>
   );
 
   const card = (extra?: string) => ['hc-c12-card', extra, mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ');
 
-  // Schedule, as a few facts in a grid (was a row each with four buttons); Change opens Change schedule, the rest is in More
+  // Review change: Details, each changed right here as on an appliance's page (was Schedule with Change, the item's card
+  // and Linked with Link to…)
   const lastDone = t.history.find((h) => h.what === 'Done');
-  const dueValue = t.off
-    ? 'Turned off'
-    : t.snoozed
-      ? `${dayLabel(t.snoozed, true)} · snoozed (was ${dayLabel(t.due!)})`
-      : t.due
-        ? dayLabel(t.due, true)
-        : 'Someday (no due date)';
-  const scheduleCard = (
-    <Card className={card()} padding="large" gap={3} aria-labelledby="hc-c12-schedule-title">
-      <div className="hc-c12-card-head">
-        <ExplainedTitle k="task-schedule">
-          <h2 id="hc-c12-schedule-title" className="hc-large-bold">
-            Schedule
-          </h2>
-        </ExplainedTitle>
-        <Button variant="secondary" size="small" onClick={() => setDialog('schedule')}>
-          Change
-        </Button>
-      </div>
-      <dl className="hc-c12-facts">
-        <div>
-          <dt>Due</dt>
-          <dd>{dueValue}</dd>
-        </div>
-        <div>
-          <dt>Repeats</dt>
-          <dd>
-            {t.repeat ? repeatLong(t.repeat, t.due) : 'Once'}
-            {t.repeat && <span className="hc-small hc-muted">{countedLabel(t.repeat)}</span>}
-          </dd>
-        </div>
-        <div>
-          <dt>Remind me</dt>
-          <dd>{t.remind == null || !t.due ? 'No reminder' : `${remindLabel(t.remind)} · ${dayLabel(addDays(t.snoozed ?? t.due, -t.remind))}`}</dd>
-        </div>
-        <div>
-          <dt>Last done</dt>
-          <dd>{lastDone ? `${dayLabel(lastDone.date, true)} · ${lastDone.by === 'You' ? 'by you' : lastDone.by}` : 'Not yet'}</dd>
-        </div>
-        {/* Priority, changed right here (High, Normal, Low; safety tasks start High) */}
-        <div className="hc-c12-facts__wide">
-          <dt>Priority</dt>
-          <dd>
-            <PriorityButtons compact value={t.priority} onChange={(p) => setPriority(fresh, t, p)} />
-          </dd>
-        </div>
-      </dl>
-    </Card>
-  );
-
-  // The item (maintenance plan tasks): its name, model, time and cost
   const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
-  const itemModel = modelParts.join(' · ');
-  const itemIcon = homeItems.find((i) => i.name.toLowerCase() === itemName.toLowerCase())?.icon ?? jobIconKind(itemName);
   const savedTask = id.includes('~');
-  const modelValue = fresh && !savedTask ? 'Not added' : itemModel;
-  const itemCard = d && (
-    <Card className={card()} padding="large" gap={3} aria-labelledby="hc-c12-details-title">
-      <div className="hc-c12-item-head">
-        <span className="hc-c12-item-head__icon" aria-hidden>
-          <TaskIcon kind={itemIcon} />
-        </span>
-        <h2 id="hc-c12-details-title" className="hc-large-bold">
-          {itemName}
-        </h2>
-      </div>
-      <dl className="hc-c12-facts">
-        {modelValue && (
-          <div>
-            <dt>{id.startsWith('room-') ? 'Material' : /^[A-Z]/.test(modelValue) ? 'Model' : 'About'}</dt>
-            <dd>{modelValue}</dd>
+  const itemModel = fresh && !savedTask ? '' : modelParts.join(' · ');
+  const remindValue = !t.due || t.remind == null ? 'none' : String(t.remind);
+  const repeatValue = repeatKey(t.repeat);
+  const repeatOptions = [
+    { value: 'once', label: 'Once' },
+    ...REPEAT_PRESETS.map((p) => ({ value: p.key, label: p.label })),
+    ...(repeatValue === 'custom' ? [{ value: 'custom', label: repeatLabel(t.repeat) }] : []),
+    { value: 'more', label: 'More options…' },
+  ];
+  const projectOptions = linkables.Project.map((p) => ({ value: p.id, label: p.title, detail: [p.ref, p.detail].filter(Boolean).join(' · ') }));
+  const pickProject = (v: string) => {
+    const was = t.links.find((l) => l.kind === 'Project');
+    if (was?.id === v) return;
+    if (was) unlinkTask(fresh, id, was);
+    const p = linkables.Project.find((x) => x.id === v);
+    if (p) linkTask(fresh, id, p);
+    setNote(p ? `Linked ${linkLabel(p)}.` : was ? `Unlinked ${linkLabel(was)}.` : null);
+  };
+  const readOnly = (label: string, value: ReactNode, sub?: ReactNode) => (
+    <div className="hc-c12-field">
+      <span className="hc-c12-field__label">{label}</span>
+      <span className="hc-c12-field__value">{value}</span>
+      {sub && <span className="hc-small hc-muted">{sub}</span>}
+    </div>
+  );
+  // Review change: Priority, Due Date, Repeats and Reminder under the title, each changed in place (they were in Details)
+  const scheduleStrip = (
+    <div className={mobile ? 'hc-c12-schedule hc-c12-schedule--mobile' : 'hc-c12-schedule'} role="group" aria-label="Priority and schedule">
+          <div className="hc-c12-field" role="group" aria-labelledby="hc-c12-priority-label">
+            <span id="hc-c12-priority-label" className="hc-c12-field__label">
+              Priority
+            </span>
+            <PriorityButtons compact value={t.priority} onChange={(p) => setPriority(fresh, t, p)} />
           </div>
+          {t.off ? (
+            readOnly('Due Date', 'Turned off', 'Turn it on to set a date')
+          ) : (
+            <DatePicker
+              label="Due Date"
+              value={t.due ?? ''}
+              placeholder="Someday"
+              today={new Date(`${TODAY}T12:00`)}
+              helper={t.snoozed ? `Snoozed to ${dayLabel(t.snoozed)}` : !t.due ? 'No due date' : undefined}
+              onValueChange={(v) => {
+                if ((v || null) === t.due) return;
+                setSchedule(fresh, t, v || null, t.repeat, t.remind);
+                setNote(v ? `Due ${dayLabel(v)}.` : 'No due date now.');
+              }}
+            />
+          )}
+          <Select
+            label="Repeats"
+            options={repeatOptions}
+            value={repeatValue}
+            helper={t.repeat ? countedLabel(t.repeat) : undefined}
+            onValueChange={(v) => {
+              if (v === 'more') return setDialog('schedule');
+              if (v === 'custom' || v === repeatValue) return;
+              const p = REPEAT_PRESETS.find((x) => x.key === v);
+              setSchedule(fresh, t, t.due, p ? { every: p.every, unit: p.unit, from: t.repeat?.from ?? 'done' } : null, t.remind);
+            }}
+          />
+          <Select
+            label="Reminder"
+            id="hc-c12-remind"
+            options={REMIND_OPTIONS.map((o) => ({ value: o.days == null ? 'none' : String(o.days), label: o.label }))}
+            value={remindValue}
+            disabled={!t.due}
+            helper={!t.due ? 'Set a due date first' : t.remind != null ? dayLabel(addDays(t.snoozed ?? t.due, -t.remind)) : undefined}
+            onValueChange={(v) => setRemind(fresh, t, v === 'none' ? null : Number(v))}
+          />
+    </div>
+  );
+  const detailsCard = (
+    <Card className={card()} padding="large" gap={4} aria-labelledby="hc-c12-details-title">
+      <ExplainedTitle k="task-schedule">
+        <h2 id="hc-c12-details-title" className="hc-large-bold">
+          Details
+        </h2>
+      </ExplainedTitle>
+      <div className="hc-c12-fields hc-c12-fields--details">
+        {/* A maintenance plan task is its appliance's: it opens the appliance; your own task's appliance can change */}
+        {/* Review change: Appliance and Project first, both dropdowns; the care plan's appliance and a booked project are
+            locked (the plan or the pro set them), with a link under each to open it */}
+        {d ? (
+          <ComboBox
+            label="Appliance"
+            options={[{ value: itemName, label: itemName }]}
+            value={itemName}
+            disabled
+            helper={
+              <span className="hc-c12-locked">
+                {itemModel && <span>{itemModel} · Set by its care plan</span>}
+                {!itemModel && <span>Set by its care plan</span>}
+                {applianceLink && (
+                  <Button variant="link" onClick={() => navigate(applianceLink.to)}>
+                    Open the {itemName}
+                  </Button>
+                )}
+              </span>
+            }
+          />
+        ) : (
+          <ComboBox
+            label="Appliance"
+            options={SYSTEM_NAMES(fresh).map((n) => ({ value: n, label: n }))}
+            noneLabel="None"
+            value={t.system}
+            searchPlaceholder="Search appliances"
+            onValueChange={(v) => {
+              if (v === t.system) return;
+              editTask(fresh, t, { ...editOf(t), system: v, icon: v ? iconForSystem(v, fresh) : t.icon });
+              setNote(v ? `Now for the ${v}.` : 'No appliance now.');
+            }}
+          />
         )}
-        <div>
-          <dt>Time</dt>
-          <dd>{d.time}</dd>
-        </div>
-        <div>
-          <dt>Cost</dt>
-          <dd>{d.cost}</dd>
-        </div>
-      </dl>
+        {t.project ? (
+          <ComboBox
+            label="Project"
+            options={[{ value: t.project.title, label: t.project.title }]}
+            value={t.project.title}
+            disabled
+            helper={
+              <span className="hc-c12-locked">
+                <span>With a pro</span>
+                <Button variant="link" onClick={() => navigate(t.project!.to)}>
+                  Open the project
+                </Button>
+              </span>
+            }
+          />
+        ) : (
+          <ComboBox
+            label="Project"
+            options={projectOptions}
+            noneLabel="None"
+            value={t.links.find((l) => l.kind === 'Project')?.id ?? ''}
+            searchPlaceholder="Search projects"
+            onValueChange={pickProject}
+          />
+        )}
+        {t.kind && readOnly('Who Does It', t.kind === 'Check-up' ? 'You (a check-up)' : t.kind === 'DIY' ? 'You (DIY)' : 'A pro', d ? `${d.time} · ${d.cost}` : undefined)}
+        {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
+        {readOnly('From', t.source, t.ref)}
+      </div>
     </Card>
   );
 
-  // Linked: everything this task is linked to, each opening its page; Link to… adds one
+  // Other links: service plans, documents and budget items (the appliance and project are in Details)
+  const otherLinks = t.links.filter((l) => l.kind !== 'Appliance' && l.kind !== 'Project');
   const linkedCard = (
     <Card className={card()} padding="large" gap={3} aria-labelledby="hc-c12-linked-title">
       <div className="hc-c12-card-head">
         <ExplainedTitle k="task-linked">
           <h2 id="hc-c12-linked-title" className="hc-large-bold">
-            Linked
+            Other Links
           </h2>
         </ExplainedTitle>
         <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => setDialog('link')}>
           Link to…
         </Button>
       </div>
-      {t.links.length === 0 ? (
-        <p className="hc-medium hc-muted">Not linked to anything yet.</p>
+      {otherLinks.length === 0 ? (
+        <p className="hc-medium hc-muted">Link a service plan, document or budget item.</p>
       ) : (
         <ul className="hc-c12-links">
-          {t.links.map((l) => (
+          {otherLinks.map((l) => (
             <li key={linkKey(l)} className="hc-c12-link">
               <span className="hc-c12-link__icon" aria-hidden>
                 <Icon name={LINK_ICON[l.kind]} size={20} />
@@ -485,20 +568,18 @@ function TaskPage({ t }: { t: TaskT }) {
                 <span className="hc-medium-semibold">{l.title}</span>
                 {l.detail && <span className="hc-small hc-muted">{l.detail}</span>}
               </button>
-              {l.kind !== 'Appliance' && l !== t.project && (
-                <button
-                  type="button"
-                  className="hc-c12-link__remove hc-focus-ring"
-                  aria-label={`Unlink ${l.title}`}
-                  title="Unlink"
-                  onClick={() => {
-                    unlinkTask(fresh, id, l);
-                    setNote(`Unlinked ${linkLabel(l)}.`);
-                  }}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              )}
+              <button
+                type="button"
+                className="hc-c12-link__remove hc-focus-ring"
+                aria-label={`Unlink ${l.title}`}
+                title="Unlink"
+                onClick={() => {
+                  unlinkTask(fresh, id, l);
+                  setNote(`Unlinked ${linkLabel(l)}.`);
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
             </li>
           ))}
         </ul>
@@ -506,11 +587,8 @@ function TaskPage({ t }: { t: TaskT }) {
     </Card>
   );
 
-  // Review change: Steps ticked off as you go (saved for the visit, cleared when it's done), the safety note first; once
-  // every step is ticked, Mark done is offered right there
-  const total = d?.steps.length ?? 0;
-  const ticked = steps.done.filter((i) => i < total).length;
-  const allTicked = total > 0 && ticked === total;
+  // Steps ticked off as you go (saved for the visit, cleared when it's done), the safety note first; a photo or video can
+  // go on each step; once every step is ticked, Mark done is offered right there
   const stepsCard = d && total > 0 && (
     <Card className={card('hc-c12-steps')} padding="large" gap={3} aria-labelledby="hc-c12-steps-title">
       <div className="hc-c12-card-head">
@@ -550,6 +628,7 @@ function TaskPage({ t }: { t: TaskT }) {
               checked={steps.done.includes(i)}
               onChange={() => steps.toggle(i)}
             />
+            <StepMedia i={i} files={stepFiles.of(i)} onChange={(list) => stepFiles.set(i, list)} />
           </li>
         ))}
       </ol>
@@ -560,7 +639,7 @@ function TaskPage({ t }: { t: TaskT }) {
             <span className="hc-medium-semibold">All steps done.</span> Mark it done to log it{t.repeat ? ' and set the next one' : ''}.
           </p>
           <Button size="small" onClick={markDone}>
-            Mark done
+            Mark Done
           </Button>
         </div>
       )}
@@ -582,18 +661,34 @@ function TaskPage({ t }: { t: TaskT }) {
       </Card>
     );
 
-  const notesCard = <NotesAndFiles t={t} fresh={fresh} className={card()} />;
-  const historyCard = <HistoryCard t={t} className={card()} />;
-
+  const todoCard = <WhatToDo steps={todo} className={card('hc-c12-todo-card')} />;
+  const actionsCard = <ActionsCard main={mobile ? undefined : mainAction} rows={actionRows} className={card('hc-c12-actions-card')} />;
+  // Review change: Notes as on rooms, appliances and projects (_record-notes.tsx); the task's own note is the first row
+  const noteTarget = { kind: 'task' as const, id: t.id, name: t.title };
+  const noteSeed = { text: t.notes ?? '', date: t.history.find((h) => h.what === 'Notes changed')?.date, onChange: (text: string) => setNotes(fresh, t, text) };
+  const notesCard = <RecordNotes target={noteTarget} seed={noteSeed} explainer="task-notes" className={card()} />;
+  const convos = convosForTask(id, fresh, applianceLink?.id, projectLink?.id);
   const tabs: PageTab[] = [
     {
       id: 'overview',
       label: 'Overview',
-      content: (
+      content: mobile ? (
         <div className="hc-c12-panel">
-          {scheduleCard}
-          {itemCard}
+          {todoCard}
+          {actionsCard}
+          {detailsCard}
+          {notesCard}
           {linkedCard}
+        </div>
+      ) : (
+        <div className="hc-c12-overview">
+          <div className="hc-c12-panel">
+            {todoCard}
+            {detailsCard}
+            {notesCard}
+            {linkedCard}
+          </div>
+          <aside className="hc-c12-overview__side">{actionsCard}</aside>
         </div>
       ),
     },
@@ -612,15 +707,32 @@ function TaskPage({ t }: { t: TaskT }) {
           },
         ]
       : []),
-    { id: 'notes', label: 'Notes & Files', count: t.attachments.length + (t.notes ? 1 : 0), content: <div className="hc-c12-panel">{notesCard}</div> },
-    { id: 'history', label: 'History', count: t.history.length, content: <div className="hc-c12-panel">{historyCard}</div> },
+    {
+      id: 'documents',
+      label: 'Documents',
+      count: docCount,
+      content: (
+        <div className="hc-c12-panel">
+          <DocumentsCard t={t} fresh={fresh} className={card()} stepFiles={stepFiles.all} onStep={() => goTab('steps')} />
+        </div>
+      ),
+    },
+    {
+      id: 'conversations',
+      label: 'Conversations',
+      count: convos.length,
+      content: (
+        <div className="hc-c12-panel">
+          <ConversationsList convos={convos} empty="No conversations with pros about this task yet. Quotes you ask for on it show up here." />
+        </div>
+      ),
+    },
+    { id: 'history', label: 'History', count: t.history.length, content: <div className="hc-c12-panel">{<HistoryCard t={t} className={card()} />}</div> },
   ];
 
   const pill = <StatusPill label={t.status} tone={t.tone} />;
-  // Review change: no explainer under the title (was "task-page")
-  const summary = <TaskSummary t={t} />;
   const noteBanner = note && (
-    <Banner tone="success" title={note}>
+    <Banner tone="success" title={note} onClose={() => setNote(null)}>
       {' '}
     </Banner>
   );
@@ -635,23 +747,29 @@ function TaskPage({ t }: { t: TaskT }) {
       dialog && <TaskDialog kind={dialog} task={t} fresh={fresh} onDone={done} onCancel={() => setDialog(null)} />
     );
   const tabsEl = <PageTabs tabs={tabs} label="Task sections" />;
-
+  const pencil = (
+    <Button variant="tertiary" size="small" icon="edit" aria-label="Edit task" title="Edit task" className="hc-c12-pencil" onClick={() => setDialog('edit')} />
+  );
   if (mobile) {
     return (
       <MobileShell
         className="hc-c12-host"
-        header={{ title: 'Task', action: <MoreMenu items={menuItems} mobile /> }}
-        bottom={<BottomActions primaryLabel={main.label} onPrimary={main.onClick} secondaryLabel={second?.label} onSecondary={second?.onClick} />}
+        header={{
+          title: 'Task',
+          action: pencil,
+        }}
+        bottom={<BottomActions primaryLabel={mainAction.label} onPrimary={mainAction.onClick} />}
       >
         <h1 className="hc-h3">{t.title}</h1>
         <div className="hc-c12-row hc-c12-row--between">
           {pill}
           {pager}
         </div>
-        {summary}
+        {scheduleStrip}
         {noteBanner}
         {tabsEl}
         {dialogEl}
+        <NotesPopup target={noteTarget} seed={noteSeed} />
       </MobileShell>
     );
   }
@@ -662,103 +780,192 @@ function TaskPage({ t }: { t: TaskT }) {
         <div className="hc-c12-crumbs">
           {/* Review change: the breadcrumb ends with the task's number (T-5102); its name is the title below */}
           <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={origin.trail} current={t.ref} />
-          {pager}
         </div>
-        <div className="hc-c12-top">
+        <div className="hc-c12-head">
           <div className="hc-c12-web__title">
             <h1 className="hc-h2">{t.title}</h1>
+            {pencil}
             {pill}
           </div>
-          {summary}
-          {/* The actions, on their own row: Edit and More on the left, the task's own (its main one the primary) on the right */}
-          <div className="hc-c12-actionbar">
-            <div className="hc-c12-actionbar__group">
-              <Button variant="secondary" leadingIcon="edit" onClick={() => setDialog('edit')}>
-                Edit
-              </Button>
-              <MoreMenu items={menuItems} mobile={false} />
-            </div>
-            <div className="hc-c12-actionbar__group hc-c12-actionbar__group--end">
-              {second && (
-                <Button variant="secondary" onClick={second.onClick}>
-                  {second.label}
-                </Button>
-              )}
-              <Button onClick={main.onClick}>{main.label}</Button>
-            </div>
-          </div>
+          {pager}
         </div>
+        {scheduleStrip}
         {noteBanner}
         {tabsEl}
       </div>
       {dialogEl}
+      <NotesPopup target={noteTarget} seed={noteSeed} />
       {origin.nav === 'house' && propertyMenu.panel}
     </WebShell>
   );
 }
 
-/** Review change: Notes & Files (was Attachments, with Notes a row in Details): the notes, changed in place, then the files and links */
-function NotesAndFiles({ t, fresh, className }: { t: TaskT; fresh: boolean; className: string }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (draft !== null) box.current?.querySelector('textarea')?.focus();
-  }, [draft !== null]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = () => {
-    setNotes(fresh, t, draft ?? '');
-    setDraft(null);
+/** Review change (task page): a photo or video's small picture (a video shows its first frame with a play mark) */
+function MediaThumb({ a }: { a: TaskAttachment }) {
+  if (a.kind === 'image' && a.url) return <img src={a.url} alt="" />;
+  if (isVideo(a) && a.url)
+    return (
+      <>
+        <video src={a.url} muted preload="metadata" />
+        <span className="hc-c12-media__play" aria-hidden>
+          <Icon name="play" size={16} />
+        </span>
+      </>
+    );
+  return (
+    <span className="hc-c12-media__icon" aria-hidden>
+      <Icon name={isVideo(a) ? 'play' : 'document'} size={20} />
+    </span>
+  );
+}
+const isVideo = (a: TaskAttachment) => /\.(mp4|mov|m4v|webm|avi)$/i.test(a.name);
+
+/**
+ * Review change (task page): a step's photos and videos, beside the step (e.g. the vent before and after); + adds one.
+ * Opening one shows it large with Replace and Remove.
+ */
+function StepMedia({ i, files, onChange }: { i: number; files: TaskAttachment[]; onChange: (list: TaskAttachment[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const replacing = useRef<string | null>(null);
+  const addBtn = useRef<HTMLButtonElement>(null);
+  const [view, setView] = useState<TaskAttachment | null>(null);
+  const pick = async (list: FileList | null) => {
+    const f = list?.[0];
+    if (input.current) input.current.value = '';
+    if (!f) return;
+    const was = replacing.current;
+    replacing.current = null;
+    const a = await fromFile(f, was ?? undefined);
+    onChange(was ? files.map((x) => (x.id === was ? a : x)) : [...files, a]);
+    if (was) setView(a);
+  };
+  const browse = (id: string | null) => {
+    replacing.current = id;
+    input.current?.click();
   };
   return (
-    <Card className={className} padding="large" gap={4} aria-labelledby="hc-c12-notes-title">
+    <div className="hc-c12-media">
+      {files.map((a, n) => (
+        <button key={a.id} type="button" className="hc-c12-media__thumb hc-focus-ring" aria-label={`Open ${isVideo(a) ? 'video' : 'photo'} ${n + 1} of step ${i + 1}: ${a.name}`} title={a.name} onClick={() => setView(a)}>
+          <MediaThumb a={a} />
+        </button>
+      ))}
+      <button ref={addBtn} type="button" className="hc-c12-media__add hc-focus-ring" aria-label={`Add a photo or video to step ${i + 1}`} title="Add a photo or video" onClick={() => browse(null)}>
+        <Icon name="plus" size={20} />
+      </button>
+      <input ref={input} type="file" accept="image/*,video/*" hidden onChange={(e) => void pick(e.target.files)} />
+      {view && (
+        <MediaViewer
+          a={view}
+          caption={`Step ${i + 1}`}
+          onClose={() => setView(null)}
+          onReplace={() => browse(view.id)}
+          onRemove={() => {
+            onChange(files.filter((x) => x.id !== view.id));
+            setView(null);
+            // the photo is gone: back to the step's +
+            window.setTimeout(() => addBtn.current?.focus(), 0);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Review change (task page): one photo or video, large, with Replace and Remove (a pop-up on the web, a sheet on a phone) */
+function MediaViewer({ a, caption, onClose, onReplace, onRemove }: { a: TaskAttachment; caption: string; onClose: () => void; onReplace: () => void; onRemove: () => void }) {
+  const mobile = usePrototype().device === 'mobile';
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>('.hc-dialog-close, button')?.focus();
+    return () => back?.focus?.();
+  }, []);
+  const body = (
+    <div
+      ref={box}
+      className={mobile ? 'hc-c12-sheet hc-c12-viewer' : 'hc-c12-dialog hc-c12-viewer'}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hc-c12-viewer-title"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') (e.stopPropagation(), onClose());
+      }}
+    >
+      <DialogClose onClick={onClose} />
+      <h2 id="hc-c12-viewer-title" className="hc-h4">
+        {caption}
+      </h2>
+      <div className="hc-c12-viewer__media">
+        {a.kind === 'image' && a.url ? (
+          <img src={a.url} alt={a.name} />
+        ) : isVideo(a) && a.url ? (
+          <video src={a.url} controls aria-label={a.name} />
+        ) : (
+          <p className="hc-medium hc-muted">This preview isn’t kept after a reload. Replace it to see it here.</p>
+        )}
+      </div>
+      <p className="hc-small hc-muted">{a.name}</p>
+      <div className="hc-c12-dialog__actions">
+        <Button variant="tertiary" leadingIcon="delete" onClick={onRemove}>
+          Remove
+        </Button>
+        <Button variant="secondary" onClick={onReplace}>
+          Replace
+        </Button>
+      </div>
+    </div>
+  );
+  if (mobile)
+    return createPortal(
+      <div className="hc-c12-overlay">
+        <button type="button" className="hc-c12-scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
+        {body}
+      </div>,
+      box.current?.closest('.hc-c12-host') ?? document.querySelector('.hc-c12-host') ?? document.body,
+    );
+  return createPortal(<div className="hc-c12-viewer-layer">{body}</div>, document.body);
+}
+
+/**
+ * Review change (task page): Notes, on Overview (were with the files): what to remember next time, changed in place.
+ * The same Notes card could go on an appliance's and a room's Overview.
+ */
+/** Review change: Documents (was Notes & Files; as an appliance's Documents tab): photos, videos, documents and links, then the steps' photos and videos */
+function DocumentsCard({ t, fresh, className, stepFiles, onStep }: { t: TaskT; fresh: boolean; className: string; stepFiles: { step: number; a: TaskAttachment }[]; onStep: () => void }) {
+  return (
+    <Card className={className} padding="large" gap={4} aria-labelledby="hc-c12-docs-title">
       <ExplainedTitle k="task-attachments">
-        <h2 id="hc-c12-notes-title" className="hc-large-bold">
-          Notes & Files
+        <h2 id="hc-c12-docs-title" className="hc-large-bold">
+          Documents
         </h2>
       </ExplainedTitle>
-      <section className="hc-c12-sub" aria-labelledby="hc-c12-notes-sub">
-        <div className="hc-c12-sub__head">
-          <h3 id="hc-c12-notes-sub" className="hc-medium-semibold">
-            Notes
-          </h3>
-          {draft === null && (
-            <Button variant="tertiary" size="small" leadingIcon={t.notes ? 'edit' : 'plus'} onClick={() => setDraft(t.notes ?? '')}>
-              {t.notes ? 'Edit Notes' : 'Add Notes'}
-            </Button>
-          )}
-        </div>
-        {draft !== null ? (
-          <div
-            ref={box}
-            className="hc-c12-notes-edit"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') (e.stopPropagation(), setDraft(null));
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save();
-            }}
-          >
-            <Input label="Notes" hideLabel type="multiline" rows={4} value={draft} onValueChange={setDraft} placeholder="What to remember next time, like the filter size or who to call" />
-            <div className="hc-c12-notes-edit__actions">
-              <Button variant="tertiary" size="small" onClick={() => setDraft(null)}>
-                Cancel
-              </Button>
-              <Button size="small" onClick={save}>
-                Save Notes
-              </Button>
-            </div>
-          </div>
-        ) : t.notes ? (
-          <p className="hc-medium hc-c12-notes">{t.notes}</p>
-        ) : (
-          <p className="hc-medium hc-muted">No notes yet. Add what to remember next time, like the filter size or who to call.</p>
-        )}
-      </section>
-      <section className="hc-c12-sub" aria-labelledby="hc-c12-files-sub">
-        <div className="hc-c12-sub__head">
-          <h3 id="hc-c12-files-sub" className="hc-medium-semibold">
-            Files and Links{t.attachments.length ? ` (${t.attachments.length})` : ''}
-          </h3>
-        </div>
+      <section className="hc-c12-sub" aria-label="Photos, videos, documents and links">
         <AttachmentsEditor label={null} value={t.attachments} onChange={(list) => setAttachments(fresh, t, list)} />
       </section>
+      {stepFiles.length > 0 && (
+        <section className="hc-c12-sub" aria-labelledby="hc-c12-stepfiles-sub">
+          <div className="hc-c12-sub__head">
+            <h3 id="hc-c12-stepfiles-sub" className="hc-medium-semibold">
+              From the Steps ({stepFiles.length})
+            </h3>
+            <Button variant="tertiary" size="small" onClick={onStep}>
+              Open Steps
+            </Button>
+          </div>
+          <ul className="hc-c12-stepfiles__list">
+            {stepFiles.map(({ step, a }) => (
+              <li key={a.id} className="hc-c12-stepfiles__item">
+                <span className="hc-c12-media__thumb hc-c12-media__thumb--still">
+                  <MediaThumb a={a} />
+                </span>
+                <span className="hc-medium">{a.name}</span>
+                <span className="hc-small hc-muted">Step {step + 1}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </Card>
   );
 }

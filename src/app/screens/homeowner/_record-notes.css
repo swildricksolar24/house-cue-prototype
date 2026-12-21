@@ -1,0 +1,28 @@
+/* Review change: Notes on rooms, appliances, tasks and projects (_record-notes.tsx) */
+.hc-notes h2 { margin: 0; }
+.hc-notes__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hc-notes__when { display: flex; flex-direction: column; gap: 2px; }
+.hc-notes__actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--hc-space-1); }
+.hc-notes__table th, .hc-notes__table td { text-align: left; vertical-align: middle; }
+.hc-notes__table thead th { white-space: nowrap; }
+.hc-notes__when .hc-small { white-space: nowrap; }
+.hc-notes__table th[scope='row'] { font-weight: 400; }
+.hc-notes__table .hc-notes__col-popup { width: 96px; white-space: nowrap; }
+.hc-notes__table .hc-notes__col-when { width: 150px; min-width: 130px; }
+.hc-notes__day { white-space: nowrap; }
+.hc-notes__table .hc-notes__col-by { width: 140px; }
+.hc-notes__table .hc-notes__col-actions { width: 96px; text-align: right; }
+.hc-notes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-notes__item { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-notes__item:first-child { border-top: 0; padding-top: 0; }
+.hc-notes__item p { margin: 0; }
+.hc-notes__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-notes__drafts { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-notes__draft { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-notes__draft + .hc-notes__draft { padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-notes__draft-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); min-height: 32px; }
+.hc-notes__another { align-self: flex-start; }
+.hc-notes__popup { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-notes__popup li { display: flex; flex-direction: column; gap: 2px; padding: var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-yellow-bg); }
+.hc-notes__popup p { margin: 0; white-space: pre-wrap; }
+.hc-notes__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }

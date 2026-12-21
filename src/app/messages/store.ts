@@ -395,6 +395,14 @@ function placeOf(l: LinkTarget, fresh: boolean): { room?: string; itemId?: strin
 export const convosForItem = (itemId: string, fresh: boolean) =>
   fresh ? [] : state().convos.filter((c) => c.links.customer.some((l) => placeOf(l, fresh).itemId === itemId));
 
+/** Review change (task page): the homeowner's conversations about a task: linked to it, its project or its appliance */
+export const convosForTask = (taskId: string, fresh: boolean, itemId?: string, projectId?: string) =>
+  fresh
+    ? []
+    : state().convos.filter((c) =>
+        c.links.customer.some((l) => (l.kind === 'task' && l.id === taskId) || (!!projectId && l.kind === 'job' && l.id === projectId) || (!!itemId && placeOf(l, fresh).itemId === itemId)),
+      );
+
 /** The homeowner's conversations about a room: linked to it, or to one of its appliances, projects or tasks */
 export function convosForRoom(room: Room, fresh: boolean) {
   if (fresh) return [];

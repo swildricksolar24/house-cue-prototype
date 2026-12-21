@@ -312,3 +312,78 @@
 /* The tab panel is plain (each tab brings its own cards), as on a property's page */
 .hc-c12-page .hc-c79-tabpanel,
 .hc-mobile-shell.hc-c12-host .hc-c79-tabpanel { padding: 0; border: 0; border-radius: 0; background: none; gap: var(--hc-space-4); }
+
+/* Review change (task page, laid out like an appliance's): the title with its pencil and status, ‹ 2 of 31 › at the right */
+.hc-c12-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-c12-head .hc-c12-web__title { gap: var(--hc-space-2); min-width: 0; }
+.hc-c12-head .hc-c12-web__title .hc-status-pill { margin-left: var(--hc-space-1); }
+.hc-c12-pencil { color: var(--hc-text-muted); }
+
+
+/* What to Do: numbered rows, each opening where it's done */
+.hc-c12-page > .hc-c12-todo-card { align-self: stretch; }
+.hc-c12-todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-c12-todo > li + li { border-top: var(--hc-hairline); }
+.hc-c12-todo--others { border-top: var(--hc-hairline); margin-top: var(--hc-space-1); padding-top: var(--hc-space-1); }
+.hc-c12-todo__row { display: flex; align-items: center; gap: var(--hc-space-3); width: 100%; padding: var(--hc-space-3) var(--hc-space-1); border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-sm); }
+.hc-c12-todo__row:hover { background: var(--hc-tint); }
+.hc-c12-todo__no { flex-shrink: 0; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hc-info-bg); color: var(--hc-link); font: var(--hc-type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hc-c12-todo > li.is-done .hc-c12-todo__no { background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-c12-todo > li.is-done .hc-c12-todo__label { color: var(--hc-text-muted); text-decoration: line-through; }
+.hc-c12-todo__icon { flex-shrink: 0; display: inline-grid; place-items: center; width: 24px; color: var(--hc-text-muted); }
+.hc-c12-todo__label { flex: 1; min-width: 0; }
+.hc-c12-todo__detail { flex-shrink: 0; text-align: right; }
+.hc-c12-todo__go { flex-shrink: 0; transform: rotate(180deg); color: var(--hc-text-muted); }
+
+/* Details: each one changed right here */
+.hc-c12-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--hc-space-4) var(--hc-space-5); align-items: start; }
+.hc-c12-card--mobile .hc-c12-fields { grid-template-columns: minmax(0, 1fr); }
+.hc-c12-field { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
+.hc-c12-field__label { font: var(--hc-type-medium); font-weight: 600; color: var(--hc-text); }
+.hc-c12-field__value { font: var(--hc-type-medium); color: var(--hc-text); min-height: 24px; display: flex; align-items: center; }
+.hc-c12-field .hc-priority-buttons { align-self: flex-start; }
+
+/* A step's own photos and videos */
+.hc-c12-stepfiles__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-c12-stepfiles__item { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-c12-stepfiles__item .hc-medium { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hc-c12-page > .hc-c12-head { align-self: stretch; }
+
+/* Overview: What to Do, Details, Notes and Other Links, with Actions beside them (below What to Do on a phone) */
+.hc-c12-overview { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--hc-space-4); align-items: start; }
+.hc-c12-overview__side { position: sticky; top: var(--hc-space-4); display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-c12-actions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-c12-actions > li + li { border-top: var(--hc-hairline); }
+.hc-c12-actions__row { display: flex; align-items: center; gap: var(--hc-space-3); width: 100%; padding: var(--hc-space-3) var(--hc-space-1); border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-sm); }
+.hc-c12-actions__row .hc-icon { color: var(--hc-text-muted); flex-shrink: 0; }
+.hc-c12-actions__row:hover { background: var(--hc-tint); }
+.hc-c12-actions__row--danger, .hc-c12-actions__row--danger .hc-icon { color: var(--hc-danger); }
+
+/* Steps: each step's photos and videos beside it (below it on a phone) */
+.hc-c12-checklist > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--hc-space-4); }
+.hc-c12-card--mobile .hc-c12-checklist > li { grid-template-columns: minmax(0, 1fr); }
+.hc-c12-card--mobile .hc-c12-media { justify-content: flex-start; padding: 0 0 var(--hc-space-3) 32px; }
+.hc-c12-media { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); padding: var(--hc-space-2) 0; }
+.hc-c12-media__thumb, .hc-c12-media__add { position: relative; display: inline-grid; place-items: center; width: 56px; height: 56px; padding: 0; overflow: hidden; border: var(--hc-hairline); border-radius: var(--hc-radius-md); background: var(--hc-tint); color: var(--hc-text-muted); cursor: pointer; flex-shrink: 0; }
+.hc-c12-media__thumb img, .hc-c12-media__thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hc-c12-media__thumb--still { cursor: default; }
+.hc-c12-media__add { border-style: dashed; border-color: var(--hc-border-strong); background: none; }
+.hc-c12-media__add:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-c12-media__play { position: absolute; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hc-card); color: var(--hc-text); }
+.hc-c12-media__icon { display: inline-grid; place-items: center; }
+
+/* A step's photo or video, large */
+.hc-c12-viewer-layer { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--hc-scrim); }
+.hc-c12-viewer { position: relative; }
+.hc-c12-viewer__media { display: grid; place-items: center; border-radius: var(--hc-radius-md); background: var(--hc-tint); overflow: hidden; min-height: 120px; }
+.hc-c12-viewer__media img, .hc-c12-viewer__media video { max-width: 100%; max-height: 60vh; display: block; }
+
+/* Review change: Priority, Due Date, Repeats and Reminder under the title */
+.hc-c12-schedule { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hc-space-4); align-items: start; }
+.hc-c12-page > .hc-c12-schedule { align-self: stretch; }
+.hc-c12-schedule--mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3); }
+.hc-c12-schedule--mobile > :first-child { grid-column: 1 / -1; }
+/* Details: Appliance and Project on the first row, the rest beneath */
+.hc-c12-fields--details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hc-c12-card--mobile .hc-c12-fields--details { grid-template-columns: minmax(0, 1fr); }
+.hc-c12-locked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
