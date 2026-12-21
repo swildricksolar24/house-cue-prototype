@@ -10,7 +10,7 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import { useSearchParams } from 'react-router-dom';
-import { MyProsView, ProSearchView } from './_pro-network-views';
+import { MyProsView, ProSearchView, useMyProsMenu, useMyProsPage } from './_pro-network-views';
 import { Navigate } from 'react-router-dom';
 import type { ProNetworkKey } from '../../../components/TabBar/TabBar';
 import './C56-find-a-pro.css';
@@ -25,6 +25,9 @@ export default function FindAPro(_: ScreenProps) {
   // "coming soon" page (an area HouseCue doesn't serve yet).
   const [params] = useSearchParams();
   const view = params.get('view');
+  // Review change: My Pros' tabs are its side menu on the web, with Recommend a Pro; beside it the title is the page shown
+  const prosPage = useMyProsPage();
+  const prosMenu = useMyProsMenu(prosPage.id);
   const views: Record<string, { title: string; nav: ProNetworkKey; body: ReactNode }> = {
     search: { title: 'Find a Pro', nav: 'findPro', body: <ProSearchView /> },
     pros: { title: 'My Pros', nav: 'pros', body: <MyProsView /> },
@@ -44,9 +47,18 @@ export default function FindAPro(_: ScreenProps) {
     );
   if (other)
     return (
-      <WebShell nav={other.nav}>
+      <WebShell nav={other.nav} {...(view === 'pros' ? { section: prosMenu, className: 'hc-section-tabs' } : {})}>
         <div className="hc-web">
-          <h1 className="hc-h2">{other.title}</h1>
+          <h1 className="hc-h2">
+            {view === 'pros' ? (
+              <>
+                <span className="hc-c56-title--all">{other.title}</span>
+                <span className="hc-c56-title--one">{prosPage.label}</span>
+              </>
+            ) : (
+              other.title
+            )}
+          </h1>
           {other.body}
         </div>
       </WebShell>

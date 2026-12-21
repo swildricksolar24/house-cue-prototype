@@ -399,10 +399,16 @@ h1 {
    bottom, where it meets the footer */
 .hc-web-shell--app .hc-web-shell__nav {
   max-height: 100vh;
-  /* Review change: at the window's edge now, so no left border or left corner */
-  border-radius: 0 0 var(--hc-radius-lg) 0;
-  box-shadow: inset -1px 0 0 var(--hc-border), inset 0 -1px 0 var(--hc-border);
+  /* Review change: a stroke on every edge (an outline drawn over the menu, so its sticky top and bottom rows never cover
+     it), whether open, folded or opened on hover; both bottom corners rounded */
+  border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
+  box-shadow: none;
+  outline: 1px solid var(--hc-border);
+  outline-offset: -1px;
 }
+/* Opened on hover, the menu is wider than its 80px column: it draws its own stroke */
+.hc-web-shell--app .hc-web-shell__nav.hc-side-nav-wrap--peek { outline: none; }
+.hc-web-shell--app .hc-side-nav-wrap--peek > .hc-side-nav { outline: 1px solid var(--hc-border); outline-offset: -1px; border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg); }
 
 /* Review change: the automatic breadcrumb at the top of every signed-in page (AutoBreadcrumb.tsx); the slot takes no
    space when the page draws its own breadcrumb */
@@ -459,19 +465,21 @@ h1 {
 /* Review change: inside a section (a property, Find a Pro, Settings, the pro's Jobs, Earnings and Account) a second side
    menu sits between the main menu and the page (shells/sectionLayout.tsx). Only one is open at a time, so together they
    take about the main menu's width. Each column's width comes from the shell (--hc-main-col, --hc-sec-col). */
-.hc-web-shell--app.hc-web-shell--sectioned { grid-template-columns: var(--hc-main-col) var(--hc-sec-col) minmax(0, 1fr); }
+/* Review change: 8px between the two menus (the section column is 8px wider, padded on its left) */
+.hc-web-shell--app.hc-web-shell--sectioned { grid-template-columns: var(--hc-main-col) calc(var(--hc-sec-col) + var(--hc-space-2)) minmax(0, 1fr); }
 .hc-web-shell--sectioned > .hc-web-shell__main { padding-left: var(--hc-space-8); }
-.hc-web-shell__seccol { min-width: 0; }
+.hc-web-shell__seccol { min-width: 0; padding-left: var(--hc-space-2); }
 .hc-web-shell__seccol > .hc-section-nav {
   position: sticky;
   top: 0;
   height: 100vh;
   max-height: 100vh;
   border-radius: 0 0 var(--hc-radius-lg) var(--hc-radius-lg);
-  box-shadow: inset -1px 0 0 var(--hc-border), inset 0 -1px 0 var(--hc-border);
+  /* Review change: a stroke on every edge, like the main menu */
+  box-shadow: none;
+  outline: 1px solid var(--hc-border);
+  outline-offset: -1px;
 }
-/* The main menu's right border is the line between the two; its bottom-right corner meets the section menu, so square */
-.hc-web-shell--sectioned .hc-web-shell__nav { border-bottom-right-radius: 0; }
 /* At phone width neither side menu shows (the ☰ menu does); pages keep their own tabs there */
 @media (max-width: 767px) {
   .hc-web-shell--app.hc-web-shell--sectioned { grid-template-columns: minmax(0, 1fr); }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { DataTable, TableAddButton } from '../../../components/DataTable/DataTable';
-import { Icon } from '../../../components/Icon/Icon';
+import { Icon, type IconName } from '../../../components/Icon/Icon';
+import type { SectionNavConfig } from '../../../components/SectionNav/SectionNav';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
@@ -123,9 +124,9 @@ export function ProSearchView() {
       // Review change: Recommend a Pro (C90) is a button here, on the tools line (was a menu item)
       actions={
         mobile ? (
-          <Button variant="secondary" icon="share" aria-label="Recommend a Pro" title="Recommend a Pro" onClick={() => navigate(screenPath('C90'))} />
+          <Button variant="secondary" icon="megaphone" aria-label="Recommend a Pro" title="Recommend a Pro" onClick={() => navigate(screenPath('C90'))} />
         ) : (
-          <Button variant="secondary" icon="share" onClick={() => navigate(screenPath('C90'))}>
+          <Button variant="secondary" icon="megaphone" onClick={() => navigate(screenPath('C90'))}>
             Recommend a Pro
           </Button>
         )
@@ -516,6 +517,7 @@ export function MyProsView() {
   return (
     <PageTabs
       label="My Pros"
+      menu
       tabs={[
         {
           id: 'all',
@@ -530,4 +532,41 @@ export function MyProsView() {
       ]}
     />
   );
+}
+
+/** My Pros' pages, in the order of its tabs and side menu */
+export const MY_PROS_PAGES: { id: 'all' | 'favorites' | 'hired' | 'reviews' | 'complaints'; label: string; icon: IconName }[] = [
+  { id: 'all', label: 'All Pros', icon: 'users' },
+  { id: 'favorites', label: 'Favorites', icon: 'star' },
+  { id: 'hired', label: 'Hired', icon: 'checkbox-checked' },
+  { id: 'reviews', label: 'Reviews', icon: 'review' },
+  { id: 'complaints', label: 'Complaints', icon: 'warning' },
+];
+
+/** The page of My Pros shown (?tab=), for the title beside its menu */
+export function useMyProsPage() {
+  const tab = useSearchParams()[0].get('tab');
+  return MY_PROS_PAGES.find((p) => p.id === tab) ?? MY_PROS_PAGES[0];
+}
+
+/**
+ * Review change: My Pros' side menu (shells/SectionNav, beside the main menu on the web): its tabs, All Pros, Favorites,
+ * Hired, Reviews and Complaints, with their counts (the tab row hides beside it; the phone keeps the tabs), then a line
+ * and Recommend a Pro (C90 ?from=pros, which keeps this menu). `active`: the page shown, or 'recommend' on C90.
+ */
+export function useMyProsMenu(active: string): SectionNavConfig {
+  const fresh = useNewUser() === 'homeowner';
+  const { rows, counts } = useMyPros(fresh);
+  const base = screenPath('C56');
+  const count: Record<string, number> = { all: rows.length, ...counts };
+  return {
+    label: 'My Pros menu',
+    title: 'My Pros',
+    subtitle: 'Your Pro Network',
+    icon: 'star',
+    groups: [
+      { items: MY_PROS_PAGES.map((p) => ({ key: p.id, label: p.label, icon: p.icon, to: `${base}?view=pros&tab=${p.id}`, count: count[p.id] || undefined, active: active === p.id })) },
+      { rule: true, items: [{ key: 'recommend', label: 'Recommend a Pro', icon: 'megaphone', to: `${screenPath('C90')}?from=pros`, active: active === 'recommend' }] },
+    ],
+  };
 }

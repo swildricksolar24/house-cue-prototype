@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useMyProsMenu } from './_pro-network-views';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -42,6 +43,9 @@ export default function RecommendVendor(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
   const fromContributions = useSearchParams()[0].get('from') === 'contributions';
+  // Review change: opened from My Pros' side menu (?from=pros) it stays under My Pros, with that menu
+  const fromPros = useSearchParams()[0].get('from') === 'pros';
+  const prosMenu = useMyProsMenu('recommend');
   // Review change: the new homeowner (prototype/newUser.ts) has hired no one yet, so "From my jobs" lists no pros (a
   // muted "Pros you hire show up here" note instead, and its Recommend button is off), the page opens on "Not on
   // HouseCue", and every field starts blank. The helper menu's fill-in (New homeowner) fills that not-on-HouseCue form.
@@ -180,7 +184,7 @@ export default function RecommendVendor(_: ScreenProps) {
   return (
     // Review change: Recommend a Pro is a button on Find a Pro, so it sits under Find a Pro; opened from My
     // contributions (C91, ?from=contributions) it stays under Account with its way back
-    <WebShell nav={fromContributions ? 'account' : 'findPro'}>
+    <WebShell nav={fromContributions ? 'account' : fromPros ? 'pros' : 'findPro'} section={fromPros ? prosMenu : undefined}>
       <div className="hc-web">
         {fromContributions && (
           <button type="button" className="hc-c90-back" onClick={() => flow.go('C91')}>

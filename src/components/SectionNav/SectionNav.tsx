@@ -27,7 +27,7 @@ export type SectionNavItem = {
   data?: Record<string, string>;
 };
 
-export type SectionNavGroup = { heading?: string; items: SectionNavItem[] };
+export type SectionNavGroup = { heading?: string; /** A line above the group (open or folded) */ rule?: boolean; items: SectionNavItem[] };
 
 export type SectionNavConfig = {
   /** Names the menu for screen readers ("Property menu") */
@@ -143,7 +143,8 @@ export function SectionNav({ config, collapsed, onToggle }: { config: SectionNav
       {config.groups.map((g, i) => (
         <div key={g.heading ?? i} className="hc-section-nav__group">
           {g.heading && !collapsed && <p className="hc-section-nav__heading">{g.heading}</p>}
-          {g.heading && collapsed && i > 0 && <hr className="hc-section-nav__rule" />}
+          {g.rule && i > 0 && <hr className="hc-section-nav__rule hc-section-nav__rule--full" />}
+          {g.heading && !g.rule && collapsed && i > 0 && <hr className="hc-section-nav__rule" />}
           <ul className="hc-section-nav__items">{g.items.map(row)}</ul>
         </div>
       ))}

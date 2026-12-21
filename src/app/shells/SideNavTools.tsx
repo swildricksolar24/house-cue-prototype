@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../components/Icon/Icon';
-import { setExplainerMode, useExplainerMode } from '../prototype/explainer';
 import { useNewUser } from '../prototype/newUser';
-import { usePrototype } from '../prototype/PrototypeContext';
 import { useAccountSettingsPath } from './AccountSwitcher';
 import { HelpMenuButton } from './HelpMenu';
 import { useUnseen, type NewsKey } from './navNews';
@@ -84,25 +82,20 @@ export function SideNavTop({ tools, after }: { tools: TopTool[]; /** After the i
 
 /**
  * Review change: icon buttons at the bottom of the web side menu, before the collapse button: Help (it opens the Help
- * menu, shells/HelpMenu.tsx, and is highlighted on C32), Explainer (Explainer Mode on or off, the same switch as in the
- * Help menu), Settings (the open account's settings page, C34 or V24) and Dark (dark mode on or off). Messages and
- * Calendar moved to the top row (SideNavTop).
+ * menu, shells/HelpMenu.tsx, and is highlighted on C32) and Settings (the open account's settings page, C34 or V24).
+ * Messages and Calendar moved to the top row (SideNavTop). Review change: no Explainer or Dark icons here; both switches
+ * are in the account menu.
  */
 export function SideNavTools({ helpTo, helpActive = false, settingsActive = false }: { helpTo?: string; helpActive?: boolean; settingsActive?: boolean }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { theme, setTheme } = usePrototype();
-  const explaining = useExplainerMode();
   const settings = useAccountSettingsPath();
   const onSettings = settingsActive || pathname === settings;
   const onHelp = helpActive || (!!helpTo && pathname === helpTo.split('?')[0]);
-  const dark = theme === 'dark';
   return (
     <>
       {helpTo && <HelpMenuButton active={onHelp} />}
-      <ToolButton label="Explainer Mode" icon="visibility" pressed={explaining} note={explaining ? 'On' : 'Off'} onClick={() => setExplainerMode(!explaining)} />
       <ToolButton label="Settings" icon="settings" on={onSettings} onClick={() => navigate(settings)} />
-      <ToolButton label="Dark Mode" icon={dark ? 'light-mode' : 'dark-mode'} pressed={dark} note={dark ? 'On' : 'Off'} onClick={() => setTheme(dark ? 'light' : 'dark')} />
     </>
   );
 }

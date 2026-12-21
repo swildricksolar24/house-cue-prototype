@@ -17,7 +17,7 @@ import { useTasks } from './_tasks';
 import { useDocEditsChanged } from './_doc-edits';
 import { useProjectCount } from './_tenant-jobs-list';
 
-export type PropertyMenuKey = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'budget' | 'documents' | 'suggestions' | 'people' | 'settings' | 'messages' | 'calendar';
+export type PropertyMenuKey = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'budget' | 'documents' | 'suggestions' | 'people' | 'settings' | 'messages' | 'calendar' | 'quotes';
 
 /**
  * Review change: a property's section menu (shells/SectionNav, beside the main menu on the web): its pages, which were the
@@ -54,17 +54,16 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
     count,
     active: active === key,
   });
-  const tools: SectionNavItem[] = [
-    ...(hasRecords && !off ? [{ ...page('suggestions', 'Suggestions', 'agent', waiting), countLabel: `${waiting} waiting` }] : []),
-    ...(onlyHome
-      ? []
-      : ([
-          { key: 'messages', label: 'Messages', icon: 'chat', to: forHome(homeownerPaths.messages), active: active === 'messages', alert: hasRecords && newMessages && active !== 'messages' },
-          { key: 'calendar', label: 'Calendar', icon: 'schedule', to: forHome(homeownerPaths.calendar), active: active === 'calendar' },
-        ] as SectionNavItem[])),
-    { ...page('people', 'People', 'users', peopleCount), countLabel: `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` },
-    page('settings', 'Property Settings', 'settings'),
-  ];
+  // Review change: with several properties, the property's Messages, Calendar and Quotes come first, then a line, then its
+  // pages (Suggestions, People and Property Settings after Documents; no Tools heading). With one, those three are the
+  // main menu's, so only the pages.
+  const talk: SectionNavItem[] = onlyHome
+    ? []
+    : [
+        { key: 'messages', label: 'Messages', icon: 'chat', to: forHome(homeownerPaths.messages), active: active === 'messages', alert: hasRecords && newMessages && active !== 'messages' },
+        { key: 'calendar', label: 'Calendar', icon: 'schedule', to: forHome(homeownerPaths.calendar), active: active === 'calendar' },
+        { key: 'quotes', label: 'Quotes', icon: 'orders', to: forHome(homeownerPaths.quotes), active: active === 'quotes' },
+      ];
   const menu: SectionNavConfig = {
     label: 'Property menu',
     title: home.address,
@@ -76,7 +75,9 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
     icon: 'house',
     back: homes.length > 1 ? { label: 'All Properties', to: propertiesPath() } : undefined,
     groups: [
+      ...(talk.length ? [{ items: talk }] : []),
       {
+        rule: talk.length > 0,
         items: [
           page('property', 'Details', 'information'),
           page('rooms', 'Rooms', 'home', hasRecords ? loadRooms(fresh).length : undefined),
@@ -85,9 +86,11 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
           page('jobs', 'Projects', 'tasks', (hasRecords ? projectCount : 0) + rentalProjectCount(fresh, home.id) || undefined),
           page('budget', 'Budget', 'dollar-sign'),
           page('documents', 'Documents', 'document', hasRecords ? homeDocCount(fresh) : undefined),
+          ...(hasRecords && !off ? [{ ...page('suggestions', 'Suggestions', 'agent', waiting), countLabel: `${waiting} waiting` }] : []),
+          { ...page('people', 'People', 'users', peopleCount), countLabel: `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` },
+          page('settings', 'Property Settings', 'settings'),
         ],
       },
-      { heading: 'Tools', items: tools },
     ],
     footer: off ? undefined : [{ key: 'emergency', label: 'Report Emergency', icon: 'warning', tone: 'danger', onClick: () => navigate(screenPath('C22', 'homeowner')) }],
   };

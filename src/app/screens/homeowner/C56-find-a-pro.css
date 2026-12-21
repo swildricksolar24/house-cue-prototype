@@ -33,3 +33,10 @@
   align-items: start;
   gap: var(--hc-space-5);
 }
+
+/* Review change: beside My Pros' side menu the title is the page shown (All Pros, Favorites…) */
+.hc-c56-title--one { display: none; }
+@media (min-width: 768px) {
+  .hc-web-shell--sectioned .hc-c56-title--all { display: none; }
+  .hc-web-shell--sectioned .hc-c56-title--one { display: inline; }
+}
