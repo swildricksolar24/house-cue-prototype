@@ -20,11 +20,14 @@ import { homeTab, type HomeTab } from './_home-links';
  * (on the property's page), else on Details.
  */
 const place = (h: AccountHome) => `${h.city}${h.zip ? ` ${h.zip}` : ''}`;
+/** Review change: the whole address on one line (under a nickname) */
+const fullAddress = (h: AccountHome) => `${h.address}, ${place(h)}`;
 
 /**
  * Review change: how a property is named in its menu and the pull-down, the same everywhere: a status dot (green active,
- * grey inactive) and the street address; the nickname, when there is one; the city and zip; its Property Type and your
- * role, each with an icon; then an Inactive pill, when it is.
+ * grey inactive) and its name: the nickname, when there is one, with the whole address under it in the small grey text
+ * (else the street address, with the city and zip under it); its Property Type and your role, each with an icon; then
+ * an Inactive pill, when it is.
  */
 function PropertyLabel({ home, fresh, off }: { home: AccountHome; fresh: boolean; off?: InactiveInfo }) {
   const nick = getNickname(fresh, home.id);
@@ -35,11 +38,10 @@ function PropertyLabel({ home, fresh, off }: { home: AccountHome; fresh: boolean
       <span className="hc-property-label__top">
         <span className={`hc-property-label__dot${off ? ' hc-property-label__dot--off' : ''}`} title={status} />
         <span className="hc-visually-hidden">{status}: </span>
-        <span className="hc-property-label__address">{home.address}</span>
+        <span className="hc-property-label__name">{nick || home.address}</span>
       </span>
       <span className="hc-property-label__rest">
-        {nick && <span className="hc-property-label__nick">{nick}</span>}
-        <span className="hc-property-label__place">{place(home)}</span>
+        <span className="hc-property-label__place">{nick ? fullAddress(home) : place(home)}</span>
         <span className="hc-property-label__facts">
           {types.length > 0 && (
             <span className="hc-property-label__fact">
@@ -150,7 +152,7 @@ export function PropertySwitcher() {
         className={['hc-account-switcher hc-property-switcher', open && 'is-open'].filter(Boolean).join(' ')}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${home.address}. Switch property`}
+        aria-label={`${getNickname(fresh, home.id) || home.address}. Switch property`}
         onClick={() => setOpen((o) => !o)}
       >
         <PropertyLabel home={home} fresh={fresh} off={inactive[home.id]} />

@@ -21,12 +21,11 @@
   background: var(--hc-success);
 }
 .hc-property-label__dot--off { background: var(--hc-text-muted); }
-.hc-property-label__address { min-width: 0; font: var(--hc-type-medium-semibold); color: var(--hc-text); overflow-wrap: anywhere; }
-.hc-account-menu__item.is-current .hc-property-label__address { color: var(--hc-link); }
+.hc-property-label__name { min-width: 0; font: var(--hc-type-medium-semibold); color: var(--hc-text); overflow-wrap: anywhere; }
+.hc-account-menu__item.is-current .hc-property-label__name { color: var(--hc-link); }
 .hc-property-label__rest .hc-status-pill { align-self: flex-start; margin-top: var(--hc-space-1); }
 .hc-property-label__rest { display: flex; flex-direction: column; gap: 2px; padding-left: calc(8px + var(--hc-space-2)); }
-.hc-property-label__nick { font: var(--hc-type-small-semibold); color: var(--hc-text); overflow-wrap: anywhere; }
-.hc-property-label__place { font: var(--hc-type-small); color: var(--hc-text-muted); }
+.hc-property-label__place { font: var(--hc-type-small); color: var(--hc-text-muted); overflow-wrap: anywhere; }
 .hc-property-label__facts { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
 .hc-property-label__fact { display: flex; align-items: flex-start; gap: var(--hc-space-1); font: var(--hc-type-small); color: var(--hc-text-muted); }
 .hc-property-label__fact .hc-icon { flex-shrink: 0; margin-top: 2px; }
