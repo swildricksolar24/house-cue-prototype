@@ -20,7 +20,7 @@ export const sizeLabel = (bytes?: number) =>
 const extOf = (name: string) => (name.includes('.') ? name.split('.').pop()!.toUpperCase() : 'File');
 
 /** A link as typed, made whole (https:// added), or null when it isn't one */
-function readLink(text: string): string | null {
+export function readLink(text: string): string | null {
   const t = text.trim();
   if (!t) return null;
   try {
@@ -30,7 +30,7 @@ function readLink(text: string): string | null {
     return null;
   }
 }
-const linkName = (href: string) => {
+export const linkName = (href: string) => {
   const u = new URL(href);
   const path = u.pathname === '/' ? '' : u.pathname.replace(/\/$/, '');
   return `${u.hostname.replace(/^www\./, '')}${path}${u.search}`;
@@ -49,7 +49,7 @@ async function fromFile(file: File, id = newId()): Promise<TaskAttachment> {
 }
 
 export const metaOf = (a: TaskAttachment) =>
-  a.kind === 'link' ? 'Web link' : [a.kind === 'image' ? 'Photo' : extOf(a.name), sizeLabel(a.size)].filter(Boolean).join(' · ');
+  a.kind === 'link' ? 'Web link' : a.sizeText ?? [a.kind === 'image' ? 'Photo' : extOf(a.name), sizeLabel(a.size)].filter(Boolean).join(' · ');
 
 /** One attachment's picture: the photo's preview, else a document or link icon */
 export function AttachmentThumb({ a }: { a: TaskAttachment }) {
@@ -68,6 +68,9 @@ export function AttachmentsEditor({
   label = 'Attachments',
   top,
   lead,
+  single = false,
+  accept,
+  onFiles,
 }: {
   value: TaskAttachment[];
   onChange: (v: TaskAttachment[]) => void;
@@ -76,6 +79,15 @@ export function AttachmentsEditor({
   top?: ReactNode;
   /** A button before Add Files (Add Task's Add Notes) */
   lead?: ReactNode;
+  /**
+   * Review change: one file or one link (a document): Add File and Add Link while it's empty; then Replace and Remove,
+   * and a file dropped on the field takes its place
+   */
+  single?: boolean;
+  /** Review change: the file types the picker offers */
+  accept?: string;
+  /** Review change: the files themselves, as they're added or replaced, by attachment id (to keep them, e.g. a document's) */
+  onFiles?: (picked: { id: string; file: File }[]) => void;
 }) {
   const mobile = usePrototype().device === 'mobile';
   const [link, setLink] = useState('');
@@ -87,11 +99,17 @@ export function AttachmentsEditor({
   const replaceInput = useRef<HTMLInputElement>(null);
   const replacing = useRef<string | null>(null);
 
-  const addFiles = async (files: File[]) => onChange([...value, ...(await Promise.all(files.map((f) => fromFile(f))))]);
+  const addFiles = async (files: File[]) => {
+    const picked = single ? files.slice(0, 1) : files;
+    const added = await Promise.all(picked.map((f) => fromFile(f)));
+    onFiles?.(added.map((a, i) => ({ id: a.id, file: picked[i] })));
+    onChange(single ? added : [...value, ...added]);
+  };
   const addLink = () => {
     const href = readLink(link);
     if (!href) return setLinkError('Enter a web address, like example.com/manual.');
-    onChange([...value, { id: newId(), kind: 'link', name: linkName(href), url: href }]);
+    const added: TaskAttachment = { id: newId(), kind: 'link', name: linkName(href), url: href };
+    onChange(single ? [added] : [...value, added]);
     closeLink();
   };
   const replaceFile = async (file?: File) => {
@@ -99,6 +117,7 @@ export function AttachmentsEditor({
     replacing.current = null;
     if (!file || !id) return;
     const next = await fromFile(file, id);
+    onFiles?.([{ id, file }]);
     onChange(value.map((a) => (a.id === id ? next : a)));
   };
   const saveLink = () => {
@@ -128,18 +147,21 @@ export function AttachmentsEditor({
     <div className={['hc-attach', dragDepth > 0 && 'hc-attach--dragging'].filter(Boolean).join(' ')} {...drop}>
       {label && <span className="hc-input__label">{label}</span>}
       {/* Review change (smaller): two buttons, Add Files and Add Link, in place of a drop box and an open link field */}
-      <input ref={browse} type="file" multiple hidden onChange={(e) => (addFiles(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
+      <input ref={browse} type="file" multiple={!single} accept={accept} hidden onChange={(e) => (addFiles(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
       {top}
-      <div className="hc-attach__adds">
-        {lead}
-        <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => browse.current?.click()}>
-          Add Files
-        </Button>
-        <Button variant="secondary" size="small" leadingIcon="link" onClick={() => setLinkOpen(true)} disabled={linkOpen}>
-          Add Link
-        </Button>
-        {dragDepth > 0 && <span className="hc-small hc-muted">Drop to attach</span>}
-      </div>
+      {(!single || value.length === 0) && (
+        <div className="hc-attach__adds">
+          {lead}
+          <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => browse.current?.click()}>
+            {single ? 'Add File' : 'Add Files'}
+          </Button>
+          <Button variant="secondary" size="small" leadingIcon="link" onClick={() => setLinkOpen(true)} disabled={linkOpen}>
+            Add Link
+          </Button>
+          {!mobile && <span className="hc-small hc-muted">{dragDepth > 0 ? 'Drop to attach' : single ? 'or drop a file here' : 'or drop files here'}</span>}
+        </div>
+      )}
+      {single && value.length > 0 && dragDepth > 0 && <span className="hc-small hc-muted">Drop to replace</span>}
       {linkOpen && (
         <div className="hc-attach__link">
           <Input
@@ -170,7 +192,7 @@ export function AttachmentsEditor({
           </div>
         </div>
       )}
-      <input ref={replaceInput} type="file" hidden onChange={(e) => (replaceFile(e.target.files?.[0]), (e.target.value = ''))} />
+      <input ref={replaceInput} type="file" accept={accept} hidden onChange={(e) => (replaceFile(e.target.files?.[0]), (e.target.value = ''))} />
       {value.length > 0 && (
         <ul className="hc-attach__list" aria-label={`${value.length} attached`}>
           {value.map((a) =>

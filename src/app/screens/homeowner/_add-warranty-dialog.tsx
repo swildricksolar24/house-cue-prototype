@@ -5,17 +5,19 @@ import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Select } from '../../../components/Select/Select';
-import { Upload } from '../../../components/Upload/Upload';
 import { FormDialog } from '../../shells/EditDialog';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { COVERAGE, WARRANTY_LENGTHS, WARRANTY_TYPES, warrantyEnd, type Warranty, type WarrantyFile } from './_warranties';
+import { AttachmentsEditor, linkName } from './_task-attachments';
+import type { TaskAttachment } from './_tasks';
 import './_add-warranty-dialog.css';
 
 /**
  * Review change: Add Warranty on an appliance's Warranty tab (and the same pop-up to change one, expired or not). Asks who
  * gives it (Manufacturer – Standard or Extended, Installer, Home Warranty, Other), the provider, when it started and how
  * long it runs, the policy or registration number, what it covers (chips), its terms, and what goes with it: the
- * appliance's documents (tick them), uploaded files (the prototype keeps the name and size) and web links. Not a screen.
+ * appliance's documents (tick them), and files and web links in one field as on a task (Add Files, Add Link, or drop
+ * files on it; the prototype keeps a file's name and size). Not a screen.
  * Review change: easier to read: the fields are in four sections (Warranty Details, Coverage Period, What's Covered,
  * Paperwork) two to a row on the web; Coverage Period says when it ends (worked out from the start date and length, or
  * an End Date when those aren't known) and the title has its Active / Expired pill, both following what's typed.
@@ -75,21 +77,14 @@ export function AddWarrantyDialog({
   const [terms, setTerms] = useState(warranty?.terms ?? '');
   const [coverage, setCoverage] = useState<string[]>(warranty?.coverage ?? []);
   const [docs, setDocs] = useState<string[]>(warranty?.docs ?? []);
-  const [files, setFiles] = useState<WarrantyFile[]>(warranty?.files ?? []);
-  const [links, setLinks] = useState<string[]>(warranty?.links ?? []);
-  const [link, setLink] = useState('');
-  const [linkError, setLinkError] = useState<string>();
+  // Review change: files and web links in one field, as on a task (Add Files, Add Link, or drop files on it)
+  const [attached, setAttached] = useState<TaskAttachment[]>(() => [
+    ...(warranty?.files ?? []).map<TaskAttachment>((f, i) => ({ id: `file-${i}`, kind: 'file', name: f.name, sizeText: f.size })),
+    ...(warranty?.links ?? []).map<TaskAttachment>((l, i) => ({ id: `link-${i}`, kind: 'link', name: linkName(l), url: l })),
+  ]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const clear = (key: string) => errors[key] && setErrors(({ [key]: _, ...rest }) => rest);
   const toggle = (set: (f: (list: string[]) => string[]) => void, v: string) => set((list) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]));
-  const addLink = () => {
-    const url = link.trim();
-    if (!url) return;
-    if (!isUrl(url)) return setLinkError('Enter a web address starting with https://');
-    if (!links.includes(url)) setLinks([...links, url]);
-    setLink('');
-    setLinkError(undefined);
-  };
 
   // When it ends, as typed so far: worked out from the start date and length, else the End Date
   const realType = type === 'Other' ? otherType.trim() : type;
@@ -161,9 +156,8 @@ export function AddWarrantyDialog({
           terms: terms.trim(),
           coverage,
           docs,
-          files,
-          // A link typed but not added yet goes with it
-          links: isUrl(link) && !links.includes(link.trim()) ? [...links, link.trim()] : links,
+          files: attached.filter((a) => a.kind !== 'link').map<WarrantyFile>((a) => ({ name: a.name, size: a.sizeText ?? sizeLabel(a.size ?? 0) })),
+          links: attached.flatMap((a) => (a.kind === 'link' && a.url ? [a.url] : [])),
           // the End Date counts only when the start date and length don't give one
           ...(end && !workedOut && !lifetime ? { end } : {}),
         })
@@ -245,69 +239,12 @@ export function AddWarrantyDialog({
             </fieldset>
           )}
 
-          <div className="hc-warranty-form__group">
-            <span className="hc-input__label">Files</span>
-            <Upload
-              multiple
-              accept=".pdf,.jpg,.jpeg,.png,.heic"
-              hint="The warranty card, certificate or receipt. PDF or photo, up to 25 MB."
-              onFiles={(picked) => setFiles((f) => [...f, ...picked.filter((p) => !f.some((x) => x.name === p.name)).map((p) => ({ name: p.name, size: sizeLabel(p.size) }))])}
-            />
-            {files.length > 0 && (
-              <ul className="hc-warranty-form__list">
-                {files.map((f) => (
-                  <li key={f.name}>
-                    <Icon name="document" size={20} />
-                    <span className="hc-medium">{f.name}</span>
-                    <span className="hc-small hc-muted">{f.size}</span>
-                    <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((x) => x !== f))}>
-                      <Icon name="close-small" size={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="hc-warranty-form__group">
-            <div className="hc-warranty-form__link-row">
-              <Input
-                label="Web Links"
-                placeholder="https://…"
-                type="text"
-                value={link}
-                onValueChange={(v) => {
-                  setLink(v);
-                  setLinkError(undefined);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addLink();
-                  }
-                }}
-                error={linkError}
-              />
-              <Button variant="secondary" size="small" leadingIcon="plus" onClick={addLink}>
-                Add Link
-              </Button>
-            </div>
-            {links.length > 0 && (
-              <ul className="hc-warranty-form__list">
-                {links.map((l) => (
-                  <li key={l}>
-                    <Icon name="information" size={20} />
-                    <a className="hc-medium" href={l} target="_blank" rel="noreferrer">
-                      {l}
-                    </a>
-                    <button type="button" aria-label={`Remove ${l}`} onClick={() => setLinks(links.filter((x) => x !== l))}>
-                      <Icon name="close-small" size={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <AttachmentsEditor
+            label="Files and Links"
+            accept=".pdf,.jpg,.jpeg,.png,.heic"
+            value={attached}
+            onChange={setAttached}
+          />
         </Section>
       </div>
     </FormDialog>
@@ -324,11 +261,15 @@ export function WarrantyDetailsDialog({
   warranty: w,
   onEdit,
   onRemove,
+  onChange,
   onClose,
 }: {
   warranty: Warranty;
   onEdit?: () => void;
   onRemove?: () => void;
+  /** Review change: a paperwork change made right here (a file renamed or deleted, a link changed or deleted, a document
+   *  unlinked), with the line for the activity log */
+  onChange?: (next: Warranty, title: string) => void;
   onClose: () => void;
 }) {
   const end = warrantyEnd(w);
@@ -403,28 +344,44 @@ export function WarrantyDetailsDialog({
         <Section id="hc-warranty-v-paperwork" title="Paperwork">
           {attached ? (
             <ul className="hc-warranty-form__list">
+              {/* Review change: each line can be changed or deleted right here (Edit Warranty still changes it all) */}
               {w.docs.map((d) => (
-                <li key={`doc-${d}`}>
-                  <Icon name="document" size={20} />
-                  <span className="hc-medium">{d}</span>
-                  <span className="hc-small hc-muted">Document</span>
-                </li>
+                <PaperworkRow
+                  key={`doc-${d}`}
+                  icon="document"
+                  name={d}
+                  meta="Document"
+                  removeLabel="Unlink"
+                  removeNote="It stays in Documents."
+                  onRemove={onChange && (() => onChange({ ...w, docs: w.docs.filter((x) => x !== d) }, `Unlinked ${d} from the ${w.provider} warranty`))}
+                />
               ))}
               {w.files.map((f) => (
-                <li key={`file-${f.name}`}>
-                  <Icon name="document" size={20} />
-                  <span className="hc-medium">{f.name}</span>
-                  <span className="hc-small hc-muted">{f.size}</span>
-                </li>
+                <PaperworkRow
+                  key={`file-${f.name}`}
+                  icon="document"
+                  name={f.name}
+                  meta={f.size}
+                  editLabel="File name"
+                  removeLabel="Delete"
+                  check={(v) => (!v ? 'Enter a file name' : v !== f.name && w.files.some((x) => x.name === v) ? 'Another file has this name' : undefined)}
+                  onRename={onChange && ((v) => onChange({ ...w, files: w.files.map((x) => (x === f ? { ...x, name: v } : x)) }, `Renamed ${f.name} on the ${w.provider} warranty`))}
+                  onRemove={onChange && (() => onChange({ ...w, files: w.files.filter((x) => x !== f) }, `Deleted ${f.name} from the ${w.provider} warranty`))}
+                />
               ))}
               {w.links.map((l) => (
-                <li key={`link-${l}`}>
-                  <Icon name="information" size={20} />
-                  <a className="hc-medium" href={l} target="_blank" rel="noreferrer">
-                    {l}
-                  </a>
-                  <span className="hc-small hc-muted">Web link</span>
-                </li>
+                <PaperworkRow
+                  key={`link-${l}`}
+                  icon="link"
+                  name={l}
+                  href={l}
+                  meta="Web link"
+                  editLabel="Web address"
+                  removeLabel="Delete"
+                  check={(v) => (!isUrl(v) ? 'Enter a web address starting with https://' : v !== l && w.links.includes(v) ? 'This link is already here' : undefined)}
+                  onRename={onChange && ((v) => onChange({ ...w, links: w.links.map((x) => (x === l ? v : x)) }, `Changed a web link on the ${w.provider} warranty`))}
+                  onRemove={onChange && (() => onChange({ ...w, links: w.links.filter((x) => x !== l) }, `Deleted a web link from the ${w.provider} warranty`))}
+                />
               ))}
             </ul>
           ) : (
@@ -433,5 +390,124 @@ export function WarrantyDetailsDialog({
         </Section>
       </div>
     </FormDialog>
+  );
+}
+
+/**
+ * Review change: one line of a warranty's paperwork in its details: the name (a web link opens in a new tab), then Edit
+ * (a file's name, a link's address: the line becomes a box with Save and Cancel; Enter saves, Esc cancels) and Delete
+ * (Unlink for a linked document), which asks in the line first.
+ */
+function PaperworkRow({
+  icon,
+  name,
+  meta,
+  href,
+  editLabel,
+  removeLabel,
+  removeNote,
+  check,
+  onRename,
+  onRemove,
+}: {
+  icon: 'document' | 'link';
+  name: string;
+  meta: string;
+  href?: string;
+  editLabel?: string;
+  removeLabel: string;
+  removeNote?: string;
+  check?: (value: string) => string | undefined;
+  onRename?: (value: string) => void;
+  onRemove?: () => void;
+}) {
+  const [mode, setMode] = useState<'view' | 'edit' | 'confirm'>('view');
+  const [value, setValue] = useState(name);
+  const [error, setError] = useState<string>();
+  const save = () => {
+    const v = value.trim();
+    const problem = check?.(v);
+    if (problem) return setError(problem);
+    if (v !== name) onRename?.(v);
+    setMode('view');
+  };
+  if (mode === 'edit')
+    return (
+      <li className="hc-warranty-paper hc-warranty-paper--edit">
+        <Input
+          label={editLabel ?? 'Name'}
+          hideLabel
+          value={value}
+          autoFocus
+          error={error}
+          onValueChange={(v) => {
+            setValue(v);
+            setError(undefined);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              save();
+            } else if (e.key === 'Escape') {
+              e.stopPropagation();
+              setMode('view');
+            }
+          }}
+        />
+        <Button size="small" onClick={save}>
+          Save
+        </Button>
+        <Button size="small" variant="secondary" onClick={() => setMode('view')}>
+          Cancel
+        </Button>
+      </li>
+    );
+  if (mode === 'confirm')
+    return (
+      <li className="hc-warranty-paper hc-warranty-paper--confirm" role="group" aria-label={`${removeLabel} ${name}`}>
+        <Icon name={icon} size={20} />
+        <span className="hc-medium">
+          {removeLabel} {name}?{removeNote && <span className="hc-small hc-muted"> {removeNote}</span>}
+        </span>
+        <Button size="small" variant="destructive" onClick={onRemove}>
+          {removeLabel}
+        </Button>
+        <Button size="small" variant="secondary" onClick={() => setMode('view')}>
+          Cancel
+        </Button>
+      </li>
+    );
+  return (
+    <li className="hc-warranty-paper">
+      <Icon name={icon} size={20} />
+      {href ? (
+        <a className="hc-medium" href={href} target="_blank" rel="noreferrer">
+          {name}
+        </a>
+      ) : (
+        <span className="hc-medium">{name}</span>
+      )}
+      <span className="hc-small hc-muted">{meta}</span>
+      {onRename && (
+        <button
+          type="button"
+          className="hc-warranty-paper__tool"
+          aria-label={`Edit ${name}`}
+          title="Edit"
+          onClick={() => {
+            setValue(name);
+            setError(undefined);
+            setMode('edit');
+          }}
+        >
+          <Icon name="edit" size={16} />
+        </button>
+      )}
+      {onRemove && (
+        <button type="button" className="hc-warranty-paper__tool" aria-label={`${removeLabel} ${name}`} title={removeLabel} onClick={() => setMode('confirm')}>
+          <Icon name={removeLabel === 'Unlink' ? 'close-small' : 'delete'} size={16} />
+        </button>
+      )}
+    </li>
   );
 }

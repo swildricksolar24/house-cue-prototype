@@ -34,7 +34,15 @@ export type TaskPriority = 'High' | 'Normal' | 'Low';
 export const PRIORITIES: TaskPriority[] = ['High', 'Normal', 'Low'];
 export const PRIORITY_RANK: Record<TaskPriority, number> = { High: 0, Normal: 1, Low: 2 };
 /** Review change: what's attached to a task: photos (a small preview kept), other files (name and size) and web links */
-export type TaskAttachment = { id: string; kind: 'image' | 'file' | 'link'; name: string; size?: number; url?: string };
+export type TaskAttachment = {
+  id: string;
+  kind: 'image' | 'file' | 'link';
+  name: string;
+  size?: number;
+  url?: string;
+  /** Review change: a line in place of the size, for a file kept elsewhere (a warranty's "210 KB", "Sample document") */
+  sizeText?: string;
+};
 export type TaskSource = 'Maintenance plan' | 'Added by you' | 'Suggested by a pro' | 'Suggested by the Agent' | 'From a project';
 /** Review change: where a task came from, in a word (the Tasks list's From column and filter), and its icon */
 export const SOURCE_SHORT: Record<TaskSource, string> = {

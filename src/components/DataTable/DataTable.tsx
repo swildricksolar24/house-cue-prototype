@@ -485,6 +485,21 @@ export function DataTable<R>({
             onClick={() => setSortOpen((o) => !o)}
             onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && setSortOpen(false)}
           />
+          {/* Review change: once sorted, a blue X at the button's top right (where Filter shows its count) clears the sort */}
+          {sort && (
+            <button
+              type="button"
+              className="hc-dt__badge hc-dt__badge--clear"
+              aria-label="Clear sort"
+              title="Clear sort"
+              onClick={() => {
+                setSort(null);
+                setSortOpen(false);
+              }}
+            >
+              <Icon name="close-small" size={16} />
+            </button>
+          )}
           {sortOpen && (
             <div className="hc-dt__menu" role="dialog" aria-label={`Sort ${label}`} onKeyDown={(e) => e.key === 'Escape' && setSortOpen(false)}>
               <fieldset className="hc-dt__group">

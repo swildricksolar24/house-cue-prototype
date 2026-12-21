@@ -27,6 +27,7 @@ import { findItem, homeItemsFor, isAddedItem, listOrder, loadItemExtras, saveIte
 import { planTaskId, savedItemTasks } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
 import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
+import { applyDocEdits, useDocEditsChanged } from './_doc-edits';
 import { DocumentsTable } from './_documents-table';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
@@ -375,7 +376,7 @@ function ItemPage(_: ScreenProps) {
   // The warranty that came with the appliance, in the same shape as the homeowner's own: its kind of cover becomes the
   // type (Workmanship → Installer) or the terms (a part, e.g. Compressor), its end month the end date (the month's last
   // day); its documents are the appliance's warranty documents
-  const sampleWarranty: Warranty | null = warranty ? fromSampleWarranty(warranty, (details?.documents ?? []).filter((d) => d.tag === 'Warranty').map((d) => d.title)) : null;
+  const sampleWarranty: Warranty | null = warranty ? fromSampleWarranty(warranty, applyDocEdits(details?.documents ?? []).filter((d) => d.tag === 'Warranty').map((d) => d.title)) : null;
   const allWarranties = [...warranties, ...(sampleWarranty ? [sampleWarranty] : [])];
   const addWarranty = addButton('Add Warranty', () => setWarrantyDialog('new'));
   const warrantyBody = allWarranties.length
@@ -400,8 +401,10 @@ function ItemPage(_: ScreenProps) {
   // dialog with Linked to set to this item; what's added goes at the top and is kept for the tab (item extras)
   // Review change: plus the documents linked to this item (or one of its jobs) with Add Document's Link To, newest first
   useLinkedDocsChanged();
-  const docs = [...docsLinkedToItem(fresh, item.id).map(asDocRow), ...addedDocs, ...(details?.documents ?? [])];
-  const docViewOf = (d: (typeof docs)[number]): DocView => ({ id: 'id' in d && typeof d.id === 'string' ? d.id : `${item.id}-${d.title}`, title: d.title, tag: d.tag, tone: d.tone, for: typeName, meta: d.meta });
+  // Review change: less the deleted documents, with the changed ones renamed or retyped (_doc-edits.ts)
+  useDocEditsChanged();
+  const docs = applyDocEdits([...docsLinkedToItem(fresh, item.id).map(asDocRow), ...addedDocs, ...(details?.documents ?? [])]);
+  const docViewOf = (d: (typeof docs)[number]): DocView => ({ id: 'id' in d && typeof d.id === 'string' ? d.id : `${item.id}-${d.title}`, title: d.title, tag: d.tag, tone: d.tone as StatusTone, for: typeName, meta: d.meta, editKey: d.editKey });
   const docViews = docs.map(docViewOf);
   // Review change: the pop-up's Previous and Next go through this appliance's documents in the order the table shows them
   const [docOrder, setDocOrder] = useState<string[]>([]);
@@ -442,6 +445,12 @@ function ItemPage(_: ScreenProps) {
         setViewing(null);
       }}
       onRemove={() => setConfirmRemove(viewing)}
+      // Review change: a file renamed or deleted, a link changed or deleted, or a document unlinked right in the details
+      onChange={(w, title) => {
+        const known = warranties.some((x) => x.id === w.id);
+        saveWarranties(known ? warranties.map((x) => (x.id === w.id ? w : x)) : [w, ...warranties], title);
+        setViewing(w);
+      }}
       onClose={() => setViewing(null)}
     />
   ) : warrantyDialog && (

@@ -27,7 +27,17 @@ export type LinkTarget = {
 export type LinkOption = LinkTarget & { sub?: string };
 export type LinkGroup = { group: string; options: LinkOption[] };
 
-export type LinkedDoc = { id: string; title: string; type: string; size: string; added: string; links: LinkTarget[] };
+export type LinkedDoc = {
+  id: string;
+  title: string;
+  type: string;
+  /** The file's size, "Web link" for a link, or the line a relinked sample document had */
+  size: string;
+  added: string;
+  links: LinkTarget[];
+  /** Review change: a document that's a web link (Add Document's Add Link) */
+  url?: string;
+};
 
 export const NEW_LINKED_DOCS_KEY = 'hc-new-owner-linked-docs';
 const DEMO_LINKED_DOCS_KEY = 'hc-owner-linked-docs';
@@ -38,11 +48,23 @@ export const linkKey = (l: Pick<LinkTarget, 'kind' | 'id'>) => `${l.kind}:${l.id
 
 export const loadLinkedDocs = (fresh: boolean): LinkedDoc[] => loadJson<LinkedDoc[]>('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, []);
 
-export function addLinkedDoc(fresh: boolean, doc: Omit<LinkedDoc, 'id' | 'added'>): LinkedDoc {
-  const saved: LinkedDoc = { ...doc, id: `doc-${Date.now().toString(36)}`, added: 'added today' };
+export function addLinkedDoc(fresh: boolean, doc: Omit<LinkedDoc, 'id' | 'added'>, added = 'added today'): LinkedDoc {
+  const saved: LinkedDoc = { ...doc, id: `doc-${Date.now().toString(36)}`, added };
   saveJson('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, [saved, ...loadLinkedDocs(fresh)]);
   signal.emit();
   return saved;
+}
+
+/** Review change: changes a document added with Add Document (its name, type or links; _doc-edits.ts) */
+export function updateLinkedDoc(fresh: boolean, id: string, patch: Partial<Pick<LinkedDoc, 'title' | 'type' | 'links' | 'url' | 'size'>>) {
+  saveJson('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, loadLinkedDocs(fresh).map((d) => (d.id === id ? { ...d, ...patch } : d)));
+  signal.emit();
+}
+
+/** Review change: takes documents added with Add Document away (Delete; _doc-edits.ts) */
+export function removeLinkedDocs(fresh: boolean, ids: string[]) {
+  saveJson('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, loadLinkedDocs(fresh).filter((d) => !ids.includes(d.id)));
+  signal.emit();
 }
 
 /** What a document is for, in a list's For column: "Kitchen, Dishwasher", or Whole Home */

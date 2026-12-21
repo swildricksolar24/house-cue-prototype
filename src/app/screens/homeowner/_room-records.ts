@@ -9,6 +9,7 @@ import type { TaskIconKind } from './_task-icon';
 import type { HistoryKind } from './_item-details';
 import { roomNames, type Room } from './_rooms';
 import { asDocRow, docsLinkedToRoom, linkedLabel } from './_linked-docs';
+import { applyDocEdits } from './_doc-edits';
 
 /**
  * Review change: what a room's page (C64) lists besides its materials: the documents and jobs of the room, gathered
@@ -17,7 +18,7 @@ import { asDocRow, docsLinkedToRoom, linkedLabel } from './_linked-docs';
  */
 
 /** A document on the room's Documents tab; `itemId` when it belongs to one of the room's appliances (it opens that item) */
-export type RoomDocRow = { key: string; title: string; meta: string; tag: string; tone: TaskRowTagTone; for: string; itemId?: string; /** A document added with Add Document: its id (its kept file) */ id?: string };
+export type RoomDocRow = { key: string; title: string; meta: string; tag: string; tone: TaskRowTagTone; for: string; itemId?: string; /** A document added with Add Document: its id (its kept file) */ id?: string; /** Review change: what changes and deletions know it by (_doc-edits.ts) */ editKey?: string };
 
 export const docTone = (type: string): TaskRowTagTone =>
   ['Receipt', 'Warranty'].includes(type) ? 'success' : type === 'Inspection' ? 'warning' : 'info';
@@ -44,7 +45,8 @@ export function roomDocs(room: Room, items: HomeItem[], fresh: boolean): RoomDoc
     for: linkedLabel(d.links),
     itemId: d.links.map((l) => (l.kind === 'item' ? l.id : l.itemId)).find((id) => !!id && ids.includes(id)),
   }));
-  return [...linked, ...own, ...ofItems];
+  // Review change: less the deleted documents, with the changed ones renamed or retyped (_doc-edits.ts)
+  return applyDocEdits([...linked, ...own, ...ofItems]).map((d) => ({ ...d, tone: d.tone as TaskRowTagTone }));
 }
 
 /**

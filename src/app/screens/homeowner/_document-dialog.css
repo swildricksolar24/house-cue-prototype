@@ -73,3 +73,11 @@
 
 /* Review change: what the last bulk Download or Share did, over the table (useDocBulk) */
 .hc-doc-bulk-note { margin: 0; padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-sm); background: var(--hc-success-bg); color: var(--hc-text); }
+
+/* Review change: Details with the edit icon at its right */
+.hc-doc-details-head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-doc-details-head .hc-warranty-section__title { margin: 0; }
+
+/* Review change: a web-link document in the preview: the link icon, the address, "opens in a new tab" */
+.hc-doc-linkcard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--hc-space-2); min-height: 240px; padding: var(--hc-space-5); color: var(--hc-text-muted); text-align: center; overflow-wrap: anywhere; }
+.hc-doc-linkcard .hc-medium { color: var(--hc-text); }

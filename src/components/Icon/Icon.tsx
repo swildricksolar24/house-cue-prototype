@@ -24,6 +24,7 @@ import './Icon.css';
 // Review change: + tour (a flag), checklist, sparkle (What's New), bug (Report a Problem), lightbulb (Send Feedback) and
 // keyboard, Material style, not in Figma, for the Help menu; play (a play arrow, outlined) and school (a graduation cap)
 // for the Resource Hub.
+// Review change: + print (a printer, Material style, not in Figma), for Print in the document pop-up.
 // Review change: + link (two chain links, Material style, not in Figma), for a web link attached to a task.
 const raw = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
 
@@ -41,7 +42,7 @@ export type IconName =
   | 'close-small' | 'credit-card' | 'dark-mode' | 'dashboard' | 'data' | 'delete' | 'devices' | 'download' | 'document' | 'dollar-sign' | 'edit'
   | 'email' | 'error' | 'filter' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'light-mode' | 'link' | 'location' | 'lock' | 'logout' | 'more' | 'warning' | 'notification'
   | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'read' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'share' | 'shield' | 'sort' | 'star'
-  | 'success' | 'tasks' | 'users' | 'visibility' | 'tour' | 'checklist' | 'sparkle' | 'bug' | 'lightbulb' | 'keyboard' | 'play' | 'school';
+  | 'success' | 'tasks' | 'users' | 'visibility' | 'tour' | 'checklist' | 'sparkle' | 'bug' | 'lightbulb' | 'keyboard' | 'play' | 'school' | 'print';
 
 export type IconProps = {
   name: IconName;

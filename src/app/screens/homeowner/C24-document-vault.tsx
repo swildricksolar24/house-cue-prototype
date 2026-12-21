@@ -16,19 +16,20 @@ import { homeItems } from '../../data/sample';
 import type { ScreenProps } from '../registry';
 import { itemDetails } from './_item-details';
 import { AddDocumentDialog } from './_c24-add-document';
-import { asDocRow, linkedLabel, loadLinkedDocs } from './_linked-docs';
+import { asDocRow, linkedLabel, loadLinkedDocs, type LinkedDoc } from './_linked-docs';
 import { EmailImportDialog } from './_c24-email-import';
 import { NeedsReviewBanner } from './_needs-review';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { useEmbedded } from '../../shells/Embedded';
 import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
+import { applyDocEdits, useDocEditsChanged } from './_doc-edits';
 import { DocumentsTable, type DocTableRow } from './_documents-table';
 import { TableActionsRow, TableAddButton } from '../../../components/DataTable/DataTable';
 import './C24-document-vault.css';
 
 /** `item` and `details` are the web table's For and Details columns (review change: was one webMeta line) */
-type Doc = { id: string; title: string; meta: string; item: string; details: string; tag: string; tone: TaskRowTagTone | 'neutral'; mobile: boolean; /** The appliance it's for, when it's one (Open Appliance) */ itemId?: string };
+type Doc = { id: string; title: string; meta: string; item: string; details: string; tag: string; tone: TaskRowTagTone | 'neutral'; mobile: boolean; /** The appliance it's for, when it's one (Open Appliance) */ itemId?: string; /** Review change: what changes and deletions know it by (_doc-edits.ts) */ editKey?: string };
 
 /** Invented sample docs from the Figma frames */
 const DOCS: Doc[] = [
@@ -63,19 +64,22 @@ DOCS.push(
  * Review change: the documents added on an item's Documents tab (C23, kept in _items.ts item extras), newest first, for
  * the item they belong to ("Water heater · 234 KB · added today")
  */
+/** A document added with Add Document (or a relinked sample) as a row */
+const fromLinked = (d: LinkedDoc): Doc => ({
+  id: d.id,
+  title: d.title,
+  meta: `${linkedLabel(d.links)} · ${d.added}`,
+  item: linkedLabel(d.links),
+  details: `${d.size} · ${d.added}`,
+  tag: d.type,
+  tone: asDocRow(d).tone,
+  mobile: true,
+  itemId: d.links.map((l) => (l.kind === 'item' ? l.id : l.itemId)).find((id) => !!id),
+});
+
 const itemTabDocs = (fresh: boolean): Doc[] => [
   // Review change: first the documents added with Add Document, kept with their links (_linked-docs.ts)
-  ...loadLinkedDocs(fresh).map<Doc>((d) => ({
-    id: d.id,
-    title: d.title,
-    meta: `${linkedLabel(d.links)} · ${d.added}`,
-    item: linkedLabel(d.links),
-    details: `${d.size} · ${d.added}`,
-    tag: d.type,
-    tone: asDocRow(d).tone,
-    mobile: true,
-    itemId: d.links.map((l) => (l.kind === 'item' ? l.id : l.itemId)).find((id) => !!id),
-  })),
+  ...loadLinkedDocs(fresh).map(fromLinked),
   ...homeItemsFor(fresh).flatMap((i) =>
     (loadItemExtras(fresh, i.id).docs ?? []).map<Doc>((d, n) => ({
       id: `${i.id}-added-${n}`,
@@ -98,8 +102,25 @@ const WEB_FILTERS = [...MOBILE_FILTERS, 'Permits', 'Invoices'];
 const matches = (filter: string, d: Doc) => filter === 'All' || d.tag === filter.replace(/s$/, '');
 
 /** Review change: how many documents the property has (its page's summary line, C95): these, plus the ones added to rooms */
+// Review change: less the deleted ones (_doc-edits.ts)
 export const homeDocCount = (fresh: boolean) =>
-  itemTabDocs(fresh).length + (fresh ? 0 : DOCS.length) + loadRooms(fresh).reduce((n, r) => n + (r.docs?.length ?? 0), 0);
+  applyDocEdits([...itemTabDocs(fresh), ...(fresh ? [] : DOCS)]).length + loadRooms(fresh).reduce((n, r) => n + applyDocEdits(r.docs ?? []).length, 0);
+
+/**
+ * Review change: the documents as they are now: an added one's For and line from where it's kept (Linked To can change
+ * in Edit), less the deleted ones, with the changed ones renamed or retyped
+ */
+const current = (fresh: boolean, list: Doc[]): (Doc & { editKey: string })[] => {
+  const kept = loadLinkedDocs(fresh);
+  // and any of yours not in the list yet (a sample document relinked in Edit becomes one), at the top
+  const fresher = kept.filter((k) => !list.some((d) => d.id === k.id)).map(fromLinked);
+  return applyDocEdits(
+    [...fresher, ...list].map((d) => {
+      const k = d.id.startsWith('doc-') ? kept.find((x) => x.id === d.id) : undefined;
+      return k ? fromLinked(k) : d;
+    }),
+  ).map((d) => ({ ...d, tone: d.tone as Doc['tone'] }));
+};
 
 /**
  * C24 Document vault — Figma mobile 215:12885 (batch 211:6296), web 215:15893 (batch 211:6297).
@@ -132,10 +153,13 @@ export default function DocumentVault(_: ScreenProps) {
   const homeList = homeItemsFor(fresh);
   const itemPopup = useItemPopup();
   const viewingItem = viewing && (viewing.itemId ?? homeList.find((i) => i.name.toLowerCase() === viewing.item.toLowerCase())?.id);
-  const toView = (d: Doc): DocView => ({ id: d.id, title: d.title, tag: d.tag, tone: d.tone, for: d.item, meta: d.details });
+  const toView = (d: Doc): DocView => ({ id: d.id, title: d.title, tag: d.tag, tone: d.tone, for: d.item, meta: d.details, editKey: d.editKey });
+  // Review change: re-reads when a document is changed or deleted
+  useDocEditsChanged();
+  const now = current(fresh, docs);
   // The shared documents table's row for a document, and back
   const asTableRow = (d: Doc): DocTableRow => ({ id: d.id, title: d.title, tag: d.tag, tone: d.tone, for: d.item, details: d.details, meta: d.meta });
-  const byId = (id: string) => docs.find((d) => d.id === id) ?? null;
+  const byId = (id: string): Doc | null => now.find((d) => d.id === id) ?? null;
   // Review change: the documents in the order the table shows them (searched, filtered, sorted), for the pop-up's
   // Previous and Next
   const [order, setOrder] = useState<Doc[]>([]);
@@ -241,7 +265,7 @@ export default function DocumentVault(_: ScreenProps) {
 
   // Review change: the screen's own search box is gone: the shared DataTable below has search (by title, type, for and
   // details), sort, a Filter menu (Type, For) and column reordering; the type chips stay as the quick filter
-  const shown = (docs: Doc[]) => docs.filter((d) => matches(filter, d));
+  const shown = (list: Doc[]) => current(fresh, list).filter((d) => matches(filter, d));
 
   // Review change: on web the documents are a table (Document, Type, For, Details) instead of a list of rows; same
   // filters, search and order. Mobile keeps the list (the DataTable's list layout, with search, filter and Sort by).

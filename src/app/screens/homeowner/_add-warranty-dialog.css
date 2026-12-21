@@ -10,8 +10,13 @@
 .hc-warranty-form__list li { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-2); border-radius: var(--hc-radius-sm); background: var(--hc-page); color: var(--hc-text-muted); }
 .hc-warranty-form__list li > :nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hc-text); }
 .hc-warranty-form__list a { color: var(--hc-link); }
-.hc-warranty-form__list button { display: inline-flex; padding: 4px; border: 0; border-radius: 999px; background: none; color: var(--hc-text-muted); cursor: pointer; }
-.hc-warranty-form__list button:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-warranty-form__list button:not(.hc-button) { display: inline-flex; padding: 4px; border: 0; border-radius: 999px; background: none; color: var(--hc-text-muted); cursor: pointer; }
+.hc-warranty-form__list button:not(.hc-button):hover { background: var(--hc-tint); color: var(--hc-text); }
+/* Review change: a paperwork line in a warranty's details: Edit and Delete at its end; editing, a box with Save and
+   Cancel; deleting, the question with Delete and Cancel */
+.hc-warranty-form__list li.hc-warranty-paper--edit > .hc-input { flex: 1; min-width: 0; }
+.hc-warranty-form__list li.hc-warranty-paper--confirm > :nth-child(2) { white-space: normal; }
+.hc-warranty-paper__tool:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
 .hc-warranty-form__link-row { display: flex; align-items: flex-end; gap: var(--hc-space-2); }
 .hc-warranty-form__link-row > .hc-input { flex: 1; min-width: 0; }
 .hc-warranty-form__link-row > .hc-button { margin-bottom: 6px; }

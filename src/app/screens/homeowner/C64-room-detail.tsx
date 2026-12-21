@@ -24,6 +24,7 @@ import { roomDocs, roomHistory, roomUpcoming } from './_room-records';
 import { planTaskId } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
 import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
+import { useDocEditsChanged } from './_doc-edits';
 import { DocumentsTable } from './_documents-table';
 import type { HistoryKind } from './_item-details';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
@@ -75,9 +76,11 @@ export default function RoomDetail(_: ScreenProps) {
   const room = rooms.find((r) => r.id === params.get('room')) ?? rooms[0] ?? (fresh ? null : SAMPLE_ROOMS[0]);
   // Review change: under any name the room has gone by, so renaming it keeps its appliances
   const items = room ? itemsInRoomOf(room, fresh) : [];
+  // Review change: re-reads when a document is changed or deleted (_doc-edits.ts)
+  useDocEditsChanged();
   const docs = room ? roomDocs(room, items, fresh) : [];
   // Review change: a room document's pop-up view (and its appliance, for Open Appliance); Previous and Next use the same
-  const roomDocView = (d: (typeof docs)[number]): { doc: DocView; itemId?: string } => ({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta }, itemId: d.itemId });
+  const roomDocView = (d: (typeof docs)[number]): { doc: DocView; itemId?: string } => ({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta, editKey: d.editKey }, itemId: d.itemId });
   const upcoming = room ? roomUpcoming(room, items, fresh) : [];
   const done = room ? roomHistory(items) : [];
   const name = room?.name ?? 'Room';

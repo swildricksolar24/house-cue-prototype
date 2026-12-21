@@ -40,6 +40,31 @@ export async function saveDocFile(docId: string, file: File) {
   }
 }
 
+/** Review change: keeps a document's file under another id (a sample document relinked becomes one of yours) */
+export async function moveDocFile(from: string, to: string) {
+  try {
+    const file = (await run('readonly', (s) => s.get(from))) as File | Blob | undefined;
+    if (!file) return;
+    await run('readwrite', (s) => {
+      s.put(file, to);
+    });
+    await deleteDocFile(from);
+  } catch {
+    /* IndexedDB unavailable */
+  }
+}
+
+/** Review change: drops the document's file (Delete) */
+export async function deleteDocFile(docId: string) {
+  try {
+    await run('readwrite', (s) => {
+      s.delete(docId);
+    });
+  } catch {
+    /* IndexedDB unavailable: nothing was kept */
+  }
+}
+
 /** The document's file, if it was kept: a blob URL for this page, its type and name */
 export async function loadDocFile(docId: string): Promise<{ url: string; type: string; name: string } | null> {
   try {

@@ -14,6 +14,7 @@ import { homeItemsFor, useItemsChanged } from './_items';
 import { loadRooms } from './_rooms';
 import { useSuggestionsWaiting } from './_task-suggestions';
 import { useTasks } from './_tasks';
+import { useDocEditsChanged } from './_doc-edits';
 import { useProjectCount } from './_tenant-jobs-list';
 
 export type PropertyMenuKey = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'budget' | 'documents' | 'suggestions' | 'people' | 'settings' | 'messages' | 'calendar';
@@ -31,6 +32,8 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
   const fresh = useNewUser() === 'homeowner';
   const { home, homes, recordsHomeId, inactive } = useCurrentHome();
   useItemsChanged();
+  // Review change: the Documents count follows changes and deletions (_doc-edits.ts)
+  useDocEditsChanged();
   usePeopleChanged();
   useRentalsChanged();
   const hasRecords = home.id === recordsHomeId;
