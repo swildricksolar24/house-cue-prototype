@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { openConvoDock } from '../../messages/dockStore';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -93,6 +94,8 @@ function JobDetail(_: ScreenProps) {
   const [summary, setSummary] = useState(assistant);
 
   const to = (code: string, extra?: string) => proJobPath(code, from, job, extra);
+  // Review change: Message opens this job's conversation with the customer docked on the page (messages/ConvoDock.tsx)
+  const message = () => (rental ? openConvoDock('corinne', 'corinne-sink', 'pro') : openConvoDock('pat', 'pat-wh', 'pro'));
   const jobs = `${screenPath('V11', 'pro')}${from ? `?from=${from}` : ''}`;
   const breadcrumb = <ConsoleBreadcrumb parent="Jobs" parentTo={jobs} current={j.title} />;
 
@@ -133,10 +136,10 @@ function JobDetail(_: ScreenProps) {
         Call
       </button>
     );
-    const message = (
-      <Link className="hc-v12-action hc-focus-ring" to={to('V15')}>
+    const messageAction = (
+      <button type="button" className="hc-v12-action hc-focus-ring" onClick={message}>
         Message
-      </Link>
+      </button>
     );
 
     if (mobile) {
@@ -162,7 +165,7 @@ function JobDetail(_: ScreenProps) {
             <StatusPill label="Rental" tone="info" />
           </div>
           {person('Contact (tenant)', 'Marisol Ortega · 602-555-0148', call)}
-          {person('Payer', 'Mesa Verde Holdings · Corinne V.', message)}
+          {person('Payer', 'Mesa Verde Holdings · Corinne V.', messageAction)}
           <ProKeyValues
             rows={[
               { key: 'Entry notice', value: 'Sent Nov 10 · Arizona 2 days' },
@@ -185,7 +188,7 @@ function JobDetail(_: ScreenProps) {
         breadcrumb={breadcrumb}
         actions={
           <>
-            <Button variant="secondary" onClick={() => navigate(to('V15'))}>
+            <Button variant="secondary" onClick={message}>
               Message
             </Button>
             <Button disabled={confirmed} onClick={() => setConfirmed(true)}>
@@ -220,7 +223,7 @@ function JobDetail(_: ScreenProps) {
             <ProCard title="People">
               <div className="hc-v12-people">
                 {person('Contact (tenant)', 'Marisol Ortega · 602-555-0148', call)}
-                {person('Payer', 'Mesa Verde Holdings · Corinne Vasquez (manager)', message)}
+                {person('Payer', 'Mesa Verde Holdings · Corinne Vasquez (manager)', messageAction)}
                 {person('Payment', 'Held on landlord’s card', null)}
               </div>
             </ProCard>
@@ -307,7 +310,9 @@ function JobDetail(_: ScreenProps) {
           {row('Item passport', 'Rheem 50 gal · 9 yrs · manual')}
           {row('Service history', 'Flushed Mar 2025 by you')}
           {row('Your contract', 'Copperwick Pipe terms.pdf')}
-          {row('Messages', 'Pat L. · 9:12 AM', to('V15'))}
+          <button type="button" className="hc-pro-row-link hc-v12-row-btn" onClick={message}>
+            <ListRow title="Messages" description="Pat L. · 9:12 AM" />
+          </button>
         </div>
         <FieldPaperwork job={job} by="You" />
         <Link className="hc-v12-link hc-focus-ring hc-medium-semibold" to={to('V34')}>
@@ -325,7 +330,7 @@ function JobDetail(_: ScreenProps) {
       breadcrumb={breadcrumb}
       actions={
         <>
-          <Button variant="secondary" onClick={() => navigate(to('V15'))}>
+          <Button variant="secondary" onClick={message}>
             Message
           </Button>
           <Button disabled={confirmed} onClick={primary.run}>

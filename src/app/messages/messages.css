@@ -94,3 +94,50 @@
 
 /* Phone: the message box sits between the page and the tab bar (MobileShell aboveBottom), Ask Agent above it */
 .hc-msgs__dock { flex: none; padding: var(--hc-space-3) var(--hc-space-4); border-top: var(--hc-hairline); background: var(--hc-page); }
+
+/* Review change: the conversation dock (ConvoDock.tsx): one conversation in a panel at the bottom right of the page,
+   above the agent icon (56px, 20px from the corner), so it opens without leaving the page; a sheet over the frame on
+   the phone */
+.hc-dock {
+  position: fixed;
+  right: var(--hc-space-5);
+  bottom: calc(var(--hc-space-5) + 56px + var(--hc-space-3));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 40px));
+  height: min(640px, calc(100vh - 116px));
+  border: 1px solid var(--hc-border);
+  border-radius: var(--hc-radius-lg);
+  background: var(--hc-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  overflow: hidden;
+}
+.hc-dock--mobile { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; width: auto; height: auto; border-radius: var(--hc-radius-lg) var(--hc-radius-lg) 0 0; }
+.hc-dock__head { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-3) var(--hc-space-3) var(--hc-space-3) var(--hc-space-4); border-bottom: var(--hc-hairline); }
+.hc-dock__who { flex: 1 1 auto; min-width: 0; }
+.hc-dock__who > * { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-dock__head .hc-button[aria-pressed='true'] { background: var(--hc-info-bg); color: var(--hc-info); }
+.hc-dock__convo { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-2) var(--hc-space-4); border-bottom: var(--hc-hairline); }
+.hc-dock__convo > :first-child { flex: 1 1 auto; min-width: 0; }
+.hc-dock__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-dock__search { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-2) var(--hc-space-4); border-bottom: var(--hc-hairline); }
+.hc-dock__search > :first-child { flex: 1 1 auto; min-width: 0; }
+.hc-dock__search > span { flex: none; }
+.hc-dock__thread { flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; padding: var(--hc-space-4); overflow: auto; }
+.hc-dock__files { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--hc-space-4); min-height: 0; padding: var(--hc-space-4); overflow: auto; }
+.hc-dock__group { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-dock__group > h3 { margin: 0; }
+.hc-dock__group > p { margin: 0; }
+.hc-dock__shared { display: flex; flex-direction: column; gap: var(--hc-space-2); margin: 0; padding: 0; list-style: none; }
+.hc-dock__shared > li { display: flex; align-items: center; gap: var(--hc-space-3); }
+.hc-dock__shared a { color: var(--hc-link); overflow-wrap: anywhere; }
+.hc-dock__thumb { flex: none; width: 88px; border-radius: var(--hc-radius-sm); }
+.hc-dock__file { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 88px; height: 64px; border-radius: var(--hc-radius-sm); background: var(--hc-tint); color: var(--hc-text-muted); }
+.hc-dock__note { margin: 0 var(--hc-space-4); }
+.hc-dock__closed { margin: 0 var(--hc-space-4) var(--hc-space-2); }
+.hc-dock__compose { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-3) var(--hc-space-4) var(--hc-space-2); border-top: var(--hc-hairline); }
+.hc-dock__compose > :first-child { flex: 1 1 auto; min-width: 0; }
+.hc-dock__all { align-self: flex-start; margin: 0 var(--hc-space-4) var(--hc-space-3); padding: var(--hc-space-1) 0; border: 0; background: none; color: var(--hc-link); font: inherit; text-decoration: underline; cursor: pointer; }
+/* No agent icon in the pro app: the dock sits in the corner */
+.hc-pro-app .hc-dock { bottom: var(--hc-space-5); height: min(640px, calc(100vh - 40px)); }

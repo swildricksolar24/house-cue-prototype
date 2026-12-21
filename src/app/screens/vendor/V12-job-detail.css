@@ -83,3 +83,6 @@
   border: var(--hc-hairline);
 }
 
+
+/* Review change: the Messages row opens the conversation docked on this page (a button, styled as the row links) */
+.hc-v12-row-btn { width: calc(100% + 2 * var(--hc-space-2)); border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }

@@ -15,6 +15,7 @@ import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { playJobDay } from '../../messages/store';
+import { openConvoDock } from '../../messages/dockStore';
 import type { ScreenProps } from '../registry';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Input } from '../../../components/Input/Input';
@@ -206,7 +207,7 @@ function HomeownerJobTracker({ booked }: { booked?: OwnerJob }) {
         >
           Approve $374
         </Button>
-        <Button size="large" variant="secondary" fullWidth onClick={() => (playJobDay('zephyrline-ac'), flow.go('C19', '?chat=zephyrline&c=zephyrline-ac'))}>
+        <Button size="large" variant="secondary" fullWidth onClick={() => (playJobDay('zephyrline-ac'), openConvoDock('zephyrline', 'zephyrline-ac'))}>
           Ask a question
         </Button>
       </div>

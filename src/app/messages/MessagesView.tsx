@@ -432,7 +432,8 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
   );
 }
 
-function MessageRow({ m, viewer, spanish, moving, others, onMoveOpen, onMove }: { m: Message; viewer: string; spanish?: boolean; moving: boolean; others: Conversation[]; onMoveOpen: () => void; onMove: (to: Conversation) => void }) {
+/** Review change: exported for the conversation dock (ConvoDock.tsx), which passes no other conversations (no Move) */
+export function MessageRow({ m, viewer, spanish, moving, others, onMoveOpen, onMove }: { m: Message; viewer: string; spanish?: boolean; moving: boolean; others: Conversation[]; onMoveOpen: () => void; onMove: (to: Conversation) => void }) {
   if (m.from === 'system') return <p className="hc-small hc-muted hc-msgs__system">{asSeenBy(m.text, viewer)}</p>;
   const mine = m.from === viewer;
   const text = spanish && m.es && !mine ? m.es : m.text;

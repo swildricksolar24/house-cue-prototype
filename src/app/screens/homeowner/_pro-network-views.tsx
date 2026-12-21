@@ -8,6 +8,7 @@ import type { SectionNavConfig } from '../../../components/SectionNav/SectionNav
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { screenPath } from '../../prototype/journeys';
+import { openProChat } from '../../messages/dockStore';
 import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
@@ -423,7 +424,10 @@ function AllProsTable({ rows }: { rows: MyPro[] }) {
         size="small"
         onClick={(e) => {
           e.stopPropagation();
-          navigate(m.hired?.active ? screenPath('C19') : screenPath('C13'));
+          // Review change: Message opens your chat with them docked on this page (messages/ConvoDock.tsx)
+          if (m.hired?.active) {
+            if (!openProChat(m.p.id)) navigate(screenPath('C19'));
+          } else navigate(screenPath('C13'));
         }}
       >
         {m.hired?.active ? 'Message' : m.hired ? 'Hire Again' : 'Ask for a Quote'}

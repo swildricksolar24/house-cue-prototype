@@ -19,6 +19,7 @@ import { screenPath, stepPath } from '../../prototype/journeys';
 import { MobileShell } from '../../shells/MobileShell';
 import { NOT_BUILT } from '../../shells/navPaths';
 import { WebShell } from '../../shells/WebShell';
+import { ConvoDock } from '../../messages/ConvoDock';
 import { AccountSwitcher } from '../../shells/AccountSwitcher';
 import { Card } from '../../../components/Card/Card';
 import { DataTable } from '../../../components/DataTable/DataTable';
@@ -648,6 +649,8 @@ export function ProAppWebPage({
         {children}
         <TitleBack onBack={history.goBack} hidden={!pageBack} />
       </main>
+      {/* Review change: a conversation opened from this page (a job's Message), docked at the bottom right (messages/ConvoDock.tsx) */}
+      <ConvoDock />
     </div>
     </BreadcrumbBackContext.Provider>
   );

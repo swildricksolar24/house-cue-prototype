@@ -6,6 +6,7 @@ import { Input } from '../../components/Input/Input';
 import { screenPath } from '../prototype/journeys';
 import { chatKeyFor, forget, loadMemory, loadThreads, openChat, openChatKey, send, useAgentChatsChanged } from '../prototype/agentChats';
 import { AgentFab } from './AgentFab';
+import { closeConvoDock } from '../messages/dockStore';
 import './AskAgent.css';
 
 /**
@@ -33,7 +34,8 @@ function readPageTitle(scope: Element | null) {
 function useStartChat() {
   const { pathname, search } = useLocation();
   const here = chatKeyFor(pathname, search);
-  return { here, start: (frame: Element | null = null) => openChat(here, { title: readPageTitle(frame), path: `${pathname}${search}` }) };
+  // Review change: the agent's chat and a docked conversation (messages/ConvoDock.tsx) aren't open together
+  return { here, start: (frame: Element | null = null) => (closeConvoDock(), openChat(here, { title: readPageTitle(frame), path: `${pathname}${search}` })) };
 }
 
 /**

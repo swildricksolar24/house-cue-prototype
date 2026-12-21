@@ -44,6 +44,7 @@ import { useSuggestionsWaiting } from '../screens/homeowner/_task-suggestions';
 import { screenPath } from '../prototype/journeys';
 import { useEmbedded } from './Embedded';
 import { AskAgent, AskAgentFab } from './AskAgent';
+import { ConvoDock } from '../messages/ConvoDock';
 import './shells.css';
 
 type WebShellProps<R extends AppRole = 'homeowner'> = {
@@ -459,6 +460,8 @@ export function WebShell<R extends AppRole = 'homeowner'>({
           pages); no longer in the side menus */}
       {activeNav !== 'agent' && <AskAgent />}
       {activeNav !== 'agent' && !fromSetup && <AskAgentFab fixed />}
+      {/* Review change: a conversation opened from this page, docked above the agent icon (messages/ConvoDock.tsx) */}
+      {!fromSetup && <ConvoDock />}
       {picking && (
         <HomePicker
           variant="dropdown"

@@ -7,6 +7,7 @@ import { vendors } from '../../data/sample';
 import { useNavigate } from 'react-router-dom';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
+import { openProChat } from '../../messages/dockStore';
 import type { OwnerJob } from '../../prototype/ownerJobs';
 import { FormDialog } from '../../shells/EditDialog';
 import { Section } from './_add-warranty-dialog';
@@ -88,7 +89,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
       countsAsEdit={false}
       submitLabel={j.stage === 'draft' ? 'Finish Draft' : 'Open Project'}
       cancelLabel="Close"
-      extraAction={j.stage === 'booked' ? { label: 'Message Pro', variant: 'secondary', onClick: () => flow.go('C19') } : undefined}
+      extraAction={j.stage === 'booked' ? { label: 'Message Pro', variant: 'secondary', onClick: () => (j.proName && openProChat(j.proName) ? onClose() : flow.go('C19')) } : undefined}
       onSave={() => navigate(ownerJobHref(j, 'jobs'))}
       onCancel={onClose}
     >

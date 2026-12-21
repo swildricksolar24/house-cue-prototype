@@ -11,6 +11,7 @@ import { useCurrentHome } from '../prototype/HomeContext';
 import { useHomeNickname } from '../prototype/homeNickname';
 import { HomePicker } from './HomePicker';
 import { AskAgent, AskAgentFab } from './AskAgent';
+import { ConvoDock } from '../messages/ConvoDock';
 
 /** Screens with no Ask Agent: the Agent page itself, and the ones before you're signed in (sign-up, onboarding, public pages) */
 const NO_ASK_AGENT = new Set(['C09', 'C01', 'C02', 'C03', 'C04', 'C06', 'C07', 'C39', 'C41', 'C52', 'C53', 'C55', 'C59', 'C85', 'C94', 'X04', 'X05', 'X08', 'X09', 'X10']);
@@ -139,6 +140,8 @@ export function MobileShell<R extends AppRole = 'homeowner'>({
       )}
       {/* Review change: Ask Agent's chat, a sheet over the frame (opened from the floating icon) */}
       {askAgent && <AskAgent mobile />}
+      {/* Review change: a conversation opened from this page, a sheet over the frame (messages/ConvoDock.tsx) */}
+      {!fromSetup && <ConvoDock mobile />}
       {picking && <HomePicker variant="sheet" onClose={() => setPicking(false)} />}
       {/* Review change: an invite from another home's owner (prototype shortcuts → Receive an invite) */}
       <ReceivedInvite />

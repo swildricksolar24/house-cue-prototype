@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
-import { screenPath } from '../prototype/journeys';
+import { openConvoDock } from './dockStore';
 import { ReopenDialog } from './dialogs';
 import { ConvoSummary } from './MessagesView';
 import { chatTitle, convoState, getChat, lastMessage, messagesOf, OWNER, reopenConversation, timeLabel, useMessagesChanged, type Conversation } from './store';
@@ -9,14 +8,13 @@ import './messages.css';
 
 /**
  * Review change: the conversations linked to an appliance (its Conversations tab, C23) or a room (and its appliances,
- * C64): which pro, the quote and project, where it stands, and the last message. Open goes to it in Messages; an
- * inactive one can be reopened here (a question, a warranty claim or a service issue). Not a screen.
+ * C64): which pro, the quote and project, where it stands, and the last message. Open shows it docked on this page
+ * (review change: was Messages; ConvoDock.tsx, with All Messages there); an inactive one can be reopened here (a question, a warranty claim or a service issue). Not a screen.
  */
 export function ConversationsList({ convos, empty }: { convos: Conversation[]; empty: string }) {
   useMessagesChanged();
-  const navigate = useNavigate();
   const [reopening, setReopening] = useState<Conversation | null>(null);
-  const openIn = (c: Conversation) => navigate(`${screenPath('C19')}?chat=${c.chatId}&c=${c.id}`);
+  const openIn = (c: Conversation) => openConvoDock(c.chatId, c.id);
   const sorted = [...convos].sort((a, b) => (lastMessage(b.chatId, OWNER)?.at ?? 0) - (lastMessage(a.chatId, OWNER)?.at ?? 0));
   if (!convos.length) return <p className="hc-medium hc-muted">{empty}</p>;
   return (
