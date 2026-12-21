@@ -67,6 +67,8 @@ type WebShellProps<R extends AppRole = 'homeowner'> = {
    * Find a Pro and Settings get theirs from shells/sectionMenus.tsx. null: none, even there.
    */
   section?: SectionNavConfig | null;
+  /** Review change: false hides the automatic breadcrumb (AutoBreadcrumb), e.g. Recommend a Pro opened from My Pros */
+  crumb?: boolean;
 };
 
 /**
@@ -138,6 +140,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   children,
   className,
   section: sectionProp,
+  crumb = true,
 }: WebShellProps<R>) {
   const navigate = useNavigate();
   // Review change: the agent is paused (the shortcuts panel's switch; Emergency ?state=paused turns it on)
@@ -248,7 +251,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
       {/* Review change: a breadcrumb on every signed-in page (AutoBreadcrumb.tsx): a main menu page shows its name, any
           other page <section> / <title>; pages with their own breadcrumb keep it. Plan sub pages show Plan / <title>
           (was a Back to plan button) */}
-      {layout === 'app' && <AutoBreadcrumb role={r} section={section} sectionPath={sectionPath} />}
+      {layout === 'app' && crumb && <AutoBreadcrumb role={r} section={section} sectionPath={sectionPath} />}
       {layout === 'app' && <SetupBackButton />}
       {layout === 'app' && <SetupTracker variant="web" />}
       {children}

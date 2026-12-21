@@ -184,7 +184,7 @@ export default function RecommendVendor(_: ScreenProps) {
   return (
     // Review change: Recommend a Pro is a button on Find a Pro, so it sits under Find a Pro; opened from My
     // contributions (C91, ?from=contributions) it stays under Account with its way back
-    <WebShell nav={fromContributions ? 'account' : fromPros ? 'pros' : 'findPro'} section={fromPros ? prosMenu : undefined}>
+    <WebShell nav={fromContributions ? 'account' : fromPros ? 'pros' : 'findPro'} section={fromPros ? prosMenu : undefined} crumb={!fromPros}>
       <div className="hc-web">
         {fromContributions && (
           <button type="button" className="hc-c90-back" onClick={() => flow.go('C91')}>
