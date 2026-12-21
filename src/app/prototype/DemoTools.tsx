@@ -200,7 +200,7 @@ export function useDemoActions(actions: DemoAction[]) {
 
 /**
  * The card (review change): a floating panel you can drag anywhere by its header, with × to close it; when closed, a
- * small tab on the left edge brings it back. Open/closed and where you left it are remembered for the session.
+ * small tab hanging from the top right corner brings it back (review change: was the left edge). Open/closed and where you left it are remembered for the session.
  * "Homeowner Demo" (was Use Demo Account) shows on steps that offer a shortcut; the Dark mode switch is always there; "Connections fail"
  * shows on screens that connect something (connectFail.ts). All buttons share one style. (Review change: the invite
  * buttons were removed; invites now show on Choose an account.)

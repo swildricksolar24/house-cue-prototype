@@ -209,29 +209,28 @@
   .hc-proto-demo__swap-icon > span { transition: opacity 0.2s ease; transform: none !important; }
 }
 
-/* Closed: a small tab on the left edge, middle, reopens the panel */
+/* Closed: a small tab hanging from the top edge at the right reopens the panel (review change: was on the left
+   edge, halfway down, where it covered the side menu) */
 .hc-proto-demo__tab {
   position: fixed;
-  left: 0;
-  top: 50%;
+  top: 0;
+  right: var(--hc-space-4);
   z-index: 900;
   display: flex;
   align-items: center;
-  padding: var(--hc-space-2) var(--hc-space-1);
+  padding: var(--hc-space-1) var(--hc-space-2);
   border: var(--hc-hairline);
-  border-left: 0;
-  border-radius: 0 var(--hc-radius-md) var(--hc-radius-md) 0;
+  border-top: 0;
+  border-radius: 0 0 var(--hc-radius-md) var(--hc-radius-md);
   background: var(--hc-card);
   color: var(--hc-text);
   cursor: pointer;
-  transform: translateY(-50%);
 }
 .hc-proto-demo__tab:hover { background: var(--hc-tint); }
 .hc-proto-demo__tab:focus-visible { outline: var(--hc-focus-outline); outline-offset: var(--hc-focus-offset); }
 @media (max-width: 500px) {
   /* On a real phone the frame is the screen: start lower so it doesn't cover the header */
   .hc-proto-demo--mobile:not(.is-placed) { top: 120px; transform: none; }
-  .hc-proto-demo__tab--mobile { top: 120px; transform: none; }
 }
 
 /* Toolbar */
