@@ -1,0 +1,11 @@
+/* Review change: Add Task's suggestions under the name (_task-smart.tsx TitleHints) */
+.hc-task-hints { display: flex; flex-direction: column; gap: var(--hc-space-2); margin-top: calc(-1 * var(--hc-space-2)); }
+.hc-task-hint { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) var(--hc-space-2) var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-info-bg); color: var(--hc-text); }
+.hc-task-hint > p { flex: 1; min-width: 0; margin: 0; }
+.hc-task-hint > svg { flex: none; color: var(--hc-link); }
+.hc-task-hint--warning { background: var(--hc-warning-bg); }
+.hc-task-hint--warning > svg { color: var(--hc-warning); }
+.hc-task-hint > button { flex: none; }
+/* The note under a field: what was filled in, why it's High */
+.hc-task-filled { display: flex; align-items: flex-start; gap: var(--hc-space-2); margin: 0; color: var(--hc-text-muted); }
+.hc-task-filled > svg { flex: none; margin-top: 1px; color: var(--hc-link); }

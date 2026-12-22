@@ -132,6 +132,13 @@
 .hc-edit-dialog__section { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
 .hc-edit-dialog__section-title { margin: 0; padding-bottom: var(--hc-space-2); border-bottom: var(--hc-hairline); color: var(--hc-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .hc-edit-dialog--mobile .hc-edit-dialog__sections { grid-template-columns: minmax(0, 1fr); }
+/* Review change: sections as cards (sectionsLayout="cards"): the form sits on the page colour, each section a card */
+.hc-edit-dialog__panel--cards { background: var(--hc-page); }
+.hc-edit-dialog__cards { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-edit-dialog__card { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; padding: var(--hc-space-5); border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); }
+.hc-edit-dialog__card-head { display: flex; flex-direction: column; gap: 2px; }
+.hc-edit-dialog__card-head > * { margin: 0; }
+.hc-edit-dialog--mobile .hc-edit-dialog__card { padding: var(--hc-space-4); }
 /* Phone: a form with sections opens full height */
 .hc-edit-dialog--mobile .hc-edit-dialog__panel--sections { height: 92%; }
 /* Review change: the buttons stay at the bottom while a long form scrolls (a line above them once it does) */

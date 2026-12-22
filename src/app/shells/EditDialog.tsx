@@ -86,7 +86,10 @@ type FormDialogProps = {
   /** Web width: default 440px; "wide" 600px for longer forms (e.g. a person with permissions); "xwide" 880px (sections side by side) */
   width?: 'default' | 'wide' | 'xwide';
   /** Review change: headed groups of fields (FormDialogField.section), side by side on the web, one after the other on a phone */
-  sections?: { id: string; title: string }[];
+  sections?: { id: string; title: string; /** Review change (cards): a line under its title, from the values so far */ hint?: string | ((values: Record<string, string>) => string | undefined) }[];
+  /** Review change: "cards": each section in its own card, one under another, each with its title and hint; a section
+   *  with nothing showing is left out (e.g. Add Task: What, Who and Where, Linked To, When, More) */
+  sectionsLayout?: 'columns' | 'cards';
   /** An extra button at the start of the button row, e.g. a red "Remove Lorraine" (review change) */
   extraAction?: { label: string; onClick: () => void; variant?: 'destructive' | 'secondary' };
   /** Review change: a line at the start of the button row saying what will be saved, from the current values (e.g. Add
@@ -116,7 +119,7 @@ const DialogHost = createContext<HTMLElement | null>(null);
 /** Review change: a field can be optional depending on the others (a follow-up needs its project) */
 const isOptional = (f: FormDialogField, values: Record<string, string>) => (typeof f.optional === 'function' ? f.optional(values) : !!f.optional);
 
-export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, extraAction, summary, sides, onSave, onCancel }: FormDialogProps) {
+export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, sectionsLayout = 'columns', extraAction, summary, sides, onSave, onCancel }: FormDialogProps) {
   const root = useRef<HTMLDivElement>(null);
   const { device } = usePrototype();
   const [draft, setDraft] = useState<Record<string, string>>(() => withOther(fields, values));
@@ -254,7 +257,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
     <div ref={root} className={`hc-edit-dialog hc-edit-dialog--${device}${sides ? ' hc-edit-dialog--sides' : ''}`} onKeyDown={onKeyDown}>
       <button type="button" className="hc-edit-dialog__scrim" aria-label="Close" tabIndex={-1} onClick={onCancel} />
       <Frame sides={sides}>
-      <form ref={panel} className={['hc-edit-dialog__panel', width !== 'default' && `hc-edit-dialog__panel--${width}`, sections && 'hc-edit-dialog__panel--sections'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby="hc-edit-dialog-title" onSubmit={submit} noValidate>
+      <form ref={panel} className={['hc-edit-dialog__panel', width !== 'default' && `hc-edit-dialog__panel--${width}`, sections && 'hc-edit-dialog__panel--sections', sections && sectionsLayout === 'cards' && 'hc-edit-dialog__panel--cards'].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby="hc-edit-dialog-title" onSubmit={submit} noValidate>
         {device === 'mobile' && <span className="hc-edit-dialog__grabber" aria-hidden />}
         {/* Review change: the title and × stay at the top while a long form scrolls (the × is in the header so it stays too) */}
         <div className="hc-edit-dialog__head">
@@ -277,14 +280,35 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
         {sections ? (
           <>
             {shown.filter((f) => !f.section).map(renderField)}
-            <div className="hc-edit-dialog__sections">
-              {sections.map((sec) => (
-                <section key={sec.id} className="hc-edit-dialog__section" aria-label={sec.title}>
-                  <h3 className="hc-small-semibold hc-edit-dialog__section-title">{sec.title}</h3>
-                  {shown.filter((f) => f.section === sec.id).map(renderField)}
-                </section>
-              ))}
-            </div>
+            {sectionsLayout === 'cards' ? (
+              <div className="hc-edit-dialog__cards">
+                {sections
+                  .filter((sec) => shown.some((f) => f.section === sec.id))
+                  .map((sec) => {
+                    const hint = typeof sec.hint === 'function' ? sec.hint(draft) : sec.hint;
+                    return (
+                      <section key={sec.id} className="hc-edit-dialog__card" aria-labelledby={`hc-edit-dialog-card-${sec.id}`}>
+                        <div className="hc-edit-dialog__card-head">
+                          <h3 id={`hc-edit-dialog-card-${sec.id}`} className="hc-medium-semibold">
+                            {sec.title}
+                          </h3>
+                          {hint && <p className="hc-small hc-muted">{hint}</p>}
+                        </div>
+                        {shown.filter((f) => f.section === sec.id).map(renderField)}
+                      </section>
+                    );
+                  })}
+              </div>
+            ) : (
+              <div className="hc-edit-dialog__sections">
+                {sections.map((sec) => (
+                  <section key={sec.id} className="hc-edit-dialog__section" aria-label={sec.title}>
+                    <h3 className="hc-small-semibold hc-edit-dialog__section-title">{sec.title}</h3>
+                    {shown.filter((f) => f.section === sec.id).map(renderField)}
+                  </section>
+                ))}
+              </div>
+            )}
           </>
         ) : (
           shown.map(renderField)

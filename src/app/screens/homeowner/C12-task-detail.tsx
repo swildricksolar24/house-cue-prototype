@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { FormDialog } from '../../shells/EditDialog';
+import { useCurrentHome } from '../../prototype/HomeContext';
+import { propertyName } from '../../prototype/homeNickname';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -37,7 +39,6 @@ import {
   linkKey,
   linkLabel,
   linkTask,
-  remindLabel,
   repeatLabel,
   setAttachments,
   setNotes,
@@ -56,7 +57,7 @@ import {
   setTaskSteps,
   taskSteps,
 } from './_tasks';
-import { agoText, alertsSub, DayDialog, downloadEvent, FactsList, factsOf, LatestReply, MessageProDialog, msgDay, StepsDialog, useFollowUp, WAITING_WORD } from './_task-kinds';
+import { agoText, alertsSub, CallProDialog, DayDialog, downloadEvent, FactsList, factsOf, FOLLOW_PAST, FOLLOW_WORD, followByLabel, LatestReply, MessageProDialog, msgDay, StepsDialog, useFollowUp, waitingWord } from './_task-kinds';
 import { openConvoDock } from '../../messages/dockStore';
 import { saveOwnerJob } from '../../prototype/ownerJobs';
 import { ownerJobHref } from './_owner-jobs';
@@ -231,9 +232,10 @@ function TaskPage({ t }: { t: TaskT }) {
   const [params, setParams] = useSearchParams();
   const fresh = useNewUser() === 'homeowner';
   const { tasks } = useTasks();
-  const linkables = useLinkables();
+  const linkables = useLinkables(params.get('task') ?? 'hvac-filter');
   useMessagesChanged();
-  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'steps' | 'renew' | 'pay' | 'provider' | null>(null);
+  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'call' | 'steps' | 'renew' | 'pay' | 'provider' | 'cost' | null>(null);
+  const { activeHomes, recordsHomeId } = useCurrentHome();
   // Review change (follow-ups): "Not yet" on the pro's answer hides it until they write again
   const [notYet, setNotYet] = useState<string | null>(null);
   // Review change: which field Edit Task opens at (an item under the title), or the top (the pencil)
@@ -254,7 +256,12 @@ function TaskPage({ t }: { t: TaskT }) {
   // Hire a pro opens a New project filled in from the maintenance plan's task; your own task starts a blank one
   const hirePro = () => (d ? flow.go('C13', `?task=${id}${origin.carry}`) : flow.go('C13', '?from=plan'));
   // Review change: back to where the task was opened: a property's Tasks tab, or Tasks
-  const markDone = () => (params.get('from') === 'property' ? navigate(homeTab('plan', `&done=${id}`)) : flow.go('C11', `?done=${id}`));
+  const finishDone = (cost?: number) => {
+    const c = cost != null ? `&cost=${cost}` : '';
+    return params.get('from') === 'property' ? navigate(homeTab('plan', `&done=${id}${c}`)) : flow.go('C11', `?done=${id}${c}`);
+  };
+  // Review change: a task with an amount (what you expected it to cost) asks what it really cost first
+  const markDone = () => (t.amount != null && t.type !== 'Reminder' && t.type !== 'Follow-up' ? setDialog('cost') : finishDone());
   const startCheckUp = () => flow.go('C61', `?task=${id}`);
   const projectLink = t.project ?? t.links.find((l) => l.kind === 'Project');
   // The task's own appliance (its Appliance detail); any other appliance is listed in Links
@@ -311,10 +318,16 @@ function TaskPage({ t }: { t: TaskT }) {
   // it's about (Renew, Book a Check, Send the Paperwork, Pay, Add to Calendar); a task's are as before
   const provider = fact?.facts.provider;
   const shopText = () => `Help me shop around for ${t.title.charAt(0).toLowerCase()}${t.title.slice(1)}${provider ? `. It's with ${provider}${fact?.facts.amount ? ` at ${fact.facts.amount}` : ''}` : ''}${t.snoozed ?? t.due ? `, due ${dayLabel((t.snoozed ?? t.due)!, true)}` : ''}.`;
+  const followUp = () => {
+    if (!fu.agent) return setDialog(fu.by === 'Call' ? 'call' : 'message');
+    fu.send(fu.agentText, { asAgent: true, channel: fu.by });
+    setNote(`The Agent ${FOLLOW_PAST[fu.by]} ${fu.pro!.replace(/\.$/, '')} for you. You’ll see their answer here.`);
+  };
   let kindMain: { label: string; onClick: () => void } | null = null;
   let kindRows: ActionRow[] = [];
   if (t.type === 'Follow-up') {
-    kindMain = fu.pro ? { label: 'Message Pro…', onClick: () => setDialog('message') } : fu.project ? { label: 'Open Project', onClick: () => navigate(fu.project!.to) } : null;
+    // Review change: the button follows how you follow up (Text, Call, Email or Message Pro…), or the Agent does it now
+    kindMain = fu.pro ? { label: fu.agent ? 'Have the Agent Follow Up Now' : `${FOLLOW_WORD[fu.by]} Pro…`, onClick: followUp } : fu.project ? { label: 'Open Project', onClick: () => navigate(fu.project!.to) } : null;
     kindRows = [{ label: 'Ask Another Pro', icon: 'users', onClick: () => flow.go('C56', '?view=search') }];
   } else if (t.type === 'Reminder') {
     if (t.about === 'Renewal') {
@@ -398,9 +411,18 @@ function TaskPage({ t }: { t: TaskT }) {
   // Review change: Details, each changed right here as on an appliance's page (was Schedule with Change, the item's card
   // and Linked with Link to…)
   const lastDone = t.history.find((h) => h.what === 'Done');
+  // Review change (Add Task's new fields): what it last really cost, who does it, the property, how you're reminded
+  const lastCost = t.history.find((h) => h.what === 'Done' && h.cost != null);
+  const propHome = activeHomes.find((h) => h.id === (t.property ?? recordsHomeId));
+  const propertyName_ = activeHomes.length > 1 && propHome ? propertyName(fresh, propHome) : null;
+  const byText = t.remindBy && !(t.remindBy.length === 1 && t.remindBy[0] === 'In the App') ? t.remindBy.join(', ') : undefined;
+  const remindSub = (base?: string) => [base, byText].filter(Boolean).join(' · ') || undefined;
   const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
   const savedTask = id.includes('~');
-  const itemModel = fresh && !savedTask ? '' : modelParts.join(' · ');
+  // The model under the appliance: the linked appliance's (it follows a change in Links), else the plan's
+  const linkedItem = applianceLink ? homeItemsFor(fresh).find((i) => i.id === applianceLink.id) : undefined;
+  const planModel = fresh && !savedTask ? '' : modelParts.join(' · ');
+  const itemModel = linkedItem ? (linkedItem.model === 'Not added' ? '' : linkedItem.model) : t.system.toLowerCase() === itemName.toLowerCase() ? planModel : '';
   const readOnly = (label: string, value: ReactNode, sub?: ReactNode) => (
     <div className="hc-c12-field">
       <span className="hc-c12-field__label">{label}</span>
@@ -410,7 +432,6 @@ function TaskPage({ t }: { t: TaskT }) {
   );
   // Review change: Priority, Due Date, Repeats and Reminder under the title, each an icon and what it's set to. Each is a
   // button that opens Edit Task at that field (the only place they change; the pencil opens it at the top)
-  const remindDay = t.due && t.remind != null ? dayLabel(addDays(t.snoozed ?? t.due, -t.remind)) : null;
   const dueDay = t.snoozed ?? t.due;
   // How soon it's due: "17 days overdue" (red), "Today", "Tomorrow", "In 10 days"
   const dueIn = dueDay && !t.off ? daysBetween(TODAY, dueDay) : null;
@@ -452,11 +473,12 @@ function TaskPage({ t }: { t: TaskT }) {
       )}
       {metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Doesn’t repeat', t.repeat ? countedLabel(t.repeat) : undefined)}
       {t.type === 'Reminder'
-        ? metaItem('remind', <Icon name="notification" size={20} />, 'Alerts', alertsLabel(t.alerts), alertsSub(t))
-        : metaItem('remind', <Icon name="notification" size={20} />, 'Reminder', t.due && t.remind != null ? remindLabel(t.remind) : 'No reminder', remindDay ?? undefined)}
+        ? metaItem('remind', <Icon name="notification" size={20} />, 'Alerts', alertsLabel(t.alerts), remindSub(alertsSub(t)))
+        : metaItem('remind', <Icon name="notification" size={20} />, 'Remind Me', t.due && t.alerts?.length ? alertsLabel(t.alerts) : 'No reminder', t.due ? remindSub(alertsSub(t)) : undefined)}
     </ul>
   );
-  const applianceValue = t.system || itemName;
+  // (an appliance taken off in Links leaves None)
+  const applianceValue = t.system;
   // Every link but the appliance (it has its own field): the project first, as the task's project comes with it
   const allLinks = [...(t.project && !t.links.some((l) => linkKey(l) === linkKey(t.project!)) ? [t.project] : []), ...t.links.filter((l) => l !== applianceLink)];
   const linkOptions = [...allLinks.filter((l) => !LINK_KINDS.flatMap((k) => linkables[k]).some((x) => linkKey(x) === linkKey(l))), ...LINK_KINDS.flatMap((k) => linkables[k])];
@@ -496,12 +518,15 @@ function TaskPage({ t }: { t: TaskT }) {
           fu.project?.ref,
         )}
         {readOnly('Waiting On', t.waitingOn ?? 'Not set', t.waitingOn ? undefined : 'Set it in Edit Task')}
+        {readOnly('Follow Up By', followByLabel(fu.by), fu.agent ? 'The Agent does it' : 'You do it')}
+        {propertyName_ && readOnly('Property', propertyName_)}
+        {t.amount != null && readOnly('Amount', money(t.amount))}
         {readOnly('Last Reply', lastPro ? dayLabel(msgDay(lastPro), true) : 'No reply yet', lastPro ? agoText(lastPro) : undefined)}
       </div>
       {fu.replied && !t.off && notYet !== lastPro?.id && (
         <div className="hc-c12-answer">
           <Banner tone="success" title={`${fu.pro} replied`}>
-            Got {WAITING_WORD[t.waitingOn ?? 'Other']}? Mark it done, or keep waiting.
+            Got {waitingWord(t.waitingOn)}? Mark it done, or keep waiting.
           </Banner>
           <div className="hc-c12-replied">
             <Button size="small" onClick={markDone}>
@@ -519,8 +544,8 @@ function TaskPage({ t }: { t: TaskT }) {
             {fu.pro} hasn’t answered your last message.
           </Banner>
           <div className="hc-c12-replied">
-            <Button size="small" onClick={() => setDialog('message')}>
-              Nudge Again
+            <Button size="small" onClick={followUp}>
+              {fu.agent ? 'Have the Agent Nudge Again' : 'Nudge Again'}
             </Button>
             <Button size="small" variant="secondary" onClick={() => flow.go('C56', '?view=search')}>
               Ask Another Pro
@@ -542,7 +567,8 @@ function TaskPage({ t }: { t: TaskT }) {
           t.amount != null ? money(t.amount) : (fact?.facts.amount ?? 'None'),
           t.amount != null ? 'Shows in Budget' : fact?.facts.amount ? `From the ${(fact.link.type ?? 'document').toLowerCase()}` : undefined,
         )}
-        {readOnly('Alerts', alertsLabel(t.alerts), alertsSub(t))}
+        {readOnly('Alerts', alertsLabel(t.alerts), remindSub(alertsSub(t)))}
+        {propertyName_ && readOnly('Property', propertyName_)}
         {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
       </div>
       {fact && (
@@ -599,7 +625,14 @@ function TaskPage({ t }: { t: TaskT }) {
           ),
           location ? 'Where the appliance is' : applianceValue ? 'Comes from the appliance' : undefined,
         )}
-        {t.kind && readOnly('Who Does It', t.kind === 'Check-up' ? 'You (a check-up)' : t.kind === 'DIY' ? 'You (DIY)' : 'A pro', d ? `${d.time} · ${d.cost}` : undefined)}
+        {t.amount != null && readOnly('Amount', money(t.amount), lastCost ? `Expected · last cost ${money(lastCost.cost!)}` : 'What you expect it to cost')}
+        {t.amount == null && lastCost && readOnly('Last Cost', money(lastCost.cost!), dayLabel(lastCost.date, true))}
+        {t.assignee && t.assignee !== 'Me'
+          ? readOnly('Who Does It', t.assignee === 'A Pro' ? 'A pro' : t.assignee, t.assignee === 'A Pro' ? 'Hire a Pro when it’s due' : undefined)
+          : t.kind
+            ? readOnly('Who Does It', t.kind === 'Check-up' ? 'You (a check-up)' : t.kind === 'DIY' ? 'You (DIY)' : 'A pro', d ? `${d.time} · ${d.cost}` : undefined)
+            : t.assignee && readOnly('Who Does It', 'You')}
+        {propertyName_ && readOnly('Property', propertyName_)}
         {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
       </div>
       )}
@@ -617,8 +650,8 @@ function TaskPage({ t }: { t: TaskT }) {
           open={linkOpen}
           onOpenChange={setLinkOpen}
           onToggle={(l, on) => {
-            if (on) linkTask(fresh, id, l);
-            else unlinkTask(fresh, id, l);
+            if (on) linkTask(fresh, id, l, t.title);
+            else unlinkTask(fresh, id, l, t.title);
             setNote(`${on ? 'Linked' : 'Unlinked'} ${linkLabel(l)}.`);
           }}
         />
@@ -630,7 +663,7 @@ function TaskPage({ t }: { t: TaskT }) {
             onOpen={(l) => navigate(l.to)}
             canRemove={(l) => !(t.project && linkKey(l) === linkKey(t.project) && !t.links.some((x) => linkKey(x) === linkKey(l)))}
             onRemove={(l) => {
-              unlinkTask(fresh, id, l);
+              unlinkTask(fresh, id, l, t.title);
               setNote(`Unlinked ${linkLabel(l)}.`);
             }}
           />
@@ -806,7 +839,38 @@ function TaskPage({ t }: { t: TaskT }) {
           // The nudge moves an earlier due date to 3 days out (nudgeTask)
           const back = addDays(TODAY, 3);
           const moved = !t.due || t.due < back;
-          setNote(`Sent to ${fu.pro!.replace(/\.$/, '')}.${moved ? ` If there’s no answer, it’s due again ${dayLabel(back)}.` : ''}`);
+          setNote(`${fu.by === 'Text' ? 'Texted' : fu.by === 'Email' ? 'Emailed' : 'Sent to'} ${fu.pro!.replace(/\.$/, '')}.${moved ? ` If there’s no answer, it’s due again ${dayLabel(back)}.` : ''}`);
+        }}
+        onCancel={() => setDialog(null)}
+      />
+    ) : dialog === 'cost' ? (
+      <FormDialog
+        title="What Did It Cost?"
+        description={`You expected ${money(t.amount ?? 0)}. What it really cost goes in History, so you know next time.`}
+        values={{ cost: String(t.amount ?? '') }}
+        submitLabel="Mark Done"
+        fields={[
+          {
+            key: 'cost',
+            label: 'What It Cost',
+            optional: true,
+            validate: (v) => (Number.isFinite(Number(v.replace(/[$,\s]/g, ''))) && Number(v.replace(/[$,\s]/g, '')) >= 0 ? undefined : 'Enter an amount, like 140 or 95.50.'),
+            field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="What It Cost" placeholder="$0" inputMode="decimal" value={value} error={error} onValueChange={onChange} helper="Leave it empty if you’re not sure." /> },
+          },
+        ]}
+        onSave={(v) => {
+          const s = (v.cost ?? '').replace(/[$,\s]/g, '');
+          setDialog(null);
+          finishDone(s ? Number(s) : undefined);
+        }}
+        onCancel={() => setDialog(null)}
+      />
+    ) : dialog === 'call' ? (
+      <CallProDialog
+        fu={fu}
+        onLogged={() => {
+          setDialog(null);
+          setNote(`Logged your call with ${fu.pro!.replace(/\.$/, '')}.`);
         }}
         onCancel={() => setDialog(null)}
       />

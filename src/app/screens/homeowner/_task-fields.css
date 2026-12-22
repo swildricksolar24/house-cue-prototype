@@ -54,3 +54,14 @@
 .hc-task-detail__remove:hover { color: var(--hc-text); background: var(--hc-tint); }
 /* Review change (simpler Add Task): Type's icon and Priority's dot in line with the word in their chips */
 .hc-task-chip-lead { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+
+/* Review change: Alerts' Other…: how many, the unit, Add Alert */
+.hc-alert-other { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--hc-space-3); padding: var(--hc-space-3); border: var(--hc-hairline); border-radius: var(--hc-radius-md); }
+.hc-alert-other > .hc-input, .hc-alert-other > div:first-child { width: 96px; flex: none; }
+.hc-alert-other__add { margin-left: auto; }
+.hc-task-field__error { margin: 0; color: var(--hc-danger, var(--hc-error)); }
+
+/* Review change (easier form): two choices side by side (Type and Priority; Follow Up By and Who Follows Up), stacked on a phone */
+.hc-task-pair { display: flex; flex-wrap: wrap; column-gap: var(--hc-space-6); row-gap: var(--hc-space-4); }
+.hc-task-pair > .hc-task-field { flex: 0 1 auto; }
+.hc-task-pair__note { flex-basis: 100%; margin: calc(-1 * var(--hc-space-2)) 0 0; }

@@ -95,8 +95,10 @@ function TasksScreen(_: ScreenProps) {
   useEffect(() => {
     if (!doneTask || recorded.current === location.key) return;
     recorded.current = location.key;
-    completeTask(fresh, doneTask, location.key);
-  }, [doneTask, fresh, location.key]);
+    // Review change: with what it really cost, when Mark Done asked
+    const cost = params.get('cost');
+    completeTask(fresh, doneTask, location.key, cost != null && cost !== '' && Number.isFinite(Number(cost)) ? Number(cost) : undefined);
+  }, [doneTask, fresh, location.key, params]);
 
   const screenState = fresh && tasks.length === 0 && rawState === 'default' ? 'empty' : rawState;
   const doneBanner = doneTask && (

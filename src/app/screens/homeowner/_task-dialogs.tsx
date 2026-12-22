@@ -1,5 +1,12 @@
 import { Fragment, useEffect } from 'react';
-import { ListPicker, makeDetails } from './_form-details';
+import { useFlow } from '../../prototype/flow';
+import { useCurrentHome } from '../../prototype/HomeContext';
+import { propertyName } from '../../prototype/homeNickname';
+import { getPeople, usePeopleChanged } from '../../prototype/propertyPeople';
+import { isLongTermRental, tenantsOf } from '../../prototype/rentals';
+import { dayWords, filledNote, followUpDay, readLinks, SAFETY_WORDS, TEMPLATES, TitleHints, waitingFromProject, writeLinks } from './_task-smart';
+import { readList } from './_task-kinds';
+import { makeDetails } from './_form-details';
 import { Banner } from '../../../components/Banner/Banner';
 import { Icon } from '../../../components/Icon/Icon';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
@@ -13,14 +20,11 @@ import {
   linkLabel,
   linkTask,
   unlinkTask,
-  remindLabel,
-  REMIND_OPTIONS,
   repeatLong,
   setSchedule,
   setTaskOff,
   skipTask,
   snoozeTask,
-  SYSTEM_NAMES,
   TODAY,
   addRepeat,
   repeatLabel,
@@ -28,7 +32,15 @@ import {
   useLinkables,
   docFacts,
   REMINDER_ABOUT,
+  addOwnChoice,
+  ownChoices,
   WAITING_ON,
+  FOLLOW_BY,
+  FOLLOW_WHO,
+  REMIND_BY,
+  saveNewSteps,
+  type FollowBy,
+  type FollowWho,
   type ReminderAbout,
   type WaitingOn,
   type LinkKind,
@@ -38,8 +50,8 @@ import {
   type TaskType,
 } from './_tasks';
 import { TaskIcon } from './_task-icon';
-import { readRepeat, repeatTurnedOn, repeatValue, RepeatPicker } from './_repeat-picker';
-import { AlertChips, ChoiceChips, DueChips, PriorityButtons, PriorityMark, readAlerts, RemindChips, TitleField, TypeButtons } from './_task-fields';
+import { readRepeat, repeatValue, RepeatPicker } from './_repeat-picker';
+import { AlertChips, ChoiceChips, DueChips, MultiChips, PriorityButtons, PriorityMark, readAlerts, TitleField, TypeButtons } from './_task-fields';
 import { Input } from '../../../components/Input/Input';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
 import { LINK_KINDS, LinkPicker, LinkRows } from './_task-link-picker';
@@ -70,19 +82,22 @@ const repeatField = (fromHelp?: string): FormDialogField => ({
   field: { kind: 'custom', render: (value, onChange, values) => <RepeatPicker value={value} onChange={onChange} due={values.due} fromHelp={fromHelp} /> },
 });
 
-/** Review change: Remind Me (a heads-up before it's due); shown once there's a due date */
-const remindField: FormDialogField = {
+/** Review change: Remind Me (several heads-ups before it's due, no None; a reminder's Alerts); shown once there's a due date */
+const remindField = (reminder: boolean): FormDialogField => ({
   key: 'remind',
-  label: 'Remind Me',
-  field: { kind: 'custom', render: (value, onChange) => <RemindChips value={value} onChange={onChange} /> },
+  label: reminder ? 'Alerts' : 'Remind Me',
+  optional: true,
+  field: { kind: 'custom', render: (value, onChange) => <AlertChips value={value} onChange={onChange} hasDate label={reminder ? 'Alerts' : 'Remind Me'} keepOne={!reminder} /> },
   showIf: (v) => !!v.due,
-};
-/** Review change: the due date as quick picks (Today, This Weekend, Next Week, Next Month, Someday, Pick a Date…) */
-const dueField = (helper?: string): FormDialogField => ({
+});
+/** Review change: the due date as quick picks (Today, This Weekend, Next Week, Next Month, Someday, Pick a Date…); a
+ *  reminder needs its day */
+const dueField = (helper?: string, needed?: boolean): FormDialogField => ({
   key: 'due',
   label: 'Due',
-  optional: true,
-  field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} helper={helper} /> },
+  optional: !needed,
+  missingText: 'Pick the day it’s for.',
+  field: { kind: 'custom', render: (value, onChange, _v, error) => <DueChips value={value} onChange={onChange} helper={helper} needed={needed} error={error} /> },
 });
 /** Review change (design pass): what Add Task will add, by its buttons: "Task · Due Mon, Nov 23 · Every month · ● High priority · 2 attachments" */
 function addTaskSummary(v: Record<string, string>) {
@@ -92,7 +107,7 @@ function addTaskSummary(v: Record<string, string>) {
   const p = (v.priority || 'Normal') as TaskPriority;
   const items = [
     v.type || 'Task',
-    v.due ? `Due ${WEEKDAYS_SHORT[new Date(`${v.due}T12:00`).getDay()]}, ${dayLabel(v.due)}` : 'Someday',
+    v.due ? `${v.type === 'Follow-up' ? 'Follow up' : 'Due'} ${WEEKDAYS_SHORT[new Date(`${v.due}T12:00`).getDay()]}, ${dayLabel(v.due)}` : v.type === 'Reminder' ? 'No date yet' : 'Someday',
     r && repeatLabel(r),
     <span className="hc-edit-dialog__summary-pri">
       <PriorityMark priority={p} decorative /> {p}
@@ -107,7 +122,8 @@ function addTaskSummary(v: Record<string, string>) {
     </Fragment>
   ));
 }
-const readRemind = (v: Record<string, string>) => (v.due ? (REMIND_OPTIONS.find((o) => o.label === v.remind)?.days ?? null) : null);
+/** A task's or follow-up's reminders (none without a due date) */
+const readReminders = (v: Record<string, string>) => (v.due ? readAlerts(v.remind) : []);
 
 const safetyNote = (t: Task) =>
   t.safety && (
@@ -125,43 +141,51 @@ const safetyNote = (t: Task) =>
 
 /**
  * Review change (simpler Add Task): one column: what needs doing, when (Today, This Weekend, Next Week, Pick a Date…),
- * then Type and Priority as small chips (always showing), then "Add details" as small chips (Appliance, Repeats, Reminder,
- * Notes & Files; Reminder is always offered and asks for a due date when there's none). Appliance opens as a search box over
- * the list (ComboBox). Review change: Links, with a Link button that drops down what it can link to (projects, service
+ * then Type and Priority as small chips (always showing), then "Add details" as small chips (Repeats, Reminder,
+ * Notes & Files; Reminder is always offered and asks for a due date when there's none). Appliances are linked with
+ * Add Link like the rest; the first is the task's appliance. Review change: Links, with an Add Link button that drops down what it can link to (appliances, projects, service
  * plans, documents, budget items); pick several, each listed with × to remove it (was a Project detail).
  * Tapping one opens that field in place, above the chips, and the chip goes; a task being edited opens the ones it
  * already uses. Replaces What and When side by side with every field showing at once.
  */
-type Detail = 'system' | 'remind' | 'repeat' | 'extras';
+// Review change: no Steps here: they're written and changed on the task's page (a common task picked brings its own)
+type Detail = 'amount' | 'extras';
 const details = makeDetails<Detail>([
-  { key: 'system', label: 'Appliance', cleared: 'None' },
-  { key: 'repeat', label: 'Repeats', cleared: repeatValue(null) },
-  { key: 'remind', label: 'Reminder', cleared: '1 day before' },
+  // Review change: Amount is a detail you add, on any type (a reminder's was always showing); a task's is what you
+  // expect it to cost, and Mark Done asks what it really cost
+  { key: 'amount', label: 'Amount', cleared: '' },
   { key: 'extras', label: 'Notes & Files', cleared: '' },
 ]);
 const { isOpen, Block: DetailBlock } = details;
 /** A follow-up must have a project, so for one Links can't be left empty */
 const projectNeeded = (v: Record<string, string>) => v.type === 'Follow-up';
-/** Links' value: the links' keys (linkKey), as JSON; '' for none */
-const readLinks = (v: string | undefined): string[] => {
-  try {
-    return v ? (JSON.parse(v) as string[]) : [];
-  } catch {
-    return [];
-  }
-};
-const writeLinks = (keys: string[]) => (keys.length ? JSON.stringify(keys) : '');
+/** "Water heater replacement" → "water heater replacement" (an acronym like "HVAC care" keeps its capitals) */
+const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 function TaskLinksField({ value, onChange, options, error, values, setValue }: { value: string; onChange: (v: string) => void; options: TaskLink[]; error?: string; values: Record<string, string>; setValue?: (k: string, v: string) => void }) {
   const keys = readLinks(value);
   const chosen = keys.map((k) => options.find((o) => linkKey(o) === k)).filter((l): l is TaskLink => !!l);
   const set = (next: string[]) => {
     onChange(writeLinks(next));
+    if (!setValue) return;
+    const added = next.filter((k) => !keys.includes(k)).map((k) => options.find((o) => linkKey(o) === k)).filter((l): l is TaskLink => !!l);
     // Review change: a reminder with no date yet takes it from the document or budget item linked (when it ends)
-    if (values.type !== 'Reminder' || values.due || !setValue) return;
-    const added = next.filter((k) => !keys.includes(k)).map((k) => options.find((o) => linkKey(o) === k));
-    const ends = added.map((l) => l && docFacts(l)?.ends).find((d) => d && d >= TODAY);
-    if (ends) (setValue('due', ends), setValue('dueFrom', added.find((l) => l && docFacts(l)?.ends === ends)!.title));
+    if (values.type === 'Reminder' && !values.due) {
+      const ends = added.map((l) => docFacts(l)?.ends).find((d) => d && d >= TODAY);
+      if (ends) (setValue('due', ends), setValue('dueFrom', added.find((l) => docFacts(l)?.ends === ends)!.title));
+    }
+    // Review change: a follow-up's project fills in what you're waiting on (from its stage), a name and a day to check
+    // back (3 days on), where they're still empty
+    const project = values.type === 'Follow-up' ? added.find((l) => l.kind === 'Project') : undefined;
+    if (project) {
+      const what: string[] = [];
+      const w = waitingFromProject(project);
+      if (w && !values.waitingOn) (setValue('waitingOn', w), what.push(`Waiting On ${w}`));
+      if (!values.title?.trim()) (setValue('title', `Follow up on the ${lowerFirst(project.title)}`), what.push('the name'));
+      if (!values.due) (setValue('due', followUpDay()), what.push(`Follow Up On ${dayWords(followUpDay())}`));
+      setValue('filled', what.length ? JSON.stringify({ ref: project.ref ?? project.title, what }) : '');
+    }
   };
+  const filled = filledNote(values);
   return (
     <div className="hc-task-links">
       <LinkPicker
@@ -172,6 +196,12 @@ function TaskLinksField({ value, onChange, options, error, values, setValue }: {
         onToggle={(l, on) => set(on ? [...keys, linkKey(l)] : keys.filter((k) => k !== linkKey(l)))}
       />
       <LinkRows links={chosen} onRemove={(l) => set(keys.filter((k) => k !== linkKey(l)))} />
+      {filled && chosen.some((l) => l.kind === 'Project') && (
+        <p className="hc-small hc-task-filled">
+          <Icon name="sparkle" size={16} />
+          {filled}
+        </p>
+      )}
       {error && (
         <p className="hc-small hc-task-links__error" role="alert">
           {error}
@@ -184,145 +214,320 @@ function TaskLinksField({ value, onChange, options, error, values, setValue }: {
 function openDetails(v: Record<string, string>): string {
   const x = readExtras(v.extras);
   return details.used({
-    system: !!v.system && v.system !== 'None',
-    remind: !!v.due && !!v.remind && v.remind !== '1 day before' && v.remind !== 'None',
-    repeat: !!readRepeat(v.repeat),
+    amount: !!v.amount,
     extras: !!x.notes.trim() || x.attachments.length > 0,
   });
 }
-/** Repeats opened from its chip starts on; Remove takes the place of its switch */
-function RepeatOpened({ value, onChange, due, fromHelp }: { value: string; onChange: (v: string) => void; due?: string; fromHelp?: string }) {
-  useEffect(() => {
-    if (!readRepeat(value)) onChange(repeatTurnedOn(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return <RepeatPicker value={value} onChange={onChange} due={due} fromHelp={fromHelp} noSwitch />;
-}
 function DetailChips({ onChange, values }: { value: string; onChange: (v: string) => void; values: Record<string, string> }) {
-  return <details.Chips values={values} onChange={onChange} hide={(k) => k === 'remind' && values.type === 'Reminder'} />;
+  return <details.Chips values={values} onChange={onChange} />;
 }
-function taskFields({ fresh, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp }: { fresh: boolean; upkeep?: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string }): FormDialogField[] {
+
+/**
+ * Review change (cards): the form in cards, one under another, each titled with a line on what it's for; a card with
+ * nothing to fill in for this type is left out
+ */
+const TASK_SECTIONS = [
+  { id: 'what', title: 'What', hint: 'Name it and say what kind it is. We’ll suggest the rest as you type.' },
+  { id: 'who', title: 'Who and Where', hint: (v: Record<string, string>) => (v.type === 'Task' ? 'Which property it’s for, and who does it.' : 'Which property it’s for.') },
+  {
+    id: 'links',
+    title: 'Linked To',
+    hint: (v: Record<string, string>) =>
+      v.type === 'Follow-up'
+        ? 'The project you’re following up on. Linking it fills in the rest.'
+        : v.type === 'Reminder'
+          ? 'A policy, warranty or rebate. Its end date becomes the reminder’s day.'
+          : 'An appliance, project, plan or document. It shows on both.',
+  },
+  { id: 'follow', title: 'The Follow-up', hint: 'What you need from the pro, and how to get it.' },
+  { id: 'reminder', title: 'The Reminder', hint: 'What it’s about.' },
+  { id: 'when', title: 'When', hint: (v: Record<string, string>) => (v.type === 'Reminder' ? 'The day it’s for, and when and how you hear about it.' : 'When it’s due, how you’re reminded, and if it repeats.') },
+  { id: 'more', title: 'More', hint: 'Optional: an amount, notes and files.' },
+];
+/** Fields that only carry a value for the others (drawn by another field, or never) */
+const carrier = (key: string): FormDialogField => ({ key, label: key, optional: true, field: { kind: 'custom', render: () => null } });
+const WHO_HELP = (who: string, tenants: string[]) =>
+  who === 'Me' || !who
+    ? undefined
+    : who === 'A Pro'
+      ? 'When it’s due, Hire a Pro on its page asks pros for quotes.'
+      : tenants.includes(who)
+        ? `${who} sees it in the tenant app and marks it done. You see when it is.`
+        : `${who} sees it on their Tasks and gets its reminders.`;
+
+type FormHomes = { homes: { id: string; name: string }[]; peopleFor: (homeId: string) => { people: string[]; tenants: string[] } };
+function taskFields({ fresh = false, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp, homes, peopleFor, except, onOpenTask }: { fresh?: boolean; upkeep?: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string; except?: string; onOpenTask?: (t: Task) => void } & FormHomes): FormDialogField[] {
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   return [
-    { key: 'title', label: 'What Needs Doing', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
-    // Review change: Type, Priority and Due always showing (small chips), in that order, then the details you've added.
-    // A maintenance plan task shows Type too (Task; it can be changed like any other)
-    ...([{ key: 'type', label: 'Type', field: { kind: 'custom', render: (value, onChange) => <TypeButtons value={value} onChange={onChange} explain={typeHelp} chips /> } }] as FormDialogField[]),
-    { key: 'priority', label: 'Priority', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} help={priorityHelp} chips /> } },
     {
-      key: 'due',
-      label: 'Due',
-      optional: true,
+      key: 'title',
+      label: 'What Needs Doing',
+      section: 'what',
+      field: {
+        kind: 'custom',
+        render: (value, onChange, v, error, set) => (
+          <>
+            <TitleField
+              value={value}
+              error={error}
+              onChange={(x) => {
+                onChange(x);
+                // Review change: safety words make it High until you pick a priority yourself
+                if (v.priorityPicked) return;
+                const safe = SAFETY_WORDS.test(x);
+                if (safe && v.priority !== 'High') (set?.('priority', 'High'), set?.('safetyAuto', '1'));
+                else if (!safe && v.safetyAuto) (set?.('priority', 'Normal'), set?.('safetyAuto', ''));
+              }}
+            />
+            <TitleHints values={v} set={set} linkOptions={linkOptions} except={except} onOpenTask={onOpenTask} />
+          </>
+        ),
+      },
+    },
+    // Review change (easier form): Type and Priority side by side (stacked when they don't fit); Priority is saved by its
+    // own field, drawn here. Changing the type clears a follow-up's Links error
+    {
+      key: 'type',
+      label: 'Type',
+      section: 'what',
       field: {
         kind: 'custom',
         render: (value, onChange, v, _e, set) => (
+          <div className="hc-task-pair">
+            <TypeButtons value={value} onChange={(x) => (onChange(x), set?.('links', v.links ?? ''), set?.('filled', ''))} explain={typeHelp} chips />
+            <PriorityButtons value={v.priority ?? 'Normal'} onChange={(p) => (set?.('priority', p), set?.('priorityPicked', '1'), set?.('safetyAuto', ''))} help={priorityHelp} chips />
+            {v.safetyAuto && v.priority === 'High' && (
+              <p className="hc-small hc-task-filled hc-task-pair__note">
+                <Icon name="sparkle" size={16} />
+                High, as it keeps your home safe. Pick another if you like.
+              </p>
+            )}
+          </div>
+        ),
+      },
+    },
+    carrier('priority'),
+    carrier('priorityPicked'),
+    carrier('safetyAuto'),
+    carrier('template'),
+    carrier('filled'),
+    carrier('dueFrom'),
+    // A common task's steps (Use It), saved with the task; there's no Steps field
+    carrier('steps'),
+    // Review change: which property it's for (only with more than one), and who does it (a task)
+    {
+      key: 'property',
+      label: 'Property',
+      section: 'who',
+      optional: true,
+      showIf: () => homes.length > 1,
+      field: {
+        kind: 'custom',
+        render: (value, onChange, v, _e, set) => (
+          <ChoiceChips
+            label="Property"
+            options={homes.map((h) => h.name)}
+            value={homes.find((h) => h.id === value)?.name ?? ''}
+            onChange={(name) => {
+              const id = homes.find((h) => h.name === name)?.id ?? value;
+              onChange(id);
+              // Someone at the old property doesn't come along
+              const { people, tenants } = peopleFor(id);
+              if (v.who && v.who !== 'Me' && v.who !== 'A Pro' && ![...people, ...tenants].includes(v.who)) set?.('who', 'Me');
+            }}
+            other={false}
+            keep
+          />
+        ),
+      },
+    },
+    {
+      key: 'who',
+      label: 'Who Does It',
+      section: 'who',
+      optional: true,
+      showIf: (v) => v.type === 'Task',
+      field: {
+        kind: 'custom',
+        render: (value, onChange, v) => {
+          const { people, tenants } = peopleFor(v.property);
+          return <ChoiceChips label="Who Does It" options={['Me', ...people, ...tenants, 'A Pro']} value={value || 'Me'} onChange={onChange} other={false} keep helper={WHO_HELP(value, tenants)} />;
+        },
+      },
+    },
+    // Review change (easier form): Links next, what it's for: a follow-up's project (which fills in the rest), a
+    // reminder's policy (which fills in its date), a task's appliance (which suggests its common tasks)
+    {
+      key: 'links',
+      label: 'Links',
+      section: 'links',
+      optional: (v) => !projectNeeded(v),
+      missingText: 'A follow-up needs its project. Link one.',
+      field: { kind: 'custom', render: (value, onChange, v, error, set) => <TaskLinksField value={value} onChange={onChange} options={linkOptions} error={error} values={v} setValue={set} /> },
+    },
+    // Review change: a follow-up says what it's waiting for from the pro, how to reach them and who does it
+    {
+      key: 'waitingOn',
+      label: 'Waiting On',
+      section: 'follow',
+      optional: true,
+      showIf: (v) => v.type === 'Follow-up',
+      field: { kind: 'custom', render: (value, onChange) => <ChoiceChips label="Waiting On" options={[...WAITING_ON, ...ownChoices(fresh).waitingOn]} value={value} onChange={onChange} helper="What you need from the pro. Getting it is what makes this done." /> },
+    },
+    {
+      key: 'waitingOther',
+      label: 'What you’re waiting on',
+      section: 'follow',
+      showIf: (v) => v.type === 'Follow-up' && v.waitingOn === 'Other',
+      missingText: 'Say what you’re waiting on.',
+      field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="What you’re waiting on" required placeholder="Like Permit number" value={value} error={error} onValueChange={onChange} autoFocus /> },
+    },
+    {
+      key: 'followBy',
+      label: 'Follow Up By',
+      section: 'follow',
+      showIf: (v) => v.type === 'Follow-up',
+      field: {
+        kind: 'custom',
+        render: (value, onChange, v, _e, set) => (
+          <div className="hc-task-pair">
+            <ChoiceChips label="Follow Up By" options={FOLLOW_BY} value={value} onChange={onChange} other={false} keep />
+            <ChoiceChips label="Who Follows Up" options={FOLLOW_WHO} value={v.followWho || 'Me'} onChange={(w) => set?.('followWho', w)} other={false} keep />
+            <p className="hc-small hc-muted hc-task-pair__note">
+              {v.followWho === 'The Agent' ? `The Agent ${AGENT_VERB[(value || 'Portal message') as FollowBy]} the pro for you when it’s due, and tells you what they say.` : 'You get a reminder, with the message written for you.'}
+            </p>
+          </div>
+        ),
+      },
+    },
+    { ...carrier('followWho'), showIf: (v) => v.type === 'Follow-up' },
+    // Review change: a reminder says what it's about
+    {
+      key: 'about',
+      label: 'About',
+      section: 'reminder',
+      optional: true,
+      showIf: (v) => v.type === 'Reminder',
+      field: { kind: 'custom', render: (value, onChange) => <ChoiceChips label="About" options={[...REMINDER_ABOUT, ...ownChoices(fresh).about]} value={value} onChange={onChange} /> },
+    },
+    {
+      key: 'aboutOther',
+      label: 'What it’s about',
+      section: 'reminder',
+      showIf: (v) => v.type === 'Reminder' && v.about === 'Other',
+      missingText: 'Say what it’s about.',
+      field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="What it’s about" required placeholder="Like Registration" value={value} error={error} onValueChange={onChange} autoFocus /> },
+    },
+    {
+      key: 'due',
+      label: 'Due',
+      section: 'when',
+      // Review change: a reminder needs its day (no Someday)
+      optional: (v) => v.type !== 'Reminder',
+      missingText: 'Pick the day it’s for.',
+      field: {
+        kind: 'custom',
+        render: (value, onChange, v, error, set) => (
           <DueChips
             value={value}
             onChange={(d) => (onChange(d), set?.('dueFrom', ''))}
             helper={v.dueFrom && value ? `From the ${v.dueFrom}: the day it ends.` : dueHelp}
             short
+            label={v.type === 'Follow-up' ? 'Follow Up On' : 'Due'}
+            needed={v.type === 'Reminder'}
+            error={error}
           />
         ),
       },
     },
-    // Review change: a follow-up says what it's waiting for from the pro
-    {
-      key: 'waitingOn',
-      label: 'Waiting On',
-      optional: true,
-      showIf: (v) => v.type === 'Follow-up',
-      field: { kind: 'custom', render: (value, onChange) => <ChoiceChips label="Waiting On" options={WAITING_ON} value={value} onChange={onChange} helper="What you need from the pro. Getting it is what makes this done." /> },
-    },
-    // Review change: a reminder says what it's about, when to alert you (several), and what it costs
-    {
-      key: 'about',
-      label: 'About',
-      optional: true,
-      showIf: (v) => v.type === 'Reminder',
-      field: { kind: 'custom', render: (value, onChange) => <ChoiceChips label="About" options={REMINDER_ABOUT} value={value} onChange={onChange} /> },
-    },
+    // Review change (easier form): the reminders come right under the date: a reminder's Alerts, a task's or follow-up's
+    // Remind Me (it shows once there's a date); then how you hear (in the app, by text, by email)
     {
       key: 'alerts',
       label: 'Alerts',
+      section: 'when',
       optional: true,
       showIf: (v) => v.type === 'Reminder',
       field: { kind: 'custom', render: (value, onChange, v) => <AlertChips value={value} onChange={onChange} hasDate={!!v.due} /> },
     },
     {
+      key: 'remind',
+      label: 'Remind Me',
+      section: 'when',
+      optional: true,
+      showIf: (v) => !!v.due && v.type !== 'Reminder',
+      field: { kind: 'custom', render: (value, onChange) => <AlertChips value={value} onChange={onChange} hasDate label="Remind Me" keepOne /> },
+    },
+    {
+      key: 'remindBy',
+      label: 'Remind Me By',
+      section: 'when',
+      optional: true,
+      showIf: (v) => v.type === 'Reminder' || !!v.due,
+      field: { kind: 'custom', render: (value, onChange, v) => <MultiChips label={v.type === 'Reminder' ? 'Alert Me By' : 'Remind Me By'} options={REMIND_BY} value={value} onChange={onChange} keepOne /> },
+    },
+    // Review change (cards): Repeats is in When, with its switch (was an Add Details chip)
+    { ...repeatField(fromHelp), section: 'when' },
+    {
       key: 'amount',
       label: 'Amount',
+      section: 'more',
       optional: true,
-      showIf: (v) => v.type === 'Reminder',
+      showIf: open('amount'),
       validate: (v) => (readAmount(v) == null ? 'Enter an amount, like 1840 or 95.50.' : undefined),
       field: {
         kind: 'custom',
-        render: (value, onChange, _v, error) => (
-          <Input label="Amount" placeholder="$0" inputMode="decimal" value={value} error={error} onValueChange={onChange} helper="Optional. What it costs, like a premium or a bill. It shows in Budget." />
-        ),
-      },
-    },
-    {
-      key: 'remind',
-      label: 'Remind Me',
-      // Review change: offered from the start; with no due date yet it says to pick one (the reminder comes before it).
-      // A reminder has Alerts instead
-      showIf: (v) => isOpen(v, 'remind') && v.type !== 'Reminder',
-      field: {
-        kind: 'custom',
-        render: (value, onChange, values, _e, set) => (
-          <DetailBlock k="remind" values={values} set={set}>
-            <RemindChips value={value} onChange={onChange} />
-            {!values.due && <p className="hc-small hc-muted">Pick when it’s due above; the reminder comes that long before.</p>}
+        render: (value, onChange, values, error, set) => (
+          <DetailBlock k="amount" values={values} set={set}>
+            <Input
+              label="Amount"
+              placeholder="$0"
+              inputMode="decimal"
+              value={value}
+              error={error}
+              onValueChange={onChange}
+              helper={
+                values.type === 'Reminder'
+                  ? 'What it costs, like a premium or a bill. It shows in Budget.'
+                  : values.type === 'Follow-up'
+                    ? 'What it costs, like the quote.'
+                    : 'What you expect it to cost. When you mark it done, you’re asked what it really cost.'
+              }
+            />
           </DetailBlock>
         ),
       },
     },
-    // Review change: on every task, a maintenance plan task's too (the task page shows the appliance; it changes here)
-    ...([
-          {
-            key: 'system',
-            label: 'Appliance or System',
-            optional: true,
-            showIf: open('system'),
-            field: {
-              kind: 'custom',
-              render: (value, onChange, values, _e, set) => {
-                const names = SYSTEM_NAMES(fresh);
-                const list = [...(value && value !== 'None' && !names.includes(value) ? [value] : []), ...names];
-                return (
-                  <DetailBlock k="system" values={values} set={set}>
-                    <ListPicker k="system" label="Appliance or System" search="Search appliances" options={list.map((s) => ({ value: s, label: s }))} value={value} onChange={(v) => onChange(v || 'None')} />
-                  </DetailBlock>
-                );
-              },
-            },
-          },
-        ] as FormDialogField[]),
-    {
-      key: 'repeat',
-      label: 'Repeats',
-      optional: true,
-      showIf: open('repeat'),
-      field: { kind: 'custom', render: (value, onChange, values, _e, set) => <DetailBlock k="repeat" values={values} set={set}><RepeatOpened value={value} onChange={onChange} due={values.due} fromHelp={fromHelp} /></DetailBlock> },
-    },
     {
       key: 'extras',
       label: 'Notes and Attachments',
+      section: 'more',
       optional: true,
       showIf: open('extras'),
       field: { kind: 'custom', render: (value, onChange, values, _e, set) => <DetailBlock k="extras" label="Notes & Files" values={values} set={set}><NotesAndAttachments value={value} onChange={onChange} /></DetailBlock> },
     },
-    // Review change: Links (was a Project detail): Link drops down what it can link to; several, each removable
-    {
-      key: 'links',
-      label: 'Links',
-      optional: (v) => !projectNeeded(v),
-      missingText: 'A follow-up needs its project. Link one.',
-      field: { kind: 'custom', render: (value, onChange, v, error, set) => <TaskLinksField value={value} onChange={onChange} options={linkOptions} error={error} values={v} setValue={set} /> },
-    },
-    { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (value, onChange, values) => <DetailChips value={value} onChange={onChange} values={values} /> } },
+    { key: 'more', label: 'Add Details', section: 'more', optional: true, field: { kind: 'custom', render: (value, onChange, values) => <DetailChips value={value} onChange={onChange} values={values} /> } },
   ];
 }
+
+/** Review change: the properties for the form (by name), and the people at one: who it's shared with (accepted), and a
+ *  long-term rental's tenants */
+function useFormHomes(fresh: boolean): FormHomes & { current: string } {
+  const { activeHomes, home } = useCurrentHome();
+  usePeopleChanged();
+  return {
+    current: home.id,
+    homes: activeHomes.map((h) => ({ id: h.id, name: propertyName(fresh, h) })),
+    peopleFor: (id) => ({
+      people: getPeople(fresh, id)
+        .filter((p) => !p.invited)
+        .map((p) => `${p.name} ${p.lastName}`),
+      tenants: isLongTermRental(fresh, id) ? tenantsOf(fresh, id).filter((t) => !t.invited).map((t) => t.name) : [],
+    }),
+  };
+}
+/** How you're reminded (none without a date, unless it's a reminder) */
+const readRemindBy = (v: Record<string, string>) => (v.type === 'Reminder' || v.due ? (v.remindBy || 'In the App').split(',').filter(Boolean) : undefined);
 
 /* ---------- Add task (Tasks page) ---------- */
 
@@ -341,12 +546,30 @@ function readAmount(v: string): number | undefined | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 /** Review change: a follow-up's and a reminder's own facts, as saved */
-const typeFacts = (type: TaskType, v: Record<string, string>) =>
-  type === 'Follow-up'
-    ? { waitingOn: (v.waitingOn || undefined) as WaitingOn | undefined }
-    : type === 'Reminder'
-      ? { about: (v.about || undefined) as ReminderAbout | undefined, alerts: readAlerts(v.alerts), amount: readAmount(v.amount ?? '') ?? undefined }
-      : {};
+/** Other's own word, Capitalised, kept as a choice for next time */
+const ownWord = (fresh: boolean, k: 'about' | 'waitingOn', picked: string | undefined, typed: string | undefined) => {
+  if (picked !== 'Other') return picked || undefined;
+  const w = (typed ?? '').trim();
+  if (!w) return undefined;
+  const word = w.charAt(0).toUpperCase() + w.slice(1);
+  addOwnChoice(fresh, k, word);
+  return word;
+};
+const typeFacts = (type: TaskType, v: Record<string, string>, fresh: boolean) => ({
+  ...(type === 'Follow-up'
+    ? {
+        waitingOn: ownWord(fresh, 'waitingOn', v.waitingOn, v.waitingOther) as WaitingOn | undefined,
+        followBy: (v.followBy || 'Portal message') as FollowBy,
+        followWho: (v.followWho || 'Me') as FollowWho,
+      }
+    : {}),
+  ...(type === 'Reminder' ? { about: ownWord(fresh, 'about', v.about, v.aboutOther) as ReminderAbout | undefined } : {}),
+  // Reminders before it's due: a reminder's Alerts, or a task's Remind Me; the amount, on any type
+  alerts: type === 'Reminder' ? readAlerts(v.alerts) : readReminders(v),
+  amount: readAmount(v.amount ?? '') ?? null,
+});
+/** "texts", "calls", "emails", "messages" */
+export const AGENT_VERB: Record<FollowBy, string> = { Text: 'texts', Call: 'calls', Email: 'emails', 'Portal message': 'messages' };
 
 /** Review change: `system` starts Appliance or System on that appliance (Add Task on an appliance's Upcoming tab) */
 export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: { fresh: boolean; system?: string; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
@@ -356,24 +579,28 @@ export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: {
   const priorityHelp = useExplainer('field-task-priority');
   const dueHelp = useExplainer('field-due');
   const fromHelp = useExplainer('field-repeat-from');
+  const flow = useFlow();
+  const { current: home, ...formHomes } = useFormHomes(fresh);
   // Review change (simpler Add Task): the name and when, then details as you need them (taskFields); on an appliance's
-  // Upcoming tab Appliance starts open with that appliance
-  const start = { title: '', type: 'Task', links: '', system: forSystem ?? '', due: '', remind: '1 day before', priority: 'Normal', extras: '', repeat: repeatValue(null), waitingOn: '', about: '', alerts: '7,0', amount: '', dueFrom: '' };
+  // Upcoming tab that appliance starts in Links
+  const forLink = forSystem ? linkOptions.find((l) => l.kind === 'Appliance' && l.title.toLowerCase() === forSystem.toLowerCase()) : undefined;
+  const start = { title: '', type: 'Task', links: forLink ? writeLinks([linkKey(forLink)]) : '', due: '', remind: '1d', remindBy: 'In the App', priority: 'Normal', extras: '', repeat: repeatValue(null), waitingOn: '', waitingOther: '', followBy: 'Portal message', followWho: 'Me', about: '', aboutOther: '', alerts: '1w,0d', amount: '', dueFrom: '', property: home, who: 'Me', steps: '' };
   return (
     <FormDialog
       title="Add Task"
       submitLabel="Add Task"
       width="wide"
-      fields={taskFields({ fresh, upkeep: false, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp })}
+      sections={TASK_SECTIONS}
+      sectionsLayout="cards"
+      fields={taskFields({ fresh, upkeep: false, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp, ...formHomes, onOpenTask: (t) => flow.go('C12', `?task=${t.id}`) })}
       values={{ ...start, more: openDetails(start) }}
       summary={addTaskSummary}
-      after={
-        <>
-          </>
-      }
       onSave={(v) => {
         const type = TYPES[v.type] ?? 'Your task';
-        const system = v.system && v.system !== 'None' ? v.system : '';
+        // The task's appliance: the first appliance linked (on an appliance's tab, that one if it isn't an item)
+        const firstApp = readLinks(v.links).map((k) => linkOptions.find((l) => linkKey(l) === k)).find((l) => l?.kind === 'Appliance');
+        const system = firstApp?.title ?? (forSystem && !forLink ? forSystem : '');
+        const template = TEMPLATES.find((tp) => tp.title === v.title);
         const id = addTask(fresh, {
           title: v.title,
           type,
@@ -384,11 +611,15 @@ export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: {
           repeat: readRepeat(v.repeat),
           links: readLinks(v.links).map((k) => linkOptions.find((l) => linkKey(l) === k)).filter((l): l is TaskLink => !!l),
           notes: readExtras(v.extras).notes.trim() || undefined,
-          remind: type === 'Reminder' ? null : readRemind(v),
-          ...typeFacts(type, v),
+          ...((f) => ({ ...f, amount: (f as { amount?: number | null }).amount ?? undefined }))(typeFacts(type, v, fresh)),
+          property: v.property || home,
+          assignee: type === 'Your task' ? v.who || 'Me' : undefined,
+          remindBy: readRemindBy(v),
+          safety: SAFETY_WORDS.test(v.title) || !!template?.safety,
           priority: (v.priority || 'Normal') as TaskPriority,
           attachments: readExtras(v.extras).attachments,
         });
+        if (v.steps) saveNewSteps(fresh, id, readList(v.steps));
         onSaved(id, v.title);
       }}
       onCancel={onCancel}
@@ -410,8 +641,8 @@ export type EditFocus = 'priority' | 'due' | 'repeat' | 'remind';
 const FOCUS_TARGET: Record<EditFocus, string[]> = {
   priority: ['[role="radiogroup"][aria-label="Priority"] [aria-checked="true"]', '[role="radiogroup"][aria-label="Priority"] button'],
   due: ['[role="radiogroup"][aria-label="Due"] [aria-checked="true"]', '[role="radiogroup"][aria-label="Due"] button'],
-  repeat: ['.hc-task-detail fieldset input', '.hc-task-detail fieldset select', '.hc-task-detail fieldset button', '.hc-task-detail-chip[data-detail="repeat"]'],
-  remind: ['[role="radiogroup"][aria-label="Remind me"] [aria-checked="true"]', '[role="radiogroup"][aria-label="Remind me"] button', '[role="group"][aria-label="Alerts"] [aria-pressed="true"]', '[role="group"][aria-label="Alerts"] button'],
+  repeat: ['.hc-repeat input', '.hc-repeat select', '.hc-repeat button'],
+  remind: ['[role="group"][aria-label="Remind Me"] [aria-pressed="true"]', '[role="group"][aria-label="Remind Me"] button', '[role="radiogroup"][aria-label="Due"] button', '[role="group"][aria-label="Alerts"] [aria-pressed="true"]', '[role="group"][aria-label="Alerts"] button'],
 };
 
 export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task: Task; fresh: boolean; focus?: EditFocus; onDone: (message: string) => void; onCancel: () => void }) {
@@ -430,60 +661,79 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
   const priorityHelp = useExplainer('field-task-priority');
   const dueHelp = useExplainer('field-due');
   const fromHelp = useExplainer('field-repeat-from');
+  const flow = useFlow();
+  const { current: home, ...formHomes } = useFormHomes(fresh);
   const upkeep = task.type === 'Upkeep';
   // A plan task left as Task stays Upkeep (it shows as Task)
   const savedType = (v: Record<string, string>): TaskType => (upkeep && v.type === 'Task' ? 'Upkeep' : (TYPES[v.type] ?? task.type));
-  // The task's own appliance is its Appliance or System detail; other appliances are links like the rest
+  // Review change: the task's appliance is in Links with the rest (no Appliance or System detail); the first appliance
+  // linked is the task's appliance. A system that isn't an item (no link for it) stays unless an appliance is linked
   const own = task.system ? task.links.find((l) => l.kind === 'Appliance' && l.title.toLowerCase() === task.system.toLowerCase()) : undefined;
-  const linked = task.links.filter((l) => l !== own);
-  const linkOptions = linkChoices(useLinkables(), linked);
+  const linked = own ? [own, ...task.links.filter((l) => l !== own)] : task.links;
+  const linkOptions = linkChoices(useLinkables(task.id), linked);
   // Review change (simpler Add Task): the same form, with the details this task uses already open
   const current = {
     title: task.title,
     type: TYPE_LABEL[task.type],
-    system: task.system || 'None',
     extras: JSON.stringify({ notes: task.notes ?? '', attachments: task.attachments }),
     due: task.due ?? '',
-    remind: remindLabel(task.remind),
+    // A reminder's Alerts and a task's Remind Me are the same list (alerts); the other type's starts at its default
+    remind: task.type === 'Reminder' ? '1d' : (task.alerts ?? []).join(','),
+    remindBy: (task.remindBy ?? ['In the App']).join(','),
     priority: task.priority,
+    // A priority already set is yours: safety words don't change it
+    priorityPicked: '1',
     repeat: repeatValue(task.repeat),
     links: writeLinks(linked.map(linkKey)),
     waitingOn: task.waitingOn ?? '',
     about: task.about ?? '',
-    alerts: (task.alerts ?? (task.remind != null ? [task.remind] : [7, 0])).join(','),
+    alerts: task.type === 'Reminder' ? (task.alerts ?? ['1w', '0d']).join(',') : '1w,0d',
+    followBy: task.followBy ?? 'Portal message',
+    followWho: task.followWho ?? 'Me',
+    waitingOther: '',
+    aboutOther: '',
     amount: task.amount != null ? String(task.amount) : '',
     dueFrom: '',
+    template: task.title,
+    property: task.property ?? home,
+    who: task.assignee ?? 'Me',
   };
   return (
     <FormDialog
       title="Edit Task"
       submitLabel="Save Changes"
       width="wide"
-      fields={taskFields({ fresh, upkeep, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp })}
-      values={{ ...current, more: [openDetails(current), focus === 'remind' && !openDetails(current).split(',').includes('remind') && 'remind'].filter(Boolean).join(',') }}
+      sections={TASK_SECTIONS}
+      sectionsLayout="cards"
+      fields={taskFields({ fresh, upkeep, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp, ...formHomes, except: task.id, onOpenTask: (t) => flow.go('C12', `?task=${t.id}`) })}
+      values={{ ...current, more: openDetails(current) }}
       summary={addTaskSummary}
       onSave={(v) => {
         const x = readExtras(v.extras);
-        const system = v.system && v.system !== 'None' ? v.system : '';
+        const firstApp = readLinks(v.links).map((k) => linkOptions.find((l) => linkKey(l) === k)).find((l) => l?.kind === 'Appliance');
+        const system = firstApp?.title ?? (own ? '' : task.system);
+        const type = savedType(v);
         editTask(fresh, task, {
           title: v.title.trim() || task.title,
-          type: savedType(v),
+          type,
           system,
           icon: system === task.system ? task.icon : system ? iconForSystem(system, fresh) : 'wrench',
           notes: x.notes,
           attachments: x.attachments,
           due: v.due || null,
           repeat: readRepeat(v.repeat),
-          remind: savedType(v) === 'Reminder' ? null : readRemind(v),
-          ...typeFacts(savedType(v), v),
+          ...typeFacts(type, v, fresh),
+          property: task.property || (v.property && v.property !== current.property) ? v.property : undefined,
+          assignee: type === 'Your task' || type === 'Upkeep' ? v.who || 'Me' : undefined,
+          remindBy: readRemindBy(v),
           priority: (v.priority || task.priority) as TaskPriority,
         });
         // Links: the ones taken away are unlinked, the new ones linked (each logged in History)
         const keys = readLinks(v.links);
-        for (const l of linked) if (!keys.includes(linkKey(l))) unlinkTask(fresh, task.id, l);
+        for (const l of linked) if (!keys.includes(linkKey(l))) unlinkTask(fresh, task.id, l, task.title);
         for (const k of keys) {
           const l = linkOptions.find((x) => linkKey(x) === k);
-          if (l && !linked.some((x) => linkKey(x) === k)) linkTask(fresh, task.id, l);
+          if (l && !linked.some((x) => linkKey(x) === k)) linkTask(fresh, task.id, l, task.title);
         }
         onDone('Saved your changes.');
       }}
@@ -523,11 +773,11 @@ export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: Task
       <FormDialog
         title="Change Schedule"
         width="wide"
-        fields={[dueField(dueHelp), remindField, repeatField(fromHelp)]}
-        values={{ due: task.due ?? '', remind: remindLabel(task.remind), repeat: repeatValue(task.repeat) }}
+        fields={[dueField(dueHelp, task.type === 'Reminder'), remindField(task.type === 'Reminder'), repeatField(fromHelp)]}
+        values={{ due: task.due ?? '', remind: (task.alerts ?? []).join(','), repeat: repeatValue(task.repeat) }}
         onSave={(v) => {
           const repeat = readRepeat(v.repeat);
-          setSchedule(fresh, task, v.due || null, repeat, readRemind(v));
+          setSchedule(fresh, task, v.due || null, repeat, readReminders(v));
           onDone(`Schedule changed: ${v.due ? `due ${dayLabel(v.due, true)}` : 'no due date'}, ${repeatLong(repeat, v.due || null).toLowerCase()}.`);
         }}
         onCancel={onCancel}
@@ -596,9 +846,9 @@ function SnoozeDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: bo
   );
 }
 
-const KIND_ORDER: LinkKind[] = ['Project', 'Service plan', 'Appliance', 'Document', 'Budget item'];
+const KIND_ORDER: LinkKind[] = ['Project', 'Service plan', 'Appliance', 'Document', 'Budget item', 'Task'];
 function LinkDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: boolean; onDone: (m: string) => void; onCancel: () => void }) {
-  const linkables = useLinkables();
+  const linkables = useLinkables(task.id);
   const linked = new Set(task.links.map(linkKey));
   const open = Object.fromEntries(KIND_ORDER.map((k) => [k, linkables[k].filter((l) => !linked.has(linkKey(l)))])) as Record<LinkKind, typeof linkables.Project>;
   const kinds = KIND_ORDER.filter((k) => open[k].length);
@@ -625,7 +875,7 @@ function LinkDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: bool
         const k = v.kind as LinkKind;
         const link = open[k]?.find((l) => linkLabel(l) === v[fieldKey(k)]);
         if (link) {
-          linkTask(fresh, task.id, link);
+          linkTask(fresh, task.id, link, task.title);
           onDone(`Linked to ${linkLabel(link)}.`);
         } else onCancel();
       }}

@@ -17,13 +17,16 @@
 /* Edit Steps */
 .hc-step-list { display: flex; flex-direction: column; gap: var(--hc-space-3); align-items: flex-start; }
 .hc-step-list__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); width: 100%; }
-.hc-step-list__row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 32px 32px 32px; align-items: center; gap: var(--hc-space-1); }
+.hc-step-list__row { display: grid; grid-template-columns: 32px 24px minmax(0, 1fr) 32px; align-items: center; gap: var(--hc-space-1); border-radius: var(--hc-radius-md); }
+/* Review change: drag a step by its handle; the one being dragged is lifted */
+.hc-step-list__grip { cursor: grab; touch-action: none; color: var(--hc-text-muted); }
+.hc-step-list__row.is-dragging { background: var(--hc-tint); box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); }
+.hc-step-list__row.is-dragging .hc-step-list__grip { cursor: grabbing; }
 .hc-step-list__no { text-align: right; }
 .hc-step-list__btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text); cursor: pointer; }
 .hc-step-list__btn:hover:not(:disabled) { background: var(--hc-tint); }
 .hc-step-list__btn:disabled { opacity: 0.35; cursor: default; }
-.hc-step-list__up { transform: rotate(90deg); }
-.hc-step-list__down { transform: rotate(-90deg); }
+
 
 /* A follow-up's answer: "Got the quote?" */
 .hc-c12-replied { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }
@@ -31,3 +34,9 @@
 /* A reminder's pop-up for the day: the facts, then Copy the Number at the left */
 .hc-dayfacts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-3); }
 .hc-dayfacts .hc-facts { width: 100%; }
+
+/* Review change: Call the pro: their number, as a big tap-to-call link */
+.hc-fu-call { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-fu-call > p { margin: 0; }
+.hc-fu-call__number { display: inline-flex; align-items: center; gap: var(--hc-space-2); align-self: flex-start; color: var(--hc-text-link, var(--hc-primary)); text-decoration: none; border-radius: var(--hc-radius-sm); }
+.hc-fu-call__number:hover { text-decoration: underline; }
