@@ -36,6 +36,7 @@ import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
 import { PageTabs } from './_page-tabs';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, itemPath, usePropertyCrumbs } from './_home-links';
+import { taskOrigin } from './_finding-pros';
 import './C79-portfolio-dashboard.css';
 import './C40-my-jobs.css';
 import './C64-room-detail.css';
@@ -75,7 +76,10 @@ export default function RoomDetail(_: ScreenProps) {
   const [docView, setDocView] = useState<{ doc: DocView; itemId?: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // Review change: the room page sits under My Home (its Rooms tab), not the Dashboard: back and the breadcrumb go there
-  const backToRooms = () => flow.go('C95', '?tab=rooms');
+  // Review change: opened from a task (its Location in Details): Tasks / T-8305 / Garage, and Back returns to the task
+  const taskBack = params.get('from') === 'task' ? params.get('back') : null;
+  const taskFrom = taskBack ? taskOrigin(new URLSearchParams(taskBack.split('?')[1] ?? '')) : null;
+  const backToRooms = () => (taskBack ? navigate(taskBack) : flow.go('C95', '?tab=rooms'));
   // Back (phone app bar, web breadcrumb arrow) returns to the screen you were on; with none, My Home's Rooms tab
   const navigate = useNavigate();
   const rooms = loadRooms(fresh);
@@ -594,11 +598,15 @@ export default function RoomDetail(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="house" className="hc-c64">
+    <WebShell nav={taskFrom ? taskFrom.nav : 'house'} className="hc-c64">
       <div className="hc-web">
         {/* Review change: Properties / <property> / Rooms / <room> (was My Home / Rooms / <room>, and before that Dashboard / Rooms and
             materials / <room>) */}
-        <ConsoleBreadcrumb {...crumbs(propName, [{ label: 'Rooms', to: homeTab('rooms') }])} current={name} />
+        {taskFrom ? (
+          <ConsoleBreadcrumb parent={taskFrom.parent} parentTo={taskFrom.parentTo} trail={[...taskFrom.trail, { label: params.get('tref') ?? 'Task', to: taskBack! }]} current={name} />
+        ) : (
+          <ConsoleBreadcrumb {...crumbs(propName, [{ label: 'Rooms', to: homeTab('rooms') }])} current={name} />
+        )}
         {room ? (
           <>
             <header className="hc-c64-web__head">

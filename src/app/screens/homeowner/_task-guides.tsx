@@ -13,6 +13,7 @@ import {
   guideDocs,
   linkInfo,
   lookUpTitle,
+  pullTranscript,
   opensOutside,
   outsideUrl,
   playerUrl,
@@ -63,6 +64,7 @@ export function useGuides(taskId: string, itemId: string | undefined, steps: str
         <GuideDialog
           guide={editing === 'new' ? undefined : editing}
           itemId={itemId}
+          steps={steps}
           onCancel={() => setEditing(null)}
           onRemove={() => {
             if (editing !== 'new') g.remove(editing.id);
@@ -202,7 +204,8 @@ function GuideViewer({ guide, at, step, onClose, onEdit }: Viewing & { onClose: 
 const TRANSCRIPT_HEAD: Record<NonNullable<TaskGuide['transcript']>['kind'], { title: string; note: string }> = {
   full: { title: 'Transcript', note: 'Tap a line to jump there.' },
   summary: { title: 'Key Moments', note: 'HouseCue’s summary. The video’s own words belong to its creator.' },
-  yours: { title: 'Your Transcript', note: 'Pasted by you, kept with this task.' },
+  captions: { title: 'Transcript', note: 'From the video’s captions. Tap a line to jump there.' },
+  yours: { title: 'Your Transcript', note: 'Edited by you, kept with this task.' },
 };
 
 function VideoView({ guide, at }: { guide: TaskGuide; at: number }) {
@@ -423,12 +426,62 @@ function LinkField({ value, onChange, values, set, error }: { value: string; onC
   );
 }
 
+/**
+ * Review change: the transcript fills itself in from the video's captions when a video link is added (and again if the
+ * link changes, unless you've written your own); you can still edit it
+ */
+function TranscriptField({ value, onChange, values, set, steps, helper }: { value: string; onChange: (v: string) => void; values: Record<string, string>; set: (k: string, v: string) => void; steps: string[]; helper: string }) {
+  const href = readLink(values.link ?? '');
+  const [pulling, setPulling] = useState(false);
+  const [none, setNone] = useState(false);
+  const site = href ? linkInfo(href).site : '';
+  useEffect(() => {
+    if (!href || linkInfo(href).kind !== 'video') return;
+    // kept: one already pulled for this link, or one you wrote yourself
+    if (value && (values.transcriptLink === href || values.transcriptAuto !== '1')) return;
+    const stop = new AbortController();
+    setPulling(true);
+    setNone(false);
+    void pullTranscript(href, values.title ?? '', steps, stop.signal).then((lines) => {
+      if (stop.signal.aborted) return;
+      setPulling(false);
+      if (!lines?.length) return setNone(true);
+      onChange(transcriptText(lines));
+      set('transcriptAuto', '1');
+      set('transcriptLink', href);
+    });
+    return () => (stop.abort(), setPulling(false));
+    // only when the link changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [href]);
+  return (
+    <Input
+      type="multiline"
+      rows={5}
+      label="Transcript"
+      placeholder={pulling ? `Getting the transcript from ${site}…` : '0:00 What you’ll need\n2:15 Brush out the hose'}
+      value={value}
+      disabled={pulling}
+      onValueChange={(t) => (onChange(t), set('transcriptAuto', ''))}
+      helper={
+        pulling
+          ? `Getting the transcript from ${site}…`
+          : none
+            ? `${site} has no transcript for this video. Paste one if you have it.`
+            : value && values.transcriptAuto === '1'
+              ? `From ${site}’s captions. Each line jumps the video there; edit it if you like.`
+              : helper
+      }
+    />
+  );
+}
+
 const GUIDE_FROM = [
   { value: 'link', label: 'Web Link' },
   { value: 'doc', label: 'Your Documents' },
 ];
 
-function GuideDialog({ guide, itemId, onSave, onRemove, onCancel }: { guide?: TaskGuide; itemId?: string; onSave: (g: Omit<TaskGuide, 'id'>, moved: boolean) => void; onRemove: () => void; onCancel: () => void }) {
+function GuideDialog({ guide, itemId, steps, onSave, onRemove, onCancel }: { guide?: TaskGuide; itemId?: string; steps: string[]; onSave: (g: Omit<TaskGuide, 'id'>, moved: boolean) => void; onRemove: () => void; onCancel: () => void }) {
   const fresh = useNewUser() === 'homeowner';
   const docs = guideDocs(fresh, itemId);
   const fromDocs = !!guide && guide.kind === 'manual' && !guide.url;
@@ -440,7 +493,9 @@ function GuideDialog({ guide, itemId, onSave, onRemove, onCancel }: { guide?: Ta
     title: guide && pickFromLinks ? guide.title : '',
     titleAuto: '',
     doc: fromDocs ? docOf(guide) : '',
-    transcript: guide?.transcript?.kind === 'yours' ? transcriptText(guide.transcript.lines) : '',
+    transcript: guide?.transcript?.kind === 'yours' || guide?.transcript?.kind === 'captions' ? transcriptText(guide.transcript.lines) : '',
+    transcriptAuto: guide?.transcript?.kind === 'captions' ? '1' : '',
+    transcriptLink: guide?.url ?? '',
   };
   const isVideoLink = (v: Record<string, string>) => v.from === 'link' && (() => {
     const href = readLink(v.link ?? '');
@@ -459,7 +514,7 @@ function GuideDialog({ guide, itemId, onSave, onRemove, onCancel }: { guide?: Ta
     const moved = !guide || guide.url !== href;
     const pasted = v.transcript ? readTranscript(v.transcript) : [];
     const transcript =
-      i.kind !== 'video' ? undefined : pasted.length ? { kind: 'yours' as const, lines: pasted } : moved ? undefined : guide.transcript?.kind === 'yours' ? undefined : guide.transcript;
+      i.kind !== 'video' ? undefined : pasted.length ? { kind: v.transcriptAuto === '1' ? ('captions' as const) : ('yours' as const), lines: pasted } : moved ? undefined : guide.transcript?.kind === 'yours' ? undefined : guide.transcript;
     onSave({ kind: i.kind, title: v.title, site: i.site, url: href, length: moved ? undefined : guide.length, transcript, by: moved ? 'You' : guide.by }, moved);
   };
 
@@ -538,19 +593,20 @@ function GuideDialog({ guide, itemId, onSave, onRemove, onCancel }: { guide?: Ta
           showIf: isVideoLink,
           field: {
             kind: 'custom',
-            render: (value, onChange) => (
-              <Input
-                type="multiline"
-                rows={4}
-                label="Transcript"
-                placeholder={'0:00 What you’ll need\n2:15 Brush out the hose'}
+            render: (value, onChange, v, _e, set) => (
+              <TranscriptField
                 value={value}
-                onValueChange={onChange}
-                helper={ownTranscript ? `Optional. Paste your own to use it instead of ${guide!.transcript!.kind === 'summary' ? 'HouseCue’s key moments' : 'HouseCue’s transcript'}.` : 'Optional. Paste it with times and each line jumps the video there. Kept with this task for your own use.'}
+                onChange={onChange}
+                values={v}
+                set={set!}
+                steps={steps}
+                helper={ownTranscript ? `Optional. Paste your own to use it instead of ${guide!.transcript!.kind === 'summary' ? 'HouseCue’s key moments' : 'HouseCue’s transcript'}.` : 'Optional. With times, each line jumps the video there.'}
               />
             ),
           },
         },
+        // Not shown: whether the transcript came from the video's captions (the form saves only its own fields)
+        { key: 'transcriptAuto', label: 'From Captions', optional: true, showIf: isVideoLink, field: { kind: 'custom', render: () => null } },
       ]}
       onSave={save}
       onCancel={onCancel}

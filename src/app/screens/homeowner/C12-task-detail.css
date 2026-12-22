@@ -335,7 +335,9 @@
 
 /* Overview: Details (with Links at its foot), Steps and Notes, with Actions beside them (below Steps on a phone) */
 .hc-c12-overview { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--hc-space-4); align-items: start; }
-.hc-c12-overview__side { position: sticky; top: var(--hc-space-4); display: flex; flex-direction: column; gap: var(--hc-space-4); }
+/* Review change: Actions sticks below the sticky tabs (8px from the top, 42px tall), so none of it goes under them; on a short
+   window it scrolls inside itself */
+.hc-c12-overview__side { position: sticky; top: calc(var(--hc-space-2) + 42px + var(--hc-space-4)); max-height: calc(100vh - var(--hc-space-2) - 42px - var(--hc-space-4) * 2); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--hc-space-4); }
 .hc-c12-actions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .hc-c12-actions > li + li { border-top: var(--hc-hairline); }
 .hc-c12-actions__row { display: flex; align-items: center; gap: var(--hc-space-3); width: 100%; padding: var(--hc-space-3) var(--hc-space-1); border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-sm); }

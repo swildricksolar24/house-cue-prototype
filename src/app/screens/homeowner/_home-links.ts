@@ -25,12 +25,13 @@ export const propertyCrumb = (name: string) => ({ parent: 'Properties', parentTo
  * opened from sets its breadcrumb, its Previous and Next and where Back goes: a room (`room`: that room's appliances), all
  * properties' Appliances (`all`), else the property's Appliances tab. `tab`: start on one of its tabs (documents …).
  */
-export type ItemFrom = { room?: string; all?: boolean; tab?: string };
+export type ItemFrom = { room?: string; all?: boolean; tab?: string; /** Review change: opened from a task: its page (path and search) and number, for the breadcrumb and Back */ task?: { back: string; ref: string } };
 export const itemPath = (id: string, from: ItemFrom = {}) =>
-  `${screenPath('C23', 'homeowner')}?item=${id}${from.room ? `&from=room&room=${from.room}` : from.all ? '&from=all' : ''}${from.tab ? `&itab=${from.tab}` : ''}`;
+  `${screenPath('C23', 'homeowner')}?item=${id}${from.task ? `&from=task&back=${encodeURIComponent(from.task.back)}&tref=${from.task.ref}` : from.room ? `&from=room&room=${from.room}` : from.all ? '&from=all' : ''}${from.tab ? `&itab=${from.tab}` : ''}`;
 
 /** Review change: a room's page (C64), on one of its tabs */
-export const roomPath = (room: string, tab?: string) => `${screenPath('C64', 'homeowner')}?room=${room}${tab ? `&tab=${tab}` : ''}`;
+export const roomPath = (room: string, tab?: string, task?: ItemFrom['task']) =>
+  `${screenPath('C64', 'homeowner')}?room=${room}${tab ? `&tab=${tab}` : ''}${task ? `&from=task&back=${encodeURIComponent(task.back)}&tref=${task.ref}` : ''}`;
 
 /** Opens an appliance's page (from Appliances for all properties, ?all=appliances, it remembers that) */
 export function useOpenItem() {

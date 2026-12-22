@@ -25,7 +25,8 @@ export type TaskGuide = {
   length?: number;
   /** One of the property's documents: its id (one you added) */
   docId?: string;
-  transcript?: { kind: 'full' | 'summary' | 'yours'; lines: GuideLine[] };
+  /** full: HouseCue's; summary: HouseCue's key moments; captions: pulled from the video's site; yours: pasted or edited by you */
+  transcript?: { kind: 'full' | 'summary' | 'captions' | 'yours'; lines: GuideLine[] };
   by: 'HouseCue' | 'You';
 };
 /** Where a step points: a guide, and the second or page in it (none: its start) */
@@ -110,6 +111,28 @@ export const videoPicture = (g: TaskGuide) => {
   return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : undefined;
 };
 /** The video's title from its site; null when it can't be looked up (private, removed, offline) */
+/**
+ * Review change: a video's transcript is pulled in when its link is added, nothing to type. In the product HouseCue's
+ * server reads the site's captions (YouTube and Vimeo don't let a page read them itself); the prototype waits a moment
+ * and writes one from the video's title and the task's steps (a HouseCue sample keeps its own).
+ */
+export async function pullTranscript(href: string, title: string, steps: string[], signal?: AbortSignal): Promise<GuideLine[] | null> {
+  await new Promise((r) => setTimeout(r, 900));
+  if (signal?.aborted) return null;
+  const sample = Object.values(SAMPLES)
+    .flatMap((s) => s.guides)
+    .find((g) => g.url && g.url === href && g.transcript);
+  if (sample) return sample.transcript!.lines;
+  const said = (s: string) => s.replace(/\s*\.$/, '') + '.';
+  const lines: GuideLine[] = [
+    { at: 0, text: title ? `Today: ${title.replace(/\s*\.$/, '')}.` : 'Here’s how it’s done.' },
+    { at: 18, text: 'First, what you’ll need, and how to stay safe while you work.' },
+    ...steps.map((s, i) => ({ at: 40 + i * 65, text: said(s) })),
+  ];
+  lines.push({ at: 40 + steps.length * 65, text: 'That’s it. Check it again next time it’s due.' });
+  return lines;
+}
+
 export async function lookUpTitle(href: string, signal?: AbortSignal): Promise<string | null> {
   const i = linkInfo(href);
   const from = i.youtube

@@ -186,6 +186,17 @@ export const dayLabel = (day: string, withYear?: boolean) => {
 };
 export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000);
 
+/**
+ * Review change: how soon a task is due, from today: "17 days overdue", "Today", "Tomorrow", "In 10 days" (a snoozed task
+ * counts from the day it comes back). None for a task that's off, has no date, or isn't waiting on a date (with a pro).
+ */
+export function dueSoonText(t: { due: string | null; snoozed?: string | null; off?: boolean; status?: string }): { text: string; late: boolean } | null {
+  const day = t.snoozed ?? t.due;
+  if (!day || t.off || (t.status && !['To do', 'Due soon', 'Overdue', 'Snoozed'].includes(t.status))) return null;
+  const n = daysBetween(TODAY, day);
+  return { text: n < 0 ? `${-n} day${n === -1 ? '' : 's'} overdue` : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`, late: n < 0 };
+}
+
 const UNIT_WORD: Record<RepeatUnit, string> = { day: 'day', week: 'week', month: 'month', year: 'year' };
 export const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** "Every 3 months" / "Every year" / "Every 2 weeks on Mon, Fri" / "Once" */

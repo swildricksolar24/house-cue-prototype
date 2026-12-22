@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { usePropertyAddress } from '../../prototype/homeNickname';
 import { homeTab, itemPath, propertiesPath, roomPath, usePropertyCrumbs } from './_home-links';
+import { taskOrigin } from './_finding-pros';
 import { ItemSteps } from './_item-dialog';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { Button } from '../../../components/Button/Button';
@@ -765,10 +766,16 @@ function ItemPage(_: ScreenProps) {
   const from = params.get('from');
   const pageRoom = from === 'room' ? (loadRooms(fresh).find((r) => r.id === params.get('room')) ?? null) : null;
   const fromAll = from === 'all';
-  const listPath = pageRoom ? roomPath(pageRoom.id, 'appliances') : fromAll ? `${propertiesPath()}?all=appliances` : homeTab('appliances');
+  // Review change: opened from a task (its appliance in Details): Tasks / T-8305 / Water Heater, as a room's appliance is
+  // Rooms / Kitchen / Dishwasher; Back returns to the task, and there's no Previous and Next
+  const taskBack = from === 'task' ? params.get('back') : null;
+  const taskFrom = taskBack ? taskOrigin(new URLSearchParams(taskBack.split('?')[1] ?? '')) : null;
+  const listPath = taskBack ? taskBack : pageRoom ? roomPath(pageRoom.id, 'appliances') : fromAll ? `${propertiesPath()}?all=appliances` : homeTab('appliances');
   const stepIds = pageRoom ? itemsInRoomOf(pageRoom, fresh).map((i) => i.id) : listOrder(homeItemsFor(fresh));
-  const steps = <ItemSteps current={item.id} ids={stepIds} onGo={(id) => navigate(itemPath(id, { room: pageRoom?.id, all: fromAll }), { replace: true })} />;
-  const crumb = fromAll ? (
+  const steps = taskBack ? null : <ItemSteps current={item.id} ids={stepIds} onGo={(id) => navigate(itemPath(id, { room: pageRoom?.id, all: fromAll }), { replace: true })} />;
+  const crumb = taskFrom ? (
+    <ConsoleBreadcrumb parent={taskFrom.parent} parentTo={taskFrom.parentTo} trail={[...taskFrom.trail, { label: params.get('tref') ?? 'Task', to: taskBack! }]} current={typeName} />
+  ) : fromAll ? (
     <ConsoleBreadcrumb parent="Appliances" parentTo={listPath} current={typeName} />
   ) : (
     <ConsoleBreadcrumb
@@ -831,7 +838,7 @@ function ItemPage(_: ScreenProps) {
     );
 
   return (
-    <WebShell nav={fromAll ? 'appliances' : 'house'}>
+    <WebShell nav={taskFrom ? taskFrom.nav : fromAll ? 'appliances' : 'house'}>
       <div className="hc-web">
         {crumb}
         {/* Review change: ‹ 2 of 14 › by the name (Previous and Next were a bar at the foot); no Ask Agent (the floating

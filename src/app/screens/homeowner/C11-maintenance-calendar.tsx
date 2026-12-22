@@ -20,7 +20,7 @@ import type { ScreenProps } from '../registry';
 import { AllPropertiesPage } from './_all-properties';
 import { CalendarView } from './_month-calendar';
 import { AddTaskDialog, TaskTile } from './_task-dialogs';
-import { completeTask, dayLabel, linkType, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
+import { completeTask, dayLabel, dueSoonText, linkType, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
 import { PriorityMark } from './_task-fields';
 import { dateRanges } from '../../dateRanges';
 import './C40-my-jobs.css';
@@ -116,7 +116,16 @@ function TasksScreen(_: ScreenProps) {
 
   // Review change: from a property's Tasks tab the task page stays under Property (from=property: taskOrigin)
   const open = (t: Task) => flow.go('C12', `?task=${t.id}${onProperty ? '&from=property' : ''}`);
-  const pill = (t: Task) => <StatusPill label={t.status} tone={t.tone} />;
+  // Review change: beside the status, how soon it's due ("3 days overdue", "In 12 days") when the status is about its date
+  const pill = (t: Task) => {
+    const soon = dueSoonText(t);
+    return (
+      <span className="hc-c11-status">
+        <StatusPill label={t.status} tone={t.tone} />
+        {soon && <span className={`hc-small ${soon.late ? 'hc-c11-status__late' : 'hc-muted'}`}>{soon.text}</span>}
+      </span>
+    );
+  };
   // Review change: the task's priority dot before its reference number (no Priority column: the table has to fit)
   const sub = (t: Task) => (
     <span className="hc-small hc-muted hc-c11-sub">

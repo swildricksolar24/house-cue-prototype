@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { FormDialog } from '../../shells/EditDialog';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -21,7 +21,7 @@ import { DialogClose } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { homeTab, roomPath } from './_home-links';
+import { homeTab, itemPath, roomPath } from './_home-links';
 import { homeItemsFor } from './_items';
 import { loadRooms } from './_rooms';
 import { findPlanTask } from './_saved-tasks';
@@ -215,6 +215,8 @@ function TaskPage({ t }: { t: TaskT }) {
   const mobile = device === 'mobile';
   const flow = useFlow();
   const navigate = useNavigate();
+  // this page's own address, so an appliance opened from it comes back here
+  const here = useLocation();
   const [params, setParams] = useSearchParams();
   const fresh = useNewUser() === 'homeowner';
   const { tasks } = useTasks();
@@ -400,7 +402,7 @@ function TaskPage({ t }: { t: TaskT }) {
           'Appliance',
           applianceValue ? (
             applianceLink ? (
-              <Button variant="link" onClick={() => navigate(applianceLink.to)}>
+              <Button variant="link" onClick={() => navigate(itemPath(applianceLink.id, { task: { back: here.pathname + here.search, ref: t.ref } }))}>
                 {applianceValue}
               </Button>
             ) : (
@@ -415,7 +417,7 @@ function TaskPage({ t }: { t: TaskT }) {
         {readOnly(
           'Location',
           locationRoom ? (
-            <Button variant="link" onClick={() => navigate(roomPath(locationRoom.id))}>
+            <Button variant="link" onClick={() => navigate(roomPath(locationRoom.id, undefined, { back: here.pathname + here.search, ref: t.ref }))}>
               {location}
             </Button>
           ) : (
