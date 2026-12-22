@@ -18,9 +18,9 @@ import './_record-notes.css';
 
 /**
  * Review change: Notes, the same everywhere: a room (the end of its Details tab), an appliance (the end of its Overview),
- * a task (its Overview), a project (its page) and a property (the end of its Details tab). Add Note adds one or several at once, each with a Pop-up checkbox. The
- * notes are a table (a list on the phone) with search, filter (Pop-up, By) and sort: the note, its Pop-up switch, when it
- * was last changed (date and time) and by whom, Edit and Delete. A note with Pop-up on shows in a pop-up each time that
+ * a task (its Overview), a project (its page) and a property (the end of its Details tab). Add Note adds one note at a
+ * time, with a Pop-up checkbox. The notes are a table (a list on the phone) with search, filter (Pop-up, By) and sort:
+ * the note, when it was last changed (date and time), by whom, its Pop-up switch, then Edit and Delete for each one. A note with Pop-up on shows in a pop-up each time that
  * page opens (Got It, or Stop Showing This turns its Pop-up off). Saved for the visit, per user (`hc-record-notes`).
  *
  * A task's or project's own note (written in Add Task, Edit Task or Edit Project) is the first row (`seed`): changing it
@@ -81,6 +81,7 @@ export function useRecordNotes(t: NoteTarget, seed?: NoteSeed) {
     notes,
     me,
     add: (list: { text: string; popUp: boolean }[]) => {
+      // (one note from Add Note; a list so others can add several)
       const at = now();
       const made = list.map((n, i) => ({ id: `n-${Date.now().toString(36)}-${i}`, text: n.text, popUp: n.popUp, added: at, modified: at, by: me }));
       save(fresh, t, [...made, ...stored]);
@@ -198,9 +199,10 @@ export function RecordNotes({ target, seed, explainer = 'record-notes', classNam
         )}
         columns={[
           { key: 'note', label: 'Note', rowHeader: true, value: (n) => n.text, render: (n) => <span className="hc-notes__text">{n.text}</span> },
-          { key: 'popup', label: 'Pop-up', value: (n) => (n.popUp ? 'On' : 'Off'), filter: true, className: 'hc-notes__col-popup', render: (n) => popSwitch(n) },
           { key: 'modified', label: 'Last Modified', value: (n) => n.modified, orderLabels: ['Oldest first', 'Newest first'], sortFirst: -1, className: 'hc-notes__col-when', render: modifiedCell },
           { key: 'by', label: 'By', value: (n) => n.by, filter: true, className: 'hc-notes__col-by', render: (n) => n.by },
+          // Review change: Pop-up after By
+          { key: 'popup', label: 'Pop-up', value: (n) => (n.popUp ? 'On' : 'Off'), filter: true, className: 'hc-notes__col-popup', render: (n) => popSwitch(n) },
           { key: 'actions', label: 'Actions', fixed: true, sortable: false, className: 'hc-notes__col-actions', render: rowActions },
         ]}
       />
@@ -211,11 +213,11 @@ export function RecordNotes({ target, seed, explainer = 'record-notes', classNam
         </p>
       )}
       {editing === 'new' && (
-        <AddNotesDialog
+        <AddNoteDialog
           target={target}
           onCancel={() => setEditing(null)}
-          onSave={(list) => {
-            add(list);
+          onSave={(note) => {
+            add([note]);
             setEditing(null);
           }}
         />
@@ -251,68 +253,34 @@ export function RecordNotes({ target, seed, explainer = 'record-notes', classNam
 }
 
 type Draft = { text: string; popUp: boolean };
-const readDrafts = (v: string): Draft[] => {
-  try {
-    const x = JSON.parse(v || '[]');
-    return Array.isArray(x) && x.length ? x : [{ text: '', popUp: false }];
-  } catch {
-    return [{ text: '', popUp: false }];
-  }
-};
 
-/** Add Note: one note or several, each with its own Pop-up checkbox; Add Another Note adds a row, Remove takes one away */
-function AddNotesDialog({ target, onSave, onCancel }: { target: NoteTarget; onSave: (list: Draft[]) => void; onCancel: () => void }) {
+/** Add Note: one note at a time, with its Pop-up checkbox (each note is then edited or deleted on its own row) */
+function AddNoteDialog({ target, onSave, onCancel }: { target: NoteTarget; onSave: (note: Draft) => void; onCancel: () => void }) {
   return (
     <FormDialog
-      title="Add Notes"
-      submitLabel="Save Notes"
-      values={{ notes: JSON.stringify([{ text: '', popUp: false }]) }}
+      title="Add Note"
+      submitLabel="Add Note"
+      values={{ text: '', popUp: '' }}
       fields={[
         {
-          key: 'notes',
-          label: 'Notes',
-          validate: (v) => (readDrafts(v).some((d) => d.text.trim()) ? undefined : 'Write a note first.'),
+          key: 'text',
+          label: 'Note',
+          missingText: 'Write the note first.',
           field: {
             kind: 'custom',
-            render: (value, onChange, _values, error) => {
-              const list = readDrafts(value);
-              const set = (next: Draft[]) => onChange(JSON.stringify(next));
-              return (
-                <div className="hc-notes__drafts">
-                  {list.map((d, i) => (
-                    <div key={i} className="hc-notes__draft">
-                      <div className="hc-notes__draft-head">
-                        <span className="hc-medium-bold">{list.length > 1 ? `Note ${i + 1}` : 'Note'}</span>
-                        {list.length > 1 && (
-                          <Button variant="tertiary" size="small" onClick={() => set(list.filter((_, j) => j !== i))}>
-                            Remove
-                          </Button>
-                        )}
-                      </div>
-                      <Input
-                        label={list.length > 1 ? `Note ${i + 1}` : 'Note'}
-                        hideLabel
-                        type="multiline"
-                        rows={3}
-                        value={d.text}
-                        autoFocus={i === list.length - 1}
-                        error={i === 0 ? error : undefined}
-                        placeholder={PLACEHOLDER[target.kind]}
-                        onValueChange={(text) => set(list.map((x, j) => (j === i ? { ...x, text } : x)))}
-                      />
-                      <Checkbox label={popLabel(target)} checked={d.popUp} onChange={() => set(list.map((x, j) => (j === i ? { ...x, popUp: !x.popUp } : x)))} />
-                    </div>
-                  ))}
-                  <Button variant="secondary" size="small" leadingIcon="plus" className="hc-notes__another" onClick={() => set([...list, { text: '', popUp: false }])}>
-                    Add Another Note
-                  </Button>
-                </div>
-              );
-            },
+            render: (value, onChange, _values, error) => (
+              <Input label="Note" required type="multiline" rows={4} autoFocus value={value} onValueChange={onChange} error={error} placeholder={PLACEHOLDER[target.kind]} />
+            ),
           },
         },
+        {
+          key: 'popUp',
+          label: 'Pop-up',
+          optional: true,
+          field: { kind: 'custom', render: (value, onChange) => <Checkbox label={popLabel(target)} checked={value === 'yes'} onChange={() => onChange(value === 'yes' ? '' : 'yes')} /> },
+        },
       ]}
-      onSave={(v) => onSave(readDrafts(v.notes).map((d) => ({ text: d.text.trim(), popUp: d.popUp })).filter((d) => d.text))}
+      onSave={(v) => onSave({ text: (v.text ?? '').trim(), popUp: v.popUp === 'yes' })}
       onCancel={onCancel}
     />
   );

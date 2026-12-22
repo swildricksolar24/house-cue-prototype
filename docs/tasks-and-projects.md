@@ -154,4 +154,5 @@ Each item a person may mention (to a pro, to support, in a message) gets a short
   - Call <provider>… is under the first button.
 - **Budget starts with Bills and Renewals**: reminders with an amount, by date, with what's due in the next 12 months.
 - **Steps are yours on any task.** Add Steps or Edit Steps lets you add, reword, reorder and remove them. A plan task starts with the plan's steps, and ticks stay with their step. The Tasks table shows "2 of 6 steps" once one is ticked.
-- **Make It a Project** (a task's actions) starts a draft New Project with the task's steps, notes and links written in, and links the task to it.
+- **Make It a Project** (a task's actions, after Order Part) starts a draft New Project with the task's steps, notes and links written in, and links the task to it. Cancel (or Back on the phone) before Save draft takes the draft away: the project comes off the task's Links and Make It a Project is back in Actions.
+- **Actions run from the task itself to getting help**: the main button and Mark Done, then Snooze, Skip This Time, Change Schedule and Link To; then doing it yourself (Do It Myself, Start Check-Up, Order Part), then Make It a Project; then help (Ask Another Pro, Shop Around, Call <provider>, Get a Pro, Get a Service Plan); Turn Off last.

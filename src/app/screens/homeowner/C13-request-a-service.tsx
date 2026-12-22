@@ -30,7 +30,7 @@ import { addTenantRequest, requestTitle } from '../../prototype/tenantRequests';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { useTenantBack } from './_tenant-back';
 import { homeTimesParam, taskOrigin } from './_finding-pros';
-import { getOwnerJob, getOwnerJobs, saveOwnerJob, type OwnerJobStage } from '../../prototype/ownerJobs';
+import { getOwnerJob, getOwnerJobs, removeOwnerJob, saveOwnerJob, type OwnerJobStage } from '../../prototype/ownerJobs';
 import { loadJobMedia, saveJobMedia } from '../../prototype/jobMedia';
 import { ThreeMonthPicker } from './_three-month-picker';
 import './C13-request-a-service.css';
@@ -317,7 +317,13 @@ function HomeownerRequest() {
       <SoundDialog sound={sound} onSave={(s) => (setSound(s), closeMedia())} onCancel={closeMedia} />
     ) : null;
   const toTask = () => flow.go('C12', `?task=${taskId}${origin.carry}`);
-  const toJobs = () => (task ? toTask() : fromProp ? navigate(homeTab(fromProp)) : flow.go(fromPlan ? 'C11' : 'C40'));
+  // Review change: a project just made from a task (Make It a Project, ?made=1) that's cancelled before Save draft is
+  // taken away, so it comes off the task's links and Make It a Project is offered again
+  const madeFromTask = params.get('made') === '1';
+  const toJobs = () => {
+    if (madeFromTask && jobId && !saved) removeOwnerJob(jobId);
+    return task ? toTask() : fromProp ? navigate(homeTab(fromProp)) : flow.go(fromPlan ? 'C11' : 'C40');
+  };
   const continueWithAgent = () => {
     if (!fromJobs) return notOpen ? flow.go('C55') : flow.goNext();
     const noRoom = !room;

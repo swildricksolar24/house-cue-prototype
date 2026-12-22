@@ -63,3 +63,16 @@ button.hc-transcript__line:hover { background: var(--hc-tint); }
 .hc-transcript > li.is-now .hc-transcript__line { background: var(--hc-selected); }
 .hc-transcript mark { background: var(--hc-yellow-bg); color: inherit; border-radius: 2px; }
 .hc-guide-manual { width: 100%; max-width: 640px; }
+
+/* Review change: each step's tick box sits in the middle of its row (the step, its guide links and the photo button),
+   not at the first line. The box is placed on the step's whole block; the row stays one tap target, and the guide
+   links sit above it so they still open */
+.hc-c12-checklist .hc-c12-step__main { position: relative; padding: var(--hc-space-2) 0 var(--hc-space-2) 32px; }
+.hc-c12-checklist .hc-c12-step__main .hc-checkbox { position: static; min-height: 0; }
+.hc-c12-checklist .hc-c12-step__main .hc-checkbox__box { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+.hc-c12-checklist .hc-c12-step__main .hc-step-links { position: relative; z-index: 1; padding-left: 0; }
+/* On a phone the photo button sits under the step, so the box is placed on the whole row there */
+.hc-c12-card--mobile .hc-c12-checklist > li { position: relative; padding-left: 32px; }
+.hc-c12-card--mobile .hc-c12-checklist .hc-c12-step__main { position: static; padding-left: 0; }
+.hc-c12-card--mobile .hc-c12-checklist > li > :not(.hc-c12-step__main) { position: relative; z-index: 1; }
+.hc-c12-card--mobile .hc-c12-checklist > li > .hc-c12-media { padding-left: 0; }

@@ -53,7 +53,6 @@ import {
   typeLabel,
   alertsLabel,
   money,
-  refNumber,
   setTaskSteps,
   taskSteps,
 } from './_tasks';
@@ -292,7 +291,8 @@ function TaskPage({ t }: { t: TaskT }) {
   const allTicked = total > 0 && ticked === total;
   const docCount = t.attachments.length + stepFiles.all.length;
   // Review change: Make It a Project: a task that's grown becomes a project (a draft New Project), its steps, notes and
-  // links written into it; the task links to it
+  // links written into it; the task links to it (the job's task). Cancel on New Project (?made=1) takes the draft away,
+  // so the link goes and Make It a Project is back in Actions
   const makeProject = () => {
     const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === (t.system || '').toLowerCase());
     const others = t.links.filter((l) => l.kind !== 'Appliance');
@@ -304,8 +304,7 @@ function TaskPage({ t }: { t: TaskT }) {
       .filter(Boolean)
       .join('\n\n');
     const job = saveOwnerJob({ title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: d ? `task=${id}${origin.carry}` : 'from=plan', needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft' });
-    linkTask(fresh, id, { kind: 'Project', id: job.id, ref: refNumber('PR', job.id), title: job.title, detail: 'Draft', to: ownerJobHref(job, 'plan') });
-    navigate(ownerJobHref(job, 'plan'));
+    navigate(`${ownerJobHref(job, 'plan')}&made=1`);
   };
   // Review change: each type's own first button and actions. A follow-up messages its pro; a reminder's buttons fit what
   // it's about (Renew, Book a Check, Send the Paperwork, Pay, Add to Calendar); a task's are as before
@@ -339,9 +338,11 @@ function TaskPage({ t }: { t: TaskT }) {
     if (provider && fact?.facts.phone && t.about !== 'Expiry') kindRows = [...kindRows, { label: `Call ${provider}…`, icon: 'phone', onClick: () => setDialog('provider') }];
   }
   const mainAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : (kindMain ?? { label: 'Mark Done', onClick: markDone });
+  // Review change: Actions in the order you'd reach for them: the task itself (Snooze, Skip, Change Schedule, Link To),
+  // then doing it yourself (Do It Myself, Start Check-Up, Order Part), Make It a Project, then getting help (a
+  // follow-up's or reminder's own help, Get a Pro, Get a Service Plan); Turn Off last
   const actionRows: ActionRow[] = [
     ...(!t.off && kindMain ? [{ label: 'Mark Done', icon: 'check' as IconName, onClick: markDone }] : []),
-    ...(!t.off ? kindRows : []),
     ...(!t.off ? [{ label: 'Snooze…', icon: 'clock' as IconName, onClick: () => setDialog('snooze') }] : []),
     ...(!t.off && t.repeat && t.due ? [{ label: 'Skip This Time…', icon: 'schedule' as IconName, onClick: () => setDialog('skip') }] : []),
     { label: 'Change Schedule…', icon: 'calendar', onClick: () => setDialog('schedule') },
@@ -353,11 +354,12 @@ function TaskPage({ t }: { t: TaskT }) {
         document.getElementById('hc-c12-links-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
     },
-    ...(!t.off && !t.project && isTask ? [{ label: 'Get a Pro', icon: 'users' as IconName, onClick: hirePro }] : []),
-    ...(!t.off && !t.project && isTask ? [{ label: 'Make It a Project', icon: 'orders' as IconName, onClick: makeProject }] : []),
     ...(!t.off && d && d.steps.length > 0 ? [{ label: 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
-    ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'orders' as IconName, onClick: () => setDialog('part') }] : []),
     ...(t.kind === 'Check-up' && !t.off ? [{ label: 'Start Check-Up', icon: 'checklist' as IconName, onClick: startCheckUp }] : []),
+    ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'orders' as IconName, onClick: () => setDialog('part') }] : []),
+    ...(!t.off && !t.project && isTask ? [{ label: 'Make It a Project', icon: 'orders' as IconName, onClick: makeProject }] : []),
+    ...(!t.off ? kindRows : []),
+    ...(!t.off && !t.project && isTask ? [{ label: 'Get a Pro', icon: 'users' as IconName, onClick: hirePro }] : []),
     ...(wantsPlan ? [{ label: 'Get a Service Plan', icon: 'service' as IconName, onClick: servicePlan }] : []),
     ...(!t.off ? [{ label: 'Turn Off…', icon: 'close' as IconName, danger: true, onClick: () => setDialog('off') }] : []),
   ];

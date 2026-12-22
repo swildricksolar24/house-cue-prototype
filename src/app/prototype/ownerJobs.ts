@@ -72,6 +72,14 @@ export const BOOK_VISIT_KEY = 'hc-owner-book-visit';
 export const saveBookedJob = (b: { title: string; item: string; proId: string; proName: string; visit: string; tracker?: boolean }) =>
   saveOwnerJob({ ...b, description: '', room: '', roomItem: '', base: 'from=jobs', needBy: '', home: [], urgency: 0, quoteWindow: 0, stage: 'booked' });
 
+/** Review change: a draft started by Make It a Project and then cancelled is taken away (and so is its link on the task) */
+export function removeOwnerJob(id: string) {
+  writeJson(
+    KEY,
+    getOwnerJobs().filter((j) => j.id !== id),
+  );
+}
+
 export function updateOwnerJob(id: string, changes: Partial<OwnerJob>) {
   writeJson(
     KEY,
