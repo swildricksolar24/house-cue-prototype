@@ -169,8 +169,6 @@
 /* The item's own icon (TaskIcon, 24px) at the same 20px as the other rows' icons */
 .hc-c12-card--rows .hc-detail-row__icon > svg { width: 20px; height: 20px; }
 /* Review change: Need a part?'s buttons side by side; on mobile they share the width */
-.hc-c12-part-actions { display: flex; gap: var(--hc-space-2); padding-top: var(--hc-space-1); }
-.hc-c12-card--mobile .hc-c12-part-actions > * { flex: 1; min-width: 0; }
 /* Review change: the task's action buttons under the last card, hugging the right */
 .hc-c12-web__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hc-space-2); }
 
@@ -320,20 +318,6 @@
 .hc-c12-pencil { color: var(--hc-text-muted); }
 
 
-/* What to Do: numbered rows, each opening where it's done */
-.hc-c12-page > .hc-c12-todo-card { align-self: stretch; }
-.hc-c12-todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.hc-c12-todo > li + li { border-top: var(--hc-hairline); }
-.hc-c12-todo--others { border-top: var(--hc-hairline); margin-top: var(--hc-space-1); padding-top: var(--hc-space-1); }
-.hc-c12-todo__row { display: flex; align-items: center; gap: var(--hc-space-3); width: 100%; padding: var(--hc-space-3) var(--hc-space-1); border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-sm); }
-.hc-c12-todo__row:hover { background: var(--hc-tint); }
-.hc-c12-todo__no { flex-shrink: 0; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hc-info-bg); color: var(--hc-link); font: var(--hc-type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
-.hc-c12-todo > li.is-done .hc-c12-todo__no { background: var(--hc-success-bg); color: var(--hc-success); }
-.hc-c12-todo > li.is-done .hc-c12-todo__label { color: var(--hc-text-muted); text-decoration: line-through; }
-.hc-c12-todo__icon { flex-shrink: 0; display: inline-grid; place-items: center; width: 24px; color: var(--hc-text-muted); }
-.hc-c12-todo__label { flex: 1; min-width: 0; }
-.hc-c12-todo__detail { flex-shrink: 0; text-align: right; }
-.hc-c12-todo__go { flex-shrink: 0; transform: rotate(180deg); color: var(--hc-text-muted); }
 
 /* Details: each one changed right here */
 .hc-c12-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--hc-space-4) var(--hc-space-5); align-items: start; }
@@ -349,7 +333,7 @@
 .hc-c12-stepfiles__item .hc-medium { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .hc-c12-page > .hc-c12-head { align-self: stretch; }
 
-/* Overview: What to Do, Details, Notes and Other Links, with Actions beside them (below What to Do on a phone) */
+/* Overview: Details (with Links at its foot), Steps and Notes, with Actions beside them (below Steps on a phone) */
 .hc-c12-overview { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--hc-space-4); align-items: start; }
 .hc-c12-overview__side { position: sticky; top: var(--hc-space-4); display: flex; flex-direction: column; gap: var(--hc-space-4); }
 .hc-c12-actions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -404,3 +388,16 @@
 .hc-c12-meta__btn:hover { background: var(--hc-tint); }
 .hc-c12-meta__btn:hover .hc-c12-meta__icon { background: var(--hc-card); }
 .hc-c12-meta__sub--danger { color: var(--hc-danger); font-weight: 600; }
+/* Order Part (Actions) */
+.hc-c12-part { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-c12-part p { margin: 0; }
+.hc-c12-part__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-c12-part__head > button { flex-shrink: 0; }
+#hc-c12-steps-title:focus { outline: none; }
+/* Links at the foot of Details, as Guides are in Steps */
+.hc-c12-links-sub { display: flex; flex-direction: column; gap: var(--hc-space-2); padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-c12-links-sub > p { margin: 0; }
+/* Details on one line at full width (From, Appliance, Location, Who Does It, Last Done), wrapping when narrower */
+.hc-c12-fields--line { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--hc-space-4) var(--hc-space-4); }
+.hc-c12-card--mobile .hc-c12-fields--line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hc-c12-fields--line .hc-c12-field__value .hc-button--link { padding: 0; min-height: 0; text-align: left; }

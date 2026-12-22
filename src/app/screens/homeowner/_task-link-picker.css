@@ -1,0 +1,41 @@
+/* Review change (tasks): Link, a dropdown to pick what a task links to, and the links made (_task-link-picker.tsx) */
+.hc-tlink-picker { position: relative; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-tlink-picker__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-tlink-picker__head h3, .hc-tlink-picker__head p { margin: 0; }
+.hc-tlink-picker__panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: min(400px, 90vw);
+  display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3);
+  border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); box-shadow: 0 8px 24px var(--hc-fill-20);
+}
+.hc-tlink-picker--inline { align-self: stretch; }
+.hc-tlink-picker--inline .hc-tlink-picker__panel { position: static; width: 100%; box-shadow: none; }
+.hc-tlink-picker__list { display: flex; flex-direction: column; gap: var(--hc-space-2); max-height: 280px; overflow: auto; }
+.hc-tlink-picker__group { margin: 0; padding: 0 var(--hc-space-2) 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+.hc-tlink-picker__option {
+  display: flex; align-items: center; gap: var(--hc-space-3); width: 100%; padding: var(--hc-space-2);
+  border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text); text-align: left; cursor: pointer;
+}
+.hc-tlink-picker__option > svg { flex-shrink: 0; color: var(--hc-text-muted); }
+.hc-tlink-picker__option:hover { background: var(--hc-tint); }
+.hc-tlink-picker__option.is-on { background: var(--hc-selected); }
+.hc-tlink-picker__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hc-tlink-picker__tick { flex-shrink: 0; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: var(--hc-radius-sm); border: 1px solid var(--hc-border-strong); color: var(--hc-on-primary); }
+.hc-tlink-picker__option.is-on .hc-tlink-picker__tick { border-color: var(--hc-primary); background: var(--hc-primary); }
+.hc-tlink-picker__empty { margin: 0; padding: var(--hc-space-2); }
+/* the kinds: All, Projects, Service Plans… with how many of each */
+.hc-tlink-picker__n { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.hc-tlink-picker__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); padding-top: var(--hc-space-2); border-top: var(--hc-hairline); }
+
+/* the links made: as the task page's Links card */
+.hc-tlinks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-self: stretch; }
+.hc-tlinks__row { display: flex; align-items: flex-start; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-tlinks__row:first-child { border-top: 0; padding-top: 0; }
+.hc-tlinks__icon { flex: 0 0 auto; width: 36px; height: 36px; border-radius: var(--hc-radius-md); display: grid; place-items: center; background: var(--hc-page); color: var(--hc-text-muted); }
+.hc-tlinks__body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: none; border: 0; padding: 0; color: var(--hc-text); border-radius: var(--hc-radius-sm); }
+.hc-tlinks__body--open { cursor: pointer; }
+.hc-tlinks__body--open:hover .hc-medium-semibold { text-decoration: underline; }
+.hc-tlinks__remove { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--hc-radius-pill); background: none; color: var(--hc-text-muted); cursor: pointer; }
+.hc-tlinks__remove:hover { background: var(--hc-tint); color: var(--hc-text); }
+/* Links: the title and Link on one line, the rows under it (Add Task, Edit Task, a task's Details) */
+.hc-task-links { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-task-links__error { margin: 0; color: var(--hc-danger); }

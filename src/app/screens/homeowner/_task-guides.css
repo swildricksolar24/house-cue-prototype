@@ -1,0 +1,65 @@
+/* Review change (task page): Guides at the top of Steps, a step's links into them, and the viewer (_task-guides.tsx) */
+.hc-guides { display: flex; flex-direction: column; gap: var(--hc-space-2); padding-bottom: var(--hc-space-2); border-bottom: var(--hc-hairline); }
+.hc-guides__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-guides__head h3 { margin: 0; }
+.hc-guides > p { margin: 0; }
+.hc-guides__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--hc-space-3); }
+.hc-guide { position: relative; min-width: 0; }
+.hc-guide__open { display: flex; flex-direction: column; gap: var(--hc-space-2); width: 100%; height: 100%; padding: 0; border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-md); }
+.hc-guide__pic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--hc-radius-md); background: var(--hc-tint); color: var(--hc-text-muted); }
+.hc-guide__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hc-guide__pic--video { background: var(--hc-icon-tile); color: var(--hc-on-primary); }
+.hc-guide__open:hover .hc-guide__pic { filter: brightness(0.94); }
+.hc-guide__len { position: absolute; right: 6px; bottom: 6px; padding: 0 6px; border-radius: var(--hc-radius-sm); background: var(--hc-scrim-strong); color: #fff; font: var(--hc-type-small-semibold); font-variant-numeric: tabular-nums; }
+.hc-guide__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 28px; }
+.hc-guide__title { overflow-wrap: anywhere; }
+.hc-guide__edit { position: absolute; right: 0; bottom: 0; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--hc-radius-pill); background: none; color: var(--hc-text-muted); cursor: pointer; }
+.hc-guide__edit:hover { background: var(--hc-tint); color: var(--hc-text); }
+/* a phone: one guide a row, the picture at the left */
+.hc-c12-card--mobile .hc-guides__list { grid-template-columns: minmax(0, 1fr); gap: var(--hc-space-2); }
+.hc-c12-card--mobile .hc-guide__open { flex-direction: row; align-items: center; gap: var(--hc-space-3); }
+.hc-c12-card--mobile .hc-guide__pic { width: 104px; flex-shrink: 0; }
+.hc-c12-card--mobile .hc-guide__edit { bottom: auto; top: 50%; transform: translateY(-50%); }
+
+/* a step's links: ▶ Watch 2:15, Manual p. 14 */
+.hc-c12-step__main { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; padding-bottom: var(--hc-space-2); }
+.hc-step-links { list-style: none; margin: 0; padding: 0 0 0 32px; display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-step-link { display: inline-flex; align-items: center; border: var(--hc-hairline); border-radius: var(--hc-radius-pill); background: var(--hc-card); }
+.hc-step-link__go { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border: 0; border-radius: var(--hc-radius-pill); background: none; color: var(--hc-link); font: var(--hc-type-small-semibold); font-variant-numeric: tabular-nums; cursor: pointer; }
+.hc-step-link__go:hover { text-decoration: underline; }
+.hc-step-link__x { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 2px; padding: 0; border: 0; border-radius: var(--hc-radius-pill); background: none; color: var(--hc-text-muted); cursor: pointer; }
+.hc-step-link__x:hover { background: var(--hc-tint); color: var(--hc-text); }
+
+/* a step's +: Add Photo or Video, Link to a Guide */
+.hc-c12-media__more { position: relative; display: inline-flex; }
+.hc-c12-media__more .hc-c12-menu { left: auto; right: 0; }
+.hc-c12-card--mobile .hc-c12-media__more .hc-c12-menu { left: 0; right: auto; }
+
+/* the viewer: the video beside its transcript (stacked on a phone) */
+.hc-guide-view { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: var(--hc-space-4); align-items: start; }
+.hc-edit-dialog--mobile .hc-guide-view { grid-template-columns: minmax(0, 1fr); }
+.hc-guide-view__main { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-guide-view__under p { margin: 0; }
+.hc-guide-view__side { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-guide-view__side h3, .hc-guide-view__side p { margin: 0; }
+.hc-guide-player { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--hc-radius-md); background: #000; /* a video is black in both themes */ }
+.hc-guide-player__frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.hc-guide-player__screen { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: var(--hc-icon-tile); color: #fff; cursor: pointer; }
+.hc-guide-player__big { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: var(--hc-radius-pill); background: var(--hc-scrim-strong); }
+.hc-guide-player__title { position: absolute; left: var(--hc-space-3); top: var(--hc-space-3); right: var(--hc-space-3); font: var(--hc-type-medium-semibold); text-align: left; }
+.hc-guide-player__bar { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-2) var(--hc-space-3); color: #fff; }
+.hc-guide-player__bar input[type='range'] { flex: 1; min-width: 0; accent-color: var(--hc-accent); }
+.hc-guide-player__btn { min-width: 52px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--hc-radius-pill); background: none; color: #fff; font: var(--hc-type-small-semibold); cursor: pointer; }
+.hc-guide-player__btn:focus-visible, .hc-guide-player__screen:focus-visible { outline: var(--hc-focus-outline); outline-offset: -3px; }
+.hc-guide-player__time { font: var(--hc-type-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* the transcript: times that jump the video, the line being said marked */
+.hc-transcript { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 360px; overflow: auto; position: relative; }
+.hc-edit-dialog--mobile .hc-transcript { max-height: 240px; }
+.hc-transcript__line { display: flex; gap: var(--hc-space-3); width: 100%; margin: 0; padding: var(--hc-space-2); border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text); font: var(--hc-type-medium); text-align: left; cursor: pointer; }
+button.hc-transcript__line:hover { background: var(--hc-tint); }
+.hc-transcript__line--plain { cursor: default; }
+.hc-transcript__at { flex-shrink: 0; min-width: 40px; color: var(--hc-link); font: var(--hc-type-small-semibold); font-variant-numeric: tabular-nums; line-height: 20px; }
+.hc-transcript > li.is-now .hc-transcript__line { background: var(--hc-selected); }
+.hc-transcript mark { background: var(--hc-yellow-bg); color: inherit; border-radius: 2px; }
+.hc-guide-manual { width: 100%; max-width: 640px; }

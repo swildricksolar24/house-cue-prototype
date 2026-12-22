@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { FormDialog } from '../../shells/EditDialog';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -11,7 +12,6 @@ import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Radio } from '../../../components/Radio/Radio';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { ComboBox } from '../../../components/ComboBox/ComboBox';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { convosForTask, useMessagesChanged } from '../../messages/store';
 import { useFlow } from '../../prototype/flow';
@@ -33,18 +33,14 @@ import {
   TODAY,
   countedLabel,
   dayLabel,
-  editTask,
   HISTORY_DONE,
-  iconForSystem,
   linkKey,
   linkLabel,
   linkTask,
-  linkType,
   remindLabel,
   repeatLabel,
   setAttachments,
   setNotes,
-  SYSTEM_NAMES,
   unlinkTask,
   useLinkables,
   useStepFiles,
@@ -52,14 +48,14 @@ import {
   useTask,
   useTasks,
   type HistoryWhat,
-  type LinkKind,
   type Task as TaskT,
   type TaskAttachment,
-  type TaskEdit,
 } from './_tasks';
 import { PriorityMark } from './_task-fields';
 import { AttachmentsEditor, fromFile } from './_task-attachments';
 import { NotesPopup, RecordNotes } from './_record-notes';
+import { useGuides } from './_task-guides';
+import { LINK_KINDS, LinkPicker, LinkRows } from './_task-link-picker';
 import { type EditFocus, EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
@@ -109,17 +105,18 @@ const safety = (
   </Banner>
 );
 
-function copyPart(name: string) {
+/** Copies the part's name; false when the browser doesn't allow it */
+async function copyPart(name: string) {
   try {
-    void navigator.clipboard?.writeText(name);
+    await navigator.clipboard.writeText(name);
+    return true;
   } catch {
-    /* clipboard unavailable */
+    return false;
   }
 }
 
 /* ---------- Task detail ---------- */
 
-const LINK_ICON: Record<LinkKind, IconName> = { Appliance: 'devices', Project: 'orders', 'Service plan': 'service', Document: 'document', 'Budget item': 'dollar-sign' };
 
 /** Review change (task page): each History entry's icon */
 const HISTORY_ICON: Record<HistoryWhat, IconName> = {
@@ -137,41 +134,6 @@ const HISTORY_ICON: Record<HistoryWhat, IconName> = {
   Linked: 'link',
   Unlinked: 'link',
 };
-
-type Todo = { label: string; detail?: string; done?: boolean; icon?: IconName; onClick: () => void };
-
-/** Review change (task page): What to do, the task's next steps in order (numbered, ticked once done), each opening where it's done */
-function WhatToDo({ steps, className }: { steps: Todo[]; className: string }) {
-  const row = (s: Todo, lead: ReactNode) => (
-    <button type="button" className="hc-c12-todo__row hc-focus-ring" onClick={s.onClick}>
-      {lead}
-      <span className="hc-c12-todo__label hc-medium">{s.label}</span>
-      {s.detail && <span className="hc-small hc-muted hc-c12-todo__detail">{s.detail}</span>}
-      <Icon name="arrow-back" size={16} className="hc-c12-todo__go" />
-    </button>
-  );
-  return (
-    <Card className={className} padding="large" gap={2} aria-labelledby="hc-c12-todo-title">
-      <ExplainedTitle k="task-todo">
-        <h2 id="hc-c12-todo-title" className="hc-large-bold">
-          What to Do
-        </h2>
-      </ExplainedTitle>
-      <ol className="hc-c12-todo">
-        {steps.map((s, i) => (
-          <li key={s.label} className={s.done ? 'is-done' : undefined}>
-            {row(
-              s,
-              <span className="hc-c12-todo__no" aria-hidden>
-                {s.done ? <Icon name="check" size={16} /> : i + 1}
-              </span>,
-            )}
-          </li>
-        ))}
-      </ol>
-    </Card>
-  );
-}
 
 type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean };
 
@@ -203,26 +165,39 @@ function ActionsCard({ main, rows, className }: { main?: { label: string; onClic
   );
 }
 
-const editOf = (t: TaskT): TaskEdit => ({
-  title: t.title,
-  type: t.type,
-  system: t.system,
-  icon: t.icon,
-  notes: t.notes ?? '',
-  attachments: t.attachments,
-  due: t.due,
-  repeat: t.repeat,
-  remind: t.remind ?? null,
-  priority: t.priority,
-});
+/** Review change (task page): Order Part: the part this task needs and its price; buy it from the partner, or copy its name */
+function OrderPartDialog({ part, onBuy, onCancel }: { part: { name: string; price: string }; onBuy: () => void; onCancel: () => void }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <FormDialog
+      title="Order Part"
+      fields={[]}
+      values={{}}
+      submitLabel="Buy from Partner ↗"
+      onSave={onBuy}
+      onCancel={onCancel}
+    >
+      <div className="hc-c12-part">
+        <div className="hc-c12-part__head">
+          <p className="hc-medium-semibold">{part.name}</p>
+          <Button variant="tertiary" size="small" onClick={() => void copyPart(part.name).then(setCopied)}>
+            {copied ? 'Copied' : 'Copy Part Name'}
+          </Button>
+        </div>
+        <p className="hc-medium">{part.price.charAt(0).toUpperCase() + part.price.slice(1)}</p>
+        <p className="hc-small hc-muted">Sold by our parts partner. HouseCue may earn a commission.</p>
+      </div>
+    </FormDialog>
+  );
+}
 
 /**
  * Review change: a task's page (Tasks, docs/tasks-and-projects.md): any task from the Tasks store (_tasks.ts), the
  * maintenance plan's (with its item, steps, safety note and part) or yours, a reminder or a follow-up. Review change (laid
- * out like an appliance's page): the title with an edit pencil and its status, the facts as chips under it, More and Mark
- * done at the right; What to Do, the next steps in order, each opening where it's done; then tabs with counts: Overview
- * (Details, each changed in place, and Other links), Steps (ticked off as you go, a photo or video on each, then Need a
- * part?), Files (notes, files and links, and the steps' photos), Conversations and History. Previous and Next go through
+ * out like an appliance's page): the title with an edit pencil and its status, when it's due under it, then tabs with counts:
+ * Overview (Details, each changed in place, Steps, ticked off as you go with a photo or video on each, Notes and Other
+ * Links, with Actions beside them), Documents (files and links, and the steps' photos), Conversations and History.
+ * Previous and Next go through
  * the list it was opened from. Mark done returns to where it was opened with ?done=<id>.
  */
 function Task() {
@@ -245,10 +220,12 @@ function TaskPage({ t }: { t: TaskT }) {
   const { tasks } = useTasks();
   const linkables = useLinkables();
   useMessagesChanged();
-  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | null>(null);
+  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | null>(null);
   // Review change: which field Edit Task opens at (an item under the title), or the top (the pencil)
   const [editFocus, setEditFocus] = useState<EditFocus | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
+  // Review change: Links' dropdown, opened by Link or by Actions' Link To…
+  const [linkOpen, setLinkOpen] = useState(false);
   const origin = taskOrigin(params);
   // Review change: a task opened from a property keeps the property's side menu (Tasks highlighted)
   const propertyMenu = usePropertyMenu({ active: 'plan' });
@@ -269,7 +246,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const servicePlan = () => flow.go('C69');
   const wantsPlan = !t.off && t.type === 'Upkeep' && !!t.repeat && !t.links.some((l) => l.kind === 'Service plan');
 
-  // Review change: a step of What to Do can open one of the tabs below (and bring it into view)
+  // Opens one of the tabs below and brings it, or one thing on it (focus), into view: Documents' Open Steps
   const goTab = (tab: string, focus?: string) => {
     setParams(
       (prev) => {
@@ -280,7 +257,6 @@ function TaskPage({ t }: { t: TaskT }) {
       { replace: true },
     );
     window.setTimeout(() => {
-      // A field to change (Set a reminder: Remind Me), or the tab itself, brought into view
       const field = focus ? document.querySelector<HTMLElement>(focus) : null;
       if (field) return (field.scrollIntoView({ behavior: 'smooth', block: 'center' }), field.focus({ preventScroll: true }));
       document.querySelector('.hc-c12-page .hc-c79-tabs, .hc-c12-host .hc-section-switcher, #hc-c79-tabpanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -288,54 +264,27 @@ function TaskPage({ t }: { t: TaskT }) {
   };
 
   const total = d?.steps.length ?? 0;
+  // Review change: Guides (videos and manuals) at the top of Steps, and each step's links into them
+  const guideUi = useGuides(id, applianceLink?.id, d?.steps ?? []);
   const ticked = steps.done.filter((i) => i < total).length;
   const allTicked = total > 0 && ticked === total;
   const docCount = t.attachments.length + stepFiles.all.length;
-  const filesStep: Todo = {
-    label: t.kind === 'Pro' ? 'Add photos for the pro' : t.kind === 'DIY' ? 'Add a photo when you’re done' : 'Add photos or documents',
-    detail: docCount ? `${docCount} added` : t.kind === 'Pro' ? 'Helps pros quote' : 'Optional',
-    done: docCount > 0,
-    onClick: () => goTab('documents'),
-  };
-
-  // What to Do: the steps that get this task done, in order
-  let todo: Todo[] = [];
-  if (t.off) {
-    todo = [{ label: 'Turn it back on', detail: 'It’s off your list', onClick: () => setDialog('off') }];
-  } else if (t.type === 'Follow-up' || t.project) {
-    todo = [
-      ...(projectLink ? [{ label: 'Open the project', detail: projectLink.ref, onClick: () => navigate(projectLink.to) }] : []),
-      ...(projectLink ? [{ label: 'Message the pro', onClick: () => navigate(projectLink.to) }] : []),
-      filesStep,
-      { label: 'Mark it done', onClick: markDone },
-    ];
-  } else if (t.kind === 'DIY' && d) {
-    todo = [
-      { label: 'Watch how it’s done', detail: checkFirst ? 'Safety check first' : 'Video coach', onClick: doItMyself },
-      ...(d.part ? [{ label: `Get the part: ${d.part.name.split(',')[0]}`, detail: d.part.price.replace(/^about /, ''), onClick: () => goTab('steps') }] : []),
-      ...(total ? [{ label: 'Follow the steps', detail: `${ticked} of ${total}`, done: allTicked, onClick: () => goTab('steps') }] : []),
-      filesStep,
-    ];
-  } else if (t.kind === 'Pro') {
-    todo = [{ label: 'Get quotes from pros', detail: d?.cost.split(' for ')[0], onClick: hirePro }, filesStep, { label: 'Mark it done after the visit', onClick: markDone }];
-  } else if (t.kind === 'Check-up') {
-    todo = [{ label: 'Start the check-up', detail: d?.time, onClick: startCheckUp }, filesStep];
-  } else {
-    todo = [
-      ...(!t.due ? [{ label: 'Set a due date', detail: 'Someday for now', onClick: () => setDialog('schedule') }] : t.remind == null ? [{ label: 'Set a reminder', detail: 'None yet', onClick: () => (setEditFocus('remind'), setDialog('edit')) }] : []),
-      filesStep,
-      { label: 'Mark it done', onClick: markDone },
-    ];
-  }
-
   const mainAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : { label: 'Mark Done', onClick: markDone };
   const actionRows: ActionRow[] = [
     ...(!t.off ? [{ label: 'Snooze…', icon: 'clock' as IconName, onClick: () => setDialog('snooze') }] : []),
     ...(!t.off && t.repeat && t.due ? [{ label: 'Skip This Time…', icon: 'schedule' as IconName, onClick: () => setDialog('skip') }] : []),
     { label: 'Change Schedule…', icon: 'calendar', onClick: () => setDialog('schedule') },
-    { label: 'Link To…', icon: 'link', onClick: () => setDialog('link') },
+    {
+      label: 'Link To…',
+      icon: 'link',
+      onClick: () => {
+        setLinkOpen(true);
+        document.getElementById('hc-c12-links-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+    },
     ...(!t.off && !t.project && t.type !== 'Reminder' ? [{ label: 'Get a Pro', icon: 'users' as IconName, onClick: hirePro }] : []),
     ...(!t.off && d && total > 0 ? [{ label: 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
+    ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'orders' as IconName, onClick: () => setDialog('part') }] : []),
     ...(t.kind === 'Check-up' && !t.off ? [{ label: 'Start Check-Up', icon: 'checklist' as IconName, onClick: startCheckUp }] : []),
     ...(wantsPlan ? [{ label: 'Get a Service Plan', icon: 'service' as IconName, onClick: servicePlan }] : []),
     ...(!t.off ? [{ label: 'Turn Off…', icon: 'close' as IconName, danger: true, onClick: () => setDialog('off') }] : []),
@@ -377,15 +326,6 @@ function TaskPage({ t }: { t: TaskT }) {
   const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
   const savedTask = id.includes('~');
   const itemModel = fresh && !savedTask ? '' : modelParts.join(' · ');
-  const projectOptions = linkables.Project.map((p) => ({ value: p.id, label: p.title, detail: [p.ref, p.detail].filter(Boolean).join(' · ') }));
-  const pickProject = (v: string) => {
-    const was = t.links.find((l) => l.kind === 'Project');
-    if (was?.id === v) return;
-    if (was) unlinkTask(fresh, id, was);
-    const p = linkables.Project.find((x) => x.id === v);
-    if (p) linkTask(fresh, id, p);
-    setNote(p ? `Linked ${linkLabel(p)}.` : was ? `Unlinked ${linkLabel(was)}.` : null);
-  };
   const readOnly = (label: string, value: ReactNode, sub?: ReactNode) => (
     <div className="hc-c12-field">
       <span className="hc-c12-field__label">{label}</span>
@@ -440,13 +380,9 @@ function TaskPage({ t }: { t: TaskT }) {
     </ul>
   );
   const applianceValue = t.system || itemName;
-  const applianceNames = SYSTEM_NAMES(fresh);
-  const applianceOptions = [...(applianceValue && !applianceNames.includes(applianceValue) ? [applianceValue] : []), ...applianceNames].map((n) => ({ value: n, label: n }));
-  const projectNow = t.links.find((l) => l.kind === 'Project') ?? t.project;
-  const projectChoices = [
-    ...(projectNow && !projectOptions.some((o) => o.value === projectNow.id) ? [{ value: projectNow.id, label: projectNow.title, detail: [projectNow.ref, projectNow.detail].filter(Boolean).join(' · ') }] : []),
-    ...projectOptions,
-  ];
+  // Every link but the appliance (it has its own field): the project first, as the task's project comes with it
+  const allLinks = [...(t.project && !t.links.some((l) => linkKey(l) === linkKey(t.project!)) ? [t.project] : []), ...t.links.filter((l) => l.kind !== 'Appliance')];
+  const linkOptions = [...allLinks.filter((l) => !LINK_KINDS.flatMap((k) => linkables[k]).some((x) => linkKey(x) === linkKey(l))), ...LINK_KINDS.flatMap((k) => linkables[k])];
   const location = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === applianceValue.toLowerCase())?.where;
   const locationRoom = location ? loadRooms(fresh).find((r) => r.name.toLowerCase() === location.toLowerCase()) : undefined;
   const detailsCard = (
@@ -456,33 +392,26 @@ function TaskPage({ t }: { t: TaskT }) {
           Details
         </h2>
       </ExplainedTitle>
-      <div className="hc-c12-fields hc-c12-fields--details">
-        {/* Review change: Appliance and Project first, always changeable (searchable dropdowns); a link under each opens it */}
-        <ComboBox
-          label="Appliance"
-          options={applianceOptions}
-          noneLabel="None"
-          value={applianceValue}
-          searchPlaceholder="Search appliances"
-          helper={
-            (itemModel || applianceLink) && (
-              <span className="hc-c12-locked">
-                {itemModel && <span>{itemModel}</span>}
-                {applianceLink && (
-                  <Button variant="link" onClick={() => navigate(applianceLink.to)}>
-                    Open the {applianceValue}
-                  </Button>
-                )}
-              </span>
+      {/* Review change: one line at full width: From, Appliance, Location, Who Does It, Last Done. The appliance is read
+          here (its name opens its page); it's changed in Edit Task */}
+      <div className="hc-c12-fields hc-c12-fields--line">
+        {readOnly('From', t.source, t.ref)}
+        {readOnly(
+          'Appliance',
+          applianceValue ? (
+            applianceLink ? (
+              <Button variant="link" onClick={() => navigate(applianceLink.to)}>
+                {applianceValue}
+              </Button>
+            ) : (
+              applianceValue
             )
-          }
-          onValueChange={(v) => {
-            if (v === applianceValue) return;
-            editTask(fresh, t, { ...editOf(t), system: v, icon: v ? iconForSystem(v, fresh) : t.icon });
-            setNote(v ? `Now for the ${v}.` : 'No appliance now.');
-          }}
-        />
-        {/* Review change: Location, where the appliance is (it follows the appliance; a room opens its page) */}
+          ) : (
+            'None'
+          ),
+          itemModel || undefined,
+        )}
+        {/* Location, where the appliance is (it follows the appliance; a room opens its page) */}
         {readOnly(
           'Location',
           locationRoom ? (
@@ -492,79 +421,44 @@ function TaskPage({ t }: { t: TaskT }) {
           ) : (
             location ?? 'Not set'
           ),
-          location ? 'Where the appliance is' : 'Comes from the appliance',
+          location ? 'Where the appliance is' : applianceValue ? 'Comes from the appliance' : undefined,
         )}
-        <ComboBox
-          label="Project"
-          options={projectChoices}
-          noneLabel="None"
-          value={projectNow?.id ?? ''}
-          searchPlaceholder="Search projects"
-          helper={
-            projectNow && (
-              <Button variant="link" onClick={() => navigate(projectNow.to)}>
-                Open the project
-              </Button>
-            )
-          }
-          onValueChange={pickProject}
-        />
-      </div>
-      <div className="hc-c12-fields hc-c12-fields--three">
         {t.kind && readOnly('Who Does It', t.kind === 'Check-up' ? 'You (a check-up)' : t.kind === 'DIY' ? 'You (DIY)' : 'A pro', d ? `${d.time} · ${d.cost}` : undefined)}
         {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
-        {readOnly('From', t.source, t.ref)}
       </div>
-    </Card>
-  );
-
-  // Other links: service plans, documents and budget items (the appliance and project are in Details)
-  const otherLinks = t.links.filter((l) => l.kind !== 'Appliance' && l.kind !== 'Project');
-  const linkedCard = (
-    <Card className={card()} padding="large" gap={3} aria-labelledby="hc-c12-linked-title">
-      <div className="hc-c12-card-head">
-        <ExplainedTitle k="task-linked">
-          <h2 id="hc-c12-linked-title" className="hc-large-bold">
-            Other Links
-          </h2>
-        </ExplainedTitle>
-        <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => setDialog('link')}>
-          Link to…
-        </Button>
-      </div>
-      {otherLinks.length === 0 ? (
-        <p className="hc-medium hc-muted">Link a service plan, document or budget item.</p>
-      ) : (
-        <ul className="hc-c12-links">
-          {otherLinks.map((l) => (
-            <li key={linkKey(l)} className="hc-c12-link">
-              <span className="hc-c12-link__icon" aria-hidden>
-                <Icon name={LINK_ICON[l.kind]} size={20} />
-              </span>
-              <button type="button" className="hc-c12-link__body hc-focus-ring" onClick={() => navigate(l.to)}>
-                <span className="hc-small hc-muted">
-                  {linkType(l)}
-                  {l.ref ? ` · ${l.ref}` : ''}
-                </span>
-                <span className="hc-medium-semibold">{l.title}</span>
-                {l.detail && <span className="hc-small hc-muted">{l.detail}</span>}
-              </button>
-              <button
-                type="button"
-                className="hc-c12-link__remove hc-focus-ring"
-                aria-label={`Unlink ${l.title}`}
-                title="Unlink"
-                onClick={() => {
-                  unlinkTask(fresh, id, l);
-                  setNote(`Unlinked ${linkLabel(l)}.`);
-                }}
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Review change: Links, at the foot of Details as Guides are in Steps (was the Other Links card, and Project here) */}
+      <section className="hc-c12-links-sub" aria-labelledby="hc-c12-links-title">
+        <LinkPicker
+          title={
+            <h3 id="hc-c12-links-title" className="hc-medium-semibold">
+              Links{allLinks.length > 0 && <span className="hc-muted"> ({allLinks.length})</span>}
+            </h3>
+          }
+          inline={mobile}
+          options={linkOptions}
+          chosen={allLinks.map(linkKey)}
+          open={linkOpen}
+          onOpenChange={setLinkOpen}
+          onToggle={(l, on) => {
+            if (on) linkTask(fresh, id, l);
+            else unlinkTask(fresh, id, l);
+            setNote(`${on ? 'Linked' : 'Unlinked'} ${linkLabel(l)}.`);
+          }}
+        />
+        {allLinks.length === 0 ? (
+          <p className="hc-small hc-muted">Link a project, service plan, document or budget item. It shows on both.</p>
+        ) : (
+          <LinkRows
+            links={allLinks}
+            onOpen={(l) => navigate(l.to)}
+            canRemove={(l) => !(t.project && linkKey(l) === linkKey(t.project) && !t.links.some((x) => linkKey(x) === linkKey(l)))}
+            onRemove={(l) => {
+              unlinkTask(fresh, id, l);
+              setNote(`Unlinked ${linkLabel(l)}.`);
+            }}
+          />
+        )}
+      </section>
     </Card>
   );
 
@@ -574,7 +468,7 @@ function TaskPage({ t }: { t: TaskT }) {
     <Card className={card('hc-c12-steps')} padding="large" gap={3} aria-labelledby="hc-c12-steps-title">
       <div className="hc-c12-card-head">
         <ExplainedTitle k="task-steps">
-          <h2 id="hc-c12-steps-title" className="hc-large-bold">
+          <h2 id="hc-c12-steps-title" className="hc-large-bold" tabIndex={-1}>
             Steps
           </h2>
         </ExplainedTitle>
@@ -589,6 +483,7 @@ function TaskPage({ t }: { t: TaskT }) {
           {d.safety}
         </Banner>
       )}
+      {guideUi.section}
       <div className="hc-c12-progress">
         <span className="hc-small hc-muted" id="hc-c12-progress-label">
           {ticked} of {total} done
@@ -600,16 +495,19 @@ function TaskPage({ t }: { t: TaskT }) {
       <ol className="hc-c12-checklist">
         {d.steps.map((s, i) => (
           <li key={s} className={steps.done.includes(i) ? 'is-done' : undefined}>
-            <Checkbox
-              label={
-                <>
-                  <span className="hc-c12-checklist__no">{i + 1}.</span> {s}
-                </>
-              }
-              checked={steps.done.includes(i)}
-              onChange={() => steps.toggle(i)}
-            />
-            <StepMedia i={i} files={stepFiles.of(i)} onChange={(list) => stepFiles.set(i, list)} />
+            <div className="hc-c12-step__main">
+              <Checkbox
+                label={
+                  <>
+                    <span className="hc-c12-checklist__no">{i + 1}.</span> {s}
+                  </>
+                }
+                checked={steps.done.includes(i)}
+                onChange={() => steps.toggle(i)}
+              />
+              {guideUi.stepLinks(i)}
+            </div>
+            <StepMedia i={i} files={stepFiles.of(i)} onChange={(list) => stepFiles.set(i, list)} onLink={guideUi.linkStep && (() => guideUi.linkStep!(i))} />
           </li>
         ))}
       </ol>
@@ -626,23 +524,18 @@ function TaskPage({ t }: { t: TaskT }) {
       )}
     </Card>
   );
-  const partCard =
-    d?.part && (
-      <Card className={card('hc-c12-card--part')} padding="large" gap={3}>
-        <h2 className="hc-large-bold">Need a part?</h2>
-        <p className="hc-medium hc-muted">
-          {d.part.name} · {d.part.price} from our parts partner. HouseCue may earn a commission.
-        </p>
-        <div className="hc-c12-part-actions">
-          <Button>Buy from partner ↗</Button>
-          <Button variant="secondary" onClick={() => copyPart(d.part!.name)}>
-            Copy part number
-          </Button>
-        </div>
-      </Card>
-    );
+  // Review change: Order Part (Actions) shows the part the task needs in a pop-up (was a Need a part? card under the steps)
+  const partDialog = dialog === 'part' && d?.part && (
+    <OrderPartDialog
+      part={d.part}
+      onCancel={() => setDialog(null)}
+      onBuy={() => {
+        setDialog(null);
+        setNote(`${d.part!.name}: buy it on our parts partner’s site.`);
+      }}
+    />
+  );
 
-  const todoCard = <WhatToDo steps={todo} className={card('hc-c12-todo-card')} />;
   const actionsCard = <ActionsCard main={mobile ? undefined : mainAction} rows={actionRows} className={card('hc-c12-actions-card')} />;
   // Review change: Notes as on rooms, appliances and projects (_record-notes.tsx); the task's own note is the first row
   const noteTarget = { kind: 'task' as const, id: t.id, name: t.title };
@@ -655,46 +548,29 @@ function TaskPage({ t }: { t: TaskT }) {
       label: 'Overview',
       content: mobile ? (
         <div className="hc-c12-panel">
-          {todoCard}
-          {actionsCard}
           {detailsCard}
+          {stepsCard}
+          {actionsCard}
           {notesCard}
-          {linkedCard}
         </div>
       ) : (
         <div className="hc-c12-overview">
           <div className="hc-c12-panel">
-            {todoCard}
             {detailsCard}
+            {stepsCard}
             {notesCard}
-            {linkedCard}
           </div>
           <aside className="hc-c12-overview__side">{actionsCard}</aside>
         </div>
       ),
     },
-    ...(stepsCard
-      ? [
-          {
-            id: 'steps',
-            label: 'Steps',
-            count: `${ticked}/${total}`,
-            content: (
-              <div className="hc-c12-panel">
-                {stepsCard}
-                {partCard}
-              </div>
-            ),
-          },
-        ]
-      : []),
     {
       id: 'documents',
       label: 'Documents',
       count: docCount,
       content: (
         <div className="hc-c12-panel">
-          <DocumentsCard t={t} fresh={fresh} className={card()} stepFiles={stepFiles.all} onStep={() => goTab('steps')} />
+          <DocumentsCard t={t} fresh={fresh} className={card()} stepFiles={stepFiles.all} onStep={() => goTab('overview', '#hc-c12-steps-title')} />
         </div>
       ),
     },
@@ -724,6 +600,8 @@ function TaskPage({ t }: { t: TaskT }) {
   const dialogEl =
     dialog === 'edit' ? (
       <EditTaskDialog task={t} fresh={fresh} focus={editFocus} onDone={done} onCancel={() => setDialog(null)} />
+    ) : dialog === 'part' ? (
+      partDialog
     ) : (
       dialog && <TaskDialog kind={dialog} task={t} fresh={fresh} onDone={done} onCancel={() => setDialog(null)} />
     );
@@ -750,6 +628,7 @@ function TaskPage({ t }: { t: TaskT }) {
         {noteBanner}
         {tabsEl}
         {dialogEl}
+        {guideUi.dialogs}
         <NotesPopup target={noteTarget} seed={noteSeed} />
       </MobileShell>
     );
@@ -775,6 +654,7 @@ function TaskPage({ t }: { t: TaskT }) {
         {tabsEl}
       </div>
       {dialogEl}
+      {guideUi.dialogs}
       <NotesPopup target={noteTarget} seed={noteSeed} />
       {origin.nav === 'house' && propertyMenu.panel}
     </WebShell>
@@ -803,9 +683,18 @@ const isVideo = (a: TaskAttachment) => /\.(mp4|mov|m4v|webm|avi)$/i.test(a.name)
 
 /**
  * Review change (task page): a step's photos and videos, beside the step (e.g. the vent before and after); + adds one.
- * Opening one shows it large with Replace and Remove.
+ * Opening one shows it large with Replace and Remove. Review change: when the task has guides, + opens a menu: Add Photo
+ * or Video, or Link to a Guide (a moment in a video, a page of a manual).
  */
-function StepMedia({ i, files, onChange }: { i: number; files: TaskAttachment[]; onChange: (list: TaskAttachment[]) => void }) {
+function StepMedia({ i, files, onChange, onLink }: { i: number; files: TaskAttachment[]; onChange: (list: TaskAttachment[]) => void; onLink?: () => void }) {
+  const [menu, setMenu] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: PointerEvent) => !menuBox.current?.contains(e.target as Node) && setMenu(false);
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [menu]);
   const input = useRef<HTMLInputElement>(null);
   const replacing = useRef<string | null>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
@@ -831,9 +720,35 @@ function StepMedia({ i, files, onChange }: { i: number; files: TaskAttachment[];
           <MediaThumb a={a} />
         </button>
       ))}
-      <button ref={addBtn} type="button" className="hc-c12-media__add hc-focus-ring" aria-label={`Add a photo or video to step ${i + 1}`} title="Add a photo or video" onClick={() => browse(null)}>
-        <Icon name="plus" size={20} />
-      </button>
+      {onLink ? (
+        <div
+          ref={menuBox}
+          className="hc-c12-media__more"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && menu) (e.stopPropagation(), setMenu(false), addBtn.current?.focus());
+          }}
+        >
+          <button ref={addBtn} type="button" className="hc-c12-media__add hc-focus-ring" aria-label={`Add to step ${i + 1}`} title="Add a photo, video or guide link" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <Icon name="plus" size={20} />
+          </button>
+          {menu && (
+            <div className="hc-c12-menu" role="menu" aria-label={`Add to step ${i + 1}`}>
+              <button type="button" role="menuitem" className="hc-c12-menu__item" autoFocus onClick={() => (setMenu(false), browse(null))}>
+                <Icon name="plus" size={20} />
+                Add Photo or Video
+              </button>
+              <button type="button" role="menuitem" className="hc-c12-menu__item" onClick={() => (setMenu(false), onLink())}>
+                <Icon name="play" size={20} />
+                Link to a Guide…
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <button ref={addBtn} type="button" className="hc-c12-media__add hc-focus-ring" aria-label={`Add a photo or video to step ${i + 1}`} title="Add a photo or video" onClick={() => browse(null)}>
+          <Icon name="plus" size={20} />
+        </button>
+      )}
       <input ref={input} type="file" accept="image/*,video/*" hidden onChange={(e) => void pick(e.target.files)} />
       {view && (
         <MediaViewer
@@ -908,10 +823,6 @@ function MediaViewer({ a, caption, onClose, onReplace, onRemove }: { a: TaskAtta
   return createPortal(<div className="hc-c12-viewer-layer">{body}</div>, document.body);
 }
 
-/**
- * Review change (task page): Notes, on Overview (were with the files): what to remember next time, changed in place.
- * The same Notes card could go on an appliance's and a room's Overview.
- */
 /** Review change: Documents (was Notes & Files; as an appliance's Documents tab): photos, videos, documents and links, then the steps' photos and videos */
 function DocumentsCard({ t, fresh, className, stepFiles, onStep }: { t: TaskT; fresh: boolean; className: string; stepFiles: { step: number; a: TaskAttachment }[]; onStep: () => void }) {
   return (

@@ -38,9 +38,8 @@ export const EXPLAINERS = {
   'task-attachments': 'Photos, videos, files and web links for this task: a manual page, a photo of the part, a how-to video.',
   'task-linked': 'Service plans, documents and budget items this task goes with.',
   'task-history': 'Every time it’s been done, skipped or put off, and every change to it.',
-  'task-steps': 'What doing it yourself involves, and how to stay safe. Tick each step as you go.',
-  'task-todo': 'The next steps to get this task done, in order. Each one opens where it happens.',
-  'task-actions': 'Everything you can do with this task: mark it done, put it off, change when it comes back, link it, or hand it to a pro.',
+  'task-steps': 'What doing it yourself involves, and how to stay safe: videos and manuals that show how, then each step to tick as you go. A step can point to the moment in a video or the page of a manual that covers it.',
+  'task-actions': 'Everything you can do with this task: mark it done, put it off, change when it comes back, link it, order its part, or hand it to a pro.',
   'record-notes': 'What to remember about it, like a paint color, a part number or who to call. Tick Pop-up to see a note each time you open the page.',
   'task-notes': 'What to remember next time, like the filter size, the part number or who to call.',
   // Fields

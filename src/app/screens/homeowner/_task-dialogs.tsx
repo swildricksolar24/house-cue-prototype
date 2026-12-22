@@ -1,5 +1,4 @@
 import { Fragment, useEffect } from 'react';
-import type { ComboBoxOption } from '../../../components/ComboBox/ComboBox';
 import { ListPicker, makeDetails } from './_form-details';
 import { Banner } from '../../../components/Banner/Banner';
 import { Icon } from '../../../components/Icon/Icon';
@@ -37,6 +36,7 @@ import { TaskIcon } from './_task-icon';
 import { readRepeat, repeatTurnedOn, repeatValue, RepeatPicker } from './_repeat-picker';
 import { DueChips, PriorityButtons, PriorityMark, RemindChips, TitleField, TypeButtons } from './_task-fields';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
+import { LINK_KINDS, LinkPicker, LinkRows } from './_task-link-picker';
 
 /**
  * Review change: the Tasks pop-ups (docs/tasks-and-projects.md): Add task (on Tasks), and on a task's page Snooze, Skip
@@ -119,29 +119,59 @@ const safetyNote = (t: Task) =>
 
 /**
  * Review change (simpler Add Task): one column: what needs doing, when (Today, This Weekend, Next Week, Pick a Date…),
- * then Type and Priority as small chips (always showing), then "Add details" as small chips (Appliance, Project, Repeats,
- * Reminder, Notes & Files; Reminder is always offered and asks for a due date when there's none). Appliance and Project open as a search box over the list (ComboBox).
+ * then Type and Priority as small chips (always showing), then "Add details" as small chips (Appliance, Repeats, Reminder,
+ * Notes & Files; Reminder is always offered and asks for a due date when there's none). Appliance opens as a search box over
+ * the list (ComboBox). Review change: Links, with a Link button that drops down what it can link to (projects, service
+ * plans, documents, budget items); pick several, each listed with × to remove it (was a Project detail).
  * Tapping one opens that field in place, above the chips, and the chip goes; a task being edited opens the ones it
  * already uses. Replaces What and When side by side with every field showing at once.
  */
-type Detail = 'system' | 'project' | 'remind' | 'repeat' | 'extras';
+type Detail = 'system' | 'remind' | 'repeat' | 'extras';
 const details = makeDetails<Detail>([
   { key: 'system', label: 'Appliance', cleared: 'None' },
-  { key: 'project', label: 'Project', cleared: '' },
   { key: 'repeat', label: 'Repeats', cleared: repeatValue(null) },
   { key: 'remind', label: 'Reminder', cleared: '1 day before' },
   { key: 'extras', label: 'Notes & Files', cleared: '' },
 ]);
 const { isOpen, Block: DetailBlock } = details;
-/** A follow-up must have a project, so picking Follow-up shows Project (with no Remove) */
+/** A follow-up must have a project, so for one Links can't be left empty */
 const projectNeeded = (v: Record<string, string>) => v.type === 'Follow-up';
-const projectShown = (v: Record<string, string>) => isOpen(v, 'project') || projectNeeded(v);
+/** Links' value: the links' keys (linkKey), as JSON; '' for none */
+const readLinks = (v: string | undefined): string[] => {
+  try {
+    return v ? (JSON.parse(v) as string[]) : [];
+  } catch {
+    return [];
+  }
+};
+const writeLinks = (keys: string[]) => (keys.length ? JSON.stringify(keys) : '');
+function TaskLinksField({ value, onChange, options, error }: { value: string; onChange: (v: string) => void; options: TaskLink[]; error?: string }) {
+  const keys = readLinks(value);
+  const chosen = keys.map((k) => options.find((o) => linkKey(o) === k)).filter((l): l is TaskLink => !!l);
+  const set = (next: string[]) => onChange(writeLinks(next));
+  return (
+    <div className="hc-task-links">
+      <LinkPicker
+        inline
+        title={<span className="hc-input__label">Links{chosen.length > 0 && ` (${chosen.length})`}</span>}
+        options={options}
+        chosen={keys}
+        onToggle={(l, on) => set(on ? [...keys, linkKey(l)] : keys.filter((k) => k !== linkKey(l)))}
+      />
+      <LinkRows links={chosen} onRemove={(l) => set(keys.filter((k) => k !== linkKey(l)))} />
+      {error && (
+        <p className="hc-small hc-task-links__error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 /** The details a task already uses start open */
-function openDetails(v: Record<string, string>, upkeep = false): string {
+function openDetails(v: Record<string, string>): string {
   const x = readExtras(v.extras);
   return details.used({
-    system: !upkeep && !!v.system && v.system !== 'None',
-    project: !!v.project,
+    system: !!v.system && v.system !== 'None',
     remind: !!v.due && !!v.remind && v.remind !== '1 day before' && v.remind !== 'None',
     repeat: !!readRepeat(v.repeat),
     extras: !!x.notes.trim() || x.attachments.length > 0,
@@ -155,10 +185,10 @@ function RepeatOpened({ value, onChange, due, fromHelp }: { value: string; onCha
   }, []);
   return <RepeatPicker value={value} onChange={onChange} due={due} fromHelp={fromHelp} noSwitch />;
 }
-function DetailChips({ onChange, values, upkeep }: { value: string; onChange: (v: string) => void; values: Record<string, string>; upkeep: boolean }) {
-  return <details.Chips values={values} onChange={onChange} hide={(k) => (k === 'project' && projectNeeded(values)) || (upkeep && k === 'system')} />;
+function DetailChips({ onChange, values }: { value: string; onChange: (v: string) => void; values: Record<string, string> }) {
+  return <details.Chips values={values} onChange={onChange} hide={() => false} />;
 }
-function taskFields({ fresh, upkeep, projects, typeHelp, priorityHelp, dueHelp, fromHelp }: { fresh: boolean; upkeep: boolean; projects: ComboBoxOption[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string }): FormDialogField[] {
+function taskFields({ fresh, upkeep, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp }: { fresh: boolean; upkeep: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string }): FormDialogField[] {
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   return [
     { key: 'title', label: 'What Needs Doing', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
@@ -185,9 +215,8 @@ function taskFields({ fresh, upkeep, projects, typeHelp, priorityHelp, dueHelp, 
         ),
       },
     },
-    ...(upkeep
-      ? []
-      : ([
+    // Review change: on every task, a maintenance plan task's too (the task page shows the appliance; it changes here)
+    ...([
           {
             key: 'system',
             label: 'Appliance or System',
@@ -195,30 +224,18 @@ function taskFields({ fresh, upkeep, projects, typeHelp, priorityHelp, dueHelp, 
             showIf: open('system'),
             field: {
               kind: 'custom',
-              render: (value, onChange, values, _e, set) => (
-                <DetailBlock k="system" values={values} set={set}>
-                  <ListPicker k="system" label="Appliance or System" search="Search appliances" options={SYSTEM_NAMES(fresh).map((s) => ({ value: s, label: s }))} value={value} onChange={(v) => onChange(v || 'None')} />
-                </DetailBlock>
-              ),
+              render: (value, onChange, values, _e, set) => {
+                const names = SYSTEM_NAMES(fresh);
+                const list = [...(value && value !== 'None' && !names.includes(value) ? [value] : []), ...names];
+                return (
+                  <DetailBlock k="system" values={values} set={set}>
+                    <ListPicker k="system" label="Appliance or System" search="Search appliances" options={list.map((s) => ({ value: s, label: s }))} value={value} onChange={(v) => onChange(v || 'None')} />
+                  </DetailBlock>
+                );
+              },
             },
           },
-        ] as FormDialogField[])),
-    // Review change: Project is a detail like the others (a follow-up shows it, required); any task can go with one
-    {
-      key: 'project',
-      label: 'Project',
-      showIf: projectShown,
-      optional: (v) => !projectNeeded(v),
-      missingText: 'A follow-up needs a project. Choose one.',
-      field: {
-        kind: 'custom',
-        render: (value, onChange, values, error, set) => (
-          <DetailBlock k="project" values={values} set={set} fixed={projectNeeded(values)}>
-            <ListPicker k="project" label="Project" search="Search projects" options={projects} value={value} onChange={onChange} error={error} required={projectNeeded(values)} />
-          </DetailBlock>
-        ),
-      },
-    },
+        ] as FormDialogField[]),
     {
       key: 'repeat',
       label: 'Repeats',
@@ -233,34 +250,45 @@ function taskFields({ fresh, upkeep, projects, typeHelp, priorityHelp, dueHelp, 
       showIf: open('extras'),
       field: { kind: 'custom', render: (value, onChange, values, _e, set) => <DetailBlock k="extras" label="Notes & Files" values={values} set={set}><NotesAndAttachments value={value} onChange={onChange} /></DetailBlock> },
     },
-    { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (value, onChange, values) => <DetailChips value={value} onChange={onChange} values={values} upkeep={upkeep} /> } },
+    // Review change: Links (was a Project detail): Link drops down what it can link to; several, each removable
+    {
+      key: 'links',
+      label: 'Links',
+      optional: (v) => !projectNeeded(v),
+      missingText: 'A follow-up needs its project. Link one.',
+      field: { kind: 'custom', render: (value, onChange, _v, error) => <TaskLinksField value={value} onChange={onChange} options={linkOptions} error={error} /> },
+    },
+    { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (value, onChange, values) => <DetailChips value={value} onChange={onChange} values={values} /> } },
   ];
 }
 
 /* ---------- Add task (Tasks page) ---------- */
 
-/** A project in the Project picker: its number and name, then the pro and where it stands */
-const projectOption = (p: TaskLink): ComboBoxOption => ({ value: linkLabel(p), label: linkLabel(p), detail: p.detail });
+/** What a task can be linked to from Links (its appliance has its own field) */
+const linkChoices = (all: Record<LinkKind, TaskLink[]>, already: TaskLink[] = []) => {
+  const list = LINK_KINDS.flatMap((k) => all[k]);
+  return [...already.filter((l) => l.kind !== 'Appliance' && !list.some((x) => linkKey(x) === linkKey(l))), ...list];
+};
 
 const TYPES: Record<string, TaskType> = { Task: 'Your task', Reminder: 'Reminder', 'Follow-up': 'Follow-up' };
 
 /** Review change: `system` starts Appliance or System on that appliance (Add Task on an appliance's Upcoming tab) */
 export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: { fresh: boolean; system?: string; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
   const linkables = useLinkables();
-  const projects = linkables.Project;
+  const linkOptions = linkChoices(linkables);
   const typeHelp = useExplainer('field-task-type');
   const priorityHelp = useExplainer('field-task-priority');
   const dueHelp = useExplainer('field-due');
   const fromHelp = useExplainer('field-repeat-from');
   // Review change (simpler Add Task): the name and when, then details as you need them (taskFields); on an appliance's
   // Upcoming tab Appliance starts open with that appliance
-  const start = { title: '', type: 'Task', project: '', system: forSystem ?? '', due: '', remind: '1 day before', priority: 'Normal', extras: '', repeat: repeatValue(null) };
+  const start = { title: '', type: 'Task', links: '', system: forSystem ?? '', due: '', remind: '1 day before', priority: 'Normal', extras: '', repeat: repeatValue(null) };
   return (
     <FormDialog
       title="Add Task"
       submitLabel="Add Task"
       width="wide"
-      fields={taskFields({ fresh, upkeep: false, projects: projects.map(projectOption), typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp })}
+      fields={taskFields({ fresh, upkeep: false, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp })}
       values={{ ...start, more: openDetails(start) }}
       summary={addTaskSummary}
       after={
@@ -269,7 +297,6 @@ export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: {
       }
       onSave={(v) => {
         const type = TYPES[v.type] ?? 'Your task';
-        const project = projects.find((p) => linkLabel(p) === v.project);
         const system = v.system && v.system !== 'None' ? v.system : '';
         const id = addTask(fresh, {
           title: v.title,
@@ -279,7 +306,7 @@ export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: {
           icon: system ? iconForSystem(system, fresh) : 'wrench',
           due: v.due || null,
           repeat: readRepeat(v.repeat),
-          links: project ? [project] : [],
+          links: readLinks(v.links).map((k) => linkOptions.find((l) => linkKey(l) === k)).filter((l): l is TaskLink => !!l),
           notes: readExtras(v.extras).notes.trim() || undefined,
           remind: readRemind(v),
           priority: (v.priority || 'Normal') as TaskPriority,
@@ -327,8 +354,8 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
   const dueHelp = useExplainer('field-due');
   const fromHelp = useExplainer('field-repeat-from');
   const upkeep = task.type === 'Upkeep';
-  const projects = useLinkables().Project;
-  const linked = task.links.find((l) => l.kind === 'Project');
+  const linked = task.links.filter((l) => l.kind !== 'Appliance');
+  const linkOptions = linkChoices(useLinkables(), linked);
   // Review change (simpler Add Task): the same form, with the details this task uses already open
   const current = {
     title: task.title,
@@ -339,24 +366,24 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
     remind: remindLabel(task.remind),
     priority: task.priority,
     repeat: repeatValue(task.repeat),
-    project: linked ? linkLabel(linked) : '',
+    links: writeLinks(linked.map(linkKey)),
   };
   return (
     <FormDialog
       title="Edit Task"
       submitLabel="Save Changes"
       width="wide"
-      fields={taskFields({ fresh, upkeep, projects: [...(linked && !projects.some((p) => linkLabel(p) === linkLabel(linked)) ? [linked] : []), ...projects].map(projectOption), typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp })}
-      values={{ ...current, more: [openDetails(current, upkeep), focus === 'remind' && !openDetails(current, upkeep).split(',').includes('remind') && 'remind'].filter(Boolean).join(',') }}
+      fields={taskFields({ fresh, upkeep, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp })}
+      values={{ ...current, more: [openDetails(current), focus === 'remind' && !openDetails(current).split(',').includes('remind') && 'remind'].filter(Boolean).join(',') }}
       summary={addTaskSummary}
       onSave={(v) => {
         const x = readExtras(v.extras);
-        const system = upkeep ? task.system : v.system && v.system !== 'None' ? v.system : '';
+        const system = v.system && v.system !== 'None' ? v.system : '';
         editTask(fresh, task, {
           title: v.title.trim() || task.title,
           type: upkeep ? 'Upkeep' : (TYPES[v.type] ?? task.type),
           system,
-          icon: upkeep || system === task.system ? task.icon : system ? iconForSystem(system, fresh) : 'wrench',
+          icon: system === task.system ? task.icon : system ? iconForSystem(system, fresh) : 'wrench',
           notes: x.notes,
           attachments: x.attachments,
           due: v.due || null,
@@ -364,10 +391,12 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
           remind: readRemind(v),
           priority: (v.priority || task.priority) as TaskPriority,
         });
-        if ((v.project || '') !== current.project) {
-          if (linked) unlinkTask(fresh, task.id, linked);
-          const next = projects.find((p) => linkLabel(p) === v.project);
-          if (next) linkTask(fresh, task.id, next);
+        // Links: the ones taken away are unlinked, the new ones linked (each logged in History)
+        const keys = readLinks(v.links);
+        for (const l of linked) if (!keys.includes(linkKey(l))) unlinkTask(fresh, task.id, l);
+        for (const k of keys) {
+          const l = linkOptions.find((x) => linkKey(x) === k);
+          if (l && !linked.some((x) => linkKey(x) === k)) linkTask(fresh, task.id, l);
         }
         onDone('Saved your changes.');
       }}

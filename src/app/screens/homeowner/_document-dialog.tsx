@@ -46,7 +46,7 @@ export type DocView = {
   editKey?: string;
 };
 
-type Kept = { url: string; type: string; name: string };
+export type Kept = { url: string; type: string; name: string };
 
 const SHARES_KEY = 'hc-doc-shares';
 const loadShares = (): Record<string, string[]> => loadJson<Record<string, string[]>>('session', SHARES_KEY, {});
@@ -185,7 +185,7 @@ function addedInfo(d: DocView, p: ReturnType<typeof parse>): { at: string; by: s
   return { at: fmt(base), by };
 }
 
-const pageCount = (d: DocView) => {
+export const pageCount = (d: DocView) => {
   const { pages } = parse(d);
   if (pages) return pages;
   return d.tag === 'Manual' ? 24 : d.tag === 'Warranty' || d.tag === 'Inspection' ? 4 : 1;
@@ -201,7 +201,7 @@ const Lines = ({ n, short }: { n: number; short?: boolean }) => (
 );
 
 /** A drawn page of a sample document (they have no file): its first page shows what kind of document it is */
-function DocPage({ doc, page, large }: { doc: DocView; page: number; large?: boolean }) {
+export function DocPage({ doc, page, large }: { doc: DocView; page: number; large?: boolean }) {
   const p = parse(doc);
   const issuer = p.from ?? (doc.tag === 'Permit' ? 'City of Phoenix' : doc.tag === 'Inspection' ? 'Sonoran Home Inspections' : doc.title.split(' ')[0]);
   const total = pageCount(doc);
@@ -303,7 +303,7 @@ function DocPage({ doc, page, large }: { doc: DocView; page: number; large?: boo
 }
 
 /** The file itself, when one was kept: an image, a PDF, or a note that it can't be shown here */
-function FilePreview({ file, large }: { file: Kept; large?: boolean }) {
+export function FilePreview({ file, large }: { file: Kept; large?: boolean }) {
   if (file.type.startsWith('image/')) return <img className={`hc-doc-file${large ? ' hc-doc-file--large' : ''}`} src={file.url} alt={file.name} />;
   if (file.type === 'application/pdf') return <iframe className={`hc-doc-file hc-doc-file--pdf${large ? ' hc-doc-file--large' : ''}`} src={file.url} title={file.name} />;
   return (
