@@ -316,6 +316,10 @@
 .hc-c12-head .hc-c12-web__title { gap: var(--hc-space-2); min-width: 0; }
 .hc-c12-head .hc-c12-web__title .hc-status-pill { margin-left: var(--hc-space-1); }
 .hc-c12-pencil { color: var(--hc-text-muted); }
+.hc-c12-kind__head { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-c12-lead { margin: 0; }
+.hc-c12-lead .hc-button--link { font: inherit; display: inline; padding: 0; min-height: 0; height: auto; vertical-align: baseline; }
+.hc-c12-title-row { display: flex; align-items: center; gap: var(--hc-space-1); }
 
 
 

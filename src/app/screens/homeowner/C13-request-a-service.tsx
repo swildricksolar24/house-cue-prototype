@@ -15,6 +15,7 @@ import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
 import { Upload } from '../../../components/Upload/Upload';
 import { findPlanTask } from './_saved-tasks';
+import { taskSteps, useTasks, type Task } from './_tasks';
 import { loadAddedItems, homeItemsFor, placesOf } from './_items';
 import { homeItems, itemRooms, systems, type HomeItem, type PlanTaskDetail } from '../../data/sample';
 import { jobIconKind, TaskIcon } from './_task-icon';
@@ -155,6 +156,19 @@ function taskBrief(t: PlanTaskDetail) {
     .join('\n\n');
 }
 
+/** Review change: What's happening? written from one of your own tasks (Get a Pro): when it's due, its steps, its notes and
+ *  what you expect it to cost */
+function ownTaskBrief(t: Task, steps: string[]) {
+  return [
+    `${t.title}${t.due ? `, due ${shortDate(t.due)}` : ''}.`,
+    steps.length > 0 && `What it involves:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`,
+    t.notes,
+    t.amount != null && `I expect it to cost about $${t.amount}.`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 function StepHead({ n, of = 3, title, done, locked, hint }: { n: number; of?: number; title: string; done: boolean; locked: boolean; hint: string }) {
   return (
     <div className="hc-c13-step__head">
@@ -200,8 +214,15 @@ function HomeownerRequest() {
   // the item's room and the item picked, and What's happening? written out (the task, when it's due, the steps, the part,
   // the plan's time and cost). Breadcrumb Plan (or Home) / <task> / New job; Cancel and back return to the task.
   // Review change: a saved item's task (_saved-tasks.ts) too
-  const task = findPlanTask(params.get('task'));
   const taskId = params.get('task');
+  const planTask = findPlanTask(taskId);
+  // Review change: one of your own tasks (Get a Pro, Make It a Project) opens it the same way, filled in from that task
+  const { all: allTasks, fresh: tasksFresh } = useTasks();
+  const ownTask = !planTask && taskId ? allTasks.find((t) => t.id === taskId) : undefined;
+  const ownSteps = ownTask ? taskSteps(tasksFresh, ownTask.id) : [];
+  const task: PlanTaskDetail | undefined =
+    planTask ??
+    (ownTask && { title: ownTask.title, kind: 'Pro', item: ownTask.system, due: '', time: '', cost: '', steps: ownSteps, safety: '', camera: '' });
   const taskItemName = task?.item.split(' · ')[0] ?? '';
   // Review change: the new homeowner (New homeowner on the shortcuts panel) has added no items, so there's nothing to
   // pick: Which item? is just Not sure (was the demo homeowner's AC / heat pump · Trane XR14 · 14 years and Water heater
@@ -243,7 +264,7 @@ function HomeownerRequest() {
   const noItemsLine = noItems && <p className="hc-small hc-muted">You haven’t added any items yet.</p>;
   // Review change: a Plan task with a date starts with the date set to when it's due (today when that's already past, as
   // the calendar starts today); otherwise no date until you pick one
-  const taskDueIso = task ? dueIso(task.due) : '';
+  const taskDueIso = ownTask ? ownTask.due ?? '' : task ? dueIso(task.due) : '';
   const todayIso = toIsoDate(new Date());
   const [needBy, setNeedBy] = useState(savedJob ? savedJob.needBy : taskDueIso && taskDueIso < todayIso ? todayIso : taskDueIso);
   const [needByError, setNeedByError] = useState<string | undefined>();
@@ -251,7 +272,7 @@ function HomeownerRequest() {
   const [homeTimes, setHomeTimes] = useState<string[]>(() => HOME_TIMES.filter((h) => homeTimesParam(params).includes(h.toLowerCase())));
   // Review change: the form starts blank for everyone (What's happening? empty, the sample answer as its placeholder);
   // in the Request quotes journey the sample answer is the helper menu's Homeowner Demo fill-in
-  const [details, setDetails] = useState(savedJob ? savedJob.description : task ? taskBrief(task) : '');
+  const [details, setDetails] = useState(savedJob ? savedJob.description : ownTask ? ownTaskBrief(ownTask, ownSteps) : task ? taskBrief(task) : '');
   const [detailsError, setDetailsError] = useState<string | undefined>();
   useDemoActions(
     fromJobs

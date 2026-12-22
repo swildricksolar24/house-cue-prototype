@@ -251,7 +251,9 @@ function TaskPage({ t }: { t: TaskT }) {
   const checkFirst = /electrical|outlet|gfci|switch|light fixture|thermostat/i.test(`${d?.item ?? t.system} ${t.title}`);
   const doItMyself = () => (checkFirst ? flow.go('C92', `?task=${id}${origin.carry}`) : flow.go('C26', `?task=${id}`));
   // Hire a pro opens a New project filled in from the maintenance plan's task; your own task starts a blank one
-  const hirePro = () => (d ? flow.go('C13', `?task=${id}${origin.carry}`) : flow.go('C13', '?from=plan'));
+  // Review change: your own tasks too (was a blank New Project from Plan): New Project is filled in from the task, and the
+  // project it makes is linked back to it
+  const hirePro = () => (d || (t.type !== 'Follow-up' && t.type !== 'Reminder') ? flow.go('C13', `?task=${id}${origin.carry}`) : flow.go('C13', '?from=plan'));
   // Review change: back to where the task was opened: a property's Tasks tab, or Tasks
   const finishDone = (cost?: number) => {
     const c = cost != null ? `&cost=${cost}` : '';
@@ -308,7 +310,7 @@ function TaskPage({ t }: { t: TaskT }) {
     ]
       .filter(Boolean)
       .join('\n\n');
-    const job = saveOwnerJob({ title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: d ? `task=${id}${origin.carry}` : 'from=plan', needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft', unsaved: true });
+    const job = saveOwnerJob({ title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: `task=${id}${origin.carry}`, needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft', unsaved: true });
     navigate(`${ownerJobHref(job, 'plan')}&made=1`);
   };
   // Review change: each type's own first button and actions. A follow-up messages its pro; a reminder's buttons fit what
@@ -367,7 +369,7 @@ function TaskPage({ t }: { t: TaskT }) {
     },
     ...(!t.off && d && d.steps.length > 0 ? [{ label: 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
     ...(t.kind === 'Check-up' && !t.off ? [{ label: 'Start Check-Up', icon: 'checklist' as IconName, onClick: startCheckUp }] : []),
-    ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'orders' as IconName, onClick: () => setDialog('part') }] : []),
+    ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'cart' as IconName, onClick: () => setDialog('part') }] : []),
     ...(!t.off && !t.project && isTask ? [{ label: 'Make It a Project', icon: 'orders' as IconName, onClick: makeProject }] : []),
     ...(!t.off ? kindRows : []),
     ...(!t.off && !t.project && isTask ? [{ label: 'Get a Pro', icon: 'users' as IconName, onClick: hirePro }] : []),
@@ -462,12 +464,13 @@ function TaskPage({ t }: { t: TaskT }) {
       {metaItem(
         'due',
         <Icon name="calendar" size={20} />,
-        'Due Date',
+        t.type === 'Follow-up' ? 'Follow Up On' : 'Due Date',
         t.off ? 'Turned off' : dueDay ? dayLabel(dueDay, true) : 'Someday',
         [dueSoon, t.snoozed && `snoozed from ${dayLabel(t.due!)}`].filter(Boolean).join(' · ') || undefined,
         dueIn != null && dueIn < 0 ? 'danger' : undefined,
       )}
-      {metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Doesn’t repeat', t.repeat ? countedLabel(t.repeat) : undefined)}
+      {/* Review change: a follow-up or reminder that doesn't repeat leaves Repeats off (it's still in Edit Task) */}
+      {(isTask || t.repeat) && metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Doesn’t repeat', t.repeat ? countedLabel(t.repeat) : undefined)}
       {t.type === 'Reminder'
         ? metaItem('remind', <Icon name="notification" size={20} />, 'Alerts', alertsLabel(t.alerts), remindSub(alertsSub(t)))
         : metaItem('remind', <Icon name="notification" size={20} />, 'Remind Me', t.due && t.alerts?.length ? alertsLabel(t.alerts) : 'No reminder', t.due ? remindSub(alertsSub(t)) : undefined)}
@@ -483,39 +486,35 @@ function TaskPage({ t }: { t: TaskT }) {
   // Review change: a follow-up's Details: the pro, the project, what you're waiting on and their last reply; their answer
   // after you message them asks "Got the quote?"; days with no answer offer Nudge Again and Ask Another Pro
   const lastPro = fu.lastFromPro;
+  // Review change (follow-up and reminder layout): each has its own first card, as in Add Task's The Follow-up and The
+  // Reminder: a line saying what it's about, then that section's fields. Details below keeps From (and Amount or Last
+  // Done) and Links
+  const proName = fu.pro && (fu.chatId ? (
+    <Button variant="link" onClick={() => openConvoDock(fu.chatId!, fu.convoId)}>
+      {fu.pro}
+    </Button>
+  ) : (
+    fu.pro
+  ));
+  const projectName = fu.project && (
+    <Button variant="link" onClick={() => navigate(fu.project!.to)}>
+      {fu.project.title.charAt(0).toLowerCase() + fu.project.title.slice(1)}
+    </Button>
+  );
+  const followLead = (
+    <p className="hc-c12-lead hc-large">
+      Waiting on {waitingWord(t.waitingOn)}
+      {proName && <> from {proName}</>}
+      {projectName && <> for the {projectName}</>}.
+    </p>
+  );
   const followDetails = (
     <>
       <div className="hc-c12-fields hc-c12-fields--line">
-        {readOnly('From', t.source, t.ref)}
-        {readOnly(
-          'Pro',
-          fu.pro ? (
-            fu.chatId ? (
-              <Button variant="link" onClick={() => openConvoDock(fu.chatId!, fu.convoId)}>
-                {fu.pro}
-              </Button>
-            ) : (
-              fu.pro
-            )
-          ) : (
-            'Not picked yet'
-          ),
-          fu.pro ? (fu.chatId ? 'Opens your conversation' : undefined) : fu.project?.detail,
-        )}
-        {readOnly(
-          'Project',
-          fu.project ? (
-            <Button variant="link" onClick={() => navigate(fu.project!.to)}>
-              {fu.project.title}
-            </Button>
-          ) : (
-            'None'
-          ),
-          fu.project?.ref,
-        )}
         {readOnly('Waiting On', t.waitingOn ?? 'Not set', t.waitingOn ? undefined : 'Set it in Edit Task')}
         {readOnly('Follow Up By', followByLabel(fu.by), fu.agent ? 'The Agent does it' : 'You do it')}
-        {t.amount != null && readOnly('Amount', money(t.amount))}
+        {!fu.pro && readOnly('Pro', 'Not picked yet', fu.project?.detail)}
+        {fu.project?.ref && readOnly('Project', fu.project.ref, fu.project.detail?.split(' · ').slice(1).join(' · ') || undefined)}
         {readOnly('Last Reply', lastPro ? dayLabel(msgDay(lastPro), true) : 'No reply yet', lastPro ? agoText(lastPro) : undefined)}
       </div>
       {fu.replied && !t.off && notYet !== lastPro?.id && (
@@ -552,18 +551,22 @@ function TaskPage({ t }: { t: TaskT }) {
     </>
   );
   // Review change: a reminder's Details: what it's about, what it costs, its alerts; then what the document behind it says
+  const ends = fact?.facts.ends;
+  const reminderLead = (
+    <p className="hc-c12-lead hc-large">
+      {[t.about, fact ? `${fact.link.title}${ends ? ` ${ends < TODAY ? 'ended' : 'ends'} ${dayLabel(ends, true)}` : ''}` : t.title].filter(Boolean).join(': ')}.
+    </p>
+  );
   const reminderDetails = (
     <>
       <div className="hc-c12-fields hc-c12-fields--line">
-        {readOnly('From', t.source, t.ref)}
         {readOnly('About', t.about ?? 'Not set', t.about ? undefined : 'Set it in Edit Task')}
-        {readOnly(
+        {(t.amount != null || !!fact?.facts.amount) && readOnly(
           'Amount',
           t.amount != null ? money(t.amount) : (fact?.facts.amount ?? 'None'),
           t.amount != null ? 'Shows in Budget' : fact?.facts.amount ? `From the ${(fact.link.type ?? 'document').toLowerCase()}` : undefined,
         )}
-        {readOnly('Alerts', alertsLabel(t.alerts), remindSub(alertsSub(t)))}
-        {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
+        {readOnly('Remind Me By', t.remindBy?.length ? t.remindBy.join(', ') : 'In the App')}
       </div>
       {fact && (
         <section className="hc-c12-docfacts" aria-labelledby="hc-c12-docfacts-title">
@@ -580,6 +583,17 @@ function TaskPage({ t }: { t: TaskT }) {
       )}
     </>
   );
+  const kindCard = !isTask && (
+    <Card className={card('hc-c12-kind')} padding="large" gap={4} aria-labelledby="hc-c12-kind-title">
+      <div className="hc-c12-kind__head">
+        <h2 id="hc-c12-kind-title" className="hc-large-bold">
+          {t.type === 'Follow-up' ? 'The Follow-up' : 'The Reminder'}
+        </h2>
+        {t.type === 'Follow-up' ? followLead : reminderLead}
+      </div>
+      {t.type === 'Follow-up' ? followDetails : reminderDetails}
+    </Card>
+  );
   const detailsCard = (
     <Card className={card()} padding="large" gap={4} aria-labelledby="hc-c12-details-title">
       <ExplainedTitle k="task-schedule">
@@ -589,7 +603,13 @@ function TaskPage({ t }: { t: TaskT }) {
       </ExplainedTitle>
       {/* Review change: one line at full width: From, Appliance, Location, Who Does It, Last Done. The appliance is read
           here (its name opens its page); it's changed in Edit Task */}
-      {t.type === 'Follow-up' ? followDetails : t.type === 'Reminder' ? reminderDetails : (
+      {!isTask ? (
+        <div className="hc-c12-fields hc-c12-fields--line">
+          {readOnly('From', t.source, t.ref)}
+          {t.type === 'Follow-up' && t.amount != null && readOnly('Amount', money(t.amount))}
+          {t.type === 'Reminder' && (t.repeat || lastDone) && readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
+        </div>
+      ) : (
       <div className="hc-c12-fields hc-c12-fields--line">
         {readOnly('From', t.source, t.ref)}
         {readOnly(
@@ -671,21 +691,29 @@ function TaskPage({ t }: { t: TaskT }) {
     <Card className={card('hc-c12-steps')} padding="large" gap={3} aria-labelledby="hc-c12-steps-title">
       <div className="hc-c12-card-head">
         <ExplainedTitle k="task-steps">
-          <h2 id="hc-c12-steps-title" className="hc-large-bold" tabIndex={-1}>
-            Steps
-          </h2>
+          {/* Review change: Edit Steps is a pencil (a plus with none yet) beside the title, like Edit task by the task's name */}
+          <div className="hc-c12-title-row">
+            <h2 id="hc-c12-steps-title" className="hc-large-bold" tabIndex={-1}>
+              Steps
+            </h2>
+            <Button
+              variant="tertiary"
+              size="small"
+              icon={total ? 'edit' : 'plus'}
+              aria-label={total ? 'Edit steps' : 'Add steps'}
+              title={total ? 'Edit steps' : 'Add steps'}
+              className="hc-c12-pencil"
+              onClick={() => setDialog('steps')}
+            />
+          </div>
         </ExplainedTitle>
-        <div className="hc-c12-card-head__tools">
-          {ticked > 0 && (
+        {ticked > 0 && (
+          <div className="hc-c12-card-head__tools">
             <Button variant="tertiary" size="small" onClick={steps.reset}>
               Clear Ticks
             </Button>
-          )}
-          {/* Review change: steps are yours to add, reword, reorder and remove */}
-          <Button variant="secondary" size="small" leadingIcon={total ? 'edit' : 'plus'} onClick={() => setDialog('steps')}>
-            {total ? 'Edit Steps' : 'Add Steps'}
-          </Button>
-        </div>
+          </div>
+        )}
       </div>
       {d?.safety && (
         <Banner tone="warning" title="Safety first">
@@ -762,6 +790,7 @@ function TaskPage({ t }: { t: TaskT }) {
       label: 'Overview',
       content: mobile ? (
         <div className="hc-c12-panel">
+          {kindCard}
           {detailsCard}
           {stepsCard}
           {actionsCard}
@@ -770,6 +799,7 @@ function TaskPage({ t }: { t: TaskT }) {
       ) : (
         <div className="hc-c12-overview">
           <div className="hc-c12-panel">
+            {kindCard}
             {detailsCard}
             {stepsCard}
             {notesCard}
