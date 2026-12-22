@@ -15,6 +15,9 @@ import { useTenantRequests } from '../../prototype/tenantRequests';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { useNewUser } from '../../prototype/newUser';
 import { ownerJobRow } from './_owner-jobs';
+import { useQuoteProjects } from './_quotes';
+import { applyProjectState, useProjectStates } from './_project-data';
+import type { QuoteRequest } from '../../data/quotes';
 import { useProjectEdits, withEditedTitle } from './_project-edits';
 import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
@@ -55,6 +58,10 @@ export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: Ten
   // Review change: the new homeowner sees only the jobs they start, none of the sample ones
   const freshOwner = useNewUser() === 'homeowner' && owner;
   const savedRows = owner ? ownerJobs.map((j) => ownerJobRow(j, from)) : [];
+  // Review change (project page): quotes belong to a project, so each quote request is a project getting quotes
+  const quoteRequests = useQuoteProjects();
+  const projectStates = useProjectStates();
+  const quoteRows: TenantJob[] = owner ? quoteRequests.map(quoteRow) : [];
 
   // Review change (Edit Project): a project renamed with Edit shows its new name
   const edits = useProjectEdits();
@@ -74,14 +81,32 @@ export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: Ten
   const order = TENANT_GROUPS.map((g) => g.key);
   // Review change: two jobs per status (the first two of each), so each status has a second example
   // Review change: a paged list (My jobs' Past jobs) shows them all
-  const perStatus = [...savedRows, ...(pageSize ? list : list.filter((j, i) => list.slice(0, i).filter((x) => x.status === j.status).length < 2))];
+  // Review change (project page): each row as you left its project this visit (booked, signed off, declined …)
+  const shown = owner ? list.map((j) => applyProjectState(j, projectStates[j.id])) : list;
+  const perStatus = [...savedRows, ...quoteRows].map((j) => applyProjectState(j, projectStates[j.id])).concat(pageSize ? shown : shown.filter((j, i) => shown.slice(0, i).filter((x) => x.status === j.status).length < 2));
+  const savedIds = new Set([...savedRows, ...quoteRows].map((j) => j.id));
   // Review change: the homeowner's saved jobs sit at the top, newest first, then the rest by group
-  const saved = (j: TenantJob) => (savedRows.includes(j) ? 0 : 1);
+  const saved = (j: TenantJob) => (savedIds.has(j.id) ? 0 : 1);
   const sorted = perStatus
     .filter((j) => groups.includes(tenantGroup(j)))
     .sort((a, b) => saved(a) - saved(b) || order.indexOf(tenantGroup(a)) - order.indexOf(tenantGroup(b)) || (pageSize ? endedOn(b) - endedOn(a) : 0));
   return sorted;
 }
+
+/** A quote request as a project row: Getting quotes, or Ready to compare once they're in */
+const quoteRow = (r: QuoteRequest): TenantJob => {
+  const ready = r.status === 'Ready to Compare' || r.status === 'Expiring Soon';
+  return {
+    id: r.id,
+    title: r.title,
+    status: ready ? 'Ready to compare' : 'Getting quotes',
+    tone: ready ? 'success' : 'info',
+    next: `${r.quotes.length} of ${r.asked} quotes · expire ${r.expires}`,
+    when: `${r.quotes.length} of ${r.asked} quotes`,
+    kind: 'open',
+    stage: ready ? 'quotes-ready' : 'quoting',
+  };
+};
 
 /** Review change: how many projects the homeowner's Projects page lists: the current ones and every past one */
 export function useProjectCount(): number {
@@ -164,6 +189,7 @@ export function TenantJobsList({
       { replace: true },
     );
   const pastParam = pageSize && page > 1 ? `&past=${page}` : '';
+  const inProperty = params.get('tab') === 'jobs';
   const count = (f: 'all' | TenantGroup) => (f === 'all' ? sorted.length : sorted.filter((j) => tenantGroup(j) === f).length);
   const when = (j: TenantJob) => j.when ?? j.next;
   const vendorLine = (name?: string) => {
@@ -172,13 +198,16 @@ export function TenantJobsList({
   };
   const open = (j: TenantJob) => () =>
     j.href
-      ? navigate(j.href)
+      ? // A saved project opens the project page; on a property's Projects tab it stays in that property
+        navigate(inProperty && j.href.startsWith(screenPath('C18')) ? j.href.replace(/([?&])from=jobs\b/, '$1from=property') : j.href)
       : j.id === 'emergency'
       ? navigate(utilityPaths.emergency)
       : // Review change: a DIY job still to do opens its Plan task page (C12), with Mark done and the DIY coach
         j.diy?.task
         ? navigate(`${screenPath('C12')}?task=${j.diy.task}&from=${from}`)
-        : navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${from}${pastParam}`);
+        : // Review change (project page): on a property's Projects tab the project stays in that property (its menu and
+          // breadcrumb); a quote request opens on its Quotes tab
+          navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${inProperty ? 'property' : from}${/^Q-/.test(j.id) ? '&tab=quotes' : ''}${pastParam}`);
   // Review change: the job's icon in a tile, left of its name
   const jobIcon = (j: TenantJob) =>
     jobIcons ? (

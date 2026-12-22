@@ -1,20 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Banner } from '../../../components/Banner/Banner';
-import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
-import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { lowest, needsReview, QUOTE_REQUESTS, QUOTE_TONE, type QuoteRequest, type QuoteTier } from '../../data/quotes';
+import { lowest, needsReview, QUOTE_REQUESTS, QUOTE_TONE, type QuoteRequest } from '../../data/quotes';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
-import { saveBookedJob } from '../../prototype/ownerJobs';
-import { createSignal, loadJson, saveJson } from '../../prototype/store';
-import { FormDialog } from '../../shells/EditDialog';
+import { createSignal, loadJson } from '../../prototype/store';
 import { plural } from '../../format';
+import { projectPath } from './_project-page';
+import { useProjectStates } from './_project-data';
 import './_quotes.css';
 
 /**
@@ -22,12 +19,10 @@ import './_quotes.css';
  * Projects / Quotes switch (?view=quotes), on the menu's Projects and on a property's Projects tab; the Dashboard has a
  * Quotes to Review card; the menu's Projects shows how many wait on you. A request opens in a pop-up (?quote=Q-3104):
  * every quote in, cheapest first, with the pro's tier, trade and earliest date, and what the agent is doing. The AC repair
- * opens the full comparison (C14); the others have Choose on each quote, which books that pro: the request leaves Quotes
- * and is saved as a booked project (ownerJobs saveBookedJob), kept for the visit. A new homeowner has none.
+ * opens its project's Quotes tab (_project-page.tsx): compare side by side, choose and book there. A new homeowner has none.
  */
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
-const TIER_TONE: Record<QuoteTier, 'success' | 'info' | 'neutral'> = { Preferred: 'success', Approved: 'info', Provisional: 'neutral' };
 
 /** The requests booked from here this visit, and with whom */
 type Booked = { id: string; pro: string; price: number; visit: string };
@@ -35,14 +30,15 @@ const BOOKED_KEY = 'hc-quote-booked';
 const booked = createSignal();
 const getBooked = () => loadJson<Booked[]>('session', BOOKED_KEY, []);
 
-function bookQuote(r: QuoteRequest, q: { pro: string; price: number; earliest: string }) {
-  saveBookedJob({ title: r.title, item: r.item.split(' · ')[0], proId: q.pro.toLowerCase().replace(/[^a-z0-9]+/g, '-'), proName: q.pro, visit: q.earliest });
-  saveJson('session', BOOKED_KEY, [...getBooked(), { id: r.id, pro: q.pro, price: q.price, visit: q.earliest }]);
-  booked.emit();
-}
-
 /** The homeowner's open quote requests (none for a new homeowner; booked ones leave the list) */
 export function useQuoteRequests(): QuoteRequest[] {
+  // Review change (project page): a request whose pro you chose on its project page is booked, so it leaves Quotes
+  const chosen = useProjectStates();
+  return useQuoteProjects().filter((r) => !chosen[r.id]?.chosen && !chosen[r.id]?.cancelled);
+}
+
+/** Every quote request the homeowner has, booked or not: each is a project (Projects lists them all) */
+export function useQuoteProjects(): QuoteRequest[] {
   booked.useChanges();
   const done = getBooked().map((b) => b.id);
   return useNewUser() === 'homeowner' ? [] : QUOTE_REQUESTS.filter((r) => !done.includes(r.id));
@@ -79,33 +75,17 @@ function useOpenQuote() {
 /** The Quotes view: a table on the web, rows on the phone */
 export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** Review change: at the end of the search line (New Project) */ actions?: ReactNode }) {
   const requests = useQuoteRequests();
-  const { open, set } = useOpenQuote();
+  const { open } = useOpenQuote();
   const current = requests.find((r) => r.id === open);
   const flow = useFlow();
-  const [, setParams] = useSearchParams();
-  // The one just booked, for the note above the list
-  const [justBooked, setJustBooked] = useState<(Booked & { title: string }) | null>(null);
-  const bookedNote = justBooked && (
-    <Banner tone="success" title={`Booked: ${justBooked.title}`}>
-      {justBooked.pro} · {money(justBooked.price)} · {justBooked.visit}. It’s in your projects now.{' '}
-      <Button
-        variant="link"
-        onClick={() =>
-          setParams(
-            (prev) => {
-              const next = new URLSearchParams(prev);
-              next.delete('view');
-              return next;
-            },
-            { replace: true },
-          )
-        }
-      >
-        See Projects
-      </Button>
-    </Banner>
-  );
-
+  // Review change (project page): quotes belong to a project, so a request opens its project's Quotes tab (compare side by
+  // side, choose and book there); on a property's Projects tab it stays in that property. An old ?quote= link goes there too.
+  const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const openProject = (id: string) => navigate(projectPath(id, query.get('tab') === 'jobs' ? 'property' : 'jobs', true));
+  useEffect(() => {
+    if (current) navigate(projectPath(current.id, query.get('tab') === 'jobs' ? 'property' : 'jobs', true), { replace: true });
+  }, [current?.id]);
   const empty = (
     <StateBlock
       title="No quotes out right now"
@@ -116,7 +96,7 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
   );
 
   const title = (r: QuoteRequest) => (
-    <button type="button" className="hc-quotes__open hc-focus-ring" onClick={() => set(r.id)}>
+    <button type="button" className="hc-quotes__open hc-focus-ring" onClick={() => openProject(r.id)}>
       <span className="hc-medium-semibold">{r.title}</span>
       <span className="hc-small hc-muted">
         {r.id} · {r.item}
@@ -135,7 +115,7 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
     <ul className="hc-quotes__list hc-quotes__list--boxed">
       {rows.map((r) => (
         <li key={r.id}>
-          <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => set(r.id)}>
+          <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => openProject(r.id)}>
             <span className="hc-quotes__row-text">
               <span className="hc-medium-semibold">{r.title}</span>
               <span className="hc-small hc-muted">
@@ -169,7 +149,6 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
 
   return (
     <>
-      {bookedNote}
       {device === 'mobile' ? (
         body
       ) : (
@@ -177,112 +156,11 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
           {body}
         </Card>
       )}
-      {current && (
-        <QuoteDialog
-          r={current}
-          onClose={() => set(null)}
-          onCompare={() => flow.go('C14')}
-          onBook={(q) => {
-            bookQuote(current, q);
-            setJustBooked({ id: current.id, title: current.title, pro: q.pro, price: q.price, visit: q.earliest });
-            set(null);
-          }}
-        />
-      )}
     </>
   );
 }
 
-/** One request's quotes, cheapest first */
-function QuoteDialog({ r, onClose, onCompare, onBook }: { r: QuoteRequest; onClose: () => void; onCompare: () => void; onBook: (q: QuoteRequest['quotes'][number]) => void }) {
-  const quotes = [...r.quotes].sort((a, b) => a.price - b.price);
-  // The quote picked with Choose, waiting for Book
-  const [choosing, setChoosing] = useState<string | null>(null);
-  return (
-    <FormDialog
-      title={r.title}
-      description={`${r.id} · ${r.item}`}
-      titleAside={<StatusPill label={r.status} tone={QUOTE_TONE[r.status]} />}
-      fields={[]}
-      values={{}}
-      width="wide"
-      countsAsEdit={false}
-      submitLabel={r.compare ? 'Compare and Choose' : 'Done'}
-      cancelLabel={r.compare ? 'Close' : null}
-      onSave={() => (r.compare ? onCompare() : onClose())}
-      onCancel={onClose}
-    >
-      <dl className="hc-quotes__facts">
-        <div>
-          <dt className="hc-small hc-muted">Sent</dt>
-          <dd className="hc-medium-semibold">{r.sent}</dd>
-        </div>
-        <div>
-          <dt className="hc-small hc-muted">Quotes in</dt>
-          <dd className="hc-medium-semibold">
-            {r.quotes.length} of {r.asked}
-          </dd>
-        </div>
-        <div>
-          <dt className="hc-small hc-muted">Lowest</dt>
-          <dd className="hc-medium-semibold">{lowest(r) == null ? '—' : money(lowest(r)!)}</dd>
-        </div>
-        <div>
-          <dt className="hc-small hc-muted">Expires</dt>
-          <dd className="hc-medium-semibold">{r.expires}</dd>
-        </div>
-      </dl>
-      <p className="hc-quotes__agent hc-small">
-        <Icon name="agent" size={16} />
-        <span>{r.agent}</span>
-      </p>
-      <ul className="hc-quotes__quotes" aria-label="Quotes, cheapest first">
-        {quotes.map((q) => (
-          <li key={q.pro}>
-            <span className="hc-quotes__pro">
-              <span className="hc-quotes__pro-name">
-                <span className="hc-medium-semibold">{q.pro}</span>
-                <StatusPill label={q.tier} tone={TIER_TONE[q.tier]} />
-              </span>
-              <span className="hc-small hc-muted">
-                {q.trade} · earliest {q.earliest}
-                {q.note ? ` · ${q.note}` : ''}
-              </span>
-            </span>
-            <span className="hc-large-bold">{money(q.price)}</span>
-            {!r.compare && choosing !== q.pro && (
-              <Button variant="secondary" size="small" onClick={() => setChoosing(q.pro)} aria-label={`Choose ${q.pro}, ${money(q.price)}`}>
-                Choose
-              </Button>
-            )}
-            {choosing === q.pro && (
-              <div className="hc-quotes__confirm" role="group" aria-label={`Book ${q.pro}`}>
-                <p className="hc-small">
-                  Book {q.pro} for {money(q.price)}? The earliest visit is {q.earliest}. Nothing is charged until the work is done.
-                </p>
-                <span className="hc-quotes__confirm-buttons">
-                  <Button size="small" onClick={() => onBook(q)}>
-                    Book
-                  </Button>
-                  <Button variant="secondary" size="small" onClick={() => setChoosing(null)}>
-                    Cancel
-                  </Button>
-                </span>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-      {r.quotes.length < r.asked && (
-        <p className="hc-small hc-muted">
-          Waiting on {plural(r.asked - r.quotes.length, 'more pro')}. New quotes show up here as they come in.
-        </p>
-      )}
-    </FormDialog>
-  );
-}
-
-/** Review change: the Dashboard's Quotes to Review card: the requests waiting on you, each opening its pop-up on Projects */
+/** Review change: the Dashboard's Quotes to Review card: the requests waiting on you, each opening its project's Quotes tab */
 export function QuotesToReviewCard() {
   const navigate = useNavigate();
   const waiting = useQuoteRequests().filter(needsReview);
@@ -300,7 +178,7 @@ export function QuotesToReviewCard() {
       <ul className="hc-quotes__list">
         {waiting.map((r) => (
           <li key={r.id}>
-            <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => navigate(quotesPath(r.id))}>
+            <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => navigate(projectPath(r.id, 'home', true))}>
               <span className="hc-quotes__row-text">
                 <span className="hc-medium-semibold">{r.title}</span>
                 <span className="hc-small hc-muted">

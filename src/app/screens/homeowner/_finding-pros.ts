@@ -236,6 +236,27 @@ export function prosForTask(taskId: string | null) {
   return { ...tradePros(j.trade, j.job, j.price), job: j.job };
 }
 
+/**
+ * Review change (project page): the pros for a saved project: its task's, else the trade its words point to (a dripping
+ * shower gets plumbers, not the AC pros)
+ */
+const WORK_TRADES: [RegExp, TradeKey | 'hvac', number][] = [
+  [/\bac\b|a\/c|cool|hvac|furnace|heat pump|thermostat/i, 'hvac', 189],
+  [/shower|faucet|leak|drip|drain|toilet|pipe|water heater|sink|softener/i, 'plumbing', 165],
+  [/outlet|gfci|light|switch|breaker|wiring|electric/i, 'electrical', 145],
+  [/roof|gutter|shingle/i, 'roof', 225],
+  [/garage/i, 'garage', 189],
+  [/pool|spa/i, 'pool', 99],
+  [/sprinkler|irrigation|drip line/i, 'irrigation', 109],
+  [/dishwasher|washer|dryer|fridge|oven|range|disposal|appliance/i, 'appliance', 139],
+];
+export function prosForWork(title: string, taskId: string | null) {
+  if (taskId && TASK_JOBS[taskId]) return prosForTask(taskId);
+  const [, trade, price] = WORK_TRADES.find(([re]) => re.test(title)) ?? [null, 'handyman' as TradeKey, 120];
+  if (trade === 'hvac') return { outreach, morePros, job: title };
+  return { ...tradePros(trade, title, price), job: title };
+}
+
 /** The pro with this id, from the task's pros (or the AC pros), including Get more quotes */
 export const findPro = (id: string | null, taskId: string | null = null) => {
   const p = prosForTask(taskId);

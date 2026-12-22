@@ -1,0 +1,750 @@
+import { useSyncExternalStore } from 'react';
+import type { StatusTone } from '../../../components/StatusPill/StatusPill';
+import { QUOTE_REQUESTS, type QuoteRequest, type QuoteTier } from '../../data/quotes';
+import { getOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
+import { OTHER_JOBS, reports, type Stage } from './_jobs';
+import { TENANT_JOB_DETAILS, type TenantJobDetails } from './_tenant-job-details';
+import { OWNER_DIY_JOBS, OWNER_PAST_JOBS, ownerWording, type TenantJob } from './_tenant-jobs';
+import { PRO_INFO } from './_property-alerts-vendors';
+import type { TaskAttachment } from './_tasks';
+import { prosForWork } from './_finding-pros';
+
+/*
+ * Review change (project page): one record for a homeowner's project, whatever it started as: a sample job (My projects),
+ * a quote request (Quotes, Q-####: quotes belong to a project) or a project saved from New Project (prototype/ownerJobs.ts).
+ * The project page (_project-page.tsx) reads everything from here: what it's about, the pro, the quotes (with their
+ * breakdown, what's included, warranty and terms), the work checklist (the pro marks each item done, you verify it), where
+ * the money is, the documents and photos, and the history. What you do on the page (approve, choose a pro, book, verify,
+ * flag, sign off, rate) is kept for the visit in sessionStorage. Invented sample data; today is Wed, Nov 18, 2026.
+ */
+
+export const PROJECT_TODAY = '2026-11-18';
+const TODAY_LABEL = 'Nov 18';
+
+/* ---------------- Types ---------------- */
+
+/** Where the project is: Requested → Quotes → Booked → Work → Verify → Paid */
+export const PHASES = ['Requested', 'Quotes', 'Booked', 'Work', 'Verify', 'Paid'] as const;
+export type Phase = (typeof PHASES)[number];
+
+export type QuoteState = 'in' | 'waiting' | 'chosen' | 'not-chosen' | 'declined';
+export type Trust = {
+  license: boolean;
+  licenseNo?: string;
+  insurance: boolean;
+  insuranceNote?: string;
+  /** clear, running (Choose waits for it), none (not background-checked) */
+  background: 'clear' | 'running' | 'none';
+  /** No open ROC complaints (checked) */
+  complaints: boolean;
+};
+export type ProjectQuote = {
+  id: string;
+  pro: string;
+  trade: string;
+  status: QuoteState;
+  price?: number;
+  revisedFrom?: number;
+  tier: QuoteTier;
+  inNetwork: boolean;
+  earliest?: string;
+  validUntil?: string;
+  rating?: number;
+  reviews?: number;
+  city?: string;
+  nearbyJobs?: number;
+  /** How many jobs this pro has done for you */
+  jobsWithYou: number;
+  trust: Trust;
+  lines: { label: string; amount: number }[];
+  includes: string[];
+  excludes: string[];
+  warranty: string;
+  warrantyMonths: number;
+  duration: string;
+  deposit: string;
+  payment: string;
+  note?: string;
+};
+export type ScopeItem = {
+  id: string;
+  text: string;
+  /** When the pro marked it done ("Nov 17"); unset = not done yet */
+  proDone?: string;
+  /** The pro added a photo when they marked it done */
+  photo?: boolean;
+  /** Verified by you before this visit (a finished project) */
+  verifiedOn?: string;
+};
+export type MoneyEvent = { id: string; date: string; title: string; detail?: string; amount?: number; state: 'done' | 'now' | 'upcoming' | 'frozen' };
+export type ProjectPhoto = { id: string; label: string; phase: 'Reported' | 'Before' | 'During' | 'After'; by: string; video?: boolean };
+export type ProjectFile = { id: string; name: string; kind: 'Quote' | 'Invoice' | 'Receipt' | 'Warranty' | 'Brief' | 'Change order'; date: string; by: string };
+export type HistoryEvent = { id: string; date: string; title: string; detail?: string; by?: string; kind: 'request' | 'quote' | 'booking' | 'work' | 'money' | 'note' };
+export type ProDetails = {
+  name: string;
+  trade: string;
+  rating?: number;
+  reviews?: number;
+  phone: string;
+  email: string;
+  city: string;
+  tier: QuoteTier;
+  inNetwork: boolean;
+  trust: Trust;
+  since: string;
+  replies: string;
+  jobsWithYou: number;
+};
+
+export type Project = {
+  id: string;
+  ref: string;
+  title: string;
+  /** The quote request behind it (Q-####), when there is one */
+  quoteId?: string;
+  source: 'sample' | 'quote' | 'saved';
+  stage: Stage;
+  phase: number;
+  status: string;
+  tone: StatusTone;
+  /** One line on what's next ("Bluequail Air · Thu Nov 20, 8–10 AM") */
+  next: string;
+  closed: boolean;
+  diy: boolean;
+  upkeep: boolean;
+  description: string;
+  room: string;
+  category: string;
+  priority: 'High' | 'Normal' | 'Low';
+  reported: string;
+  needBy?: string;
+  triage?: string;
+  attachments: string;
+  declineReason?: string;
+  homeId: string;
+  pro?: ProDetails;
+  visit?: { when: string; kind: 'Estimate' | 'Repair' | 'Upkeep'; status: 'Booked' | 'On site' | 'Done' | 'Missed' };
+  quotes: ProjectQuote[];
+  quotesDue?: string;
+  quotesAsked: number;
+  /** The Agent's line on the quotes */
+  agentNote?: string;
+  /** Budget before a price is agreed: "Up to $200", "$80–$140 estimated" */
+  budget?: string;
+  price?: number;
+  scope: ScopeItem[];
+  changeOrders: { label: string; amount: number; status: 'Approved' | 'Waiting on you' | 'Declined' }[];
+  money: { events: MoneyEvent[]; method: string; paidToPro: number; held: number; holdback?: { amount: number; until: string }; fee: number; frozen?: boolean };
+  invoice?: { no: string; date: string; lines: { label: string; amount: number }[]; total: number; status: 'Paid' | 'Due when you sign off' | 'Frozen' };
+  warranty?: { label: string; until: string };
+  photos: ProjectPhoto[];
+  files: ProjectFile[];
+  history: HistoryEvent[];
+  /** What you did here this visit */
+  mine: ProjectState;
+  rated?: number;
+};
+
+/* ---------------- What you do on the page (sessionStorage) ---------------- */
+
+export type ProjectState = {
+  approved?: boolean;
+  declined?: boolean;
+  reopened?: boolean;
+  chosen?: string;
+  booked?: { when: string; method: string };
+  verified?: string[];
+  flags?: Record<string, string>;
+  signedOff?: boolean;
+  problem?: string;
+  rating?: number;
+  review?: string;
+  moreQuotes?: number;
+  declinedQuotes?: string[];
+  attachments?: TaskAttachment[];
+  photo?: boolean;
+  cancelled?: boolean;
+  /** Pros you asked to quote yourself (Add a Pro You Know) */
+  invited?: { name: string; phone?: string }[];
+  /** Your answer to each change order, by its label */
+  changes?: Record<string, 'Approved' | 'Declined'>;
+};
+const KEY = 'hc-project-state';
+let cache: Record<string, ProjectState> | null = null;
+const listeners = new Set<() => void>();
+const readAll = (): Record<string, ProjectState> => {
+  if (cache) return cache;
+  try {
+    cache = JSON.parse(sessionStorage.getItem(KEY) ?? '{}') as Record<string, ProjectState>;
+  } catch {
+    cache = {};
+  }
+  return cache;
+};
+export function setProjectState(id: string, change: (s: ProjectState) => ProjectState) {
+  const all = readAll();
+  cache = { ...all, [id]: change(all[id] ?? {}) };
+  sessionStorage.setItem(KEY, JSON.stringify(cache));
+  listeners.forEach((l) => l());
+}
+const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
+export const useProjectStates = () => useSyncExternalStore(subscribe, readAll, readAll);
+
+/* ---------------- Sample facts ---------------- */
+
+const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+export { money as projectMoney };
+const priceOf = (s?: string) => {
+  const m = s?.match(/\$([\d,]+)/);
+  return m ? Number(m[1].replace(/,/g, '')) : undefined;
+};
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** The price each pro quoted on the sample jobs (was C18's OWNER_QUOTES) */
+const SAMPLE_QUOTES: Record<string, Record<string, number>> = {
+  ac: { 'Bluequail Air': 189, 'Desert Air Co.': 225, 'Zephyrline HVAC': 249 },
+  'window-lock': { 'Copper State Locksmith': 145 },
+  'ra-patio-door': { 'Valley Fix-It': 180, 'Copper State Locksmith': 215 },
+  'ra-faucet': { 'Sonoran Plumbing Co.': 125, 'Roadrunner Rooter': 160 },
+  'ra-disposal': { 'Saguaro Appliance Repair': 120, 'Roadrunner Rooter': 145 },
+  'bath-fan': { 'Copperwick Pipe Co.': 120, 'Camelback Electric': 150 },
+};
+
+/** What HouseCue has checked about each pro (invented); pros not listed are licensed, insured and background-checked */
+type ProFacts = Partial<Omit<ProDetails, 'trust'>> & { trust?: Partial<Trust>; nearby?: number; revisedFrom?: number };
+const PRO_FACTS: Record<string, ProFacts> = {
+  'Zephyrline HVAC': { city: 'Phoenix', reviews: 312, rating: 4.8, tier: 'Preferred', since: 'On HouseCue since 2022', nearby: 3, trust: { licenseNo: 'ROC 312845' } },
+  'Saguaro Air Pros': { city: 'Glendale', reviews: 140, rating: 4.6, tier: 'Approved', since: 'On HouseCue since 2024', nearby: 1, trust: { insurance: false, insuranceNote: 'Not yet verified' } },
+  'Mesa Comfort Co.': { city: 'Mesa', reviews: 96, rating: 4.5, tier: 'Preferred', since: 'On HouseCue since 2023', nearby: 2, revisedFrom: 285 },
+  'Desert Peak Cooling': { city: 'Phoenix', reviews: 38, rating: 4.6, tier: 'Approved', since: 'New on HouseCue · Oct 2026', trust: { background: 'running', insurance: false, insuranceNote: 'Not yet verified' } },
+  'Ocotillo Air Repair': { city: 'Tempe', reviews: 22, rating: 4.4, tier: 'Provisional', inNetwork: false, since: 'Not on HouseCue · public reviews', trust: { background: 'none', complaints: false, insurance: false, insuranceNote: 'Not yet verified' } },
+  'Bluequail Air': { city: 'Phoenix', reviews: 208, rating: 4.8, tier: 'Preferred', since: 'On HouseCue since 2022', nearby: 4 },
+  'Desert Air Co.': { city: 'Phoenix', reviews: 117, rating: 4.6, tier: 'Approved', since: 'On HouseCue since 2023', nearby: 1 },
+  'Sonoran Plumbing Co.': { city: 'Phoenix', reviews: 264, rating: 4.8, tier: 'Preferred', since: 'On HouseCue since 2022', nearby: 5 },
+  'Roadrunner Rooter': { city: 'Phoenix', reviews: 88, rating: 4.6, tier: 'Approved', since: 'On HouseCue since 2024', nearby: 1 },
+  'Copperwick Pipe Co.': { city: 'Phoenix', reviews: 189, rating: 4.7, tier: 'Preferred', since: 'On HouseCue since 2022', nearby: 3 },
+  'Camelback Electric': { city: 'Phoenix', reviews: 231, rating: 4.9, tier: 'Preferred', since: 'On HouseCue since 2021', nearby: 2 },
+  'Valley Fix-It': { city: 'Phoenix', reviews: 74, rating: 4.4, tier: 'Approved', since: 'On HouseCue since 2024', nearby: 2 },
+  'Copper State Locksmith': { city: 'Phoenix', reviews: 61, rating: 4.7, tier: 'Approved', since: 'On HouseCue since 2023', nearby: 1 },
+  'Saguaro Appliance Repair': { city: 'Tucson', reviews: 133, rating: 4.7, tier: 'Preferred', since: 'On HouseCue since 2022', nearby: 1 },
+  'Valley 24/7 Plumbing': { city: 'Phoenix', reviews: 156, rating: 4.5, tier: 'Preferred', since: 'On HouseCue since 2023', nearby: 2 },
+  'Spring Masters AZ': { city: 'Phoenix', reviews: 98, rating: 4.7, tier: 'Preferred', since: 'On HouseCue since 2023', nearby: 2 },
+  'Overhead Pros': { city: 'Scottsdale', reviews: 57, rating: 4.4, tier: 'Approved', since: 'On HouseCue since 2024' },
+  'Bright Line Electric': { city: 'Phoenix', reviews: 69, rating: 4.6, tier: 'Approved', since: 'On HouseCue since 2024', nearby: 1 },
+};
+const TRADE_OF: Record<string, string> = { HVAC: 'Heating and cooling' };
+
+/** Every past or current job a pro has done for the homeowner (the sample jobs' pros), for "Jobs with you" */
+const jobsWithYou = (pro: string) =>
+  [...OTHER_JOBS.filter((j) => j.stage === 'done').map((j) => j.facts.find(([l]) => l === 'Pro')?.[1]), ...OWNER_PAST_JOBS.map((j) => j.vendor)].filter((v) => v === pro).length;
+
+function trustOf(pro: string, tier: QuoteTier): Trust {
+  const f: Partial<Trust> = PRO_FACTS[pro]?.trust ?? {};
+  const n = hash(pro) % 900000;
+  return {
+    license: f.license ?? true,
+    licenseNo: f.licenseNo ?? `ROC ${300000 + n}`,
+    insurance: f.insurance ?? true,
+    insuranceNote: f.insuranceNote ?? `$1M liability · to ${tier === 'Provisional' ? 'Feb' : 'Aug'} 2027`,
+    background: f.background ?? 'clear',
+    complaints: f.complaints ?? true,
+  };
+}
+
+export function proDetails(name: string): ProDetails {
+  const info = PRO_INFO[name];
+  const f = PRO_FACTS[name] ?? {};
+  const tier = f.tier ?? 'Approved';
+  const trade = info?.trade ?? f.trade ?? 'Home services';
+  return {
+    name,
+    trade: TRADE_OF[trade] ?? trade,
+    rating: f.rating ?? info?.rating,
+    reviews: f.reviews ?? 40 + (hash(name) % 160),
+    phone: info?.phone ?? `602-555-0${100 + (hash(name) % 99)}`,
+    email: `office@${name.toLowerCase().replace(/[^a-z0-9]+/g, '')}.example.com`,
+    city: f.city ?? 'Phoenix',
+    tier,
+    inNetwork: f.inNetwork ?? true,
+    trust: trustOf(name, tier),
+    since: f.since ?? 'On HouseCue since 2023',
+    replies: tier === 'Preferred' ? 'Usually replies within an hour' : 'Usually replies the same day',
+    jobsWithYou: jobsWithYou(name),
+  };
+}
+
+/* ---------------- The work: what each kind of project involves ---------------- */
+
+const SCOPES: [RegExp, string[]][] = [
+  [/water heater/i, ['Turn off the gas and the cold water in', 'Drain and flush until the water runs clear', 'Check the anode rod', 'Refill, relight and check for leaks']],
+  [/faucet/i, ['Shut off the water under the sink', 'Tighten the faucet’s mounting nut', 'Replace the worn base gasket', 'Check both supply lines for drips', 'Run the water 5 minutes; the cabinet stays dry']],
+  [/\bac\b|cooling|hvac|furnace|heat pump/i, ['Check the thermostat, filter and breaker', 'Test the capacitor and contactor', 'Replace the failed part (quoted: run capacitor)', 'Check the refrigerant pressure', 'Rinse the outdoor coil', 'Vents blow under 60°F after 15 minutes']],
+  [/bath(room)? fan/i, ['Take off the cover and the old motor', 'Fit the new motor', 'Check the duct to the roof is clear', 'Test on high and low: quiet, no rattle']],
+  [/closet/i, ['Lift the door back onto its track', 'Replace the worn roller', 'Adjust it so it glides and closes flush']],
+  [/front door/i, ['Find where the door rubs', 'Tighten or shim the top hinge', 'Plane and seal the top edge if needed', 'Door closes and latches with one hand']],
+  [/disposal/i, ['Turn off power at the switch and breaker', 'Free the jammed flywheel from below', 'Reset the motor', 'Test with cold water running: no hum']],
+  [/window/i, ['Take out the broken latch', 'Fit a new latch and keeper', 'Window locks, unlocks and opens smoothly']],
+  [/slider|patio door/i, ['Clean the track', 'Replace both rollers', 'Adjust the height so it slides easily', 'Door locks properly']],
+  [/garage/i, ['Release the spring tension safely', 'Replace both torsion springs', 'Oil the rollers and hinges', 'Balance the door and test the auto-reverse']],
+  [/ceiling fan/i, ['Check the box is fan-rated (replace if not)', 'Assemble and hang the fan', 'Wire it to the wall switch', 'Balance the blades and test every speed']],
+  [/sink|leak|drain|toilet|pipe/i, ['Find the leak and show you', 'Replace the worn part', 'Tighten every joint', 'Run the water 5 minutes; no drips']],
+  [/smoke/i, ['Test each alarm', 'Replace batteries or alarms past their date', 'Test them all together']],
+  [/gutter|roof/i, ['Clear the gutters and downspouts', 'Check the roof line for damage', 'Flush the downspouts', 'Send before and after photos']],
+  [/pest/i, ['Treat the outside perimeter', 'Treat entry points inside', 'Note anything that needs fixing']],
+];
+const DEFAULT_SCOPE = ['Find the cause and confirm it with you', 'Make the repair', 'Test that it works', 'Clean up and take old parts away'];
+const scopeFor = (title: string) => SCOPES.find(([re]) => re.test(title))?.[1] ?? DEFAULT_SCOPE;
+
+/** What a quote covers and leaves out, by trade */
+const INCLUDES: [RegExp, { includes: string[]; excludes: string[]; duration: string }][] = [
+  [/HVAC|cooling|heat/i, { includes: ['Diagnosis', 'Labor to repair', 'Run capacitor if needed', 'Coil rinse'], excludes: ['Refrigerant top-up (billed by the pound)', 'Compressor or fan motor'], duration: '1–2 hours' }],
+  [/Plumb/i, { includes: ['Labor', 'Gaskets and washers', 'Leak test'], excludes: ['A new faucet or fixture', 'Wall or cabinet repair'], duration: '1 hour' }],
+  [/Electric/i, { includes: ['Labor', 'Wire nuts and box hardware', 'Safety test'], excludes: ['Drywall patching', 'Permit (if needed)'], duration: '1–2 hours' }],
+  [/Lock|Door|Handyman|Garage/i, { includes: ['Labor', 'Standard hardware', 'Haul away old parts'], excludes: ['Custom or keyed hardware', 'Paint touch-up'], duration: '1 hour' }],
+  [/Appliance/i, { includes: ['Diagnosis', 'Labor', 'Test run'], excludes: ['A replacement unit'], duration: '1 hour' }],
+];
+const coverFor = (trade: string) => INCLUDES.find(([re]) => re.test(trade))?.[1] ?? { includes: ['Labor', 'Materials listed', 'Clean-up'], excludes: ['Anything not listed'], duration: '1–2 hours' };
+
+function linesFor(price: number, trade: string): { label: string; amount: number }[] {
+  const trip = price >= 150 ? 49 : 0;
+  const parts = Math.round((price - trip) * (/Plumb|HVAC|cooling|Electric/i.test(trade) ? 0.35 : 0.25));
+  return [
+    ...(trip ? [{ label: 'Trip and diagnosis', amount: trip }] : []),
+    { label: 'Parts and materials', amount: parts },
+    { label: 'Labor', amount: price - trip - parts },
+  ];
+}
+
+function makeQuote(projectId: string, pro: string, status: QuoteState, price: number | undefined, opts: { tier?: QuoteTier; earliest?: string; validUntil?: string; note?: string; trade?: string } = {}): ProjectQuote {
+  const d = proDetails(pro);
+  const tier = opts.tier ?? d.tier;
+  const trade = opts.trade ?? d.trade;
+  const cover = coverFor(trade);
+  const months = tier === 'Preferred' ? 12 : tier === 'Approved' ? 6 : 3;
+  return {
+    id: `${projectId}:${pro}`,
+    pro,
+    trade,
+    status,
+    price,
+    revisedFrom: PRO_FACTS[pro]?.revisedFrom,
+    tier,
+    inNetwork: d.inNetwork,
+    earliest: notPast(opts.earliest),
+    validUntil: opts.validUntil,
+    rating: d.rating,
+    reviews: d.reviews,
+    city: d.city,
+    nearbyJobs: PRO_FACTS[pro]?.nearby,
+    jobsWithYou: d.jobsWithYou,
+    trust: tier === opts.tier ? trustOf(pro, tier) : d.trust,
+    lines: price ? linesFor(price, trade) : [],
+    includes: cover.includes,
+    excludes: hash(pro) % 3 === 0 ? [...cover.excludes, 'After-hours visits'] : cover.excludes,
+    warranty: months === 12 ? '1 year parts and labor' : months === 6 ? '6 months labor' : '90 days labor',
+    warrantyMonths: months,
+    duration: cover.duration,
+    deposit: d.inNetwork ? 'None · held on your card, paid when you sign off' : '25% up front, outside HouseCue’s hold',
+    payment: d.inNetwork ? 'Through HouseCue' : 'Paid to the pro directly',
+    note: opts.note,
+  };
+}
+
+/* ---------------- Building a project ---------------- */
+
+const PHASE_OF: Record<Stage, number> = {
+  approval: 0,
+  'waiting-tenant': 0,
+  quoting: 1,
+  'quotes-ready': 1,
+  scheduled: 2,
+  'needs-access': 2,
+  planned: 2,
+  overdue: 2,
+  'in-progress': 3,
+  'sign-off': 4,
+  done: 5,
+  disputed: 4,
+  declined: 0,
+};
+const STAGE_STATUS: Record<Stage, { label: string; tone: StatusTone }> = {
+  approval: { label: 'Needs your OK', tone: 'warning' },
+  'waiting-tenant': { label: 'Waiting on you', tone: 'warning' },
+  quoting: { label: 'Getting quotes', tone: 'info' },
+  'quotes-ready': { label: 'Ready to compare', tone: 'success' },
+  scheduled: { label: 'Visit booked', tone: 'info' },
+  'needs-access': { label: 'Visit missed', tone: 'warning' },
+  planned: { label: 'Upkeep visit', tone: 'neutral' },
+  overdue: { label: 'Upkeep overdue', tone: 'warning' },
+  'in-progress': { label: 'Pro on site', tone: 'info' },
+  'sign-off': { label: 'Check the work', tone: 'warning' },
+  done: { label: 'Done', tone: 'success' },
+  disputed: { label: 'Payment frozen', tone: 'danger' },
+  declined: { label: 'Declined', tone: 'neutral' },
+};
+
+const refOf = (id: string, quoteId?: string) => (quoteId === 'Q-3104' ? 'PR-4102' : quoteId === 'Q-3109' ? 'PR-4088' : `PR-${4100 + (hash(id) % 800)}`);
+
+type Base = {
+  id: string;
+  title: string;
+  stage: Stage;
+  quoteId?: string;
+  source: Project['source'];
+  details: TenantJobDetails;
+  vendor?: string;
+  when?: string;
+  next: string;
+  price?: number;
+  budget?: string;
+  triage?: string;
+  quotes: ProjectQuote[];
+  quotesAsked: number;
+  quotesDue?: string;
+  agentNote?: string;
+  paidOn?: string;
+  diy?: TenantJob['diy'];
+  upkeep: boolean;
+  needBy?: string;
+};
+
+/** A sample job from My projects (the shared sample jobs, the homeowner's DIY and past jobs) */
+function fromSample(j: TenantJob): Base {
+  const job = ownerWording(j);
+  const other = OTHER_JOBS.find((o) => o.id === job.id);
+  const report = reports.find((r) => r.id === job.id);
+  const d: TenantJobDetails = TENANT_JOB_DETAILS[job.id] ?? {
+    description: job.diy?.work ?? job.title,
+    room: job.diy?.room ?? '—',
+    category: job.diy?.category ?? (job.vendor ? PRO_INFO[job.vendor]?.trade : undefined) ?? 'General',
+    attachments: 'None',
+    reported: job.diy ? `Done ${job.diy.due}` : '—',
+  };
+  const stage = job.stage ?? 'approval';
+  const fact = (label: string) => other?.facts.find(([l]) => l === label)?.[1];
+  const price = priceOf(job.paid) ?? (other && /^\$\d/.test(other.cost) ? priceOf(other.cost) : undefined);
+  const prices = SAMPLE_QUOTES[job.id] ?? {};
+  const quoting = stage === 'quoting' || stage === 'quotes-ready';
+  const bids = d.bids ?? (job.vendor && job.vendor !== 'You' && !quoting ? [{ pro: job.vendor, status: 'chosen' as const, opening: job.next }] : []);
+  const quotes = bids.map((b) => makeQuote(job.id, b.pro, b.status, prices[b.pro] ?? (b.status === 'chosen' ? price : b.status === 'in' ? 150 + (hash(b.pro) % 60) : undefined), { earliest: b.opening, validUntil: quoting ? 'Nov 30' : undefined }));
+  const upkeep = stage === 'planned' || stage === 'overdue' || /^Planned by|care plan/i.test(d.reported);
+  return {
+    id: job.id,
+    title: job.title,
+    stage,
+    source: 'sample',
+    details: { ...d, reported: d.reported.replace('Planned by your landlord', 'Your care plan').replace(' (set by your landlord)', '').replace('your landlord asked for a photo', 'your agent asked for a photo'), description: d.description.replace(' (set by your landlord)', '') },
+    vendor: job.vendor && job.vendor !== 'You' ? job.vendor : undefined,
+    when: job.when ?? job.next,
+    next: job.next,
+    price,
+    budget: price ? undefined : fact('Approved up to') ? `Up to ${fact('Approved up to')}` : fact('Estimate') ? `${fact('Estimate')} estimated` : report ? `${report.estimate} estimated` : undefined,
+    triage: fact('Agent triage') ?? report?.triage,
+    quotes,
+    quotesAsked: Math.max(bids.length, quoting ? 3 : 0),
+    quotesDue: d.bidsDue,
+    agentNote: quoting ? `${bids.filter((b) => b.status === 'in').length} of ${Math.max(bids.length, 3)} pros have quoted${d.bidsDue ? `; the rest have until ${d.bidsDue}` : ''}.` : undefined,
+    paidOn: job.paid?.split(' · ')[1] ?? (stage === 'done' ? job.next.replace(/^(Paid|Fixed|Done) /, '') : undefined),
+    diy: job.diy,
+    upkeep,
+  };
+}
+
+/** A quote request (Quotes, Q-####): a project at Getting quotes or Ready to compare */
+function fromQuote(r: QuoteRequest): Base {
+  const [item, what] = r.item.split(' · ');
+  const quotes = [
+    ...r.quotes.map((q) => makeQuote(r.id, q.pro, 'in', q.price, { tier: q.tier, earliest: q.earliest, validUntil: r.expires, note: q.note, trade: q.trade })),
+    ...Array.from({ length: Math.max(0, r.asked - r.quotes.length) }, (_, i) => makeQuote(r.id, ['Saguaro Electric', 'Camelback Electric', 'Overhead Pros', 'Roadrunner Rooter'][i % 4], 'waiting', undefined)),
+  ];
+  return {
+    id: r.id,
+    title: r.title,
+    stage: r.status === 'Ready to Compare' || r.status === 'Expiring Soon' ? 'quotes-ready' : 'quoting',
+    quoteId: r.id,
+    source: 'quote',
+    details: { description: `${r.title}: ${what ?? item}`, room: item, category: r.quotes[0]?.trade ?? 'General', attachments: r.id === 'Q-3104' ? '1 photo of the thermostat' : '1 photo', reported: r.sent },
+    next: r.status === 'Waiting for Quotes' ? `${r.quotes.length} of ${r.asked} quoted · due Nov 20` : `Quotes expire ${r.expires}`,
+    quotes,
+    quotesAsked: r.asked,
+    quotesDue: r.status === 'Waiting for Quotes' ? 'Thu, Nov 20' : undefined,
+    agentNote: r.agent,
+    upkeep: /upkeep/i.test(r.item),
+  };
+}
+
+/** A project saved from New Project: finding pros (the Agent's outreach) or booked */
+function fromSaved(j: OwnerJob): Base {
+  const booked = j.stage === 'booked';
+  // The pros your agent asked (Finding pros, C48): the task's trade, or the AC pros; Quoted ones have a price
+  const asked = prosForWork(`${j.title} ${j.item}`, j.task ?? null).outreach;
+  const fromOutreach = asked.map((o) =>
+    makeQuote(j.id, o.name, o.status === 'Quoted' ? 'in' : 'waiting', o.quote?.price, { earliest: o.quote?.earliest, validUntil: 'Nov 30', trade: o.trade === 'hvac' || !o.trade ? undefined : o.trade, note: o.why }),
+  );
+  return {
+    id: j.id,
+    title: j.title,
+    stage: booked ? 'scheduled' : fromOutreach.some((q) => q.status === 'in') ? 'quotes-ready' : 'quoting',
+    source: 'saved',
+    details: { description: j.description || j.title, room: [j.room, j.item].filter(Boolean).join(' · ') || '—', category: 'General', attachments: j.photos?.length ? `${j.photos.length} photo${j.photos.length === 1 ? '' : 's'}` : 'None', reported: 'Today' },
+    vendor: booked ? j.proName : undefined,
+    when: booked ? (j.visit ?? 'Visit booked') : undefined,
+    next: booked ? `${j.proName ?? 'Your pro'} · ${j.visit ?? 'visit booked'}` : 'Your agent is asking pros near you',
+    quotes: booked
+      ? [makeQuote(j.id, j.proName ?? 'Your pro', 'chosen', 165, { earliest: j.visit })]
+      : fromOutreach,
+    quotesAsked: booked ? 1 : asked.length,
+    agentNote: booked ? undefined : `Your agent asked ${asked.length} pros near you; ${fromOutreach.filter((q) => q.status === 'in').length} have quoted. The rest usually reply within a day.`,
+    upkeep: false,
+    needBy: j.needBy || undefined,
+  };
+}
+
+/** Every project id the page can open, in the homeowner's lists */
+export function findProjectBase(id: string, ownerJobs: TenantJob[]): Base | undefined {
+  const q = QUOTE_REQUESTS.find((r) => r.id === id);
+  if (q) return fromQuote(q);
+  const j = [...ownerJobs, ...OWNER_DIY_JOBS, ...OWNER_PAST_JOBS].find((x) => x.id === id);
+  if (j) return fromSample(j);
+  const saved = getOwnerJob(id);
+  if (saved && saved.stage !== 'draft') return fromSaved(saved);
+  return undefined;
+}
+
+/** Applies what you did this visit, then fills in the work, money, documents and history */
+export function buildProject(b: Base, mine: ProjectState): Project {
+  let stage = b.stage;
+  let quotes = b.quotes.map((q) => (mine.declinedQuotes?.includes(q.pro) && q.status === 'in' ? { ...q, status: 'declined' as const } : q));
+  let vendor = b.vendor;
+  let when = b.when;
+  let next = b.next;
+  if (mine.declined) stage = 'declined';
+  else if (mine.reopened && stage === 'declined') stage = 'approval';
+  if (mine.approved && (stage === 'approval' || stage === 'waiting-tenant')) {
+    stage = 'quoting';
+    next = 'Your agent is asking 3 pros near you';
+    if (!quotes.length) quotes = ['Valley Fix-It', 'Copper State Locksmith', 'Roadrunner Rooter'].map((p) => makeQuote(b.id, p, 'waiting', undefined));
+  }
+  if (mine.moreQuotes) quotes = [...quotes, ...['Desert Door & Glass', 'Saguaro Fence Co.', 'Mesa Spark Electrical'].slice(0, mine.moreQuotes).map((p) => makeQuote(b.id, p, 'waiting', undefined))];
+  if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined))];
+  if (mine.chosen) {
+    quotes = quotes.map((q) => (q.pro === mine.chosen ? { ...q, status: 'chosen' as const } : q.status === 'in' ? { ...q, status: 'not-chosen' as const } : q));
+    vendor = mine.chosen;
+    if (stage === 'quoting' || stage === 'quotes-ready') stage = 'scheduled';
+    if (mine.booked) {
+      when = mine.booked.when;
+      next = `${mine.chosen} · ${mine.booked.when}`;
+    }
+  }
+  if (mine.signedOff && stage === 'sign-off') stage = 'done';
+  if (mine.problem && stage === 'sign-off') stage = 'disputed';
+  if (mine.cancelled) stage = 'declined';
+
+  const chosenQuote = quotes.find((q) => q.status === 'chosen');
+  const price = chosenQuote?.price ?? b.price;
+  const pro = vendor ? proDetails(vendor) : undefined;
+  const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : STAGE_STATUS[stage];
+  if (mine.signedOff) next = `Signed off and paid today`;
+  if (mine.declined) next = 'Declined by you just now';
+  if (mine.approved && stage === 'quoting' && !mine.chosen) next = 'Approved by you just now · your agent is asking pros';
+
+  // The work: what the chosen quote covers, ticked off by the pro as they go
+  const proDoneAll = stage === 'sign-off' || stage === 'done' || stage === 'disputed';
+  const scope: ScopeItem[] = b.diy
+    ? []
+    : scopeFor(b.title).map((text, i, all) => ({
+        id: `s${i}`,
+        text,
+        proDone: proDoneAll ? (stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'before you signed off') : 'Yesterday') : stage === 'in-progress' && i < Math.ceil(all.length / 2) ? 'Today' : undefined,
+        photo: (proDoneAll || stage === 'in-progress') && (i === 0 || i === all.length - 1 || i === 2),
+        verifiedOn: stage === 'done' && !mine.signedOff ? b.paidOn : undefined,
+      }));
+
+  // A change order on the front door: the pro found the top edge swollen
+  const changeOrders: Project['changeOrders'] = (b.id === 'ra-front-door' ? [{ label: 'Plane and reseal the top edge', amount: 35 }] : []).map((c) => ({ ...c, status: mine.changes?.[c.label] ?? 'Waiting on you' }));
+
+  // Money: held on your card when you book, paid to the pro when you sign off (90% now, 10% after 30 days)
+  const method = 'Visa ending 4242';
+  const total = (price ?? 0) + changeOrders.filter((c) => c.status === 'Approved').reduce((s, c) => s + c.amount, 0);
+  const events: MoneyEvent[] = [];
+  let paidToPro = 0;
+  let held = 0;
+  let holdback: Project['money']['holdback'];
+  const fee = price ? Math.round(total * 0.05) : 0;
+  const bookedOn = stage === 'done' ? shiftLabel(b.paidOn, -7) : 'Nov 14';
+  if (price && !b.diy && stage !== 'declined' && PHASE_OF[stage] >= 2) {
+    events.push({ id: 'approved', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `You approved ${money(price)}`, detail: `${vendor ?? 'The pro'}’s quote`, amount: price, state: 'done' });
+    if (stage === 'done' || mine.signedOff) {
+      const paidDay = mine.signedOff ? TODAY_LABEL : (b.paidOn ?? 'Oct 28');
+      const now = Math.round(total * 0.9);
+      const until = shiftLabel(paidDay, 30);
+      const holdbackDone = !mine.signedOff && laterThanToday(until) === false;
+      events.push({ id: 'hold', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `Held on your ${method}`, detail: 'Not charged until you sign off', amount: total, state: 'done' });
+      events.push({ id: 'charged', date: paidDay, title: `Charged ${money(total)}`, detail: `You signed off · receipt sent by email`, amount: total, state: 'done' });
+      events.push({ id: 'paid', date: paidDay, title: `${money(now - fee)} paid to ${vendor}`, detail: `90% of the price, less HouseCue’s ${money(fee)} fee (paid by the pro, not you)`, amount: now - fee, state: 'done' });
+      events.push({ id: 'holdback', date: until, title: holdbackDone ? `${money(total - now)} released to ${vendor}` : `${money(total - now)} held until ${until}`, detail: 'The last 10% waits 30 days, in case something comes back', amount: total - now, state: holdbackDone ? 'done' : 'now' });
+      paidToPro = holdbackDone ? total - fee : now - fee;
+      holdback = holdbackDone ? undefined : { amount: total - now, until };
+      held = holdbackDone ? 0 : total - now;
+    } else if (stage === 'disputed') {
+      events.push({ id: 'hold', date: bookedOn, title: `${money(total)} held on your ${method}`, state: 'done' });
+      events.push({ id: 'frozen', date: TODAY_LABEL, title: `${money(total)} frozen`, detail: mine.problem ? `You reported: “${mine.problem}”. Nothing is paid until it’s sorted out.` : 'The door still sticks after the repair. Nothing is paid until it’s sorted out.', amount: total, state: 'frozen' });
+      held = total;
+    } else {
+      events.push({ id: 'hold', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `${money(total)} held on your ${method}`, detail: 'Not charged yet. It’s paid to the pro only when you sign off.', amount: total, state: 'now' });
+      events.push({ id: 'verify', date: 'After the visit', title: 'You check the work and sign off', detail: 'Verify each item on the checklist first', state: 'upcoming' });
+      events.push({ id: 'pay', date: 'When you sign off', title: `90% paid to ${vendor ?? 'the pro'}`, detail: 'The last 10% 30 days later', state: 'upcoming' });
+      held = total;
+    }
+  }
+  const invoice: Project['invoice'] =
+    price && (stage === 'sign-off' || stage === 'done' || stage === 'disputed') && chosenQuote
+      ? {
+          no: `INV-${20400 + (hash(b.id) % 500)}`,
+          date: stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'Oct 28') : 'Nov 17',
+          lines: [...chosenQuote.lines, ...changeOrders.filter((c) => c.status === 'Approved').map((c) => ({ label: `Change order: ${c.label}`, amount: c.amount }))],
+          total,
+          status: stage === 'done' ? 'Paid' : stage === 'disputed' ? 'Frozen' : 'Due when you sign off',
+        }
+      : undefined;
+  const warranty = stage === 'done' && chosenQuote ? { label: chosenQuote.warranty, until: monthsLater(mine.signedOff ? TODAY_LABEL : b.paidOn, chosenQuote.warrantyMonths) } : undefined;
+
+  // Photos and files
+  const count = (re: RegExp) => Number(b.details.attachments.match(re)?.[1] ?? 0);
+  const photos: ProjectPhoto[] = [
+    ...Array.from({ length: count(/(\d+) photo/) }, (_, i) => ({ id: `r${i}`, label: `Your photo ${i + 1}: ${b.details.room}`, phase: 'Reported' as const, by: 'You' })),
+    ...Array.from({ length: count(/(\d+) video/) }, (_, i) => ({ id: `rv${i}`, label: `Your video ${i + 1}`, phase: 'Reported' as const, by: 'You', video: true })),
+    ...(mine.photo ? [{ id: 'mine', label: 'The photo you just added', phase: 'Reported' as const, by: 'You' }] : []),
+    ...(vendor && PHASE_OF[stage] >= 3 ? [{ id: 'b0', label: `Before: ${b.details.room}`, phase: 'Before' as const, by: vendor }] : []),
+    ...scope.filter((s) => s.proDone && s.photo).map((s) => ({ id: `p-${s.id}`, label: s.text, phase: (s.id === scope[scope.length - 1].id ? 'After' : 'During') as ProjectPhoto['phase'], by: vendor ?? 'The pro' })),
+  ];
+  const files: ProjectFile[] = [
+    ...quotes.filter((q) => q.price && q.status !== 'waiting').map((q) => ({ id: `q-${q.pro}`, name: `Quote from ${q.pro} · ${money(q.price!)}`, kind: 'Quote' as const, date: b.details.reported.replace(/^Today.*/, TODAY_LABEL), by: q.pro })),
+    ...(b.source !== 'saved' && !b.diy ? [{ id: 'brief', name: 'Job brief you shared with pros', kind: 'Brief' as const, date: b.details.reported, by: 'Your agent' }] : []),
+    ...changeOrders.map((c, i) => ({ id: `co${i}`, name: `Change order: ${c.label} · +${money(c.amount)}`, kind: 'Change order' as const, date: 'Today', by: vendor ?? 'The pro' })),
+    ...(invoice ? [{ id: 'inv', name: `Invoice ${invoice.no} · ${money(invoice.total)}`, kind: 'Invoice' as const, date: invoice.date, by: vendor ?? 'The pro' }] : []),
+    ...(stage === 'done' && price ? [{ id: 'rcpt', name: `Receipt · ${money(total)} · ${method}`, kind: 'Receipt' as const, date: mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), by: 'HouseCue' }] : []),
+    ...(warranty ? [{ id: 'war', name: `Warranty · ${warranty.label}, until ${warranty.until}`, kind: 'Warranty' as const, date: mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), by: vendor ?? 'The pro' }] : []),
+  ];
+
+  // History, newest first
+  const h: HistoryEvent[] = [];
+  const add = (date: string, title: string, kind: HistoryEvent['kind'], detail?: string, by?: string) => h.push({ id: `h${h.length}`, date, title, kind, detail, by });
+  if (b.diy) {
+    add(b.diy.due, b.stage === 'done' ? 'Done by you' : 'In your care plan', 'work', b.diy.work);
+  } else {
+    add(b.details.reported, b.upkeep ? 'Added to your care plan' : 'You reported it', 'request', b.details.description, b.upkeep ? 'Your agent' : 'You');
+    if (b.triage) add(b.details.reported, 'Your agent looked at it', 'note', b.triage, 'Your agent');
+    if (PHASE_OF[b.stage] >= 1 || mine.approved) add(mine.approved ? TODAY_LABEL : b.details.reported, `Asked ${b.quotesAsked || quotes.length || 3} pros for quotes`, 'quote', undefined, 'Your agent');
+    for (const q of quotes.filter((x) => x.price && x.status !== 'waiting')) add(q.earliest && PHASE_OF[stage] >= 2 ? bookedOn : 'Nov 15', `Quote from ${q.pro}: ${money(q.price!)}`, 'quote', q.revisedFrom ? `Revised from ${money(q.revisedFrom)}` : undefined, q.pro);
+    if (vendor) add(mine.chosen ? TODAY_LABEL : bookedOn, `You chose ${vendor}`, 'quote', price ? money(price) : undefined, 'You');
+    if (vendor && PHASE_OF[stage] >= 2) add(mine.chosen ? TODAY_LABEL : bookedOn, 'Visit booked', 'booking', when, vendor);
+    if (PHASE_OF[stage] >= 3) add(stage === 'in-progress' ? 'Today' : 'Nov 17', 'Pro arrived', 'work', undefined, vendor);
+    if (proDoneAll) add(stage === 'done' ? (b.paidOn ?? '') : 'Yesterday', 'Pro marked the work done', 'work', `${scope.length} checklist items, with photos`, vendor);
+    for (const id of mine.verified ?? []) add(TODAY_LABEL, `You verified: ${scope.find((s) => s.id === id)?.text ?? id}`, 'work', undefined, 'You');
+    for (const [id, note] of Object.entries(mine.flags ?? {})) add(TODAY_LABEL, `You flagged: ${scope.find((s) => s.id === id)?.text ?? id}`, 'work', note, 'You');
+    if (stage === 'done') add(mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), `Signed off · ${price ? money(total) : 'paid'}`, 'money', undefined, 'You');
+    if (stage === 'disputed') add(TODAY_LABEL, 'Problem reported · payment frozen', 'money', mine.problem, 'You');
+    if (mine.declined) add(TODAY_LABEL, 'You declined it', 'request', undefined, 'You');
+    if (mine.rating) add(TODAY_LABEL, `You rated ${vendor} ${mine.rating} stars`, 'note', mine.review, 'You');
+  }
+
+  const closed = stage === 'done' || stage === 'declined';
+  return {
+    id: b.id,
+    ref: refOf(b.id, b.quoteId),
+    title: b.title,
+    quoteId: b.quoteId,
+    source: b.source,
+    stage,
+    phase: stage === 'declined' ? -1 : PHASE_OF[stage],
+    status: b.diy ? (closed ? 'Done by you' : 'DIY') : status.label,
+    tone: b.diy ? (closed ? 'success' : 'info') : status.tone,
+    next,
+    closed,
+    diy: !!b.diy,
+    upkeep: b.upkeep,
+    description: b.details.description,
+    room: b.details.room,
+    category: b.details.category,
+    priority: /leak|no hot|won’t lock|not cooling|warm air/i.test(`${b.title} ${b.details.description}`) ? 'High' : 'Normal',
+    reported: b.details.reported,
+    needBy: b.needBy ?? (b.quotesDue ? undefined : undefined),
+    triage: b.triage,
+    attachments: b.details.attachments,
+    declineReason: b.details.reason,
+    homeId: 'palm',
+    pro,
+    visit: vendor && when && PHASE_OF[stage] >= 2 ? { when, kind: b.upkeep ? 'Upkeep' : 'Repair', status: stage === 'in-progress' ? 'On site' : stage === 'needs-access' ? 'Missed' : PHASE_OF[stage] >= 4 ? 'Done' : 'Booked' } : undefined,
+    quotes,
+    quotesDue: b.quotesDue,
+    quotesAsked: b.quotesAsked,
+    agentNote: b.agentNote,
+    budget: b.budget,
+    price,
+    scope,
+    changeOrders,
+    money: { events, method, paidToPro, held, holdback, fee, frozen: stage === 'disputed' },
+    invoice,
+    warranty,
+    photos,
+    files,
+    history: h.reverse(),
+    mine,
+    rated: mine.rating,
+  };
+}
+
+/* ---------------- Dates ("Oct 28" ± days) ---------------- */
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function parseLabel(s?: string): Date | null {
+  const m = s?.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w* (\d{1,2})(?:, (\d{4}))?/);
+  if (!m) return null;
+  return new Date(Date.UTC(m[3] ? Number(m[3]) : 2026, MONTHS.indexOf(m[1]), Number(m[2])));
+}
+function shiftLabel(s: string | undefined, days: number, year = false): string {
+  const d = parseLabel(s) ?? new Date(Date.UTC(2026, 10, 18));
+  d.setUTCDate(d.getUTCDate() + days);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${year || d.getUTCFullYear() !== 2026 ? `, ${d.getUTCFullYear()}` : ''}`;
+}
+function monthsLater(s: string | undefined, months: number): string {
+  const d = parseLabel(s) ?? new Date(Date.UTC(2026, 10, 18));
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+/** A sample visit day ("Fri, Nov 14") moved a week at a time until it's after today (Nov 18), its weekday fixed */
+function notPast(s?: string): string | undefined {
+  const d = parseLabel(s);
+  if (!s || !d || !/^[A-Z][a-z]{2}, /.test(s)) return s;
+  while (d.getTime() <= Date.UTC(2026, 10, 18)) d.setUTCDate(d.getUTCDate() + 7);
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()];
+  return `${day}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${s.replace(/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}/, '')}`;
+}
+function laterThanToday(s: string): boolean | null {
+  const d = parseLabel(s);
+  return d ? d.getTime() > Date.UTC(2026, 10, 18) : null;
+}
+
+/* ---------------- Hooks ---------------- */
+
+export function useProject(id: string | null, ownerJobs: TenantJob[]): Project | undefined {
+  const states = useProjectStates();
+  if (!id) return undefined;
+  const base = findProjectBase(id, ownerJobs);
+  return base ? buildProject(base, states[id] ?? {}) : undefined;
+}
+
+/** Review change (project page): a list row (Projects, the Dashboard) as you left the project on its page this visit */
+export function applyProjectState(j: TenantJob, s?: ProjectState): TenantJob {
+  if (!s) return j;
+  if (s.cancelled || s.declined) return { ...j, status: 'Declined', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Declined by you today', when: 'Today' };
+  if (s.signedOff) return { ...j, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: 'Signed off and paid today', when: 'Today' };
+  if (s.problem) return { ...j, status: 'Problem reported', tone: 'danger', kind: 'open', stage: 'disputed', next: 'Payment frozen' };
+  if (s.chosen && !j.vendor) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', vendor: s.chosen, next: s.booked?.when ?? 'Visit booked', when: s.booked?.when, href: undefined };
+  if (s.approved && (j.stage === 'approval' || j.stage === 'waiting-tenant')) return { ...j, status: 'Getting quotes', tone: 'info', kind: 'open', stage: 'quoting', next: 'Approved by you today' };
+  return j;
+}
+
+/** The phase names, for the stepper */
+export const phaseLabel = (p: Project, i: number) => (p.upkeep && i === 0 ? 'Planned' : PHASES[i]);

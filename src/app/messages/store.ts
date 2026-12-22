@@ -403,6 +403,12 @@ export const convosForTask = (taskId: string, fresh: boolean, itemId?: string, p
         c.links.customer.some((l) => (l.kind === 'task' && l.id === taskId) || (!!projectId && l.kind === 'job' && l.id === projectId) || (!!itemId && placeOf(l, fresh).itemId === itemId)),
       );
 
+/** Review change (project page): the homeowner's conversations about a project: its quotes' (Q-####) and its own (PR-####) */
+export const convosForProject = (ref: string, quoteId: string | undefined, fresh: boolean) =>
+  fresh
+    ? []
+    : state().convos.filter((c) => c.chatId !== 'pat' && c.chatId !== 'dana' && (c.project === ref || (!!quoteId && c.quote === quoteId) || c.links.customer.some((l) => l.kind === 'job' && l.id === ref)));
+
 /** The homeowner's conversations about a room: linked to it, or to one of its appliances, projects or tasks */
 export function convosForRoom(room: Room, fresh: boolean) {
   if (fresh) return [];

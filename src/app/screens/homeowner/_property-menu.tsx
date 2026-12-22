@@ -62,7 +62,8 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
     : [
         { key: 'messages', label: 'Messages', icon: 'chat', to: forHome(homeownerPaths.messages), active: active === 'messages', alert: hasRecords && newMessages && active !== 'messages' },
         { key: 'calendar', label: 'Calendar', icon: 'schedule', to: forHome(homeownerPaths.calendar), active: active === 'calendar' },
-        { key: 'quotes', label: 'Quotes', icon: 'orders', to: forHome(homeownerPaths.quotes), active: active === 'quotes' },
+        // Review change (project page): the property's own quotes, on its Projects page (was every property's Quotes)
+        { key: 'quotes', label: 'Quotes', icon: 'orders', to: homeTab('jobs', '&view=quotes'), active: active === 'quotes' },
       ];
   const menu: SectionNavConfig = {
     label: 'Property menu',

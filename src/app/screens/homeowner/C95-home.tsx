@@ -867,7 +867,8 @@ function PropertyPage(_: ScreenProps) {
   const peopleCount = getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length;
   // Review change: on the web the property's tabs and tools are its own side menu (_property-menu.tsx), beside the main
   // menu; the tab row and the icons by the title are hidden while it shows (wider than a phone: shells.css, C95-home.css)
-  const propertyMenu = usePropertyMenu({ active: (params.get('tab') ?? 'property') as PropertyMenuKey });
+  // Review change (project page): a property's Projects page showing its quotes lights up its Quotes row
+  const propertyMenu = usePropertyMenu({ active: (params.get('tab') === 'jobs' && params.get('view') === 'quotes' && homes.length > 1 ? 'quotes' : (params.get('tab') ?? 'property')) as PropertyMenuKey });
   // Review change: an inactive property says so above its tabs, with why, since when and Reactivate
   // Review change: a sale says where it stands instead (pending: waiting for the buyer, Cancel Sale; transferred: read-only)
   const sale = off ? off.sale : undefined;
