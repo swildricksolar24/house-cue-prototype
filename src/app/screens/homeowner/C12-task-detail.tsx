@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { FormDialog } from '../../shells/EditDialog';
-import { useCurrentHome } from '../../prototype/HomeContext';
-import { propertyName } from '../../prototype/homeNickname';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -235,7 +233,6 @@ function TaskPage({ t }: { t: TaskT }) {
   const linkables = useLinkables(params.get('task') ?? 'hvac-filter');
   useMessagesChanged();
   const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'call' | 'steps' | 'renew' | 'pay' | 'provider' | 'cost' | null>(null);
-  const { activeHomes, recordsHomeId } = useCurrentHome();
   // Review change (follow-ups): "Not yet" on the pro's answer hides it until they write again
   const [notYet, setNotYet] = useState<string | null>(null);
   // Review change: which field Edit Task opens at (an item under the title), or the top (the pencil)
@@ -411,10 +408,9 @@ function TaskPage({ t }: { t: TaskT }) {
   // Review change: Details, each changed right here as on an appliance's page (was Schedule with Change, the item's card
   // and Linked with Link to…)
   const lastDone = t.history.find((h) => h.what === 'Done');
-  // Review change (Add Task's new fields): what it last really cost, who does it, the property, how you're reminded
+  // Review change (Add Task's new fields): what it last really cost, who does it, how you're reminded (no Property: you're
+  // in the property already)
   const lastCost = t.history.find((h) => h.what === 'Done' && h.cost != null);
-  const propHome = activeHomes.find((h) => h.id === (t.property ?? recordsHomeId));
-  const propertyName_ = activeHomes.length > 1 && propHome ? propertyName(fresh, propHome) : null;
   const byText = t.remindBy && !(t.remindBy.length === 1 && t.remindBy[0] === 'In the App') ? t.remindBy.join(', ') : undefined;
   const remindSub = (base?: string) => [base, byText].filter(Boolean).join(' · ') || undefined;
   const [itemName, ...modelParts] = (d?.item ?? t.system).split(' · ');
@@ -519,7 +515,6 @@ function TaskPage({ t }: { t: TaskT }) {
         )}
         {readOnly('Waiting On', t.waitingOn ?? 'Not set', t.waitingOn ? undefined : 'Set it in Edit Task')}
         {readOnly('Follow Up By', followByLabel(fu.by), fu.agent ? 'The Agent does it' : 'You do it')}
-        {propertyName_ && readOnly('Property', propertyName_)}
         {t.amount != null && readOnly('Amount', money(t.amount))}
         {readOnly('Last Reply', lastPro ? dayLabel(msgDay(lastPro), true) : 'No reply yet', lastPro ? agoText(lastPro) : undefined)}
       </div>
@@ -568,7 +563,6 @@ function TaskPage({ t }: { t: TaskT }) {
           t.amount != null ? 'Shows in Budget' : fact?.facts.amount ? `From the ${(fact.link.type ?? 'document').toLowerCase()}` : undefined,
         )}
         {readOnly('Alerts', alertsLabel(t.alerts), remindSub(alertsSub(t)))}
-        {propertyName_ && readOnly('Property', propertyName_)}
         {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
       </div>
       {fact && (
@@ -632,7 +626,6 @@ function TaskPage({ t }: { t: TaskT }) {
           : t.kind
             ? readOnly('Who Does It', t.kind === 'Check-up' ? 'You (a check-up)' : t.kind === 'DIY' ? 'You (DIY)' : 'A pro', d ? `${d.time} · ${d.cost}` : undefined)
             : t.assignee && readOnly('Who Does It', 'You')}
-        {propertyName_ && readOnly('Property', propertyName_)}
         {readOnly('Last Done', lastDone ? dayLabel(lastDone.date, true) : 'Not yet', lastDone ? (lastDone.by === 'You' ? 'By you' : lastDone.by) : undefined)}
       </div>
       )}
