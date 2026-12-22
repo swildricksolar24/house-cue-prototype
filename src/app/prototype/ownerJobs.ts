@@ -40,6 +40,9 @@ export type OwnerJob = {
   visit?: string;
   /** Review change: booked and paid for at checkout (Review & book, C17): the repair itself, so it opens the job tracker (C18) */
   tracker?: boolean;
+  /** Review change: made by Make It a Project and not saved yet (no Save Draft or Continue): it isn't listed and isn't
+   *  linked to its task, so leaving New Project any way (Back, the breadcrumb, the menu) leaves nothing behind */
+  unsaved?: boolean;
   updated: number;
 };
 
@@ -52,9 +55,13 @@ function writeJson(key: string, value: unknown) {
   signal.emit();
 }
 
-/** Newest first */
-export const getOwnerJobs = () => readJson<OwnerJob[]>(KEY, []).sort((a, b) => b.updated - a.updated);
-export const getOwnerJob = (id: string | null) => (id ? getOwnerJobs().find((j) => j.id === id) : undefined);
+/** Newest first; not the unsaved ones */
+export const getOwnerJobs = () =>
+  readJson<OwnerJob[]>(KEY, [])
+    .filter((j) => !j.unsaved)
+    .sort((a, b) => b.updated - a.updated);
+/** One job by id (an unsaved one too: New Project opens it) */
+export const getOwnerJob = (id: string | null) => (id ? readJson<OwnerJob[]>(KEY, []).find((j) => j.id === id) : undefined);
 
 /** Adds the job, or updates it when its id is already saved; returns the saved job */
 export function saveOwnerJob(job: Omit<OwnerJob, 'id' | 'updated'> & { id?: string }): OwnerJob {

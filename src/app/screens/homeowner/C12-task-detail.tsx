@@ -311,7 +311,7 @@ function TaskPage({ t }: { t: TaskT }) {
     ]
       .filter(Boolean)
       .join('\n\n');
-    const job = saveOwnerJob({ title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: d ? `task=${id}${origin.carry}` : 'from=plan', needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft' });
+    const job = saveOwnerJob({ title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: d ? `task=${id}${origin.carry}` : 'from=plan', needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft', unsaved: true });
     navigate(`${ownerJobHref(job, 'plan')}&made=1`);
   };
   // Review change: each type's own first button and actions. A follow-up messages its pro; a reminder's buttons fit what

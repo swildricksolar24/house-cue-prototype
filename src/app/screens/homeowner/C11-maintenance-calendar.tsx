@@ -53,7 +53,8 @@ export default function MaintenanceCalendar(props: ScreenProps) {
 }
 
 /** The link a list shows for a task: its project or service plan first, else any other link but the appliance */
-const linkedTo = (t: Task) => t.project ?? t.links.find((l) => l.kind === 'Project' || l.kind === 'Service plan') ?? t.links.find((l) => l.kind !== 'Appliance');
+// Review change: not another task (linked tasks have their own line under the name)
+const linkedTo = (t: Task) => t.project ?? t.links.find((l) => l.kind === 'Project' || l.kind === 'Service plan') ?? t.links.find((l) => l.kind !== 'Appliance' && l.kind !== 'Task');
 const dueText = (t: Task) => {
   const d = shownDue(t);
   if (!d) return 'Someday';
@@ -140,6 +141,32 @@ function TasksScreen(_: ScreenProps) {
       {[t.ref, t.system || typeLabel(t.type), stepsText(t)].filter(Boolean).join(' · ')}
     </span>
   );
+  // Review change: the tasks it's linked to, under its name: each opens that task (not the row's own); two at most, then
+  // "+2 more" (which opens this one)
+  const linkedTasks = (t: Task) => {
+    const list = t.links.filter((l) => l.kind === 'Task');
+    if (!list.length) return null;
+    const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+    return (
+      <span className="hc-small hc-c11-tasklinks" onClick={stop} onKeyDown={stop}>
+        <Icon name="link" size={16} />
+        <span className="hc-muted">Linked:</span>
+        {list.slice(0, 2).map((l, i) => (
+          <span key={l.id}>
+            <button type="button" className="hc-c11-tasklink hc-focus-ring" title={l.detail} onClick={() => flow.go('C12', `?task=${l.id}${onProperty ? '&from=property' : ''}`)}>
+              {l.ref} {l.title}
+            </button>
+            {i < Math.min(list.length, 2) - 1 && <span className="hc-muted">,</span>}
+          </span>
+        ))}
+        {list.length > 2 && (
+          <button type="button" className="hc-c11-tasklink hc-focus-ring" onClick={() => open(t)}>
+            +{list.length - 2} more
+          </button>
+        )}
+      </span>
+    );
+  };
   const columns: DataTableColumn<Task>[] = [
     {
       key: 'task',
@@ -153,6 +180,7 @@ function TasksScreen(_: ScreenProps) {
           <div className="hc-c40-job">
             <span>{t.title}</span>
             {sub(t)}
+            {linkedTasks(t)}
           </div>
         </div>
       ),
@@ -190,7 +218,7 @@ function TasksScreen(_: ScreenProps) {
       // Review change: what it is first (Project, Manual, Service Plan…), its number under it; filtered by what it is
       value: (t) => {
         const l = linkedTo(t);
-        return l ? linkType(l) : 'Nothing';
+        return l ? linkType(l) : t.links.some((x) => x.kind === 'Task') ? 'Task' : 'Nothing';
       },
       render: (t) => {
         const l = linkedTo(t);
@@ -237,6 +265,7 @@ function TasksScreen(_: ScreenProps) {
                 {dueText(t)} · {t.system || typeLabel(t.type)}
                 {l ? ` · ${[linkType(l), l.ref].filter(Boolean).join(' ')}` : ''}
               </p>
+              {linkedTasks(t)}
             </div>
             {pill(t)}
           </div>

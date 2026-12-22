@@ -460,6 +460,8 @@ function HomeownerRequest() {
       photos: photos.map((ph) => ({ name: ph.name, file: !!ph.url })),
       video: video && { name: video.name, seconds: video.seconds, size: video.size, file: !!video.url },
       sound,
+      // Saved now (Save Draft or Continue): it's listed and linked to its task
+      unsaved: undefined,
     });
     setJobId(j.id);
     // Keep the photo and video files too (by their place in the list; the job keeps their names)

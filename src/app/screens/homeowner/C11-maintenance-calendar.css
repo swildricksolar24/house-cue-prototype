@@ -206,6 +206,11 @@ button.hc-c11-cal__num:focus-visible { outline: none; box-shadow: var(--hc-focus
 .hc-c11-from { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text-muted); }
 /* Review change: the task's priority dot before its reference number, in the table and on the phone */
 .hc-c11-sub { display: inline-flex; align-items: center; gap: 2px; }
+/* Review change: the tasks a task is linked to, under its name; each opens that task */
+.hc-c11-tasklinks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--hc-space-1); color: var(--hc-text-muted); }
+.hc-c11-tasklinks > svg { flex: none; }
+.hc-c11-tasklink { padding: 0; border: 0; background: none; color: var(--hc-link); font: inherit; text-align: left; cursor: pointer; }
+.hc-c11-tasklink:hover { text-decoration: underline; }
 /* Review change: the priority dot on a task's calendar chip */
 .hc-c11-cal__job > .hc-priority-dot { width: 8px; height: 8px; margin-right: 4px; vertical-align: 0; }
 /* Review change: the Tasks table never scrolls sideways: as its space narrows it drops Type and From (what it's for is
