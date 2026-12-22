@@ -15,7 +15,8 @@ import './_task-link-picker.css';
  */
 export const LINK_ICON: Record<LinkKind, IconName> = { Appliance: 'devices', Project: 'orders', 'Service plan': 'service', Document: 'document', 'Budget item': 'dollar-sign' };
 /** The kinds a task links to here, in this order (its appliance has its own field) */
-export const LINK_KINDS: LinkKind[] = ['Project', 'Service plan', 'Document', 'Budget item'];
+// Review change: Appliances can be linked too (any number, each removable), first in the list
+export const LINK_KINDS: LinkKind[] = ['Appliance', 'Project', 'Service plan', 'Document', 'Budget item'];
 const KIND_HEAD: Record<LinkKind, string> = { Project: 'Projects', 'Service plan': 'Service Plans', Document: 'Documents', 'Budget item': 'Budget Items', Appliance: 'Appliances' };
 
 export function LinkPicker({
@@ -82,7 +83,7 @@ export function LinkPicker({
       </div>
       {open && (
         <div id={`${id}-panel`} className="hc-tlink-picker__panel" role="group" aria-label="Link to">
-          <Input type="search" label="Search what to link" hideLabel placeholder="Search projects, plans, documents…" value={query} onValueChange={setQuery} />
+          <Input type="search" label="Search what to link" hideLabel placeholder="Search appliances, projects, documents…" value={query} onValueChange={setQuery} />
           {kinds.length > 1 && (
             <ChipGroup role="radiogroup" aria-label="Show" className="hc-tlink-picker__kinds">
               {(['all', ...kinds] as const).map((k) => (
@@ -93,7 +94,7 @@ export function LinkPicker({
             </ChipGroup>
           )}
           {groups.length === 0 ? (
-            <p className="hc-small hc-muted hc-tlink-picker__empty">{options.length ? (q ? `Nothing matches “${query.trim()}”${only === 'all' ? '' : ` in ${KIND_HEAD[only]}`}.` : `No ${KIND_HEAD[only as LinkKind]} to link.`) : 'Nothing to link yet: no projects, service plans, documents or budget items.'}</p>
+            <p className="hc-small hc-muted hc-tlink-picker__empty">{options.length ? (q ? `Nothing matches “${query.trim()}”${only === 'all' ? '' : ` in ${KIND_HEAD[only]}`}.` : `No ${KIND_HEAD[only as LinkKind]} to link.`) : 'Nothing to link yet: no appliances, projects, service plans, documents or budget items.'}</p>
           ) : (
             <div className="hc-tlink-picker__list">
               {groups.map((g) => (

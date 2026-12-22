@@ -201,16 +201,13 @@ function RepeatOpened({ value, onChange, due, fromHelp }: { value: string; onCha
 function DetailChips({ onChange, values }: { value: string; onChange: (v: string) => void; values: Record<string, string> }) {
   return <details.Chips values={values} onChange={onChange} hide={(k) => k === 'remind' && values.type === 'Reminder'} />;
 }
-function taskFields({ fresh, upkeep, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp }: { fresh: boolean; upkeep: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string }): FormDialogField[] {
+function taskFields({ fresh, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp }: { fresh: boolean; upkeep?: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string }): FormDialogField[] {
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   return [
     { key: 'title', label: 'What Needs Doing', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
-    // Review change: Type, Priority and Due always showing (small chips), in that order, then the details you've added
-    ...(upkeep
-      ? []
-      : ([
-          { key: 'type', label: 'Type', field: { kind: 'custom', render: (value, onChange) => <TypeButtons value={value} onChange={onChange} explain={typeHelp} chips /> } },
-        ] as FormDialogField[])),
+    // Review change: Type, Priority and Due always showing (small chips), in that order, then the details you've added.
+    // A maintenance plan task shows Type too (Task; it can be changed like any other)
+    ...([{ key: 'type', label: 'Type', field: { kind: 'custom', render: (value, onChange) => <TypeButtons value={value} onChange={onChange} explain={typeHelp} chips /> } }] as FormDialogField[]),
     { key: 'priority', label: 'Priority', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} help={priorityHelp} chips /> } },
     {
       key: 'due',
@@ -332,7 +329,7 @@ function taskFields({ fresh, upkeep, linkOptions, typeHelp, priorityHelp, dueHel
 /** What a task can be linked to from Links (its appliance has its own field) */
 const linkChoices = (all: Record<LinkKind, TaskLink[]>, already: TaskLink[] = []) => {
   const list = LINK_KINDS.flatMap((k) => all[k]);
-  return [...already.filter((l) => l.kind !== 'Appliance' && !list.some((x) => linkKey(x) === linkKey(l))), ...list];
+  return [...already.filter((l) => !list.some((x) => linkKey(x) === linkKey(l))), ...list];
 };
 
 const TYPES: Record<string, TaskType> = { Task: 'Your task', Reminder: 'Reminder', 'Follow-up': 'Follow-up' };
@@ -434,7 +431,11 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
   const dueHelp = useExplainer('field-due');
   const fromHelp = useExplainer('field-repeat-from');
   const upkeep = task.type === 'Upkeep';
-  const linked = task.links.filter((l) => l.kind !== 'Appliance');
+  // A plan task left as Task stays Upkeep (it shows as Task)
+  const savedType = (v: Record<string, string>): TaskType => (upkeep && v.type === 'Task' ? 'Upkeep' : (TYPES[v.type] ?? task.type));
+  // The task's own appliance is its Appliance or System detail; other appliances are links like the rest
+  const own = task.system ? task.links.find((l) => l.kind === 'Appliance' && l.title.toLowerCase() === task.system.toLowerCase()) : undefined;
+  const linked = task.links.filter((l) => l !== own);
   const linkOptions = linkChoices(useLinkables(), linked);
   // Review change (simpler Add Task): the same form, with the details this task uses already open
   const current = {
@@ -466,15 +467,15 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
         const system = v.system && v.system !== 'None' ? v.system : '';
         editTask(fresh, task, {
           title: v.title.trim() || task.title,
-          type: upkeep ? 'Upkeep' : (TYPES[v.type] ?? task.type),
+          type: savedType(v),
           system,
           icon: system === task.system ? task.icon : system ? iconForSystem(system, fresh) : 'wrench',
           notes: x.notes,
           attachments: x.attachments,
           due: v.due || null,
           repeat: readRepeat(v.repeat),
-          remind: (upkeep ? task.type : (TYPES[v.type] ?? task.type)) === 'Reminder' ? null : readRemind(v),
-          ...typeFacts(upkeep ? task.type : (TYPES[v.type] ?? task.type), v),
+          remind: savedType(v) === 'Reminder' ? null : readRemind(v),
+          ...typeFacts(savedType(v), v),
           priority: (v.priority || task.priority) as TaskPriority,
         });
         // Links: the ones taken away are unlinked, the new ones linked (each logged in History)

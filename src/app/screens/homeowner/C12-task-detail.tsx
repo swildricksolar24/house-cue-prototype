@@ -257,7 +257,8 @@ function TaskPage({ t }: { t: TaskT }) {
   const markDone = () => (params.get('from') === 'property' ? navigate(homeTab('plan', `&done=${id}`)) : flow.go('C11', `?done=${id}`));
   const startCheckUp = () => flow.go('C61', `?task=${id}`);
   const projectLink = t.project ?? t.links.find((l) => l.kind === 'Project');
-  const applianceLink = t.links.find((l) => l.kind === 'Appliance');
+  // The task's own appliance (its Appliance detail); any other appliance is listed in Links
+  const applianceLink = t.links.find((l) => l.kind === 'Appliance' && !!t.system && l.title.toLowerCase() === t.system.toLowerCase());
   const servicePlan = () => flow.go('C69');
   const wantsPlan = !t.off && t.type === 'Upkeep' && !!t.repeat && !t.links.some((l) => l.kind === 'Service plan');
 
@@ -295,7 +296,7 @@ function TaskPage({ t }: { t: TaskT }) {
   // so the link goes and Make It a Project is back in Actions
   const makeProject = () => {
     const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === (t.system || '').toLowerCase());
-    const others = t.links.filter((l) => l.kind !== 'Appliance');
+    const others = t.links.filter((l) => l !== applianceLink);
     const description = [
       stepList.length > 0 && `Steps:\n${stepList.map((s, i) => `${i + 1}. ${s}`).join('\n')}`,
       t.notes,
@@ -457,7 +458,7 @@ function TaskPage({ t }: { t: TaskT }) {
   );
   const applianceValue = t.system || itemName;
   // Every link but the appliance (it has its own field): the project first, as the task's project comes with it
-  const allLinks = [...(t.project && !t.links.some((l) => linkKey(l) === linkKey(t.project!)) ? [t.project] : []), ...t.links.filter((l) => l.kind !== 'Appliance')];
+  const allLinks = [...(t.project && !t.links.some((l) => linkKey(l) === linkKey(t.project!)) ? [t.project] : []), ...t.links.filter((l) => l !== applianceLink)];
   const linkOptions = [...allLinks.filter((l) => !LINK_KINDS.flatMap((k) => linkables[k]).some((x) => linkKey(x) === linkKey(l))), ...LINK_KINDS.flatMap((k) => linkables[k])];
   const location = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === applianceValue.toLowerCase())?.where;
   const locationRoom = location ? loadRooms(fresh).find((r) => r.name.toLowerCase() === location.toLowerCase()) : undefined;
@@ -622,7 +623,7 @@ function TaskPage({ t }: { t: TaskT }) {
           }}
         />
         {allLinks.length === 0 ? (
-          <p className="hc-small hc-muted">Link a project, service plan, document or budget item. It shows on both.</p>
+          <p className="hc-small hc-muted">Link an appliance, project, service plan, document or budget item. It shows on both.</p>
         ) : (
           <LinkRows
             links={allLinks}
