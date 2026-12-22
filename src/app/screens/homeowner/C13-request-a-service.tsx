@@ -376,7 +376,11 @@ function HomeownerRequest() {
       itemName={picked?.name ?? (taskItemName || undefined)}
       onDone={() => {
         const j = persist('finding');
-        flow.go('C48', `?${base}${homeKeys.length ? `&home=${homeKeys.join(',')}` : ''}&job=${j.id}`);
+        // Review change (project page): the new project opens on its project page, at Quotes (was Finding pros, C48),
+        // under where it was started: a property's Projects, its task, Tasks, the Dashboard or Projects
+        const from = params.get('from');
+        const via = fromProp === 'jobs' || from === 'property' ? 'property' : taskId ? `plan&task=${taskId}` : fromPlan || fromProp === 'plan' ? 'plan' : from === 'home' ? 'home' : 'jobs';
+        navigate(`${screenPath('C18')}?job=${j.id}&from=${via}&tab=quotes`, { replace: true });
       }}
     />
   );

@@ -241,14 +241,15 @@ export function prosForTask(taskId: string | null) {
  * shower gets plumbers, not the AC pros)
  */
 const WORK_TRADES: [RegExp, TradeKey | 'hvac', number][] = [
-  [/\bac\b|a\/c|cool|hvac|furnace|heat pump|thermostat/i, 'hvac', 189],
-  [/shower|faucet|leak|drip|drain|toilet|pipe|water heater|sink|softener/i, 'plumbing', 165],
-  [/outlet|gfci|light|switch|breaker|wiring|electric/i, 'electrical', 145],
-  [/roof|gutter|shingle/i, 'roof', 225],
-  [/garage/i, 'garage', 189],
-  [/pool|spa/i, 'pool', 99],
-  [/sprinkler|irrigation|drip line/i, 'irrigation', 109],
-  [/dishwasher|washer|dryer|fridge|oven|range|disposal|appliance/i, 'appliance', 139],
+  // Appliances first, so "the dishwasher leaks" gets an appliance pro, not a plumber; whole words, so "water pools" isn't a pool
+  [/\b(dishwasher|washer|dryer|fridge|refrigerator|freezer|oven|range|stove|microwave|disposal|appliance)s?\b/i, 'appliance', 139],
+  [/\b(ac|a\/c|cooling|hvac|furnace|heat pump|thermostat)\b/i, 'hvac', 189],
+  [/\b(sprinklers?|irrigation|drip line)\b/i, 'irrigation', 109],
+  [/\b(shower|faucet|leaks?|leaking|drip|dripping|drains?|toilet|pipes?|water heater|sink|softener)\b/i, 'plumbing', 165],
+  [/\b(outlets?|gfci|lights?|switch|breaker|wiring|electrical)\b/i, 'electrical', 145],
+  [/\b(roof|gutters?|shingles?)\b/i, 'roof', 225],
+  [/\bgarage\b/i, 'garage', 189],
+  [/\b(pool|spa)\b/i, 'pool', 99],
 ];
 export function prosForWork(title: string, taskId: string | null) {
   if (taskId && TASK_JOBS[taskId]) return prosForTask(taskId);

@@ -158,7 +158,9 @@ export type HistoryWhat =
   | 'Linked'
   | 'Unlinked'
   | 'Messaged the pro'
-  | 'Steps changed';
+  | 'Steps changed'
+  | 'Subtask added'
+  | 'Reopened';
 /** Review change: History's filter: what was done to the task, and what was changed about it */
 export const HISTORY_DONE: HistoryWhat[] = ['Done', 'Skipped', 'Snoozed', 'Turned off', 'Turned on', 'Added'];
 /** Review change: `cost`: what it really cost, asked when it's marked done (a task with an amount) */
@@ -216,6 +218,11 @@ export type Task = {
   ended?: boolean;
   priority: TaskPriority;
   attachments: TaskAttachment[];
+  /** Review change (subtasks): the task it's a subtask of (one level: a subtask has none of its own); its subtasks'
+   *  ids, oldest first, and how many of them are still open (the task can't be marked done until that's 0) */
+  parent?: string;
+  subtasks: string[];
+  subtasksOpen: number;
 };
 
 /* ---------- dates ---------- */
@@ -512,6 +519,8 @@ export type CustomTask = {
   safety?: boolean;
   priority?: TaskPriority;
   attachments?: TaskAttachment[];
+  /** Review change (subtasks): the task it's a subtask of */
+  parent?: string;
   created: string;
 };
 
@@ -537,6 +546,10 @@ const repeatEnds = (t: Task, next: string) => {
 /** Mark done: a repeating task gets its next date (from today, or from its due date on a fixed schedule); a one-time task leaves the list */
 export function completeTask(fresh: boolean, t: Task, stamp?: string, cost?: number) {
   if (stamp && (allState(fresh)[t.id]?.history ?? []).some((h) => h.stamp === stamp)) return;
+  // Review change (subtasks): not while any of its subtasks is still open; a subtask is done once (it comes back with
+  // its parent's next round, not on a repeat of its own)
+  if (t.subtasksOpen > 0) return;
+  if (t.parent && t.repeat) t = { ...t, repeat: null };
   markTaskDone(t.id);
   // Review change: the next time starts with no steps ticked
   const steps = allSteps(fresh);
@@ -547,6 +560,38 @@ export function completeTask(fresh: boolean, t: Task, stamp?: string, cost?: num
     const ended = !!t.repeat && repeatEnds(t, next as string);
     return withEntry({ ...s, due: ended ? t.due : next, snoozed: undefined, doneOnce: !t.repeat || ended, ended }, { date: TODAY, what: 'Done', by: you, stamp, project: t.project, cost, note: [cost != null && `Cost ${money(cost)}${t.amount != null && t.amount !== cost ? ` (expected ${money(t.amount)})` : ''}`, ended && 'Last one: the repeat has ended'].filter(Boolean).join(' · ') || undefined });
   });
+  reopenRound(fresh, t);
+}
+/** Review change (subtasks): a repeating task's subtasks repeat with it: once it's done or skipped, they're open again,
+ *  due on its next date (not when its repeat has just ended) */
+function reopenRound(fresh: boolean, t: Task) {
+  if (!t.repeat || !t.subtasks.length) return;
+  const s = allState(fresh)[t.id] ?? {};
+  if (s.ended || !s.due) return;
+  for (const id of t.subtasks) patch(fresh, id, (x) => withEntry({ ...x, doneOnce: false, ended: false, due: s.due }, { date: TODAY, what: 'Reopened', by: 'HouseCue', note: `For the next ${t.title}` }));
+}
+/** Review change (subtasks): open a done subtask again (its tick on the parent's Subtasks taken off) */
+export function reopenTask(fresh: boolean, t: Task) {
+  patch(fresh, t.id, (s) => withEntry({ ...s, doneOnce: false, ended: false }, { date: TODAY, what: 'Reopened', by: you }));
+}
+/** Review change (subtasks): a subtask from its name: a task of your own with the parent's appliance, property,
+ *  priority and date (open it to change anything); the parent's History notes it */
+export function addSubtask(fresh: boolean, parent: Task, title: string) {
+  const id = addTask(fresh, {
+    title,
+    type: 'Your task',
+    source: 'Added by you',
+    system: parent.system,
+    icon: parent.icon,
+    due: shownDue(parent),
+    repeat: null,
+    links: [],
+    property: parent.property,
+    priority: parent.priority,
+    parent: parent.id,
+  });
+  patch(fresh, parent.id, (s) => withEntry(s, { date: TODAY, what: 'Subtask added', by: you, note: `${refNumber('T', id)} · ${title}` }));
+  return id;
 }
 /** Skip this time: the next one follows the repeat */
 export function skipTask(fresh: boolean, t: Task) {
@@ -555,6 +600,7 @@ export function skipTask(fresh: boolean, t: Task) {
   const next = addRepeat(t.due!, repeat);
   const ended = repeatEnds(t, next);
   patch(fresh, t.id, (s) => withEntry({ ...s, due: ended ? t.due : next, snoozed: undefined, doneOnce: ended || s.doneOnce, ended }, { date: t.due!, what: 'Skipped', by: you, note: ended ? 'Last one: the repeat has ended' : undefined }));
+  reopenRound(fresh, t);
 }
 /** Snooze this time by n days (from its due date, or from today when it's already due) */
 export function snoozeTask(fresh: boolean, t: Task, days: number) {
@@ -821,6 +867,7 @@ export function useTasks() {
     remindBy?: string[];
     priority?: TaskPriority;
     attachments?: TaskAttachment[];
+    parent?: string;
   }): Task => {
     const s = state[base.id] ?? {};
     const job = jobs.find((j) => j.task === base.id);
@@ -849,7 +896,7 @@ export function useTasks() {
       repeat,
       snoozed,
       off: !!s.off,
-      done: !!s.doneOnce && (!repeat || !!s.ended),
+      done: !!s.doneOnce && (!repeat || !!s.ended || !!base.parent),
       ended: !!s.ended,
       remind: null,
       waitingOn: s.waitingOn ?? base.waitingOn,
@@ -870,6 +917,8 @@ export function useTasks() {
       safety: !!base.safety,
       links,
       project,
+      subtasks: [],
+      subtasksOpen: 0,
       // Newest first; on the same day, the latest change first (as saved)
       history: [...(s.history ?? []), ...(base.history ?? [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
     };
@@ -910,7 +959,12 @@ export function useTasks() {
       .filter((l) => !(state[t.id]?.unlinked ?? []).includes(linkKey(l)) && !own.some((x) => linkKey(x) === linkKey(l)));
     return own.length === t.links.length && !back.length && !t.links.some((l) => l.kind === 'Task') ? t : { ...t, links: [...own, ...back] };
   });
-  const all = withTasks.sort((a, b) => {
+  // Review change (subtasks): each task's subtasks, oldest first, and how many are still open
+  const withSubs = withTasks.map((t) => {
+    const kids = withTasks.filter((k) => k.parent === t.id);
+    return kids.length ? { ...t, subtasks: kids.map((k) => k.id), subtasksOpen: kids.filter((k) => !k.done).length } : t;
+  });
+  const all = withSubs.sort((a, b) => {
     // Turned off last, then by the date shown (Someday after the dated ones)
     if (a.off !== b.off) return a.off ? 1 : -1;
     const x = shownDue(a) ?? '9999';

@@ -227,3 +227,19 @@ button.hc-c11-cal__num:focus-visible { outline: none; box-shadow: var(--hc-focus
 .hc-c11-status { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
 .hc-c11-status > .hc-small { white-space: nowrap; }
 .hc-c11-status__late { color: var(--hc-danger); font-weight: 600; }
+
+/* Review change (subtasks): the parent's "1 of 3 subtasks" opens them, indented under it with a ↳ mark */
+.hc-c11-subtoggle {
+  display: inline-flex; align-items: center; gap: var(--hc-space-1); align-self: flex-start; margin-top: 2px;
+  padding: 2px var(--hc-space-2) 2px var(--hc-space-1); border: var(--hc-hairline); border-radius: var(--hc-radius-pill);
+  background: var(--hc-card); color: var(--hc-text); cursor: pointer;
+}
+.hc-c11-subtoggle:hover { background: var(--hc-tint); }
+.hc-c11-subtoggle > .hc-icon:first-child { transform: rotate(180deg); transition: transform 0.15s ease; color: var(--hc-text-muted); }
+.hc-c11-subtoggle.is-open > .hc-icon:first-child { transform: rotate(270deg); }
+.hc-c11-subtoggle > .hc-icon:nth-child(2) { color: var(--hc-text-muted); }
+.hc-c11-subof { display: inline-grid; place-items: center; flex: none; width: 20px; color: var(--hc-text-muted); }
+.hc-c11-subof .hc-icon { transform: rotate(180deg) scaleY(-1); }
+tr.hc-c11-subrow > td, tr.hc-c11-subrow > th { background: var(--hc-tint); }
+tr.hc-c11-subrow .hc-c40-job-cell { padding-left: var(--hc-space-5); }
+.hc-c40-tenant-row.hc-c11-subrow { padding-left: var(--hc-space-6); background: var(--hc-tint); }

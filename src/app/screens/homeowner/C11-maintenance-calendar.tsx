@@ -102,7 +102,14 @@ function TasksScreen(_: ScreenProps) {
   }, [doneTask, fresh, location.key, params]);
 
   const screenState = fresh && tasks.length === 0 && rawState === 'default' ? 'empty' : rawState;
-  const doneBanner = doneTask && (
+  // Review change (subtasks): a task with subtasks still open isn't marked done (once it is, a repeating task's subtasks
+  // are open again for the next time, so it's whether this visit recorded it that counts)
+  const blocked = !!doneTask && doneTask.subtasksOpen > 0 && !doneTask.history.some((x) => x.stamp === location.key);
+  const doneBanner = doneTask && blocked ? (
+    <Banner tone="warning" title={`Not done yet: ${doneTask.title}`}>
+      {doneTask.subtasksOpen === 1 ? 'Its subtask is' : `${doneTask.subtasksOpen} of its subtasks are`} still open. Finish {doneTask.subtasksOpen === 1 ? 'it' : 'them'} first, then mark it done.
+    </Banner>
+  ) : doneTask && (
     <Banner tone="success" title={`Marked done: ${doneTask.title}`}>
       {doneTask.ended
         ? 'Nice work. That was the last one: its repeat has ended.'
@@ -121,6 +128,8 @@ function TasksScreen(_: ScreenProps) {
   const open = (t: Task) => flow.go('C12', `?task=${t.id}${onProperty ? '&from=property' : ''}`);
   // Review change: under the status, how soon it's due ("3 days overdue", "In 12 days") when the status is about its date
   const pill = (t: Task) => {
+    // A subtask that's done still shows under its parent, as Done
+    if (t.done) return <StatusPill label="Done" tone="success" />;
     const soon = dueSoonText(t);
     return (
       <span className="hc-c11-status">
@@ -167,6 +176,43 @@ function TasksScreen(_: ScreenProps) {
       </span>
     );
   };
+  // Review change (subtasks): a task with subtasks shows how many are done and an arrow that opens them, indented under it
+  // (each a row of its own, done ones too); subtasks aren't listed apart from their parent
+  const [openParents, setOpenParents] = useState<string[]>([]);
+  const kidsOf = (t: Task) => t.subtasks.map((k) => all.find((x) => x.id === k)).filter((x): x is Task => !!x);
+  const isOpen = (t: Task) => openParents.includes(t.id);
+  const toggleParent = (t: Task) => setOpenParents((list) => (list.includes(t.id) ? list.filter((x) => x !== t.id) : [...list, t.id]));
+  const withKids = (list: Task[]) => list.flatMap((t) => (isOpen(t) ? [t, ...kidsOf(t)] : [t]));
+  const topLevel = tasks.filter((t) => !t.parent || !all.some((p) => p.id === t.parent));
+  const subToggle = (t: Task) => {
+    if (!t.subtasks.length) return null;
+    const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+    const open = isOpen(t);
+    const n = t.subtasks.length;
+    return (
+      <button
+        type="button"
+        className={`hc-c11-subtoggle hc-small hc-focus-ring${open ? ' is-open' : ''}`}
+        aria-expanded={open}
+        aria-label={`${open ? 'Hide' : 'Show'} ${n === 1 ? 'its subtask' : `its ${n} subtasks`}: ${n - t.subtasksOpen} of ${n} done`}
+        onClick={(e) => {
+          stop(e);
+          toggleParent(t);
+        }}
+        onKeyDown={stop}
+      >
+        <Icon name="arrow-back" size={16} />
+        <Icon name="checklist" size={16} />
+        {n - t.subtasksOpen} of {n} subtasks
+      </button>
+    );
+  };
+  const subMark = (t: Task) =>
+    t.parent ? (
+      <span className="hc-c11-subof" aria-label="Subtask" title="Subtask">
+        <Icon name="arrow-back" size={16} />
+      </span>
+    ) : null;
   const columns: DataTableColumn<Task>[] = [
     {
       key: 'task',
@@ -176,11 +222,13 @@ function TasksScreen(_: ScreenProps) {
       value: (t) => t.title,
       render: (t) => (
         <div className="hc-c40-job-cell">
+          {subMark(t)}
           <TaskTile task={t} />
           <div className="hc-c40-job">
             <span>{t.title}</span>
             {sub(t)}
             {linkedTasks(t)}
+            {subToggle(t)}
           </div>
         </div>
       ),
@@ -253,10 +301,11 @@ function TasksScreen(_: ScreenProps) {
   ];
   const rowsList = (shown: Task[]) => (
     <div className="hc-c40-tenant-list">
-      {shown.map((t) => {
+      {withKids(shown).map((t) => {
         const l = linkedTo(t);
         return (
-          <div key={t.id} className="hc-c40-tenant-row hc-c40-tenant-row--link" onClick={() => open(t)} role="button" tabIndex={0}>
+          <div key={t.id} className={`hc-c40-tenant-row hc-c40-tenant-row--link${t.parent ? ' hc-c11-subrow' : ''}`} onClick={() => open(t)} role="button" tabIndex={0}>
+            {subMark(t)}
             <TaskTile task={t} />
             <div className="hc-c40-tenant-row__text">
               <p className="hc-medium-semibold">{t.title}</p>
@@ -266,6 +315,7 @@ function TasksScreen(_: ScreenProps) {
                 {l ? ` · ${[linkType(l), l.ref].filter(Boolean).join(' ')}` : ''}
               </p>
               {linkedTasks(t)}
+              {subToggle(t)}
             </div>
             {pill(t)}
           </div>
@@ -277,7 +327,8 @@ function TasksScreen(_: ScreenProps) {
   // Calendar view: one calendar (Day, Week, 2 Weeks, Month; _month-calendar.tsx) of the tasks found, opening on today's
   // month (was a card per month); Someday tasks aren't on it
   const calendars = (shown: Task[]) => {
-    const dated = shown.filter((t) => shownDue(t));
+    // Subtasks are on the calendar on their own days (open ones)
+    const dated = shown.flatMap((t) => [t, ...kidsOf(t).filter((k) => !k.done)]).filter((t) => shownDue(t));
     const someday = shown.length - dated.length;
     return (
       <div className="hc-c11-cals">
@@ -306,10 +357,12 @@ function TasksScreen(_: ScreenProps) {
       label="tasks"
       layout={view === 'list' && !mobile ? 'table' : 'list'}
       renderList={view === 'calendar' ? calendars : rowsList}
-      rows={tasks}
+      rows={topLevel}
+      page={(found) => ({ rows: withKids(found) })}
+      rowClassName={(t) => (t.parent ? 'hc-c11-subrow' : undefined)}
       rowKey={(t) => t.id}
       onRowClick={open}
-      searchText={(t) => `${t.ref} ${t.system} ${typeLabel(t.type)} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
+      searchText={(t) => `${kidsOf(t).map((k) => `${k.ref} ${k.title}`).join(' ')} ${t.ref} ${t.system} ${typeLabel(t.type)} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
       wrapClassName="hc-c40-table-wrap"
       tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
       columns={columns}

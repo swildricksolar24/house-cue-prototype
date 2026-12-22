@@ -38,6 +38,7 @@ export const EXPLAINERS = {
   'task-attachments': 'Photos, videos, files and web links for this task: a manual page, a photo of the part, a how-to video.',
   'task-linked': 'Service plans, documents and budget items this task goes with.',
   'task-history': 'Every time it’s been done, skipped or put off, and every change to it.',
+  'task-subtasks': 'Jobs that have to be done before this task is. Each is a task of its own, with its own date, steps and notes; tick it off here or open it. This task can’t be marked done until every subtask is, and a repeating task’s subtasks come back with it each time.',
   'task-steps': 'What doing it yourself involves, and how to stay safe: videos and manuals that show how, then each step to tick as you go. A step can point to the moment in a video or the page of a manual that covers it.',
   'project-about': 'What the project is, where in the home, and what your agent made of it. Change any of it with the pencil.',
   'project-pro': 'Who is doing the work and what HouseCue checked about them: licence, insurance, background and complaints.',
