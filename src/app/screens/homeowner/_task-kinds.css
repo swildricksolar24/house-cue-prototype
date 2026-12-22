@@ -1,0 +1,33 @@
+/* Review change: a follow-up's and a reminder's own Overview (_task-kinds.tsx) */
+
+/* The pro's latest words */
+.hc-fu-latest { margin: 0; display: flex; flex-direction: column; gap: var(--hc-space-1); padding: var(--hc-space-3) var(--hc-space-4); border-left: 3px solid var(--hc-border-strong, var(--hc-border)); background: var(--hc-tint); border-radius: 0 var(--hc-radius-md) var(--hc-radius-md) 0; }
+.hc-fu-latest blockquote { margin: 0; color: var(--hc-text); }
+.hc-fu-latest .hc-button--link { align-self: flex-start; padding: 0; min-height: 0; }
+
+/* A reminder's document facts */
+.hc-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); }
+.hc-facts__row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-facts__row dd { margin: 0; overflow-wrap: anywhere; }
+.hc-facts__row a { color: var(--hc-link, var(--hc-primary)); }
+.hc-c12-docfacts { display: flex; flex-direction: column; gap: var(--hc-space-3); padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-c12-docfacts__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-c12-docfacts__head h3 { margin: 0; }
+
+/* Edit Steps */
+.hc-step-list { display: flex; flex-direction: column; gap: var(--hc-space-3); align-items: flex-start; }
+.hc-step-list__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); width: 100%; }
+.hc-step-list__row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 32px 32px 32px; align-items: center; gap: var(--hc-space-1); }
+.hc-step-list__no { text-align: right; }
+.hc-step-list__btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text); cursor: pointer; }
+.hc-step-list__btn:hover:not(:disabled) { background: var(--hc-tint); }
+.hc-step-list__btn:disabled { opacity: 0.35; cursor: default; }
+.hc-step-list__up { transform: rotate(90deg); }
+.hc-step-list__down { transform: rotate(-90deg); }
+
+/* A follow-up's answer: "Got the quote?" */
+.hc-c12-replied { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }
+
+/* A reminder's pop-up for the day: the facts, then Copy the Number at the left */
+.hc-dayfacts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-3); }
+.hc-dayfacts .hc-facts { width: 100%; }

@@ -20,7 +20,7 @@ import type { ScreenProps } from '../registry';
 import { AllPropertiesPage } from './_all-properties';
 import { CalendarView } from './_month-calendar';
 import { AddTaskDialog, TaskTile } from './_task-dialogs';
-import { completeTask, dayLabel, dueSoonText, linkType, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
+import { completeTask, dayLabel, dueSoonText, linkType, stepsProgress, typeLabel, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
 import { PriorityMark } from './_task-fields';
 import { dateRanges } from '../../dateRanges';
 import './C40-my-jobs.css';
@@ -116,7 +116,7 @@ function TasksScreen(_: ScreenProps) {
 
   // Review change: from a property's Tasks tab the task page stays under Property (from=property: taskOrigin)
   const open = (t: Task) => flow.go('C12', `?task=${t.id}${onProperty ? '&from=property' : ''}`);
-  // Review change: beside the status, how soon it's due ("3 days overdue", "In 12 days") when the status is about its date
+  // Review change: under the status, how soon it's due ("3 days overdue", "In 12 days") when the status is about its date
   const pill = (t: Task) => {
     const soon = dueSoonText(t);
     return (
@@ -126,11 +126,16 @@ function TasksScreen(_: ScreenProps) {
       </span>
     );
   };
+  // Review change: how far through its steps a task is, once one's ticked: "2 of 5 steps"
+  const stepsText = (t: Task) => {
+    const p = stepsProgress(fresh, t.id);
+    return p.done > 0 ? `${p.done} of ${p.total} steps` : '';
+  };
   // Review change: the task's priority dot before its reference number (no Priority column: the table has to fit)
   const sub = (t: Task) => (
     <span className="hc-small hc-muted hc-c11-sub">
       <PriorityMark priority={t.priority} />
-      {[t.ref, t.system || t.type].join(' · ')}
+      {[t.ref, t.system || typeLabel(t.type), stepsText(t)].filter(Boolean).join(' · ')}
     </span>
   );
   const columns: DataTableColumn<Task>[] = [
@@ -160,7 +165,7 @@ function TasksScreen(_: ScreenProps) {
       sortValue: (t) => PRIORITY_RANK[t.priority],
       render: (t) => <PriorityMark priority={t.priority} />,
     },
-    { key: 'type', label: 'Type', className: 'hc-c11-col--type', filter: true, value: (t) => t.type, render: (t) => t.type },
+    { key: 'type', label: 'Type', className: 'hc-c11-col--type', filter: true, value: (t) => typeLabel(t.type), render: (t) => typeLabel(t.type) },
     // Review change: where it came from (HouseCue's maintenance plan, you, a pro, the agent, a project), as an icon with
     // its name on hover; filtered by it
     {
@@ -227,7 +232,7 @@ function TasksScreen(_: ScreenProps) {
               <p className="hc-medium-semibold">{t.title}</p>
               <p className="hc-small hc-muted hc-c11-sub">
                 <PriorityMark priority={t.priority} />
-                {dueText(t)} · {t.system || t.type}
+                {dueText(t)} · {t.system || typeLabel(t.type)}
                 {l ? ` · ${[linkType(l), l.ref].filter(Boolean).join(' ')}` : ''}
               </p>
             </div>
@@ -273,7 +278,7 @@ function TasksScreen(_: ScreenProps) {
       rows={tasks}
       rowKey={(t) => t.id}
       onRowClick={open}
-      searchText={(t) => `${t.ref} ${t.system} ${t.type} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
+      searchText={(t) => `${t.ref} ${t.system} ${typeLabel(t.type)} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
       wrapClassName="hc-c40-table-wrap"
       tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
       columns={columns}

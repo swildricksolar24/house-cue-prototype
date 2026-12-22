@@ -527,7 +527,7 @@ function ItemPage(_: ScreenProps) {
     pill: <StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone="info" />,
     onClick: () => setRecord({ kind: 'project', job: j, for: typeName }),
   }));
-  const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Upkeep' };
+  const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Task' };
   const ownTaskRows = ownTasks.map((t) => {
     const when = shownDue(t) ? dayLabel(shownDue(t)!) : 'Someday';
     return {

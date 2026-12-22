@@ -388,7 +388,7 @@ export default function RoomDetail(_: ScreenProps) {
       <TableAddButton label="Add Task" variant="secondary" compactIcon="tasks" onClick={() => setAddingTask(true)} compact={mobile} />
     </>
   );
-  const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Upkeep' };
+  const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Task' };
   const ownTaskRows: Row[] = ownTasks.map((t) => {
     const when = shownDue(t) ? dayLabel(shownDue(t)!) : 'Someday';
     return {
@@ -441,7 +441,7 @@ export default function RoomDetail(_: ScreenProps) {
               key: u.key,
               icon: <TaskIcon kind={u.icon} />,
               title: u.title,
-              sub: 'Upkeep',
+              sub: 'Task',
               cells: [u.for, u.when],
               mobileSub: [u.for, u.when].join(' · '),
               status: u.tag,
@@ -454,7 +454,7 @@ export default function RoomDetail(_: ScreenProps) {
             icon: <Icon name="tasks" size={24} />,
             title: u.title,
             // A booked pro visit isn't upkeep from the plan
-            sub: taskId ? 'Upkeep' : 'Booked visit',
+            sub: taskId ? 'Task' : 'Booked visit',
             cells: [u.for, u.when],
             mobileSub: [u.for, u.when].join(' · '),
             status: u.tag,

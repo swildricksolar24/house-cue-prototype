@@ -402,4 +402,12 @@
 /* Details on one line at full width (From, Appliance, Location, Who Does It, Last Done), wrapping when narrower */
 .hc-c12-fields--line { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--hc-space-4) var(--hc-space-4); }
 .hc-c12-card--mobile .hc-c12-fields--line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hc-c12-fields--line .hc-c12-field__value .hc-button--link { padding: 0; min-height: 0; text-align: left; }
+.hc-c12-fields--line .hc-c12-field__value .hc-button--link { padding: 0; min-height: 0; text-align: left; white-space: normal; max-width: 100%; height: auto; }
+.hc-c12-fields--line .hc-c12-field__value .hc-button--link * { white-space: normal; overflow-wrap: anywhere; }
+/* Review change: the type beside the title (Task, Reminder, Follow-up), in place of the status */
+.hc-c12-type { display: inline-flex; align-items: center; gap: var(--hc-space-1); padding: 2px var(--hc-space-2); border: var(--hc-hairline); border-radius: var(--hc-radius-pill, 999px); font: var(--hc-type-small); font-weight: 600; color: var(--hc-text); background: var(--hc-card); white-space: nowrap; }
+
+/* Review change: Steps' Clear Ticks and Edit Steps together; a follow-up's answer with its buttons */
+.hc-c12-card-head__tools { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-c12-answer { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-c12-answer .hc-c12-replied { margin-top: 0; }

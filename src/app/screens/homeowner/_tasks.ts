@@ -28,6 +28,9 @@ export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
  *  `until` / `times`: it ends after that day, or after that many (done or skipped) counted from `since` (the day it was set) */
 export type Repeat = { every: number; unit: RepeatUnit; from: 'done' | 'fixed'; days?: number[]; monthBy?: 'date' | 'weekday'; until?: string; times?: number; since?: string };
 export type TaskType = 'Upkeep' | 'Your task' | 'Reminder' | 'Follow-up';
+/** Review change: what a type is called on screen: Task, Reminder or Follow-up, the three Add Task offers (a maintenance plan
+ * task, Upkeep, is a Task too) */
+export const typeLabel = (type: TaskType) => (type === 'Upkeep' || type === 'Your task' ? 'Task' : type);
 /** Review change: how much a task matters, apart from when it's due (status). Normal unless set; safety tasks start High.
  *  No Urgent: something urgent is an emergency (Report Emergency, a high-priority project). */
 export type TaskPriority = 'High' | 'Normal' | 'Low';
@@ -59,6 +62,32 @@ export const SOURCE_ICON: Record<TaskSource, 'house' | 'account' | 'service' | '
   'Suggested by the Agent': 'agent',
   'From a project': 'tasks',
 };
+/** Review change: what a follow-up waits for from the pro; it says what "done" means */
+export type WaitingOn = 'Quote' | 'Visit date' | 'Invoice' | 'Warranty papers' | 'Call back' | 'Other';
+export const WAITING_ON: WaitingOn[] = ['Quote', 'Visit date', 'Invoice', 'Warranty papers', 'Call back', 'Other'];
+/** Review change: what a reminder is about; it picks the reminder's buttons for the day */
+export type ReminderAbout = 'Renewal' | 'Deadline' | 'Expiry' | 'Payment' | 'Appointment';
+export const REMINDER_ABOUT: ReminderAbout[] = ['Renewal', 'Deadline', 'Expiry', 'Payment', 'Appointment'];
+/** Review change: a reminder's alerts, several at once (days before it's due) */
+export const ALERT_OPTIONS: { label: string; days: number }[] = [
+  { label: '2 months before', days: 60 },
+  { label: '1 month before', days: 30 },
+  { label: '2 weeks before', days: 14 },
+  { label: '1 week before', days: 7 },
+  { label: '3 days before', days: 3 },
+  { label: '1 day before', days: 1 },
+  { label: 'On the day', days: 0 },
+];
+const alertWord = (d: number) => ALERT_OPTIONS.find((o) => o.days === d)?.label.replace(' before', '') ?? `${d} days`;
+/** "1 month, 1 week before" / "On the day" / "1 week before and on the day" */
+export function alertsLabel(list: number[] | undefined) {
+  const days = [...new Set(list ?? [])].sort((a, b) => b - a);
+  if (!days.length) return 'No alerts';
+  const before = days.filter((d) => d > 0).map(alertWord);
+  const onDay = days.includes(0);
+  return before.length ? `${before.join(', ')} before${onDay ? ' and on the day' : ''}` : 'On the day';
+}
+export const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'With a pro' | 'Someday' | 'Turned off';
 export type LinkKind = 'Appliance' | 'Project' | 'Service plan' | 'Document' | 'Budget item';
 /** `type`: what the record is, in a word, when the kind alone says too little (a Document is a Manual, Warranty…) */
@@ -77,7 +106,9 @@ export type HistoryWhat =
   | 'Notes changed'
   | 'Files changed'
   | 'Linked'
-  | 'Unlinked';
+  | 'Unlinked'
+  | 'Messaged the pro'
+  | 'Steps changed';
 /** Review change: History's filter: what was done to the task, and what was changed about it */
 export const HISTORY_DONE: HistoryWhat[] = ['Done', 'Skipped', 'Snoozed', 'Turned off', 'Turned on', 'Added'];
 export type HistoryEntry = { date: string; what: HistoryWhat; by?: string; note?: string; project?: TaskLink; stamp?: string };
@@ -115,6 +146,13 @@ export type Task = {
   notes?: string;
   /** Review change: remind this many days before it's due (0 on the day); none when not set */
   remind?: number | null;
+  /** Review change (follow-ups): what you're waiting for from the pro, and when you last messaged them (YYYY-MM-DD) */
+  waitingOn?: WaitingOn;
+  nudged?: string;
+  /** Review change (reminders): what it's about, alerts (days before, several), and what it costs (dollars) */
+  about?: ReminderAbout;
+  alerts?: number[];
+  amount?: number;
   /** Its repeat has ended (past its end date or count) */
   ended?: boolean;
   priority: TaskPriority;
@@ -342,13 +380,13 @@ const SAMPLE: Record<string, Sample> = {
 /** Reminders and follow-ups for the sample homeowner */
 type Extra = Omit<CustomTask, 'created'>;
 const SAMPLE_EXTRAS: Extra[] = [
-  { id: 'fu-water-heater', title: 'Follow up on the water heater quote', type: 'Follow-up', source: 'From a project', system: 'Water Heater', icon: 'water-heater', due: '2026-12-19', repeat: null, links: [SAMPLE_PROJECTS[0]] },
-  { id: 'fu-ac-tuneup', title: 'Check in after the AC tune-up', type: 'Follow-up', source: 'From a project', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2026-12-22', repeat: null, links: [SAMPLE_PROJECTS[1], SERVICE_PLANS[0]] },
-  { id: 'fu-roof-quote', title: 'Ask for a second roof coating quote', type: 'Follow-up', source: 'Suggested by the Agent', system: 'Roof', icon: 'roof', due: '2027-01-06', repeat: null, links: [SAMPLE_PROJECTS[2]] },
-  { id: 'rm-insurance', title: 'Renew home insurance', type: 'Reminder', source: 'Added by you', system: '', icon: 'alert', due: '2027-01-08', repeat: { every: 1, unit: 'year', from: 'fixed' }, links: [DOCUMENTS[2]] },
-  { id: 'rm-dishwasher-warranty', title: 'Dishwasher warranty ends', type: 'Reminder', source: 'Suggested by the Agent', system: 'Dishwasher', icon: 'dishwasher', due: '2027-02-10', repeat: null, links: [DOCUMENTS[3]], notes: 'Claim anything that’s wrong before it ends.' },
-  { id: 'rm-srp-rebate', title: 'SRP AC rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2027-03-31', repeat: null, links: [BUDGET_ITEMS[0]] },
-  { id: 'rm-rheem-rebate', title: 'Rheem water heater rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'Water Heater', icon: 'water-heater', due: '2027-06-30', repeat: null, links: [BUDGET_ITEMS[1]] },
+  { id: 'fu-water-heater', title: 'Follow up on the water heater quote', type: 'Follow-up', source: 'From a project', system: 'Water Heater', icon: 'water-heater', due: '2026-12-19', repeat: null, links: [SAMPLE_PROJECTS[0]], waitingOn: 'Quote' },
+  { id: 'fu-ac-tuneup', title: 'Check in after the AC tune-up', type: 'Follow-up', source: 'From a project', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2026-12-22', repeat: null, links: [SAMPLE_PROJECTS[1], SERVICE_PLANS[0]], waitingOn: 'Invoice' },
+  { id: 'fu-roof-quote', title: 'Ask for a second roof coating quote', type: 'Follow-up', source: 'Suggested by the Agent', system: 'Roof', icon: 'roof', due: '2027-01-06', repeat: null, links: [SAMPLE_PROJECTS[2]], waitingOn: 'Quote' },
+  { id: 'rm-insurance', title: 'Renew home insurance', type: 'Reminder', source: 'Added by you', system: '', icon: 'alert', due: '2027-01-08', repeat: { every: 1, unit: 'year', from: 'fixed' }, links: [DOCUMENTS[2]], about: 'Renewal', alerts: [30, 7], amount: 1840 },
+  { id: 'rm-dishwasher-warranty', title: 'Dishwasher warranty ends', type: 'Reminder', source: 'Suggested by the Agent', system: 'Dishwasher', icon: 'dishwasher', due: '2027-02-10', repeat: null, links: [DOCUMENTS[3]], notes: 'Claim anything that’s wrong before it ends.', about: 'Expiry', alerts: [30, 7] },
+  { id: 'rm-srp-rebate', title: 'SRP AC rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2027-03-31', repeat: null, links: [BUDGET_ITEMS[0]], about: 'Deadline', alerts: [14, 1] },
+  { id: 'rm-rheem-rebate', title: 'Rheem water heater rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'Water Heater', icon: 'water-heater', due: '2027-06-30', repeat: null, links: [BUDGET_ITEMS[1]], about: 'Deadline', alerts: [14, 1] },
 ];
 
 /* ---------- what's saved for the visit ---------- */
@@ -367,6 +405,11 @@ type TaskState = {
   doneOnce?: boolean;
   ended?: boolean;
   remind?: number | null;
+  waitingOn?: WaitingOn;
+  nudged?: string;
+  about?: ReminderAbout;
+  alerts?: number[];
+  amount?: number | null;
   priority?: TaskPriority;
   attachments?: TaskAttachment[];
   history?: HistoryEntry[];
@@ -385,6 +428,10 @@ export type CustomTask = {
   links: TaskLink[];
   notes?: string;
   remind?: number | null;
+  waitingOn?: WaitingOn;
+  about?: ReminderAbout;
+  alerts?: number[];
+  amount?: number;
   priority?: TaskPriority;
   attachments?: TaskAttachment[];
   created: string;
@@ -469,18 +516,42 @@ export function setNotes(fresh: boolean, t: Task, notes: string) {
   patch(fresh, t.id, (s) => withEntry({ ...s, notes: next }, { date: TODAY, what: 'Notes changed', by: you, note: next ? undefined : 'Cleared' }));
 }
 /** Review change: Edit Task (the Add Task pop-up, filled in): one save, each kind of change logged */
-export type TaskEdit = { title: string; type: TaskType; system: string; icon: TaskIconKind; notes: string; attachments: TaskAttachment[]; due: string | null; repeat: Repeat | null; remind: number | null; priority: TaskPriority };
+export type TaskEdit = {
+  title: string;
+  type: TaskType;
+  system: string;
+  icon: TaskIconKind;
+  notes: string;
+  attachments: TaskAttachment[];
+  due: string | null;
+  repeat: Repeat | null;
+  remind: number | null;
+  priority: TaskPriority;
+  /** Review change: a follow-up's and a reminder's own facts */
+  waitingOn?: WaitingOn;
+  about?: ReminderAbout;
+  alerts?: number[];
+  amount?: number | null;
+};
 export function editTask(fresh: boolean, t: Task, e: TaskEdit) {
   const changed = [
     e.title !== t.title && 'name',
     e.type !== t.type && 'type',
     e.system !== t.system && 'appliance',
+    e.waitingOn !== undefined && e.waitingOn !== t.waitingOn && 'what you’re waiting on',
+    e.about !== undefined && e.about !== t.about && 'what it’s about',
+    e.alerts !== undefined && JSON.stringify([...e.alerts].sort()) !== JSON.stringify([...(t.alerts ?? [])].sort()) && 'alerts',
+    e.amount !== undefined && (e.amount ?? undefined) !== t.amount && 'amount',
   ].filter(Boolean) as string[];
   const notesChanged = e.notes.trim() !== (t.notes ?? '');
   const scheduleChanged = e.due !== t.due || JSON.stringify(e.repeat) !== JSON.stringify(t.repeat) || (e.due ? e.remind : null) !== (t.due ? (t.remind ?? null) : null);
   const files = filesNote(t.attachments, e.attachments);
   patch(fresh, t.id, (s) => {
     let next: TaskState = { ...s, title: e.title, type: e.type, system: e.system, icon: e.icon, notes: e.notes.trim(), attachments: e.attachments, priority: e.priority };
+    if (e.waitingOn !== undefined) next.waitingOn = e.waitingOn;
+    if (e.about !== undefined) next.about = e.about;
+    if (e.alerts !== undefined) next.alerts = e.alerts;
+    if (e.amount !== undefined) next.amount = e.amount;
     if (scheduleChanged) next = { ...next, due: e.due, repeat: e.repeat, remind: e.remind, snoozed: undefined, ended: false, doneOnce: false };
     const entries: HistoryEntry[] = [
       changed.length > 0 && { date: TODAY, what: 'Edited' as const, by: you, note: `Changed the ${changed.join(', ')}` },
@@ -521,6 +592,55 @@ export function useStepFiles(id: string) {
   const all = Object.entries(mine).flatMap(([i, list]) => list.map((a) => ({ step: Number(i), a })));
   return { of: (i: number) => mine[i] ?? [], set, all };
 }
+/**
+ * Review change (follow-ups): a message sent to the pro from the task. It's logged, and the follow-up moves to 3 days on
+ * (when to check back if there's no answer), unless it's already later
+ */
+export function nudgeTask(fresh: boolean, t: Task, pro: string) {
+  const back = addDays(TODAY, 3);
+  patch(fresh, t.id, (s) =>
+    withEntry({ ...s, nudged: TODAY, ...(!t.due || t.due < back ? { due: back, snoozed: undefined } : {}) }, { date: TODAY, what: 'Messaged the pro', by: you, note: `Messaged ${pro}${!t.due || t.due < back ? ` · check back ${dayLabel(back)}` : ''}` }),
+  );
+}
+
+/* ---------- your own steps (review change: any task can have them; a plan task's can be changed) ---------- */
+
+const ownStepsKey = (fresh: boolean) => `hc-task-own-steps${fresh ? '-new' : ''}`;
+const allOwnSteps = (fresh: boolean) => loadJson<Record<string, string[]>>('session', ownStepsKey(fresh), {});
+/** A task's steps: yours when you've written or changed them, else the maintenance plan's */
+export const taskSteps = (fresh: boolean, id: string): string[] => allOwnSteps(fresh)[id] ?? findPlanTask(id)?.steps ?? [];
+/** How many are ticked, of how many ("2 of 5" on Tasks) */
+export function stepsProgress(fresh: boolean, id: string) {
+  const list = taskSteps(fresh, id);
+  return { done: (allSteps(fresh)[id] ?? []).filter((i) => i < list.length).length, total: list.length };
+}
+/** Saves the steps; ticks follow their step by its words, and the change is logged */
+export function setTaskSteps(fresh: boolean, t: Task, list: string[]) {
+  const before = taskSteps(fresh, t.id);
+  const clean = list.map((x) => x.trim()).filter(Boolean);
+  if (JSON.stringify(before) === JSON.stringify(clean)) return;
+  const ticked = (allSteps(fresh)[t.id] ?? []).map((i) => before[i]).filter(Boolean);
+  saveJson('session', ownStepsKey(fresh), { ...allOwnSteps(fresh), [t.id]: clean });
+  saveJson('session', stepsKey(fresh), { ...allSteps(fresh), [t.id]: clean.map((x, i) => (ticked.includes(x) ? i : -1)).filter((i) => i >= 0) });
+  const added = clean.filter((x) => !before.includes(x)).length;
+  const removed = before.filter((x) => !clean.includes(x)).length;
+  const note = [added && `${added} added`, removed && `${removed} removed`].filter(Boolean).join(' · ') || 'Reordered';
+  patch(fresh, t.id, (s) => withEntry(s, { date: TODAY, what: 'Steps changed', by: you, note }));
+}
+
+/* ---------- what a linked document says (review change: a reminder shows it, and takes its date from it) ---------- */
+
+export type DocFacts = { provider: string; number?: string; phone?: string; website?: string; ends?: string; amount?: string; needs?: string };
+const DOC_FACTS: Record<string, DocFacts> = {
+  insurance: { provider: 'Saguaro Mutual Insurance', number: 'HO-4471-2290-18', phone: '(602) 555-0144', website: 'saguaromutual.example.com', ends: '2027-01-15', amount: '$1,840 a year' },
+  'wh-warranty': { provider: 'Rheem', number: 'RW-77310-4415', phone: '(800) 555-0123', ends: '2026-06-30' },
+  'dishwasher-warranty': { provider: 'Bosch Home Appliances', number: 'BSH-2219-0457', phone: '(800) 555-0178', ends: '2027-02-10' },
+  'srp-rebate': { provider: 'SRP', phone: '(602) 555-0190', website: 'srpnet.example.com/rebates', ends: '2027-03-31', amount: '$400 back', needs: 'The AHRI certificate' },
+  'rheem-rebate': { provider: 'Rheem', phone: '(800) 555-0123', website: 'rheem.example.com/rebates', ends: '2027-06-30', amount: '$150 back', needs: 'Proof of purchase' },
+};
+/** The facts of a document or budget item a task links to, when we know them */
+export const docFacts = (l: TaskLink): DocFacts | undefined => (l.kind === 'Document' || l.kind === 'Budget item' ? DOC_FACTS[l.id] : undefined);
+
 export function setTaskOff(fresh: boolean, t: Task, off: boolean) {
   patch(fresh, t.id, (s) => withEntry({ ...s, off }, { date: TODAY, what: off ? 'Turned off' : 'Turned on', by: you }));
 }
@@ -587,6 +707,10 @@ export function useTasks() {
     history?: HistoryEntry[];
     notes?: string;
     remind?: number | null;
+    waitingOn?: WaitingOn;
+    about?: ReminderAbout;
+    alerts?: number[];
+    amount?: number;
     priority?: TaskPriority;
     attachments?: TaskAttachment[];
   }): Task => {
@@ -620,6 +744,11 @@ export function useTasks() {
       done: !!s.doneOnce && (!repeat || !!s.ended),
       ended: !!s.ended,
       remind: s.remind !== undefined ? s.remind : base.remind,
+      waitingOn: s.waitingOn ?? base.waitingOn,
+      nudged: s.nudged,
+      about: s.about ?? base.about,
+      alerts: s.alerts ?? base.alerts,
+      amount: s.amount !== undefined ? (s.amount ?? undefined) : base.amount,
       priority: s.priority ?? base.priority ?? (base.safety ? 'High' : 'Normal'),
       attachments: s.attachments ?? base.attachments ?? [],
       status,

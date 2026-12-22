@@ -93,15 +93,17 @@ export default function AiAgentChat(_: ScreenProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   // Review change: Agent on a suggestion (the property's Suggestions pop-up) opens here with ?ask=<its title>, filled in the same way
   const ask = !landlord && !tenantUser ? params.get('ask') : null;
-  const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${itemFacts}): ` : ask ? `About your suggestion “${ask}”: ` : ''));
+  // Review change: ?draft= starts the message with what a page wrote for you (a reminder's Shop Around)
+  const written = !landlord && !tenantUser ? params.get('draft') : null;
+  const [draft, setDraft] = useState(() => (item ? `About my ${lc(item.name)} (${itemFacts}): ` : written ? written : ask ? `About your suggestion “${ask}”: ` : ''));
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // Cursor at the end of the filled-in message
-    if ((!item && !ask) || !inputRef.current) return;
+    if ((!item && !ask && !written) || !inputRef.current) return;
     const el = inputRef.current;
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
-  }, [item, ask]);
+  }, [item, ask, written]);
   const [cardDone, setCardDone] = useState<'approved' | 'rejected' | null>(null);
   const [sheetOpen, setSheetOpen] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);

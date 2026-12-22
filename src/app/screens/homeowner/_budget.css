@@ -4,3 +4,12 @@
   flex-direction: column;
   gap: var(--hc-space-8);
 }
+
+/* Review change: Bills and Renewals (reminders with an amount) */
+.hc-bills__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-bills__head h2 { margin: 0; }
+.hc-bills__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-bills__list li + li { border-top: var(--hc-hairline); }
+.hc-bills__row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border: 0; background: none; color: var(--hc-text); font: inherit; text-align: left; cursor: pointer; }
+.hc-bills__row:hover .hc-medium-semibold:first-child { text-decoration: underline; }
+.hc-bills__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

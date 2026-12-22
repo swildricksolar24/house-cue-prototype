@@ -4,7 +4,7 @@ import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { Segments } from './_repeat-picker';
-import { addDays, dayLabel, REMIND_OPTIONS, TODAY, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
+import { addDays, ALERT_OPTIONS, dayLabel, REMIND_OPTIONS, TODAY, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
 import './_task-fields.css';
 
 /**
@@ -46,7 +46,7 @@ export function TitleField({ value, onChange, error }: { value: string; onChange
   );
 }
 
-const TYPES = [
+export const TYPES = [
   { id: 'Task', label: 'Task', icon: 'tasks' as const, help: 'Something to do: upkeep, a fix, a job around the home.' },
   { id: 'Reminder', label: 'Reminder', icon: 'notification' as const, help: 'A date to remember: a renewal, a deadline, a warranty ending.' },
   { id: 'Follow-up', label: 'Follow-up', icon: 'chat' as const, help: 'Checking back on a project with a pro.' },
@@ -184,4 +184,46 @@ export function RemindChips({ value, onChange }: { value: string; onChange: (v: 
 
 export function NotesField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return <Input label="Notes" type="multiline" rows={3} placeholder="Anything to remember: sizes, part numbers, who to call" value={value} onValueChange={onChange} />;
+}
+
+/** Review change: one of a few words, as small chips (a follow-up's Waiting On, a reminder's About); tap again to clear */
+export function ChoiceChips({ label, options, value, onChange, helper }: { label: string; options: readonly string[]; value: string; onChange: (v: string) => void; helper?: string }) {
+  return (
+    <div className="hc-task-field">
+      <span className="hc-input__label">{label}</span>
+      <ChipGroup role="radiogroup" aria-label={label} className="hc-task-chips">
+        {options.map((o) => (
+          <Chip key={o} size="small" role="radio" aria-checked={value === o} selected={value === o} onClick={() => onChange(value === o ? '' : o)}>
+            {o}
+          </Chip>
+        ))}
+      </ChipGroup>
+      {helper && <p className="hc-small hc-muted">{helper}</p>}
+    </div>
+  );
+}
+
+/** Review change: a reminder's alerts, several at once (value: days before, comma separated, e.g. "30,7") */
+export const readAlerts = (v: string | undefined) =>
+  (v ?? '')
+    .split(',')
+    .filter((x) => x !== '')
+    .map(Number)
+    .filter((n) => !Number.isNaN(n));
+export function AlertChips({ value, onChange, hasDate }: { value: string; onChange: (v: string) => void; hasDate: boolean }) {
+  const on = readAlerts(value);
+  const toggle = (d: number) => onChange((on.includes(d) ? on.filter((x) => x !== d) : [...on, d]).sort((a, b) => b - a).join(','));
+  return (
+    <div className="hc-task-field">
+      <span className="hc-input__label">Alerts</span>
+      <ChipGroup role="group" aria-label="Alerts" className="hc-task-chips">
+        {ALERT_OPTIONS.map((o) => (
+          <Chip key={o.days} size="small" aria-pressed={on.includes(o.days)} selected={on.includes(o.days)} onClick={() => toggle(o.days)}>
+            {o.label}
+          </Chip>
+        ))}
+      </ChipGroup>
+      <p className="hc-small hc-muted">{hasDate ? 'Pick as many as you like.' : 'Pick its date above; each alert comes that long before.'}</p>
+    </div>
+  );
 }
