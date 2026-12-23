@@ -10,6 +10,7 @@ import { StatusPill, type StatusTone } from '../../../components/StatusPill/Stat
 import { draftOf, readReviews, reviewsChanged, saveReview, type Review } from '../../feedback/feedback';
 import { ReviewDialog } from '../../feedback/ReviewForm';
 import { screenPath } from '../../prototype/journeys';
+import { openRequestQuotes } from '../../prototype/requestQuotes';
 import { openProChat } from '../../messages/dockStore';
 import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -101,7 +102,8 @@ export function ProSearchView() {
   const navigate = useNavigate();
   const mobile = device === 'mobile';
   const profile = () => navigate(screenPath('C15'));
-  const ask = () => navigate(screenPath('C13'));
+  // Request Quotes opens with them ticked
+  const ask = (name: string) => openRequestQuotes(`vendor=${encodeURIComponent(name)}`);
   const actions = (p: DirPro) => (
     <span className="hc-pn-actions">
       <Button
@@ -109,7 +111,7 @@ export function ProSearchView() {
         size="small"
         onClick={(e) => {
           e.stopPropagation();
-          ask();
+          ask(p.name);
         }}
       >
         Ask for a Quote
@@ -423,7 +425,7 @@ function AllProsTable({ rows }: { rows: MyPro[] }) {
           // Review change: Message opens your chat with them docked on this page (messages/ConvoDock.tsx)
           if (m.hired?.active) {
             if (!openProChat(m.p.id)) navigate(screenPath('C19'));
-          } else navigate(screenPath('C13'));
+          } else openRequestQuotes(`vendor=${encodeURIComponent(m.p.name)}`);
         }}
       >
         {m.hired?.active ? 'Message' : m.hired ? 'Hire Again' : 'Ask for a Quote'}

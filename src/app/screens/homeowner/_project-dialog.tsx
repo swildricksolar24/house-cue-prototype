@@ -27,25 +27,36 @@ const details = makeDetails<Detail>([
   { key: 'home', label: 'When You’re Home', cleared: '' },
   { key: 'extras', label: 'Notes & Files', cleared: '' },
 ]);
+// A quote request has no room (an appliance is linked on Request Quotes instead)
+const quoteDetails = makeDetails<Exclude<Detail, 'room'>>([
+  { key: 'description', label: 'Details', cleared: '' },
+  { key: 'home', label: 'When You’re Home', cleared: '' },
+  { key: 'extras', label: 'Notes & Files', cleared: '' },
+]);
 const { isOpen, Block } = details;
 
-export function CategoryChips({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
+export function CategoryChips({ value, onChange, options, label = 'Category', error }: { value: string; onChange: (v: string) => void; options: string[]; label?: string; error?: string }) {
   return (
     <div className="hc-task-field">
-      <span className="hc-input__label">Category</span>
-      <ChipGroup role="radiogroup" aria-label="Category" className="hc-task-chips">
+      <span className="hc-input__label">{label}</span>
+      <ChipGroup role="radiogroup" aria-label={label} aria-invalid={!!error || undefined} tabIndex={error ? -1 : undefined} className="hc-task-chips">
         {options.map((c) => (
           <Chip key={c} size="small" role="radio" aria-checked={value === c} selected={value === c} onClick={() => onChange(c)}>
             {c}
           </Chip>
         ))}
       </ChipGroup>
+      {error && (
+        <p className="hc-small hc-task-field__error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
 /** When you're usually home: any of four (a comma list) */
-function HomeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function HomeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const on = value ? value.split(',') : [];
   const toggle = (t: string) => onChange(HOME_TIMES.filter((x) => (x === t ? !on.includes(t) : on.includes(x))).join(','));
   return (
@@ -96,7 +107,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
     needBy: start.needBy,
     budget: start.budget ?? '',
     price: price?.value ?? '',
-    room: start.room,
+    room: quote ? '' : start.room,
     description: start.description,
     home: start.home.join(','),
     extras: start.extras,
@@ -115,7 +126,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
       key: 'room',
       label: 'Room or Appliance',
       optional: true,
-      showIf: open('room'),
+      showIf: (v) => !quote && open('room')(v),
       field: {
         kind: 'custom',
         render: (value, onChange, v, _e, set) => (
@@ -141,7 +152,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
     },
     { key: 'home', label: 'When You’re Home', optional: true, showIf: open('home'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="home" values={v} set={set}><HomeChips value={value} onChange={onChange} /></Block> } },
     { key: 'extras', label: 'Notes & Files', optional: true, showIf: open('extras'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="extras" label="Notes & Files" values={v} set={set}><NotesAndAttachments value={value} onChange={onChange} /></Block> } },
-    { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (_value, onChange, v) => <details.Chips values={v} onChange={onChange} /> } },
+    { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (_value, onChange, v) => (quote ? <quoteDetails.Chips values={v} onChange={onChange} /> : <details.Chips values={v} onChange={onChange} />) } },
   ];
   return (
     <FormDialog
@@ -158,7 +169,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
           priority: (v.priority || 'Normal') as TaskPriority,
           needBy: v.needBy ?? '',
           budget: (v.budget ?? '').trim() || undefined,
-          room: !v.room || v.room === 'None' ? '' : v.room,
+          room: quote ? undefined : !v.room || v.room === 'None' ? '' : v.room,
           description: (v.description ?? '').trim(),
           home: v.home ? v.home.split(',') : [],
           extras: v.extras ?? '',

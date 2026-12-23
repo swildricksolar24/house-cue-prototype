@@ -1,6 +1,6 @@
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { QUOTE_REQUESTS, type QuoteRequest, type QuoteTier } from '../../data/quotes';
-import { getOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJob, type OwnerJob, useOwnerJobs } from '../../prototype/ownerJobs';
 import { OTHER_JOBS, reports, type Stage } from './_jobs';
 import { TENANT_JOB_DETAILS, type TenantJobDetails } from './_tenant-job-details';
 import { OWNER_DIY_JOBS, OWNER_PAST_JOBS, ownerWording, type TenantJob } from './_tenant-jobs';
@@ -10,6 +10,7 @@ import { projectRefOf, quoteRefOf } from './_record-refs';
 import { prosForWork, type Outreach } from './_finding-pros';
 import { PROS } from './_find-pro-views';
 import { adviceFor } from './_quote-advice';
+import type { TaskLink } from './_tasks';
 
 /*
  * Review change (quotes and projects are separate): one record, seen first as a quote request (Q-####, _quote-page.tsx) and,
@@ -131,6 +132,14 @@ export type Project = {
   needBy?: string;
   triage?: string;
   attachments: string;
+  /** Review change (simpler Request Quotes): what you told vendors on the form (your own requests) */
+  priorities: string[];
+  links: TaskLink[];
+  homeTimes: string[];
+  visitNotes?: string;
+  extras?: string;
+  /** You handle the request yourself: no agent picks, advice or follow-ups */
+  selfRun: boolean;
   declineReason?: string;
   homeId: string;
   pro?: ProDetails;
@@ -381,7 +390,11 @@ type Base = {
   diy?: TenantJob['diy'];
   upkeep: boolean;
   needBy?: string;
+  /** The saved request itself (what was put in the form) */
+  request?: OwnerJob;
 };
+/** When the quotes are due, from Get Quotes Within (quoteWindow: 24 hours, 12, 48) */
+const QUOTES_DUE = ['Thu, Nov 19', 'tonight', 'Fri, Nov 20'];
 
 /** A sample job from My projects (the shared sample jobs, the homeowner's DIY and past jobs) */
 function fromSample(j: TenantJob): Base {
@@ -454,17 +467,24 @@ function fromQuote(r: QuoteRequest): Base {
 function fromSaved(j: OwnerJob): Base {
   // Chosen on the quote's page: buildProject books it from that quote, so its price and the other quotes stay
   const booked = j.stage === 'booked' && !getProjectState(j.id).chosen;
-  // The pros your agent asked (Finding pros, C48): the task's trade, or the AC pros; Quoted ones have a price
-  // Review change: or the vendors you chose to ask (Request Quotes, Who Should We Ask?); the first few answer first
-  const usual = prosForWork(`${j.title} ${j.item}`, j.task ?? null).outreach;
+  // Who's asked: the vendors you ticked, then (your agent handling it) new ones in this kind of work for the rest of the
+  // quotes you wanted; about half have answered. A request with no number asks the agent's usual list
+  const category = j.category === 'Other' ? undefined : j.category;
+  const usual = prosForWork(`${j.title} ${j.item}`, j.task ?? null, category).outreach;
   const picked = j.askPros ?? [];
-  const asked: Outreach[] = picked.length
-    ? picked.map((name, i) => {
-        const o = usual[i % usual.length];
-        const quote = i < Math.min(3, Math.ceil(picked.length / 2)) ? o.quote : undefined;
-        return { ...o, id: name, name, trade: proDetails(name).trade, status: quote ? 'Quoted' : 'No reply', quote, why: undefined };
-      })
-    : usual;
+  const more = usual.filter((o) => !picked.includes(o.name)).slice(0, !j.howMany ? 0 : Math.max(0, j.howMany - picked.length));
+  const total = picked.length + more.length;
+  const priced = usual.filter((o) => o.quote);
+  const asked: Outreach[] = !j.howMany
+    ? usual
+    : [...picked.map((name) => ({ name, o: usual.find((x) => x.name === name) })), ...more.map((o) => ({ name: o.name, o }))].map(({ name, o }, i) => {
+        const from = o ?? usual[i % usual.length];
+        const quote = i < Math.min(3, Math.ceil(total / 2)) ? priced[i % priced.length].quote : undefined;
+        const trade = proDetails(name).trade;
+        return { ...from, id: name, name, trade: trade === 'Home services' ? from.trade : trade, status: quote ? 'Quoted' : 'No reply', quote, why: undefined };
+      });
+  const selfRun = j.agent === false;
+  const attached = [j.photos?.length && `${j.photos.length} photo${j.photos.length === 1 ? '' : 's'}`, j.video && '1 video', j.sound && '1 sound'].filter(Boolean).join(', ');
   const fromOutreach = asked.map((o) =>
     makeQuote(j.id, o.name, o.status === 'Quoted' ? 'in' : 'waiting', o.quote?.price, { earliest: o.quote?.earliest, validUntil: 'Nov 30', trade: o.trade === 'hvac' || !o.trade ? undefined : o.trade, note: o.why }),
   );
@@ -473,10 +493,13 @@ function fromSaved(j: OwnerJob): Base {
     title: j.title,
     stage: booked ? 'scheduled' : fromOutreach.some((q) => q.status === 'in') ? 'quotes-ready' : 'quoting',
     source: 'saved',
-    details: { description: j.description || j.title, room: [j.room === 'not-sure' ? '' : j.room, j.item].filter(Boolean).join(' · ') || '—', category: fromOutreach[0]?.trade ?? 'General', attachments: j.photos?.length ? `${j.photos.length} photo${j.photos.length === 1 ? '' : 's'}` : 'None', reported: 'Today' },
+    details: { description: j.description || j.title, room: [j.room === 'not-sure' ? '' : j.room, j.item].filter(Boolean).join(' · ') || '—', category: category ?? fromOutreach[0]?.trade ?? 'General', attachments: attached || 'None', reported: 'Today' },
     vendor: booked ? j.proName : undefined,
     when: booked ? (j.visit ?? (j.added ? undefined : 'Visit booked')) : undefined,
-    next: booked ? `${j.proName ?? 'Your pro'} · ${j.visit ?? (j.added ? 'visit not set yet' : 'visit booked')}` : 'Your agent is asking pros near you',
+    next: booked ? `${j.proName ?? 'Your pro'} · ${j.visit ?? (j.added ? 'visit not set yet' : 'visit booked')}` : selfRun ? 'Sent to the vendors you picked' : 'Your agent is asking pros near you',
+    request: j,
+    budget: j.budget,
+    quotesDue: j.howMany && !booked ? QUOTES_DUE[j.quoteWindow] : undefined,
     direct: j.direct,
     added: j.added,
     outside: j.outside,
@@ -488,7 +511,7 @@ function fromSaved(j: OwnerJob): Base {
           ...(j.direct ? [] : fromOutreach.filter((q) => q.status === 'in' && q.pro !== j.proName).map((q) => ({ ...q, status: 'not-chosen' as const }))),
         ],
     quotesAsked: booked && j.direct ? 0 : asked.length,
-    agentNote: booked ? undefined : `Your agent asked ${picked.length ? `the ${asked.length} vendor${asked.length === 1 ? '' : 's'} you chose` : `${asked.length} pros near you`}; ${fromOutreach.filter((q) => q.status === 'in').length} have quoted. The rest usually reply within a day.`,
+    agentNote: booked || selfRun ? undefined : `Your agent asked ${picked.length && more.length ? `${picked.length} you picked and ${more.length} new ${more.length === 1 ? 'one' : 'ones'}` : picked.length ? `the ${asked.length} vendor${asked.length === 1 ? '' : 's'} you chose` : `${asked.length} pros near you`}; ${fromOutreach.filter((q) => q.status === 'in').length} ${fromOutreach.filter((q) => q.status === 'in').length === 1 ? 'has' : 'have'} quoted. The rest usually reply within a day.`,
     upkeep: false,
     needBy: j.needBy || undefined,
   };
@@ -529,8 +552,8 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   }
   // Get More Quotes asks pros in the work's own trade
   if (mine.moreQuotes) {
-    const { outreach, morePros } = prosForWork(b.title, null);
-    const extra = [...morePros, ...outreach].map((o) => o.name).filter((n) => !quotes.some((q) => q.pro === n));
+    const { outreach, morePros } = prosForWork(b.title, null, b.request?.category);
+    const extra = [...(b.request?.howMany ? outreach : []), ...morePros, ...outreach].map((o) => o.name).filter((n) => !quotes.some((q) => q.pro === n));
     quotes = [...quotes, ...extra.slice(0, mine.moreQuotes).map((p) => makeQuote(b.id, p, 'waiting', undefined, { trade: b.details.category }))];
   }
   if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined, { trade: b.details.category }))];
@@ -640,7 +663,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   // Photos and files
   const count = (re: RegExp) => Number(b.details.attachments.match(re)?.[1] ?? 0);
   const photos: ProjectPhoto[] = [
-    ...Array.from({ length: count(/(\d+) photo/) }, (_, i) => ({ id: `r${i}`, label: `Your photo ${i + 1}: ${b.details.room}`, phase: 'Reported' as const, by: 'You' })),
+    ...Array.from({ length: count(/(\d+) photo/) }, (_, i) => ({ id: `r${i}`, label: `Your photo ${i + 1}${isQuote || b.details.room === '—' ? '' : `: ${b.details.room}`}`, phase: 'Reported' as const, by: 'You' })),
     ...Array.from({ length: count(/(\d+) video/) }, (_, i) => ({ id: `rv${i}`, label: `Your video ${i + 1}`, phase: 'Reported' as const, by: 'You', video: true })),
     ...(mine.photo ? [{ id: 'mine', label: 'The photo you just added', phase: 'Reported' as const, by: 'You' }] : []),
     ...(vendor && PHASE_OF[stage] >= 3 ? [{ id: 'b0', label: `Before: ${b.details.room}`, phase: 'Before' as const, by: vendor }] : []),
@@ -663,7 +686,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   } else {
     add(b.details.reported, b.upkeep ? 'Added to your care plan' : b.added ? 'You added the project' : 'You reported it', 'request', b.details.description, b.upkeep ? 'Your agent' : 'You');
     if (b.triage) add(b.details.reported, 'Your agent looked at it', 'note', b.triage, 'Your agent');
-    if (quoteRef && (PHASE_OF[b.stage] >= 1 || mine.approved)) add(mine.approved ? TODAY_LABEL : b.details.reported, `Asked ${b.quotesAsked || quotes.length || 3} pros for quotes`, 'quote', undefined, 'Your agent');
+    if (quoteRef && (PHASE_OF[b.stage] >= 1 || mine.approved)) add(mine.approved ? TODAY_LABEL : b.details.reported, `Asked ${b.quotesAsked || quotes.length || 3} pros for quotes`, 'quote', undefined, b.request?.agent === false ? 'You' : 'Your agent');
     for (const q of quotes.filter((x) => !b.direct && x.price && x.status !== 'waiting')) add(q.earliest && PHASE_OF[stage] >= 2 ? bookedOn : 'Nov 15', `Quote from ${q.pro}: ${money(q.price!)}`, 'quote', q.revisedFrom ? `Revised from ${money(q.revisedFrom)}` : undefined, q.pro);
     for (const [pro, slot] of Object.entries(mine.estimates ?? {})) add(TODAY_LABEL, `Estimate visit with ${pro}`, 'booking', slot, 'You');
     if (vendor) add(mine.chosen ? TODAY_LABEL : bookedOn, b.added ? `You chose ${vendor}` : b.direct ? `You booked ${vendor} again` : `You chose ${vendor}`, 'quote', price ? money(price) : undefined, 'You');
@@ -682,7 +705,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   // What you confirmed: before this visit (from the sample), then what you did here
   const shared = (n: number) => ({
     title: `You shared your request with ${n} pro${n === 1 ? '' : 's'}`,
-    detail: 'What’s wrong, your photos, the room and when you’re home. Not your phone number, gate code or full address.',
+    detail: b.request?.howMany ? 'What you need, your photos and links, what matters most to you and when you’re home. Not your phone number, gate code or full address.' : 'What’s wrong, your photos and when you’re home. Not your phone number, gate code or full address.',
   });
   const past: { date: string; title: string; detail?: string }[] = [];
   if (quoteRef && (PHASE_OF[b.stage] >= 1 || b.source !== 'sample')) {
@@ -718,6 +741,12 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     needBy: b.needBy,
     triage: b.triage,
     attachments: b.details.attachments,
+    priorities: b.request?.priorities ?? [],
+    links: (b.request?.links ?? []) as TaskLink[],
+    homeTimes: b.request?.home ?? [],
+    visitNotes: b.request?.visitNotes,
+    extras: b.request?.extras,
+    selfRun: b.request?.agent === false,
     declineReason: b.details.reason,
     homeId: 'palm',
     pro,
@@ -777,6 +806,8 @@ function laterThanToday(s: string): boolean | null {
 
 export function useProject(id: string | null, ownerJobs: TenantJob[]): Project | undefined {
   const states = useProjectStates();
+  // A saved request changes when it's edited or handed to (or taken back from) your agent
+  useOwnerJobs();
   if (!id) return undefined;
   const base = findProjectBase(id, ownerJobs);
   return base ? buildProject(base, states[id] ?? {}) : undefined;

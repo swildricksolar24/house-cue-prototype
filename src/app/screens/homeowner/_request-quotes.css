@@ -1,0 +1,46 @@
+/* Review change (simpler Request Quotes): the pop-up's own parts; the rest is Add Task's (_task-fields.css) */
+.hc-rq-note { margin: 0; }
+.hc-rq-media { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+
+/* What matters most: the number in the order picked */
+.hc-rq-rank {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: var(--hc-radius-pill);
+  background: var(--hc-primary); color: var(--hc-on-primary); font: var(--hc-type-small-semibold); font-size: 11px; line-height: 1;
+}
+
+/* Who handles it: two cards, one above the other */
+.hc-rq-who { display: grid; gap: var(--hc-space-2); }
+.hc-rq-who .hc-option-card:disabled { opacity: 0.55; cursor: not-allowed; }
+.hc-rq-vendors { display: flex; flex-direction: column; gap: var(--hc-space-3); outline: none; }
+.hc-rq-vendors > p { margin: 0; }
+.hc-rq-more { align-self: flex-start; }
+
+/* The tip under the summary, by the buttons */
+.hc-rq-tip { flex-basis: 100%; display: inline-flex; align-items: center; gap: var(--hc-space-1); color: var(--hc-link); }
+.hc-rq-tip > svg { flex: none; }
+/* On a phone there's room for one of them: the tip while something's missing, then the summary */
+.hc-edit-dialog--mobile .hc-edit-dialog__summary:has(> .hc-rq-tip) > :not(.hc-rq-tip) { display: none; }
+
+/* What matters most, on the quote's page */
+.hc-rq-top { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--hc-space-2) var(--hc-space-4); }
+.hc-rq-top li { display: inline-flex; align-items: center; gap: var(--hc-space-2); }
+/* On the comparison's rows: where it came in your top 3 */
+.hc-rq-yours { display: block; margin-top: var(--hc-space-1); color: var(--hc-link); }
+.hc-rq-links { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
+
+/* Draft saved: at the bottom of the page for a few seconds */
+.hc-rq-toast { position: fixed; left: 50%; bottom: var(--hc-space-6); z-index: 890; width: min(420px, calc(100% - 32px)); transform: translateX(-50%); border-radius: var(--hc-radius-md); box-shadow: 0 8px 24px var(--hc-fill-20); }
+
+/* Your agent is on it */
+.hc-rq-preload { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: var(--hc-space-4); background: var(--hc-scrim-strong); }
+.hc-rq-preload__card { display: flex; flex-direction: column; gap: var(--hc-space-4); width: min(360px, 100%); padding: var(--hc-space-6); border-radius: var(--hc-radius-lg); background: var(--hc-card); color: var(--hc-text); }
+.hc-rq-preload__card p { margin: 0; }
+.hc-rq-preload__spinner { width: 32px; height: 32px; border: 3px solid var(--hc-border); border-top-color: var(--hc-link); border-radius: 50%; animation: hc-rq-spin 0.9s linear infinite; }
+.hc-rq-preload__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-rq-preload__steps li { display: flex; align-items: center; gap: var(--hc-space-2); color: var(--hc-text-muted); }
+.hc-rq-preload__steps li.is-current, .hc-rq-preload__steps li.is-done { color: var(--hc-text); }
+.hc-rq-preload__mark { display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--hc-border); border-radius: 50%; }
+.hc-rq-preload__steps li.is-current .hc-rq-preload__mark { border-color: var(--hc-link); }
+.hc-rq-preload__steps li.is-done .hc-rq-preload__mark { border-color: var(--hc-success); background: var(--hc-success); color: var(--hc-on-primary); }
+@keyframes hc-rq-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hc-rq-preload__spinner { animation-duration: 3s; } }

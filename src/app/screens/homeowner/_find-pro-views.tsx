@@ -6,7 +6,7 @@ import { Card } from '../../../components/Card/Card';
 import { Icon } from '../../../components/Icon/Icon';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
-import { screenPath } from '../../prototype/journeys';
+import { openRequestQuotes } from '../../prototype/requestQuotes';
 import { useNewUser } from '../../prototype/newUser';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import { homeownerPaths } from '../../shells/navPaths';
@@ -94,10 +94,10 @@ function FavoriteToggle({ p }: { p: Pro }) {
 export function FavoritesView() {
   signal.useChanges();
   const fresh = useNewUser() === 'homeowner';
-  const navigate = useNavigate();
   const [removed, setRemoved] = useState<Pro | null>(null);
   const list = fresh ? [] : favorites().map((id) => PROS[id]).filter(Boolean);
-  const ask = () => navigate(`${screenPath('C13', 'homeowner')}?from=find-pro`);
+  // Request Quotes opens with them ticked
+  const ask = (name: string) => openRequestQuotes(`from=find-pro&vendor=${encodeURIComponent(name)}`);
   return (
     <div className="hc-fp">
       {removed && (
@@ -127,7 +127,7 @@ export function FavoritesView() {
                 {FAVORITE_NOTES[p.id] && <span className="hc-small">{FAVORITE_NOTES[p.id]}</span>}
               </div>
               <div className="hc-fp-row__actions">
-                <Button variant="secondary" size="small" onClick={ask}>
+                <Button variant="secondary" size="small" onClick={() => ask(p.name)}>
                   Ask for a Quote
                 </Button>
                 <Button
@@ -181,7 +181,7 @@ export function HiredView() {
                       Message
                     </Button>
                   ) : (
-                    <Button variant="secondary" size="small" onClick={() => navigate(`${screenPath('C13', 'homeowner')}?from=find-pro`)}>
+                    <Button variant="secondary" size="small" onClick={() => openRequestQuotes(`from=find-pro&vendor=${encodeURIComponent(p.name)}`)}>
                       Hire Again
                     </Button>
                   )}

@@ -47,15 +47,26 @@ export type OwnerJob = {
   /** Its vendor isn't on HouseCue: you typed their name (and how to reach them), and pay them directly */
   outside?: boolean;
   contact?: string;
-  /** Request Quotes: the vendors you chose to ask, instead of the agent's picks */
+  /** Review change (simpler Request Quotes): the kind of work, what matters most (your top 3 of QUOTE_FACTORS, in order;
+   *  vendors see them), what it's linked to, a budget, what to know before a visit, and notes and files (readExtras) */
+  category?: string;
+  priorities?: string[];
+  links?: { kind: string; id: string; ref?: string; title: string; detail?: string; to: string; type?: string }[];
+  budget?: string;
+  visitNotes?: string;
+  extras?: string;
+  /** Who looks after the request: your agent (unless false: you do, and the agent stays out of it) */
+  agent?: boolean;
+  /** How many quotes you want: the vendors ticked (askPros), then new ones your agent finds for the rest */
+  howMany?: number;
   askPros?: string[];
   /** The price agreed, when it's booked directly */
   price?: number;
-  /** Review change: made by a task's Request Quotes and not saved yet (no Save Draft or Continue): it isn't listed and isn't
-   *  linked to its task, so leaving New Project any way (Back, the breadcrumb, the menu) leaves nothing behind */
-  unsaved?: boolean;
   updated: number;
 };
+
+/** What Request Quotes asks you to put in order (pick up to three) */
+export const QUOTE_FACTORS = ['Price', 'Quality of Work', 'Warranty', 'Timeline', 'Responsiveness', 'Reviews and Experience', 'Licensed and Insured'];
 
 const KEY = 'hc-owner-jobs';
 const DONE_KEY = 'hc-owner-done-tasks';
@@ -66,12 +77,9 @@ function writeJson(key: string, value: unknown) {
   signal.emit();
 }
 
-/** Newest first; not the unsaved ones */
-export const getOwnerJobs = () =>
-  readJson<OwnerJob[]>(KEY, [])
-    .filter((j) => !j.unsaved)
-    .sort((a, b) => b.updated - a.updated);
-/** One job by id (an unsaved one too: New Project opens it) */
+/** Newest first */
+export const getOwnerJobs = () => readJson<OwnerJob[]>(KEY, []).sort((a, b) => b.updated - a.updated);
+/** One job by id */
 export const getOwnerJob = (id: string | null) => (id ? readJson<OwnerJob[]>(KEY, []).find((j) => j.id === id) : undefined);
 
 /** Adds the job, or updates it when its id is already saved; returns the saved job */
@@ -89,14 +97,6 @@ export function saveOwnerJob(job: Omit<OwnerJob, 'id' | 'updated'> & { id?: stri
 export const BOOK_VISIT_KEY = 'hc-owner-book-visit';
 export const saveBookedJob = (b: { title: string; item: string; proId: string; proName: string; visit: string; tracker?: boolean; direct?: boolean; price?: number }) =>
   saveOwnerJob({ ...b, description: '', room: '', roomItem: '', base: 'from=jobs', needBy: '', home: [], urgency: 0, quoteWindow: 0, stage: 'booked' });
-
-/** Review change: a draft started by a task's Request Quotes and then cancelled is taken away (and so is its link on the task) */
-export function removeOwnerJob(id: string) {
-  writeJson(
-    KEY,
-    getOwnerJobs().filter((j) => j.id !== id),
-  );
-}
 
 export function updateOwnerJob(id: string, changes: Partial<OwnerJob>) {
   writeJson(

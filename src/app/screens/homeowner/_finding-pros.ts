@@ -144,7 +144,7 @@ export const morePros: Outreach[] = [
  * Each trade has its own invented pros (not real companies); their quotes, ranking and status follow the AC list, with
  * prices scaled to the task (so the lowest, median and highest stay in the same places). AC tasks keep the AC pros.
  */
-type TradeKey = 'dryer-vent' | 'appliance' | 'pool' | 'electrical' | 'plumbing' | 'roof' | 'irrigation' | 'garage' | 'handyman';
+type TradeKey = 'dryer-vent' | 'appliance' | 'pool' | 'electrical' | 'plumbing' | 'roof' | 'irrigation' | 'garage' | 'handyman' | 'pest' | 'landscaping';
 const TRADES: Record<TradeKey, { label: string; included: string; names: string[] }> = {
   'dryer-vent': {
     label: 'Dryer vents',
@@ -190,6 +190,16 @@ const TRADES: Record<TradeKey, { label: string; included: string; names: string[
     label: 'Handyman',
     included: 'ladder work included',
     names: ['Handy Saguaro', 'Fixwise Home Services', 'Two Coyotes Handyman', 'Mesquite Handy Co.', 'Tidy Fix Phoenix', 'Brickyard Handyman', 'Sunset Home Helpers'],
+  },
+  pest: {
+    label: 'Pest control',
+    included: '30-day return visit included',
+    names: ['Desert Shield Pest', 'Gila Pest Defense', 'Dune Bug Control', 'Copper Canyon Pest', 'Sundown Pest Co.', 'Barrel Cactus Pest', 'Monsoon Pest Pros'],
+  },
+  landscaping: {
+    label: 'Landscaping',
+    included: 'haul-away included',
+    names: ['Palo Verde Yards', 'Agave Landscape Co.', 'Sagewood Yard Care', 'Ironwood Tree & Yard', 'Creosote Landscapes', 'Desert Willow Gardens', 'Mesa Green Yards'],
   },
 };
 
@@ -250,10 +260,25 @@ const WORK_TRADES: [RegExp, TradeKey | 'hvac', number][] = [
   [/\b(roof|gutters?|shingles?)\b/i, 'roof', 225],
   [/\bgarage\b/i, 'garage', 189],
   [/\b(pool|spa)\b/i, 'pool', 99],
+  [/\b(pests?|ants|roach(es)?|termites?|scorpions?|rodents?|mice|rats|bees|wasps)\b/i, 'pest', 115],
+  [/\b(landscap\w*|lawn|yard|trees?|hedges?|gravel)\b/i, 'landscaping', 180],
 ];
-export function prosForWork(title: string, taskId: string | null) {
-  if (taskId && TASK_JOBS[taskId]) return prosForTask(taskId);
-  const [, trade, price] = WORK_TRADES.find(([re]) => re.test(title)) ?? [null, 'handyman' as TradeKey, 120];
+/** The kind of work (Request Quotes' categories) each trade is */
+const TRADE_CATEGORY: Record<TradeKey | 'hvac', string> = { hvac: 'HVAC', plumbing: 'Plumbing', electrical: 'Electrical', appliance: 'Appliances', roof: 'Roofing', pest: 'Pest control', landscaping: 'Landscaping', irrigation: 'Landscaping', handyman: 'Handyman', garage: 'Handyman', 'dryer-vent': 'Appliances', pool: 'Other' };
+const CATEGORY_TRADE: Record<string, TradeKey | 'hvac'> = { HVAC: 'hvac', Plumbing: 'plumbing', Electrical: 'electrical', Appliances: 'appliance', Roofing: 'roof', 'Pest control': 'pest', Landscaping: 'landscaping', Handyman: 'handyman' };
+const tradeInWords = (words: string) => WORK_TRADES.find(([re]) => re.test(words));
+/** Review change (simpler Request Quotes): the kind of work the words point to ('' when they don't say) */
+export function categoryForWords(words: string) {
+  const found = tradeInWords(words);
+  return found ? TRADE_CATEGORY[found[1]] : /\b(doors?|shelf|shelves|drywall|fence|hinge|handyman|mount|paint\w*)\b/i.test(words) ? 'Handyman' : '';
+}
+/** `category`: the kind of work picked on the request, which wins over the words when they don't agree */
+export function prosForWork(title: string, taskId: string | null, category?: string) {
+  const picked = category ? CATEGORY_TRADE[category] : undefined;
+  const agrees = (t: TradeKey | 'hvac') => !picked || TRADE_CATEGORY[t] === category;
+  if (taskId && TASK_JOBS[taskId] && agrees(TASK_JOBS[taskId].trade)) return prosForTask(taskId);
+  const found = tradeInWords(title);
+  const [trade, price] = found && agrees(found[1]) ? [found[1], found[2]] : [picked ?? ('handyman' as const), 140];
   if (trade === 'hvac') return { outreach, morePros, job: title };
   return { ...tradePros(trade, title, price), job: title };
 }

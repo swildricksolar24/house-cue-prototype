@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Input } from '../../../components/Input/Input';
 import { itemPlaces } from '../../data/sample';
@@ -7,7 +8,7 @@ import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
 import { ListPicker, makeDetails } from './_form-details';
 import { categoryOf, knownVendors, vendorOptions } from './_known-vendors';
 import { CategoryChips, PROJECT_CATEGORIES } from './_project-dialog';
-import { saveProjectEdit } from './_project-edits';
+import { saveProjectEdit, type ProjectEdit } from './_project-edits';
 import { NotesAndAttachments } from './_task-attachments';
 import { ChoiceChips, DueChips, TitleField } from './_task-fields';
 import { dayLabel, SYSTEM_NAMES, WEEKDAYS_SHORT } from './_tasks';
@@ -17,7 +18,17 @@ import './_add-project-dialog.css';
  * Review change (Add Project): a project for work with a vendor you've already picked, so there's no quote behind it. It
  * needs only its name and the vendor: one from your list or HouseCue, or one of your own by name. The visit and the
  * agreed price can wait. Without a vendor, Request Quotes takes what's typed so far to the request form.
+ * Review change (Convert to Project, a task's Actions): with `task` it asks only who's doing the work, the visit and the
+ * price; the name, place, details and files come from the task, and the project stays linked to it.
  */
+export type FromTask = {
+  /** The task as a job (its request draft, when one was started: that draft becomes the project) */
+  job: Omit<OwnerJob, 'id' | 'updated'> & { id?: string };
+  /** The task's own files and priority */
+  edit: ProjectEdit;
+};
+/** What Convert to Project asks */
+const TASK_FIELDS = ['own', 'vendor', 'contact', 'date', 'time', 'price'];
 type Detail = 'room' | 'description' | 'extras';
 const details = makeDetails<Detail>([
   { key: 'room', label: 'Room or Appliance', cleared: '' },
@@ -34,17 +45,24 @@ export const amountError = (s: string) => (readAmount(s) > 0 ? undefined : 'Ente
 
 const BLANK: Omit<OwnerJob, 'id' | 'updated' | 'title' | 'stage'> = { item: '', description: '', room: '', roomItem: '', base: 'from=jobs', needBy: '', home: [], urgency: 0, quoteWindow: 0 };
 
-export function AddProjectDialog({ onAdded, onQuotes, onCancel }: { onAdded: (id: string) => void; /** No vendor yet: on to Request Quotes, with a draft holding what was typed (none when nothing was) */ onQuotes: (draftId?: string) => void; onCancel: () => void }) {
+export function AddProjectDialog({ task, onAdded, onQuotes, onCancel }: { task?: FromTask; onAdded: (id: string) => void; /** No vendor yet: on to Request Quotes, with what was typed (its search) */ onQuotes: (typed: string) => void; onCancel: () => void }) {
   const fresh = useNewUser() === 'homeowner';
   const vendors = knownVendors(fresh);
   const options = vendorOptions(fresh);
   const places = [...itemPlaces, ...SYSTEM_NAMES(fresh)].map((p) => ({ value: p, label: p }));
   const tradeOf = (name: string) => categoryOf(vendors.find((x) => x.name === name)?.trade);
 
+  // Convert to Project starts at Vendor (the dialog itself starts at the first box to type in, Agreed Price here)
+  const converting = !!task;
+  useEffect(() => {
+    if (converting) document.querySelector<HTMLElement>('[role=dialog] .hc-addproj-vendor button, [role=dialog] .hc-addproj-vendor input')?.focus();
+  }, [converting]);
+
   const toQuotes = (v: Record<string, string>) => {
-    const text = [v.title, v.description].map((x) => (x ?? '').trim()).filter(Boolean).join('. ');
-    if (!text) return onQuotes();
-    onQuotes(saveOwnerJob({ ...BLANK, title: (v.title ?? '').trim() || 'New request', description: text, stage: 'draft', unsaved: true }).id);
+    if (task) return onQuotes('');
+    const typed = new URLSearchParams();
+    for (const [k, from] of [['title', 'title'], ['describe', 'description'], ['category', 'category']]) if ((v[from] ?? '').trim()) typed.set(k, v[from].trim());
+    onQuotes(typed.toString());
   };
 
   const fields: FormDialogField[] = [
@@ -167,21 +185,18 @@ export function AddProjectDialog({ onAdded, onQuotes, onCancel }: { onAdded: (id
 
   return (
     <FormDialog
-      title="Add Project"
-      description="For work with a vendor you’ve already picked."
-      submitLabel="Add Project"
+      title={task ? 'Convert to Project' : 'Add Project'}
+      description={task ? `Who’s handling “${task.job.title}”? Its details and files come with it, and the task stays linked.` : 'For work with a vendor you’ve already picked.'}
+      submitLabel={task ? 'Convert to Project' : 'Add Project'}
       width="wide"
-      fields={fields}
+      fields={task ? fields.filter((f) => TASK_FIELDS.includes(f.key)) : fields}
       values={{ title: '', own: '', vendor: '', contact: '', category: '', date: '', time: '', price: '', room: '', description: '', extras: '', more: '' }}
       onSave={(v) => {
         const room = v.room === 'None' ? '' : (v.room ?? '');
         // A name typed in that's one of ours is that vendor
         const listed = vendors.find((x) => x.name.toLowerCase() === v.vendor.toLowerCase());
         const j = saveOwnerJob({
-          ...BLANK,
-          title: v.title,
-          item: room,
-          description: v.description ?? '',
+          ...(task ? { ...task.job, askPros: undefined } : { ...BLANK, title: v.title, item: room, description: v.description ?? '' }),
           stage: 'booked',
           direct: true,
           added: true,
@@ -191,7 +206,8 @@ export function AddProjectDialog({ onAdded, onQuotes, onCancel }: { onAdded: (id
           visit: v.date ? [longDay(v.date), v.time].filter(Boolean).join(', ') : undefined,
           price: v.price ? readAmount(v.price) : undefined,
         });
-        saveProjectEdit(j.id, { category: v.category || undefined, room: room || undefined, description: v.description || undefined, extras: v.extras || undefined });
+        if (task) saveProjectEdit(j.id, { ...task.edit, category: tradeOf(listed?.name ?? '') || undefined });
+        else saveProjectEdit(j.id, { category: v.category || undefined, room: room || undefined, description: v.description || undefined, extras: v.extras || undefined });
         onAdded(j.id);
       }}
       onCancel={onCancel}

@@ -41,7 +41,7 @@ export const EXPLAINERS = {
   'task-history': 'Every time it’s been done, skipped or put off, and every change to it.',
   'task-subtasks': 'Jobs that have to be done before this task is. Each is a task of its own, with its own date, steps and notes; tick it off, open it, or delete it if it’s no longer needed. This task can’t be marked done until every subtask is, and a repeating task’s subtasks come back with it each time.',
   'task-steps': 'What doing it yourself involves, and how to stay safe: videos and manuals that show how, then each step to tick as you go. A step can point to the moment in a video or the page of a manual that covers it.',
-  'quote-about': 'What the pros were told: the problem, where it is, when you need it and what you’d like to spend. Change it with the pencil.',
+  'quote-about': 'What the pros were told: what you need, what matters most to you, what it’s linked to, and when you need it. Change it with the pencil.',
   'quote-vendors': 'Every pro your request went to, and whether they’ve quoted.',
   'quote-advice': 'What similar work usually costs in your area, so you can tell if a quote is high or low.',
   'quote-confirmations': 'Everything you approved for this quote and when: details shared, estimate visits and your final choice.',
@@ -50,7 +50,7 @@ export const EXPLAINERS = {
   'project-money': 'Your money never goes straight to the pro. It’s held on your card when you book, paid when you sign off, and the last 10% waits 30 days.',
   'quote-compare': 'Every quote side by side: price, what’s in and out, warranty, when they can come and what HouseCue checked. Best marks the strongest on each row.',
   'project-checklist': 'The work from the quote you chose. The pro marks each item done with a photo; you verify it or flag it. Payment waits until you sign off.',
-  'task-actions': 'Everything you can do with this task: mark it done, put it off, change when it comes back, link it, order its part, or hand it to a pro.',
+  'task-actions': 'Everything you can do with this task: mark it done, put it off, change when it comes back, link it, order its part, get quotes, or make it a project with a vendor you’ve picked.',
   'record-notes': 'What to remember about it, like a paint color, a part number or who to call. Tick Pop-up to see a note each time you open the page.',
   'task-notes': 'What to remember next time, like the filter size, the part number or who to call.',
   // Fields

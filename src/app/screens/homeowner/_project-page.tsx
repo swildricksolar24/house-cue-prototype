@@ -802,7 +802,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <EditProjectDialog
             id={p.id}
             fresh={fresh}
-            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, description: p.description, home: edit?.home ?? [], extras: edit?.extras ?? '' }}
+            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, description: p.description, home: edit?.home ?? [], extras: edit?.extras ?? p.extras ?? '' }}
             price={p.added ? { value: p.price ? String(p.price) : '', onChange: (n) => updateOwnerJob(p.id, { price: n }) } : undefined}
             onDone={(m) => (close(), say(m))}
             onCancel={close}

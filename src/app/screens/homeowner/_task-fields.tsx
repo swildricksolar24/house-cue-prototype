@@ -21,17 +21,18 @@ import './_task-fields.css';
  * - PriorityMark: the dot, red for High, blue for Normal, dark grey for Low, on every task
  */
 
-export function TitleField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+/** `name`, `placeholder` and `missing`: its words on another form (Request Quotes) */
+export function TitleField({ value, onChange, error, name = 'What needs doing', placeholder = 'What needs doing?', missing = 'Say what needs doing.' }: { value: string; onChange: (v: string) => void; error?: string; name?: string; placeholder?: string; missing?: string }) {
   const id = useId();
   return (
     <div className="hc-task-title">
       <label htmlFor={id} className="hc-visually-hidden">
-        What needs doing
+        {name}
       </label>
       <input
         id={id}
         className="hc-task-title__input"
-        placeholder="What needs doing?"
+        placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error}
@@ -40,7 +41,7 @@ export function TitleField({ value, onChange, error }: { value: string; onChange
       />
       {error && (
         <p id={`${id}-error`} className="hc-small hc-task-title__error">
-          Say what needs doing.
+          {missing}
         </p>
       )}
     </div>

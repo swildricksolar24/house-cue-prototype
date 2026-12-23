@@ -14,13 +14,14 @@ import { useDemoActions } from '../../prototype/DemoTools';
 import { useNewUser } from '../../prototype/newUser';
 import { getOwnerJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { openRequestQuotes } from '../../prototype/requestQuotes';
 import { FormDialog } from '../../shells/EditDialog';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { plural } from '../../format';
 import { PageTabs, type PageTab } from './_page-tabs';
-import { projectMoney as money, QUOTE_PHASES, setProjectState, type Project, type ProjectQuote } from './_project-data';
+import { proDetails, projectMoney as money, QUOTE_PHASES, setProjectState, type Project, type ProjectQuote } from './_project-data';
 import { EditProjectDialog } from './_project-dialog';
 import { useProjectEdits } from './_project-edits';
 import {
@@ -94,7 +95,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const received = p.quotes.filter((q) => q.price && q.status !== 'waiting');
   const inQuotes = received.filter((q) => q.status !== 'declined');
   const waiting = p.quotes.filter((q) => q.status === 'waiting');
-  const pick = agentPick(p.quotes);
+  // Handled by you (Request Quotes, Who Gets It): the agent stays out, so no pick and no advice
+  const self = p.selfRun;
+  const pick = self ? null : agentPick(p.quotes, p.priorities);
+  const job = getOwnerJob(p.id);
   const estimates = p.mine.estimates ?? {};
   const phase = p.isQuote ? (inQuotes.length ? 1 : 0) : 2;
   const asked = p.phase >= 1 || !p.isQuote;
@@ -105,12 +109,14 @@ export function QuotePage({ project: raw }: { project: Project }) {
   useDemoActions(open && waiting.length ? [{ label: 'Quotes Arrive', onClick: () => (set((s) => ({ ...s, arrived: true })), say(`${plural(waiting.length, 'more quote')} came in.`)) }] : []);
 
   /* ---- What you can do ---- */
+  // One you made opens in the form it was made with; a sample one (or one already changed the old way) in Edit Request
+  const editRequest = () => (job?.howMany && !edit ? openRequestQuotes(`job=${p.id}`) : setDialog('edit'));
   const startChoose = (q: ProjectQuote) => (setPicked(q), setDialog('choose'));
   const getMore = () => (set((s) => ({ ...s, arrived: false, moreQuotes: Math.min(3, (s.moreQuotes ?? 0) + 1) })), say('Asked one more pro to quote.'));
   const declineQuote = (q: ProjectQuote) => (set((s) => withLog({ ...s, declinedQuotes: [...(s.declinedQuotes ?? []), q.pro] }, `You declined ${q.pro}’s quote`, money(q.price!))), say(`Declined ${q.pro}’s quote. We’ll let them know.`));
   const undoDecline = (q: ProjectQuote) => (set((s) => withLog({ ...s, declinedQuotes: (s.declinedQuotes ?? []).filter((n) => n !== q.pro) }, `You took back declining ${q.pro}’s quote`)), say(`${q.pro}’s quote is open again.`));
   const approve = () => (
-    set((s) => withLog({ ...s, approved: true, declined: false }, 'You approved getting quotes', 'Your request goes to 3 pros: what’s wrong, your photos, the room and when you’re home. Not your phone number, gate code or full address.')),
+    set((s) => withLog({ ...s, approved: true, declined: false }, 'You approved getting quotes', 'Your request goes to 3 pros: what’s wrong, your photos and when you’re home. Not your phone number, gate code or full address.')),
     say('Approved. Your agent is asking 3 pros for quotes.')
   );
   /** The one confirmation: the vendor is booked, the quote closes and the project starts, with everything carried over */
@@ -154,10 +160,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
       return {
         icon: 'quote',
         tone: 'wait',
-        title: waiting.length ? `Your agent asked ${plural(waiting.length, 'pro')} for quotes` : 'No quotes left to choose from',
+        title: waiting.length ? `${self ? 'You' : 'Your agent'} asked ${plural(waiting.length, 'pro')} for quotes` : 'No quotes left to choose from',
         body: waiting.length ? <>Quotes usually come in within a day. We’ll tell you when they do.</> : <>Ask more pros, or add one you know.</>,
         main: { label: 'Add a Pro You Know', onClick: () => setDialog('invite') },
-        second: { label: 'Get More Quotes', onClick: getMore },
+        second: self ? undefined : { label: 'Get More Quotes', onClick: getMore },
       };
     return {
       icon: 'quote',
@@ -168,7 +174,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
           Your agent recommends <strong>{pick.pick.pro}</strong> at {money(pick.pick.price!)}: {pick.why[0]}.{waiting.length > 0 && ` Still waiting on ${waiting.length}${p.quotesDue ? `, due ${p.quotesDue}` : ''}.`}
         </>
       ) : (
-        'Compare them side by side and choose one.'
+        <>Compare them side by side and choose one.{waiting.length > 0 && ` Still waiting on ${waiting.length}${p.quotesDue ? `, due ${p.quotesDue}` : ''}.`}</>
       ),
       main: { label: 'Compare Quotes', onClick: () => goTab('compare') },
       second: pick && pick.pick.trust.background !== 'running' ? { label: `Choose ${pick.pick.pro}`, onClick: () => startChoose(pick.pick) } : undefined,
@@ -180,14 +186,14 @@ export function QuotePage({ project: raw }: { project: Project }) {
   /* ---- Top ---- */
   const status = chosen ? { label: 'Vendor Chosen', tone: 'success' as const } : { label: p.status, tone: p.tone };
   const pill = <StatusPill label={status.label} tone={status.tone} />;
-  const pencil = open && <Button variant="tertiary" size="small" icon="edit" aria-label="Edit request" title="Edit request" className="hc-proj-pencil" onClick={() => setDialog('edit')} />;
+  const pencil = open && <Button variant="tertiary" size="small" icon="edit" aria-label="Edit request" title="Edit request" className="hc-proj-pencil" onClick={editRequest} />;
   const strip = (
     <Strip
       mobile={mobile}
       items={[
         ['quote', 'Quotes', asked ? `${received.length} of ${Math.max(p.quotes.length, p.quotesAsked)} in` : 'Not asked yet', waiting.length && open && asked ? `Waiting on ${waiting.length}` : undefined],
         ['dollar-sign', chosen ? 'Price' : 'Prices', chosen ? money(chosen.price ?? 0) : inQuotes.length ? (lowest === highest ? money(lowest) : `${money(lowest)}–${money(highest)}`) : '—', p.budget ? `Budget: ${p.budget.charAt(0).toLowerCase()}${p.budget.slice(1)}` : undefined],
-        chosen ? ['account', 'Vendor', chosen.pro, [chosen.rating && `★ ${chosen.rating}`, chosen.trade].filter(Boolean).join(' · ')] : ['agent', 'Agent’s Pick', pick?.pick.pro ?? 'When quotes are in', pick ? money(pick.pick.price!) : undefined],
+        chosen ? ['account', 'Vendor', chosen.pro, [chosen.rating && `★ ${chosen.rating}`, chosen.trade].filter(Boolean).join(' · ')] : self ? ['account', 'Handled By', 'You', 'You answer and follow up'] : ['agent', 'Agent’s Pick', pick?.pick.pro ?? 'When quotes are in', pick ? money(pick.pick.price!) : undefined],
         ['clock', p.needBy ? 'Needed By' : 'Requested', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
       ]}
     />
@@ -216,9 +222,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
     declined: { label: 'Declined', tone: 'neutral' },
   };
   const requestCard = (
-    <AboutCard p={p} title="Your Request" explainer="quote-about" number={ref} extras={edit?.extras} mobile={mobile}>
+    <AboutCard p={p} quote title="Your Request" explainer="quote-about" number={ref} extras={edit?.extras} mobile={mobile}>
       <Field label="Needed By" value={p.needBy ? dayLabel(p.needBy, true) : 'No date set'} />
       <Field label="Budget" value={p.budget ?? 'Not set'} />
+      {job && <Field label="Handled By" value={self ? 'You' : 'Your agent'} />}
     </AboutCard>
   );
   const vendorsCard = (
@@ -231,9 +238,11 @@ export function QuotePage({ project: raw }: { project: Project }) {
         </ExplainedTitle>
         {open && asked && (
           <div className="hc-proj-row">
-            <Button variant="tertiary" size="small" leadingIcon="plus" onClick={getMore}>
-              Get More Quotes
-            </Button>
+            {!self && (
+              <Button variant="tertiary" size="small" leadingIcon="plus" onClick={getMore}>
+                Get More Quotes
+              </Button>
+            )}
             <Button variant="tertiary" size="small" leadingIcon="account" onClick={() => setDialog('invite')}>
               Add a Pro You Know
             </Button>
@@ -260,7 +269,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
               </span>
               <StatusPill label={QUOTE_WORD[q.status].label} tone={QUOTE_WORD[q.status].tone} />
               {q.status === 'waiting' && open ? (
-                <Button variant="tertiary" size="small" onClick={() => say(`Nudged ${q.pro}. Your agent will follow up too.`)}>
+                <Button variant="tertiary" size="small" onClick={() => say(`Nudged ${q.pro}.${self ? '' : ' Your agent will follow up too.'}`)}>
                   Nudge
                 </Button>
               ) : (
@@ -277,10 +286,13 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const noteTarget = { kind: 'project' as const, id: p.id, name: p.title };
   const actionRows: ActionRow[] = open
     ? [
-        ...(asked ? [{ label: 'Get More Quotes', icon: 'plus' as IconName, onClick: getMore }, { label: 'Add a Pro You Know', icon: 'account' as IconName, onClick: () => setDialog('invite') }] : []),
-        ...(asked ? [{ label: 'See the Agent’s Advice', icon: 'agent' as IconName, onClick: () => goTab('advice') }] : []),
+        ...(asked && !self ? [{ label: 'Get More Quotes', icon: 'plus' as IconName, onClick: getMore }] : []),
+        ...(asked ? [{ label: 'Add a Pro You Know', icon: 'account' as IconName, onClick: () => setDialog('invite') }] : []),
+        // Who handles it can change while it's open
+        ...(job && asked ? [{ label: self ? 'Let My Agent Handle It' : 'Handle It Myself', icon: (self ? 'agent' : 'account') as IconName, onClick: () => (updateOwnerJob(p.id, { agent: self }), say(self ? 'Your agent has it from here: it answers vendors, follows up and compares the quotes.' : 'It’s yours now. You answer the vendors and follow up; your agent stays out.')) }] : []),
+        ...(asked && !self ? [{ label: 'See the Agent’s Advice', icon: 'agent' as IconName, onClick: () => goTab('advice') }] : []),
         ...(!p.mine.photo ? [{ label: 'Add a Photo', icon: 'plus' as IconName, onClick: () => (set((s) => ({ ...s, photo: true })), say('Photo added. The pros you asked can see it.')) }] : []),
-        { label: 'Edit Request', icon: 'edit', onClick: () => setDialog('edit') },
+        { label: 'Edit Request', icon: 'edit', onClick: editRequest },
         ...(asked ? [{ label: 'Cancel Request', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
       ]
     : [];
@@ -347,6 +359,11 @@ export function QuotePage({ project: raw }: { project: Project }) {
         Choose
       </Button>
     );
+  /** The rows about what you said matters most: "Your #1" */
+  const yours = (...factors: string[]) => {
+    const at = p.priorities.findIndex((f) => factors.includes(f));
+    return at < 0 ? null : <span className="hc-rq-yours hc-small-bold">Your #{at + 1}</span>;
+  };
   const compareTable = compared.length > 0 && (
     <div className="hc-proj-cmp-wrap" tabIndex={0} role="region" aria-label="Quotes side by side">
       <table className="hc-proj-cmp">
@@ -370,7 +387,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Price</th>
+            <th scope="row">Price{yours('Price')}</th>
             {compared.map((q) => cell(q.id, <><span className="hc-h4">{money(q.price!)}</span>{q.revisedFrom && <span className="hc-small hc-muted"> was <s>{money(q.revisedFrom)}</s></span>}</>, q.price === bestPrice))}
           </tr>
           <tr>
@@ -417,11 +434,11 @@ export function QuotePage({ project: raw }: { project: Project }) {
             ))}
           </tr>
           <tr>
-            <th scope="row">Warranty</th>
+            <th scope="row">Warranty{yours('Warranty')}</th>
             {compared.map((q) => cell(q.id, <span className="hc-small">{q.warranty}</span>, q.warrantyMonths === bestWarranty))}
           </tr>
           <tr>
-            <th scope="row">Earliest visit</th>
+            <th scope="row">Earliest visit{yours('Timeline')}</th>
             {compared.map((q) => cell(q.id, <span className="hc-small">{q.earliest ?? '—'}<br /><span className="hc-muted">Takes {q.duration}</span></span>, whenRank(q.earliest) === bestWhen))}
           </tr>
           <tr>
@@ -433,13 +450,23 @@ export function QuotePage({ project: raw }: { project: Project }) {
             ))}
           </tr>
           <tr>
-            <th scope="row">Checked by HouseCue</th>
+            <th scope="row">Checked by HouseCue{yours('Licensed and Insured')}</th>
             {compared.map((q) => cell(q.id, <TrustRow trust={q.trust} inNetwork={q.inNetwork} />, trustScore(q) === bestTrust))}
           </tr>
           <tr>
-            <th scope="row">Reviews</th>
+            <th scope="row">Reviews{yours('Reviews and Experience', 'Quality of Work')}</th>
             {compared.map((q) => cell(q.id, <span className="hc-small"><span className="hc-proj-stars">★ {q.rating ?? '—'}</span> · {q.reviews} reviews<br /><span className="hc-muted">{q.tier}{q.nearbyJobs ? ` · ${q.nearbyJobs} job${q.nearbyJobs === 1 ? '' : 's'} near you` : ''}</span></span>, (q.rating ?? 0) === bestRating))}
           </tr>
+          {p.priorities.includes('Responsiveness') && (
+            <tr>
+              <th scope="row">Replies{yours('Responsiveness')}</th>
+              {compared.map((q) => (
+                <td key={q.id}>
+                  <span className="hc-small">{proDetails(q.pro).replies || '—'}</span>
+                </td>
+              ))}
+            </tr>
+          )}
           <tr>
             <th scope="row">Things to check</th>
             {compared.map((q) => {
@@ -513,7 +540,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
             Compare Quotes
           </h2>
         </ExplainedTitle>
-        {open && asked && (
+        {open && asked && !self && (
           <Button variant="tertiary" size="small" leadingIcon="plus" onClick={getMore}>
             Get More Quotes
           </Button>
@@ -535,7 +562,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
           })}
         </fieldset>
       )}
-      {compareTable || <p className="hc-medium hc-muted">{asked ? 'No quotes yet. Your agent will tell you when they come in.' : 'Approve the request to get quotes.'}</p>}
+      {compareTable || <p className="hc-medium hc-muted">{asked ? 'No quotes yet. We’ll tell you when they come in.' : 'Approve the request to get quotes.'}</p>}
       {comparable.length > 1 && <p className="hc-small hc-muted">Best marks the strongest on each row.</p>}
     </Card>
   );
@@ -563,7 +590,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
             <h2 id="hc-proj-pick-title" className="hc-large-bold">
               {pick ? `${chosen ? 'Your agent recommended' : 'Your agent recommends'} ${pick.pick.pro}, ${money(pick.pick.price!)}` : 'Your agent will pick one when quotes are in'}
             </h2>
-            <p className="hc-medium">{pick ? `Because they’re ${pick.why.join(', ')}.` : 'It weighs price, checks, warranty, reviews and how soon they can come.'}</p>
+            <p className="hc-medium">{pick ? `Because they’re ${pick.why.join(', ')}.` : 'It weighs price, checks, warranty, reviews and how soon they can come.'}{p.priorities.length > 0 && ` It put what you said matters most first: ${p.priorities.join(', ')}.`}</p>
             {p.agentNote && open && <p className="hc-small hc-muted">{p.agentNote}</p>}
           </div>
         </div>
@@ -673,7 +700,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const tabs: PageTab[] = [
     { id: 'request', label: 'Your Request', content: requestTab },
     { id: 'compare', label: 'Compare', count: comparable.length || undefined, content: compareTab },
-    { id: 'advice', label: 'Agent’s Advice', content: adviceTab },
+    ...(self ? [] : [{ id: 'advice', label: 'Agent’s Advice', content: adviceTab }]),
     { id: 'messages', label: 'Messages', count: convos.length || undefined, content: messagesTab },
     { id: 'confirmations', label: 'Confirmations', count: p.confirmations.length || undefined, content: confirmationsTab },
   ];
@@ -689,7 +716,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
             id={p.id}
             quote
             fresh={fresh}
-            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', budget: p.budget ?? '', room: p.room === '—' ? '' : p.room, description: p.description, home: edit?.home ?? [], extras: edit?.extras ?? '' }}
+            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', budget: p.budget ?? '', room: '', description: p.description, home: edit?.home ?? [], extras: edit?.extras ?? '' }}
             onDone={(m) => (close(), say(m))}
             onCancel={close}
           />

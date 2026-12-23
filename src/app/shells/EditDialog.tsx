@@ -91,7 +91,7 @@ type FormDialogProps = {
    *  with nothing showing is left out (e.g. Add Task: What, Who and Where, Linked To, When, More) */
   sectionsLayout?: 'columns' | 'cards';
   /** An extra button at the start of the button row, e.g. a red "Remove Lorraine" (review change) */
-  extraAction?: { label: string; onClick: () => void; variant?: 'destructive' | 'secondary' };
+  extraAction?: { label: string; /** Given what's in the form now (Save Draft) */ onClick: (values: Record<string, string>) => void; variant?: 'destructive' | 'secondary' };
   /** Review change: a line at the start of the button row saying what will be saved, from the current values (e.g. Add
    *  Task's "Task · Due Mon, Nov 23 · Every month · High priority") */
   summary?: (values: Record<string, string>) => ReactNode;
@@ -326,7 +326,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
               variant={extraAction.variant ?? 'destructive'}
               fullWidth={device === 'mobile'}
               className="hc-edit-dialog__extra"
-              onClick={extraAction.onClick}
+              onClick={() => extraAction.onClick(draft)}
             >
               {titleCase(extraAction.label)}
             </Button>

@@ -178,4 +178,7 @@
 .hc-edit-dialog__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--hc-space-2); margin: 0 auto 0 0; min-width: 0; color: var(--hc-text-muted); }
 .hc-edit-dialog__actions:has(> .hc-edit-dialog__summary) { align-items: center; }
 .hc-edit-dialog--mobile .hc-edit-dialog__actions > .hc-edit-dialog__summary { flex-basis: 100%; }
+/* With a third button (Save Draft) it has its own row above them */
+.hc-edit-dialog__actions:has(> .hc-edit-dialog__extra):has(> .hc-edit-dialog__summary) { flex-wrap: wrap; }
+.hc-edit-dialog__actions:has(> .hc-edit-dialog__extra) > .hc-edit-dialog__summary { flex-basis: 100%; }
 .hc-edit-dialog__summary-pri { display: inline-flex; align-items: center; gap: var(--hc-space-1); }

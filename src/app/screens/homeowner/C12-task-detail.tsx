@@ -62,8 +62,9 @@ import {
 } from './_tasks';
 import { agoText, alertsSub, CallProDialog, DayDialog, downloadEvent, FactsList, factsOf, FOLLOW_PAST, FOLLOW_WORD, followByLabel, LatestReply, MessageProDialog, msgDay, StepsDialog, useFollowUp, waitingWord } from './_task-kinds';
 import { openConvoDock } from '../../messages/dockStore';
-import { getOwnerJobs, saveOwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJobs } from '../../prototype/ownerJobs';
 import { ownerJobHref } from './_owner-jobs';
+import { AddProjectDialog, type FromTask } from './_add-project-dialog';
 import { PriorityMark, TYPES as TYPE_CHOICES } from './_task-fields';
 import { AttachmentsEditor, fromFile } from './_task-attachments';
 import { NotesPopup, RecordNotes } from './_record-notes';
@@ -250,7 +251,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const { tasks, all } = useTasks();
   const linkables = useLinkables(params.get('task') ?? 'hvac-filter');
   useMessagesChanged();
-  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'call' | 'steps' | 'renew' | 'pay' | 'provider' | 'cost' | 'subtask' | null>(null);
+  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'call' | 'steps' | 'renew' | 'pay' | 'provider' | 'cost' | 'subtask' | 'convert' | null>(null);
   // Review change (follow-ups): "Not yet" on the pro's answer hides it until they write again
   const [notYet, setNotYet] = useState<string | null>(null);
   // Review change: which field Edit Task opens at (an item under the title), or the top (the pencil)
@@ -336,11 +337,10 @@ function TaskPage({ t }: { t: TaskT }) {
   const allTicked = total > 0 && ticked === total;
   const docCount = t.attachments.length + stepFiles.all.length;
   // Review change (quotes and projects are separate): Request Quotes (was both Get a Pro and Make It a Project, which now
-  // do the same): a quote request filled in with the task's steps, notes and links; the task links to it. Cancel on that
-  // page (?made=1) takes the draft away, so the link goes too. A draft already started for this task opens again
-  const requestQuotes = () => {
-    const started = getOwnerJobs().find((j) => j.task === id && j.stage === 'draft');
-    if (started) return navigate(ownerJobHref(started, 'plan'));
+  // do the same): the Request Quotes pop-up, filled in from the task (_request-quotes.tsx); the task links to it once it's
+  // sent or saved as a draft. A draft already started for this task opens again
+  const startedDraft = () => getOwnerJobs().find((j) => j.task === id && j.stage === 'draft');
+  const jobFromTask = (): FromTask['job'] => {
     const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === (t.system || '').toLowerCase());
     const others = t.links.filter((l) => l !== applianceLink);
     const description = [
@@ -350,8 +350,12 @@ function TaskPage({ t }: { t: TaskT }) {
     ]
       .filter(Boolean)
       .join('\n\n');
-    const job = saveOwnerJob({ title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: `task=${id}${origin.carry}`, needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft', unsaved: true });
-    navigate(`${ownerJobHref(job, 'plan')}&made=1`);
+    return { title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: `task=${id}${origin.carry}`, needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft' };
+  };
+  const requestQuotes = () => {
+    setDialog(null);
+    const started = startedDraft();
+    flow.go('C13', `?task=${id}${origin.carry}${started ? `&job=${started.id}` : ''}`);
   };
   // Review change: each type's own first button and actions. A follow-up messages its pro; a reminder's buttons fit what
   // it's about (Renew, Book a Check, Send the Paperwork, Pay, Add to Calendar); a task's are as before
@@ -396,7 +400,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const mainAction: MainAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : (kindMain ?? { label: 'Mark Done', onClick: markDone, blocked: pending });
   // Review change: Actions in the order you'd reach for them: the task itself (Snooze, Skip, Change Schedule, Link To),
   // then doing it yourself (Do It Myself, Start Check-Up, Order Part), then getting help (a
-  // follow-up's or reminder's own help, Request Quotes, Get a Service Plan); Turn Off last
+  // follow-up's or reminder's own help, Request Quotes, Convert to Project, Get a Service Plan); Turn Off last
   const actionRows: ActionRow[] = [
     ...(!t.off && kindMain ? [{ label: 'Mark Done', icon: 'check' as IconName, onClick: markDone, blocked: pending }] : []),
     ...(!t.off ? [{ label: 'Snooze…', icon: 'clock' as IconName, onClick: () => setDialog('snooze') }] : []),
@@ -416,6 +420,8 @@ function TaskPage({ t }: { t: TaskT }) {
     ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'cart' as IconName, onClick: () => setDialog('part') }] : []),
     ...(!t.off ? kindRows : []),
     ...(!t.off && !t.project && isTask ? [{ label: 'Request Quotes', icon: 'quote' as IconName, onClick: requestQuotes }] : []),
+    // Review change: Convert to Project, for when you already know who's doing the work: it asks for the vendor first
+    ...(!t.off && !t.project && isTask ? [{ label: 'Convert to Project…', icon: 'tasks' as IconName, onClick: () => setDialog('convert') }] : []),
     ...(wantsPlan ? [{ label: 'Get a Service Plan', icon: 'service' as IconName, onClick: servicePlan }] : []),
     ...(!t.off ? [{ label: 'Turn Off…', icon: 'close' as IconName, danger: true, onClick: () => setDialog('off') }] : []),
   ];
@@ -1021,6 +1027,13 @@ function TaskPage({ t }: { t: TaskT }) {
       />
     ) : dialog === 'subtask' ? (
       <AddTaskDialog fresh={fresh} parent={t} onSaved={(_, title) => done(`Added subtask: ${title}`)} onCancel={() => setDialog(null)} />
+    ) : dialog === 'convert' ? (
+      <AddProjectDialog
+        task={{ job: startedDraft() ?? jobFromTask(), edit: { priority: t.priority, extras: t.attachments.length ? JSON.stringify({ notes: '', attachments: t.attachments }) : undefined } }}
+        onAdded={(job) => navigate(`${ownerJobHref(getOwnerJobs().find((j) => j.id === job)!, 'plan')}&booked=1`)}
+        onQuotes={requestQuotes}
+        onCancel={() => setDialog(null)}
+      />
     ) : dialog === 'edit' ? (
       <EditTaskDialog task={t} fresh={fresh} focus={editFocus} onDone={done} onCancel={() => setDialog(null)} />
     ) : dialog === 'part' ? (

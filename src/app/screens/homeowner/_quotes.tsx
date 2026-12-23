@@ -14,7 +14,7 @@ import { useTenantInvite } from '../../prototype/tenantInvite';
 import { ownerJobHref, shortIso } from './_owner-jobs';
 import { buildProject, findProjectBase, useProjectStates, type Project } from './_project-data';
 import { useProjectEdits } from './_project-edits';
-import { quotePath, withEdit } from './_project-parts';
+import { quoteAppliance, quotePath, withEdit } from './_project-parts';
 import { quoteRefOf } from './_record-refs';
 import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
 import { quoteSummaryGroups, useSummaryPick } from './_list-summary';
@@ -69,7 +69,7 @@ function rowOf(p: Project): QuoteRow {
     id: p.id,
     ref: p.quoteRef!,
     title: p.title,
-    about: p.isQuote ? p.room : `${p.pro?.name ?? 'Vendor'} · now project ${p.ref}`,
+    about: p.isQuote ? quoteAppliance(p) || p.category : `${p.pro?.name ?? 'Vendor'} · now project ${p.ref}`,
     received: received.length,
     asked: Math.max(p.quotes.length, p.quotesAsked),
     low: live.length ? Math.min(...live.map((q) => q.price!)) : undefined,
@@ -100,7 +100,7 @@ export function useQuoteRows(): QuoteRow[] {
   const drafts = saved
     .filter((j) => j.stage === 'draft')
     .map(
-      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, about: [j.item || j.room, j.needBy && `needed by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
+      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, about: [j.item || j.category, j.needBy && `needed by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
     );
   const rank = (r: QuoteRow) => (r.review ? 0 : r.open ? 1 : 2);
   return [...drafts, ...rows].sort((a, b) => rank(a) - rank(b));
@@ -131,7 +131,8 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
   const [query] = useSearchParams();
   // On a property's Quotes the request stays in that property
   const from = query.get('tab') === 'jobs' ? 'property' : 'jobs';
-  const open = (r: QuoteRow) => navigate(r.href ?? quotePath(r.id, from, openTab(r)));
+  // A draft opens Request Quotes over this list
+  const open = (r: QuoteRow) => (r.href ? flow.go('C13', `?from=${from}&job=${r.id}`) : navigate(quotePath(r.id, from, openTab(r))));
   // An old ?quote= link goes to the request's page
   const linked = rows.find((r) => r.id === query.get('quote'));
   useEffect(() => {
@@ -186,7 +187,7 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
       wrapClassName="hc-quotes__table"
     />
   ) : (
-    <StateBlock title="No quotes yet" body="Tell your agent what needs doing. It asks pros near you, and their prices show up here to compare." actionLabel="Request Quotes" onAction={() => flow.go('C13', from === 'property' ? '?from=jobs&prop=jobs' : '?from=jobs')} />
+    <StateBlock title="No quotes yet" body="Say what needs doing and who to ask. Their prices show up here to compare." actionLabel="Request Quotes" onAction={() => flow.go('C13', from === 'property' ? '?from=jobs&prop=jobs' : '?from=jobs')} />
   );
   return device === 'mobile' ? (
     <>

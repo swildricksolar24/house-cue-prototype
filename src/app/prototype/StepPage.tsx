@@ -10,6 +10,7 @@ import { PrototypeBar } from './PrototypeBar';
 import { NewScreenNote } from './newScreens';
 import { PageLoading } from './pageLoading';
 import { HelpHost } from '../shells/HelpMenu';
+import { RequestQuotesHost } from '../screens/homeowner/_request-quotes';
 
 /**
  * /:user/:journey/:step — renders one journey step inside the device frame (or, at /, the landing page: App passes its
@@ -38,6 +39,8 @@ export function StepPage({ user, journey: fixedSlug, step: fixedStep }: { user: 
           <Step />
           {/* Review change: the Help menu's pop-ups and page tours (shells/HelpMenu.tsx), inside the phone on a phone */}
           <HelpHost />
+          {/* Review change: Request Quotes, a pop-up over any page (prototype/requestQuotes.ts) */}
+          <RequestQuotesHost />
         </DeviceFrame>
       </DemoProvider>
       <PrototypeBar />

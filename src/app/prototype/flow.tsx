@@ -1,6 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { screenPath, stepPath, type Journey, type JourneyStep, type RoleKey } from './journeys';
+import { getActiveUser, screenPath, stepPath, type Journey, type JourneyStep, type RoleKey } from './journeys';
+
+import { openRequestQuotes } from './requestQuotes';
 
 export type Flow = {
   role: RoleKey;
@@ -50,7 +52,8 @@ export function FlowProvider({ role, journey, index, children }: { role: RoleKey
     // At the end of a journey the primary CTA returns to the role's home screen
     goNext: () => navigate({ pathname: nextPath ?? endPath(journey), search: '' }),
     goBack: () => (backPath ? navigate(backPath) : navigate(-1)),
-    go: (code, search) => navigate({ pathname: screenPath(code), search: search ?? '' }),
+    // Review change (simpler Request Quotes): C13 is a pop-up over this page (a tenant's Report an Issue is still a page)
+    go: (code, search) => (code === 'C13' && getActiveUser() !== 'tenant' ? openRequestQuotes(search) : navigate({ pathname: screenPath(code), search: search ?? '' })),
   };
   return <FlowCtx.Provider value={flow}>{children}</FlowCtx.Provider>;
 }

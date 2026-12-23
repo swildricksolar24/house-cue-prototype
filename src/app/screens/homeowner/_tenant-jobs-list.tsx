@@ -7,6 +7,7 @@ import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { DataTable, TableActionsRow } from '../../../components/DataTable/DataTable';
+import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { useRepairAnswers } from '../../prototype/tenantConfirmations';
 import { useTenantEmergency } from '../../prototype/tenantEmergency';
@@ -156,6 +157,7 @@ export function TenantJobsList({
   pageSize?: number;
 }) {
   const navigate = useNavigate();
+  const flow = useFlow();
   const { persona } = useTenantInvite();
   // Re-render when a request is sent, an answer to "Is it fixed?" changes, or an emergency is raised
   useTenantRequests(persona.tenantId);
@@ -313,7 +315,7 @@ export function TenantJobsList({
       {((filters && !only) || newRequest) && (
       <div className="hc-c40-tenant-bar">
         {filters && !only && chips(true)}
-        {newRequest && <Button onClick={() => navigate(`${screenPath('C13')}?from=${from}`)}>New project</Button>}
+        {newRequest && <Button onClick={() => flow.go('C13', `?from=${from}`)}>New project</Button>}
       </div>
       )}
       {filtered.length ? (

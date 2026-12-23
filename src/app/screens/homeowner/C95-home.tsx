@@ -1047,7 +1047,9 @@ function PropertyPage(_: ScreenProps) {
           {/* Review change: with one property there's no Properties list to go up to, and a breadcrumb only shows with
               more than one level, so there's none (was "Property" on its own); Report Emergency keeps the row */}
           <div className={onlyHome ? 'hc-c95-crumbs hc-c95-crumbs--bare' : 'hc-c95-crumbs'}>
-            {!onlyHome && <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} />}
+            {/* Review change: no back arrow on the property's Quotes (Properties in the breadcrumb and All Properties in the
+                menu go up) */}
+            {!onlyHome && <ConsoleBreadcrumb parent="Properties" parentTo={propertiesPath()} current={home.address} onBack={params.get('tab') === 'jobs' && params.get('view') === 'quotes' ? null : undefined} />}
             {emergency}
           </div>
           <header className="hc-c95-head">

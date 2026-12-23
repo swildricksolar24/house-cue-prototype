@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { listJoin } from '../../format';
+import { homeItemsFor } from './_items';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
@@ -16,6 +19,7 @@ import { readExtras } from './_task-attachments';
 import { PriorityMark } from './_task-fields';
 import { dayLabel } from './_tasks';
 import './_project-page.css';
+import './_request-quotes.css';
 
 /*
  * Review change (quotes and projects are separate): what the quote page (_quote-page.tsx) and the project page
@@ -78,6 +82,9 @@ export const withEdit = (raw: Project, edit?: ProjectEdit): Project =>
 
 /* ---------------- Small helpers ---------------- */
 
+/** The appliance a quote is about ('' when it's only a room: quotes don't show rooms) */
+export const quoteAppliance = (p: Project) => homeItemsFor(false).find((i) => i.name === p.room)?.name ?? '';
+
 export const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -131,13 +138,30 @@ export function checksFor(q: ProjectQuote, median: number): Check[] {
   if (q.jobsWithYou) out.push({ text: `Has done ${q.jobsWithYou} job${q.jobsWithYou === 1 ? '' : 's'} for you`, tone: 'good' });
   return out;
 }
-/** The Agent's pick: checked and trusted first, then rating, warranty, price and how soon */
-export function agentPick(quotes: ProjectQuote[]): { pick: ProjectQuote; why: string[] } | null {
+/** The Agent's pick: checked and trusted first, then rating, warranty, price and how soon. Review change: your top 3
+ *  (Request Quotes, What Matters Most) count for more, the first the most, and come first in why */
+export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { pick: ProjectQuote; why: string[] } | null {
   const ready = quotes.filter((q) => q.price && (q.status === 'in' || q.status === 'chosen'));
   if (!ready.length) return null;
   const prices = ready.map((q) => q.price!);
   const [lo, hi] = [Math.min(...prices), Math.max(...prices)];
+  // How well a quote does on each thing you can put first, 0 to 1
+  const ranks = [...new Set(ready.map((q) => whenRank(q.earliest)))].sort((a, b) => a - b);
+  const checked = (q: ProjectQuote) => q.trust.license && q.trust.insurance && q.trust.background === 'clear';
+  const longest = Math.max(...ready.map((q) => q.warrantyMonths));
+  const bestRated = Math.max(...ready.map((q) => q.rating ?? 0));
+  const tierScore = (q: ProjectQuote) => (q.tier === 'Preferred' ? 1 : q.tier === 'Approved' ? 0.5 : 0);
+  const fit: Record<string, (q: ProjectQuote) => number> = {
+    Price: (q) => (hi > lo ? (hi - q.price!) / (hi - lo) : 1),
+    'Quality of Work': (q) => (tierScore(q) + ((q.rating ?? 4) - 4)) / 2,
+    Warranty: (q) => q.warrantyMonths / longest,
+    Timeline: (q) => (ranks.length > 1 ? 1 - ranks.indexOf(whenRank(q.earliest)) / (ranks.length - 1) : 1),
+    Responsiveness: tierScore,
+    'Reviews and Experience': (q) => ((q.rating ?? 4) - 4) * 0.7 + Math.min(1, (q.reviews ?? 0) / 300) * 0.3,
+    'Licensed and Insured': (q) => (checked(q) ? 1 : 0),
+  };
   const score = (q: ProjectQuote) =>
+    priorities.reduce((sum, f, i) => sum + (fit[f]?.(q) ?? 0) * [45, 30, 15][i], 0) +
     (q.rating ?? 4) * 20 +
     (q.trust.license && q.trust.insurance && q.trust.background === 'clear' && q.trust.complaints ? 25 : -20) +
     (q.inNetwork ? 10 : -25) +
@@ -146,13 +170,18 @@ export function agentPick(quotes: ProjectQuote[]): { pick: ProjectQuote; why: st
     q.jobsWithYou * 4 -
     Math.min(whenRank(q.earliest), 900) / 100;
   const pick = [...ready].sort((a, b) => score(b) - score(a))[0];
-  const why: string[] = [];
-  if (pick.trust.license && pick.trust.insurance && pick.trust.background === 'clear') why.push('licensed, insured and background-checked');
-  if (pick.rating && pick.rating >= Math.max(...ready.map((q) => q.rating ?? 0))) why.push(`the best rated (★ ${pick.rating} from ${pick.reviews} reviews)`);
-  if (pick.warrantyMonths >= Math.max(...ready.map((q) => q.warrantyMonths))) why.push(`the longest warranty (${pick.warranty})`);
-  if (pick.price === lo) why.push('the lowest price');
-  else why.push(`${money(pick.price! - lo)} more than the lowest, for the checks and warranty`);
-  if (pick.jobsWithYou) why.push(`they’ve worked for you before`);
+  const reasons: [factor: string, text: string][] = [];
+  if (checked(pick)) reasons.push(['Licensed and Insured', 'licensed, insured and background-checked']);
+  if (pick.rating && pick.rating >= bestRated) reasons.push(['Reviews and Experience', `the best rated (★ ${pick.rating} from ${pick.reviews} reviews)`]);
+  if (pick.warrantyMonths >= longest) reasons.push(['Warranty', `the longest warranty (${pick.warranty})`]);
+  if (priorities.includes('Timeline') && whenRank(pick.earliest) === ranks[0]) reasons.push(['Timeline', `the soonest visit (${pick.earliest})`]);
+  if (priorities.includes('Responsiveness') && pick.tier === 'Preferred') reasons.push(['Responsiveness', 'quick to reply (usually within an hour)']);
+  if (priorities.includes('Quality of Work') && pick.tier === 'Preferred') reasons.push(['Quality of Work', 'a HouseCue Preferred pro, for the quality of their work']);
+  if (pick.price === lo) reasons.push(['Price', 'the lowest price']);
+  else reasons.push(['', `${money(pick.price! - lo)} more than the lowest, for the checks and warranty`]);
+  if (pick.jobsWithYou) reasons.push(['', `they’ve worked for you before`]);
+  const rank = (f: string) => (priorities.includes(f) ? priorities.indexOf(f) : 9);
+  const why = [...reasons].sort((a, b) => rank(a[0]) - rank(b[0])).map(([, text]) => text);
   return { pick, why };
 }
 
@@ -250,8 +279,9 @@ export function Field({ label, value, wide }: { label: string; value: ReactNode;
 }
 
 /** What it's about: the problem, where, how soon, the agent's note and your photos (and more fields, as children) */
-export function AboutCard({ p, title, explainer, number, extras, mobile, children }: { p: Project; title: string; explainer: ExplainerKey; number: string; extras?: string; mobile: boolean; children?: ReactNode }) {
-  const mine = readExtras(extras);
+export function AboutCard({ p, title, explainer, number, extras, mobile, children, quote }: { /** On a quote's page: its appliance, never a room */ quote?: boolean; p: Project; title: string; explainer: ExplainerKey; number: string; extras?: string; mobile: boolean; children?: ReactNode }) {
+  const navigate = useNavigate();
+  const mine = readExtras(extras ?? p.extras);
   const reported = p.photos.filter((ph) => ph.phase === 'Reported');
   return (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-about">
@@ -265,7 +295,10 @@ export function AboutCard({ p, title, explainer, number, extras, mobile, childre
       </div>
       <dl className="hc-proj-fields">
         <Field label="What’s wrong or wanted" value={p.description} wide />
-        <Field label="Where" value={p.room} />
+        {/* A request of yours says what it's linked to instead */}
+        {quote
+          ? !p.links.length && quoteAppliance(p) && <Field label="Appliance" value={quoteAppliance(p)} />
+          : !p.links.length && p.room !== '—' && <Field label="Where" value={p.room} />}
         <Field label="Kind of work" value={p.category} />
         <Field
           label="Priority"
@@ -278,6 +311,42 @@ export function AboutCard({ p, title, explainer, number, extras, mobile, childre
         <Field label="Reported" value={p.reported} />
         {children ?? (p.needBy && <Field label="Needed By" value={dayLabel(p.needBy, true)} />)}
         <Field label="Property" value={propertyAddressNow()} />
+        {p.homeTimes.length > 0 && <Field label="When You’re Home" value={listJoin(p.homeTimes.map((h) => h.charAt(0).toUpperCase() + h.slice(1)))} />}
+        {p.priorities.length > 0 && (
+          <Field
+            wide
+            label="What Matters Most · Vendors See This"
+            value={
+              <ol className="hc-rq-top">
+                {p.priorities.map((f, i) => (
+                  <li key={f}>
+                    <span className="hc-rq-rank" aria-hidden>
+                      {i + 1}
+                    </span>
+                    {f}
+                  </li>
+                ))}
+              </ol>
+            }
+          />
+        )}
+        {p.links.length > 0 && (
+          <Field
+            wide
+            label="Linked To"
+            value={
+              <span className="hc-rq-links">
+                {p.links.map((l) => (
+                  <Button key={`${l.kind}:${l.id}`} variant="link" onClick={() => navigate(l.to)}>
+                    {[l.ref, l.title].filter(Boolean).join(' · ')}
+                  </Button>
+                ))}
+              </span>
+            }
+          />
+        )}
+        {p.visitNotes && <Field label="Before They Visit" value={p.visitNotes} wide />}
+        {mine.notes.trim() && <Field label="Notes" value={mine.notes} wide />}
       </dl>
       {p.triage && (
         <div className="hc-proj-agent">

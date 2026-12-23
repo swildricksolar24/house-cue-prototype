@@ -112,7 +112,10 @@ function ProjectsScreen(_: ScreenProps) {
   const addDialog = adding && (
     <AddProjectDialog
       onAdded={(id) => navigate(`${projectPath(id, params.get('tab') === 'jobs' ? 'property' : 'jobs')}&booked=1`)}
-      onQuotes={(draft) => flow.go('C13', draft ? `${newProject}&job=${draft}&made=1` : newProject)}
+      onQuotes={(typed) => {
+        setAdding(false);
+        flow.go('C13', typed ? `${newProject}&${typed}` : newProject);
+      }}
       onCancel={() => setAdding(false)}
     />
   );
