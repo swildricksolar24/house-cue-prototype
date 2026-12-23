@@ -27,6 +27,8 @@ export function useAutoSectionMenu(role: AppRole, activeNav: string | undefined)
 function propertyKeyFor(code: string | undefined, params: URLSearchParams): PropertyMenuKey {
   if (code === 'C64' || (code === 'C23' && params.get('from') === 'room')) return 'rooms';
   if (code === 'C12' || (code === 'C13' && params.get('prop') === 'plan')) return 'plan';
+  // Review change (quotes and projects are separate): a quote request, or its list, sits under the property's Quotes
+  if ((code === 'C18' && (params.get('view') === 'quote' || params.get('via') === 'quotes')) || (code === 'C40' && params.get('view') === 'quotes')) return 'quotes';
   if (code === 'C13' || code === 'C18' || code === 'C40') return 'jobs';
   if (code === 'C71' || code === 'C27') return 'budget';
   if (code === 'C24' || code === 'C72') return 'documents';

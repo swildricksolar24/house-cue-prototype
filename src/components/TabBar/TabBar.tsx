@@ -37,7 +37,7 @@ export type TenantNavKey = 'home' | 'agent' | 'jobs' | 'account' | ProNetworkKey
 export const proNetworkItems: NavItem<ProNetworkKey>[] = [
   { key: 'findPro', label: 'Find a Pro', icon: 'service', to: '/find-a-pro', webOnly: true, section: 'Your Pro Network' },
   { key: 'pros', label: 'My Pros', icon: 'star', to: '/my-pros', webOnly: true },
-  { key: 'quotes', label: 'Quotes', icon: 'orders', to: '/quotes', webOnly: true },
+  { key: 'quotes', label: 'Quotes', icon: 'quote', to: '/quotes', webOnly: true },
 ];
 
 export type RoleNavKey = {

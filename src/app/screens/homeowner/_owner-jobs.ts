@@ -30,10 +30,11 @@ export function ownerJobHref(j: OwnerJob, via: JobVia) {
   if (j.stage === 'draft') return `${screenPath('C13')}?${ownerJobSearch(j, via)}`;
   // Review change (project page): once it's past its draft (finding pros or booked) it opens the project page, which has
   // the pros' quotes side by side, the visit, the work and the money (was Finding pros, C48, or Estimate visits, C49)
-  return `${screenPath('C18')}?job=${j.id}&from=${via}${j.task && via === 'plan' ? `&task=${j.task}` : ''}${j.stage === 'finding' ? '&tab=quotes' : ''}`;
+  // Review change (quotes and projects are separate): finding pros opens its quote page, booked its project page
+  return `${screenPath('C18')}?job=${j.id}&from=${via}${j.task && via === 'plan' ? `&task=${j.task}` : ''}${j.stage === 'finding' ? '&via=quotes' : ''}`;
 }
 
-export const OWNER_STAGE_LABEL: Record<OwnerJob['stage'], string> = { draft: 'Draft', finding: 'Finding pros', booked: 'Visit booked' };
+export const OWNER_STAGE_LABEL: Record<OwnerJob['stage'], string> = { draft: 'Quote draft', finding: 'Getting quotes', booked: 'Visit booked' };
 
 /** The job's second line: the visit once booked, else when it's needed by */
 const ownerJobWhen = (j: OwnerJob) =>

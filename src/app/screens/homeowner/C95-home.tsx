@@ -777,7 +777,8 @@ function PropertyPage(_: ScreenProps) {
       content:
         hasRecords || isRental(fresh, home.id) ? (
           <div className="hc-c95-stack">
-            <RentalProjects key={home.id} fresh={fresh} />
+            {/* Its Quotes (view=quotes) are only the quotes */}
+            {params.get('view') !== 'quotes' && <RentalProjects key={home.id} fresh={fresh} />}
             {hasRecords && (
               <Embedded>
                 <MyJobs variant="" />

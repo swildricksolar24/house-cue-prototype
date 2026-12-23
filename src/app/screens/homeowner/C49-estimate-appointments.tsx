@@ -17,7 +17,8 @@ import { FormDialog } from '../../shells/EditDialog';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { findPro, homeTimesParam, isNewJob, jobTrail, prosForTask } from './_finding-pros';
-import { getOwnerJob, saveBookedJob, updateOwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJob, saveOwnerJob } from '../../prototype/ownerJobs';
+import { getProjectState, setProjectState, withLog } from './_project-state';
 import { useNewUser } from '../../prototype/newUser';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -93,7 +94,12 @@ export default function EstimateAppointments(_: ScreenProps) {
   const [params, setParams] = useSearchParams();
   const fresh = useNewUser() === 'homeowner';
   // Review change: a saved job already booked (opened from My jobs, Home or Plan) shows its visit as booked
-  const [outcome, setOutcome] = useState<'asked' | 'declined' | 'booked' | null>(() => (getOwnerJob(params.get('job'))?.stage === 'booked' ? 'booked' : null));
+  const [outcome, setOutcome] = useState<'asked' | 'declined' | 'booked' | null>(() => {
+    // Review change (quotes and projects are separate): an estimate visit stays with the quote; it doesn't choose the pro
+    const id = params.get('job');
+    const name = (findPro(params.get('pro'), params.get('task')) ?? findPro('saguaro-air')!).name;
+    return id && (getProjectState(id).estimates?.[name] || getOwnerJob(id)?.stage === 'booked') ? 'booked' : null;
+  });
   // Review change: Accept opens a dialog to book the visit, then a Visit booked dialog (was: straight to Booking waitlist)
   const [booking, setBooking] = useState<'confirm' | 'done' | null>(null);
   useDemoActions(booking ? [] : [{ label: 'Homeowner Demo', onClick: () => setAccess(ACCESS[0]) }]);
@@ -145,7 +151,7 @@ export default function EstimateAppointments(_: ScreenProps) {
   );
 
   // A saved job that is booked shows its booked time
-  const savedVisit = getOwnerJob(params.get('job'))?.visit;
+  const savedVisit = getProjectState(params.get('job') ?? '').estimates?.[pro.name] ?? getOwnerJob(params.get('job'))?.visit;
   const when = (outcome === 'booked' && savedVisit) || (proSlots.find((s) => s.id === slot) ?? proSlots[0]).web;
 
   const outcomeBanner =
@@ -197,13 +203,15 @@ export default function EstimateAppointments(_: ScreenProps) {
         onSave={() => {
           setOutcome('booked');
           setBooking('done');
-          // Review change: the saved job (?job=) is now booked with this pro and time; My jobs, Home and Plan show it
+          // Review change: the visit is kept with the saved request (?job=), on its quote page; no vendor is chosen yet
+          const keep = (id: string) => setProjectState(id, (s) => withLog({ ...s, estimates: { ...(s.estimates ?? {}), [pro.name]: when } }, `You approved an estimate visit with ${pro.name}`, `${when} · $45, set by the pro and paid at the visit`));
           const jobId = params.get('job');
-          if (jobId) updateOwnerJob(jobId, { stage: 'booked', proId: pro.id, proName: pro.name, visit: when });
-          // Review change: with no saved job (Request quotes) the new homeowner's booking is saved as a job, so My jobs
+          if (jobId) keep(jobId);
+          // Review change: with no saved request (Request quotes) the new homeowner's is saved now, so Quotes
           // lists it; its id goes in the address so the page shows it as booked when you come back
           else if (fresh) {
-            const j = saveBookedJob({ title: job, item: taskId ? '' : 'AC / Heat Pump', proId: pro.id, proName: pro.name, visit: when });
+            const j = saveOwnerJob({ title: job, item: taskId ? '' : 'AC / Heat Pump', description: '', room: '', roomItem: '', base: 'from=jobs', needBy: '', home: [], urgency: 0, quoteWindow: 0, stage: 'finding' });
+            keep(j.id);
             setParams((sp) => (sp.set('job', j.id), sp), { replace: true });
           }
         }}
@@ -217,10 +225,10 @@ export default function EstimateAppointments(_: ScreenProps) {
         description={`${pro.name} will see you ${when.replace(' · ', ' at ')}. It’s in your Google Calendar, and they get the ${access === ACCESS[3] ? 'visit details' : 'access code'} now.`}
         fields={[]}
         values={{}}
-        submitLabel="Go to My projects"
+        submitLabel="Go to Quotes"
         cancelLabel="Done"
         countsAsEdit={false}
-        onSave={() => flow.go('C40')}
+        onSave={() => flow.go('C40', '?view=quotes')}
         onCancel={() => setBooking(null)}
       >
         {summary}
@@ -269,8 +277,8 @@ export default function EstimateAppointments(_: ScreenProps) {
             Jobs / Estimate visits) */}
         <div className="hc-c49-web__title">
           <ConsoleBreadcrumb
-            parent={fromJobs ? jt.parent : 'Projects'}
-            parentTo={fromJobs ? jt.parentTo : screenPath('C40')}
+            parent={fromJobs ? jt.parent : 'Quotes'}
+            parentTo={fromJobs ? jt.parentTo : `${screenPath('C40')}?view=quotes`}
             trail={[
               ...(fromJobs ? jt.trail : []),
               { label: 'Finding pros', to: `${screenPath('C48')}${fromJobs ? `?${jt.search}` : ''}` },

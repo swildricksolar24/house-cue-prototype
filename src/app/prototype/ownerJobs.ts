@@ -40,7 +40,11 @@ export type OwnerJob = {
   visit?: string;
   /** Review change: booked and paid for at checkout (Review & book, C17): the repair itself, so it opens the job tracker (C18) */
   tracker?: boolean;
-  /** Review change: made by Make It a Project and not saved yet (no Save Draft or Continue): it isn't listed and isn't
+  /** Review change: a pro you booked again, without asking for quotes: a project with no quote behind it */
+  direct?: boolean;
+  /** The price agreed, when it's booked directly */
+  price?: number;
+  /** Review change: made by a task's Request Quotes and not saved yet (no Save Draft or Continue): it isn't listed and isn't
    *  linked to its task, so leaving New Project any way (Back, the breadcrumb, the menu) leaves nothing behind */
   unsaved?: boolean;
   updated: number;
@@ -76,10 +80,10 @@ export function saveOwnerJob(job: Omit<OwnerJob, 'id' | 'updated'> & { id?: stri
  */
 /** The time picked on Book and schedule (C16), for the checkout (C17) that saves the booked job */
 export const BOOK_VISIT_KEY = 'hc-owner-book-visit';
-export const saveBookedJob = (b: { title: string; item: string; proId: string; proName: string; visit: string; tracker?: boolean }) =>
+export const saveBookedJob = (b: { title: string; item: string; proId: string; proName: string; visit: string; tracker?: boolean; direct?: boolean; price?: number }) =>
   saveOwnerJob({ ...b, description: '', room: '', roomItem: '', base: 'from=jobs', needBy: '', home: [], urgency: 0, quoteWindow: 0, stage: 'booked' });
 
-/** Review change: a draft started by Make It a Project and then cancelled is taken away (and so is its link on the task) */
+/** Review change: a draft started by a task's Request Quotes and then cancelled is taken away (and so is its link on the task) */
 export function removeOwnerJob(id: string) {
   writeJson(
     KEY,

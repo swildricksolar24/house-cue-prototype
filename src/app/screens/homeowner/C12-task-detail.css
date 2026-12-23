@@ -347,6 +347,10 @@
 .hc-c12-actions__row { display: flex; align-items: center; gap: var(--hc-space-3); width: 100%; padding: var(--hc-space-3) var(--hc-space-1); border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-sm); }
 .hc-c12-actions__row .hc-icon { color: var(--hc-text-muted); flex-shrink: 0; }
 .hc-c12-actions__row:hover { background: var(--hc-tint); }
+/* Review change (subtasks): Mark Done grayed out while subtasks are open, with a note saying why */
+.hc-c12-actions__main { display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-1); }
+.hc-c12-actions__row:disabled { color: var(--hc-text-muted); background: none; cursor: not-allowed; }
+.hc-c12-actions__note { margin-left: auto; color: var(--hc-text-muted); white-space: nowrap; }
 .hc-c12-actions__row--danger, .hc-c12-actions__row--danger .hc-icon { color: var(--hc-danger); }
 
 /* Steps: each step's photos and videos beside it (below it on a phone) */
@@ -417,7 +421,7 @@
 .hc-c12-answer .hc-c12-replied { margin-top: 0; }
 
 /* Review change (subtasks): under Steps, each subtask a row: its tick and name, ref and date, a status when it needs
-   attention, and an arrow to its page; then the quick add (a name and Add) */
+   attention, delete and an arrow to its page; then Add Subtask */
 .hc-c12-subtasks__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .hc-c12-subtasks__list > li {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; column-gap: var(--hc-space-3);
@@ -426,16 +430,16 @@
 .hc-c12-subtasks__list > li:first-child { border-top: 0; }
 .hc-c12-subtasks__list > li.is-done .hc-checkbox__label { color: var(--hc-text-muted); text-decoration: line-through; }
 .hc-c12-subtasks__meta { display: inline-flex; align-items: center; gap: var(--hc-space-1); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hc-c12-subtasks__open {
+.hc-c12-subtasks__tools { grid-column: 4; display: inline-flex; align-items: center; }
+.hc-c12-subtasks__btn {
   display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--hc-radius-md);
   background: none; color: var(--hc-text-muted); cursor: pointer;
 }
-.hc-c12-subtasks__open:hover { background: var(--hc-tint); color: var(--hc-text); }
-.hc-c12-subtasks__open .hc-icon { transform: scaleX(-1); }
-.hc-c12-subtasks__add { display: flex; align-items: flex-start; gap: var(--hc-space-2); }
-.hc-c12-subtasks__add > :first-child { flex: 1 1 auto; min-width: 0; }
+.hc-c12-subtasks__btn:hover { background: var(--hc-tint); color: var(--hc-text); }
+.hc-c12-subtasks__btn--open .hc-icon { transform: scaleX(-1); }
+.hc-c12-subtasks__add { align-self: flex-start; }
 /* On the phone the ref and date go under the name */
 .hc-c12-card--mobile .hc-c12-subtasks__list > li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
 .hc-c12-card--mobile .hc-c12-subtasks__meta { grid-column: 1; padding: 0 0 var(--hc-space-2) 32px; }
 .hc-c12-card--mobile .hc-c12-subtasks__list .hc-status-pill { display: none; }
-.hc-c12-card--mobile .hc-c12-subtasks__open { grid-column: 2; grid-row: 1 / span 2; }
+.hc-c12-card--mobile .hc-c12-subtasks__tools { grid-column: 2; grid-row: 1 / span 2; }

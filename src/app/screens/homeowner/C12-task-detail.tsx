@@ -47,8 +47,8 @@ import {
   useStepsDone,
   useTask,
   useTasks,
-  addSubtask,
   completeTask,
+  deleteSubtask,
   reopenTask,
   shownDue,
   type HistoryWhat,
@@ -62,14 +62,14 @@ import {
 } from './_tasks';
 import { agoText, alertsSub, CallProDialog, DayDialog, downloadEvent, FactsList, factsOf, FOLLOW_PAST, FOLLOW_WORD, followByLabel, LatestReply, MessageProDialog, msgDay, StepsDialog, useFollowUp, waitingWord } from './_task-kinds';
 import { openConvoDock } from '../../messages/dockStore';
-import { saveOwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJobs, saveOwnerJob } from '../../prototype/ownerJobs';
 import { ownerJobHref } from './_owner-jobs';
 import { PriorityMark, TYPES as TYPE_CHOICES } from './_task-fields';
 import { AttachmentsEditor, fromFile } from './_task-attachments';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { useGuides } from './_task-guides';
 import { LINK_KINDS, LinkPicker, LinkRows } from './_task-link-picker';
-import { type EditFocus, EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
+import { AddTaskDialog, type EditFocus, EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -149,13 +149,16 @@ const HISTORY_ICON: Record<HistoryWhat, IconName> = {
   'Messaged the pro': 'chat',
   'Steps changed': 'checklist',
   'Subtask added': 'plus',
+  'Subtask deleted': 'delete',
   Reopened: 'schedule',
 };
 
-type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean };
+/** Review change (subtasks): `blocked`: why it can't be used yet; it's grayed out with that as a note ("2 subtasks pending") */
+type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean; blocked?: string };
+type MainAction = { label: string; onClick: () => void; blocked?: string };
 
 /** Review change (task page): Actions, every one in sight (was a More menu): Mark done first, then the rest, Turn off last */
-function ActionsCard({ main, rows, className }: { main?: { label: string; onClick: () => void }; rows: ActionRow[]; className: string }) {
+function ActionsCard({ main, rows, className, onBlocked }: { main?: MainAction; rows: ActionRow[]; className: string; onBlocked: () => void }) {
   return (
     <Card className={className} padding="large" gap={3} aria-labelledby="hc-c12-actions-title">
       <ExplainedTitle k="task-actions">
@@ -164,16 +167,24 @@ function ActionsCard({ main, rows, className }: { main?: { label: string; onClic
         </h2>
       </ExplainedTitle>
       {main && (
-        <Button fullWidth onClick={main.onClick}>
-          {main.label}
-        </Button>
+        <div className="hc-c12-actions__main">
+          <Button fullWidth disabled={!!main.blocked} onClick={main.onClick}>
+            {main.label}
+          </Button>
+          {main.blocked && (
+            <Button variant="link" size="small" onClick={onBlocked}>
+              {main.blocked}
+            </Button>
+          )}
+        </div>
       )}
       <ul className="hc-c12-actions">
         {rows.map((r) => (
           <li key={r.label}>
-            <button type="button" className={['hc-c12-actions__row hc-focus-ring', r.danger && 'hc-c12-actions__row--danger'].filter(Boolean).join(' ')} onClick={r.onClick}>
+            <button type="button" className={['hc-c12-actions__row hc-focus-ring', r.danger && 'hc-c12-actions__row--danger'].filter(Boolean).join(' ')} disabled={!!r.blocked} onClick={r.onClick}>
               <Icon name={r.icon} size={20} />
               <span className="hc-medium">{r.label}</span>
+              {r.blocked && <span className="hc-small hc-c12-actions__note">{r.blocked}</span>}
             </button>
           </li>
         ))}
@@ -239,7 +250,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const { tasks, all } = useTasks();
   const linkables = useLinkables(params.get('task') ?? 'hvac-filter');
   useMessagesChanged();
-  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'call' | 'steps' | 'renew' | 'pay' | 'provider' | 'cost' | null>(null);
+  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'call' | 'steps' | 'renew' | 'pay' | 'provider' | 'cost' | 'subtask' | null>(null);
   // Review change (follow-ups): "Not yet" on the pro's answer hides it until they write again
   const [notYet, setNotYet] = useState<string | null>(null);
   // Review change: which field Edit Task opens at (an item under the title), or the top (the pencil)
@@ -249,9 +260,9 @@ function TaskPage({ t }: { t: TaskT }) {
     const sub = all.find((x) => x.id === params.get('subdone'));
     return sub ? `Marked done: ${sub.title}` : null;
   });
-  // Review change (subtasks): the quick add's name, and the warning when Mark Done is tried with subtasks still open
-  const [subName, setSubName] = useState('');
-  const [subError, setSubError] = useState<string | undefined>(undefined);
+  // Review change (subtasks): the subtask Delete is asking about, and the warning when Mark Done is tried with subtasks
+  // still open
+  const [deleting, setDeleting] = useState<TaskT | null>(null);
   const [subWarn, setSubWarn] = useState(false);
   // Review change: Links' dropdown, opened by Link or by Actions' Link To…
   const [linkOpen, setLinkOpen] = useState(false);
@@ -289,7 +300,7 @@ function TaskPage({ t }: { t: TaskT }) {
     return t.amount != null && t.type !== 'Reminder' && t.type !== 'Follow-up' ? setDialog('cost') : finishDone();
   };
   const startCheckUp = () => flow.go('C61', `?task=${id}`);
-  const projectLink = t.project ?? t.links.find((l) => l.kind === 'Project');
+  const projectLink = t.project ?? t.links.find((l) => l.kind === 'Project' || l.kind === 'Quote');
   // The task's own appliance (its Appliance detail); any other appliance is listed in Links
   const applianceLink = t.links.find((l) => l.kind === 'Appliance' && !!t.system && l.title.toLowerCase() === t.system.toLowerCase());
   const servicePlan = () => flow.go('C69');
@@ -324,10 +335,12 @@ function TaskPage({ t }: { t: TaskT }) {
   const ticked = steps.done.filter((i) => i < total).length;
   const allTicked = total > 0 && ticked === total;
   const docCount = t.attachments.length + stepFiles.all.length;
-  // Review change: Make It a Project: a task that's grown becomes a project (a draft New Project), its steps, notes and
-  // links written into it; the task links to it (the job's task). Cancel on New Project (?made=1) takes the draft away,
-  // so the link goes and Make It a Project is back in Actions
-  const makeProject = () => {
+  // Review change (quotes and projects are separate): Request Quotes (was both Get a Pro and Make It a Project, which now
+  // do the same): a quote request filled in with the task's steps, notes and links; the task links to it. Cancel on that
+  // page (?made=1) takes the draft away, so the link goes too. A draft already started for this task opens again
+  const requestQuotes = () => {
+    const started = getOwnerJobs().find((j) => j.task === id && j.stage === 'draft');
+    if (started) return navigate(ownerJobHref(started, 'plan'));
     const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === (t.system || '').toLowerCase());
     const others = t.links.filter((l) => l !== applianceLink);
     const description = [
@@ -353,7 +366,7 @@ function TaskPage({ t }: { t: TaskT }) {
   let kindRows: ActionRow[] = [];
   if (t.type === 'Follow-up') {
     // Review change: the button follows how you follow up (Text, Call, Email or Message Pro…), or the Agent does it now
-    kindMain = fu.pro ? { label: fu.agent ? 'Have the Agent Follow Up Now' : `${FOLLOW_WORD[fu.by]} Pro…`, onClick: followUp } : fu.project ? { label: 'Open Project', onClick: () => navigate(fu.project!.to) } : null;
+    kindMain = fu.pro ? { label: fu.agent ? 'Have the Agent Follow Up Now' : `${FOLLOW_WORD[fu.by]} Pro…`, onClick: followUp } : fu.project ? { label: fu.project.kind === 'Quote' ? 'Open Quote' : 'Open Project', onClick: () => navigate(fu.project!.to) } : null;
     kindRows = [{ label: 'Ask Another Pro', icon: 'users', onClick: () => flow.go('C56', '?view=search') }];
   } else if (t.type === 'Reminder') {
     if (t.about === 'Renewal') {
@@ -377,12 +390,15 @@ function TaskPage({ t }: { t: TaskT }) {
     }
     if (provider && fact?.facts.phone && t.about !== 'Expiry') kindRows = [...kindRows, { label: `Call ${provider}…`, icon: 'phone', onClick: () => setDialog('provider') }];
   }
-  const mainAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : (kindMain ?? { label: 'Mark Done', onClick: markDone });
+  // Review change (subtasks): Mark Done is grayed out while any subtask is open, with a note saying so (it opens Subtasks)
+  const pending = t.subtasksOpen > 0 ? `${t.subtasksOpen} ${t.subtasksOpen === 1 ? 'subtask' : 'subtasks'} pending` : undefined;
+  const showSubtasks = () => goTab('overview', '#hc-c12-subtasks-title');
+  const mainAction: MainAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : (kindMain ?? { label: 'Mark Done', onClick: markDone, blocked: pending });
   // Review change: Actions in the order you'd reach for them: the task itself (Snooze, Skip, Change Schedule, Link To),
-  // then doing it yourself (Do It Myself, Start Check-Up, Order Part), Make It a Project, then getting help (a
-  // follow-up's or reminder's own help, Get a Pro, Get a Service Plan); Turn Off last
+  // then doing it yourself (Do It Myself, Start Check-Up, Order Part), then getting help (a
+  // follow-up's or reminder's own help, Request Quotes, Get a Service Plan); Turn Off last
   const actionRows: ActionRow[] = [
-    ...(!t.off && kindMain ? [{ label: 'Mark Done', icon: 'check' as IconName, onClick: markDone }] : []),
+    ...(!t.off && kindMain ? [{ label: 'Mark Done', icon: 'check' as IconName, onClick: markDone, blocked: pending }] : []),
     ...(!t.off ? [{ label: 'Snooze…', icon: 'clock' as IconName, onClick: () => setDialog('snooze') }] : []),
     ...(!t.off && t.repeat && t.due ? [{ label: 'Skip This Time…', icon: 'schedule' as IconName, onClick: () => setDialog('skip') }] : []),
     { label: 'Change Schedule…', icon: 'calendar', onClick: () => setDialog('schedule') },
@@ -396,11 +412,10 @@ function TaskPage({ t }: { t: TaskT }) {
     },
     ...(!t.off && d && d.steps.length > 0 ? [{ label: 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
     ...(t.kind === 'Check-up' && !t.off ? [{ label: 'Start Check-Up', icon: 'checklist' as IconName, onClick: startCheckUp }] : []),
-    ...(!t.off && !t.parent ? [{ label: 'Add Subtask', icon: 'plus' as IconName, onClick: () => goTab('overview', '#hc-c12-subtask-input') }] : []),
+    ...(!t.off && !t.parent ? [{ label: 'Add Subtask…', icon: 'plus' as IconName, onClick: () => setDialog('subtask') }] : []),
     ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'cart' as IconName, onClick: () => setDialog('part') }] : []),
-    ...(!t.off && !t.project && isTask ? [{ label: 'Make It a Project', icon: 'orders' as IconName, onClick: makeProject }] : []),
     ...(!t.off ? kindRows : []),
-    ...(!t.off && !t.project && isTask ? [{ label: 'Get a Pro', icon: 'users' as IconName, onClick: hirePro }] : []),
+    ...(!t.off && !t.project && isTask ? [{ label: 'Request Quotes', icon: 'quote' as IconName, onClick: requestQuotes }] : []),
     ...(wantsPlan ? [{ label: 'Get a Service Plan', icon: 'service' as IconName, onClick: servicePlan }] : []),
     ...(!t.off ? [{ label: 'Turn Off…', icon: 'close' as IconName, danger: true, onClick: () => setDialog('off') }] : []),
   ];
@@ -443,14 +458,6 @@ function TaskPage({ t }: { t: TaskT }) {
       <span className="hc-small hc-muted">{parentTask.ref} · needs this done first</span>
     </div>
   );
-  const addSub = () => {
-    const name = subName.trim();
-    if (!name) return setSubError('Name the subtask.');
-    addSubtask(fresh, t, name);
-    setSubName('');
-    setSubError(undefined);
-    setNote(`Added subtask: ${name}`);
-  };
   const openTask = (x: TaskT) => {
     const search = new URLSearchParams(params);
     search.set('task', x.id);
@@ -540,7 +547,7 @@ function TaskPage({ t }: { t: TaskT }) {
         dueIn != null && dueIn < 0 ? 'danger' : undefined,
       )}
       {/* Review change: a follow-up or reminder that doesn't repeat leaves Repeats off (it's still in Edit Task) */}
-      {(isTask || t.repeat) && metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Doesn’t repeat', t.repeat ? countedLabel(t.repeat) : undefined)}
+      {(isTask || t.repeat) && !t.parent && metaItem('repeat', <Icon name="schedule" size={20} />, 'Repeats', t.repeat ? repeatLabel(t.repeat) : 'Doesn’t repeat', t.repeat ? countedLabel(t.repeat) : undefined)}
       {t.type === 'Reminder'
         ? metaItem('remind', <Icon name="notification" size={20} />, 'Alerts', alertsLabel(t.alerts), remindSub(alertsSub(t)))
         : metaItem('remind', <Icon name="notification" size={20} />, 'Remind Me', t.due && t.alerts?.length ? alertsLabel(t.alerts) : 'No reminder', t.due ? remindSub(alertsSub(t)) : undefined)}
@@ -584,7 +591,7 @@ function TaskPage({ t }: { t: TaskT }) {
         {readOnly('Waiting On', t.waitingOn ?? 'Not set', t.waitingOn ? undefined : 'Set it in Edit Task')}
         {readOnly('Follow Up By', followByLabel(fu.by), fu.agent ? 'The Agent does it' : 'You do it')}
         {!fu.pro && readOnly('Pro', 'Not picked yet', fu.project?.detail)}
-        {fu.project?.ref && readOnly('Project', fu.project.ref, fu.project.detail?.split(' · ').slice(1).join(' · ') || undefined)}
+        {fu.project?.ref && readOnly(fu.project.kind, fu.project.ref, fu.project.detail?.split(' · ').slice(1).join(' · ') || undefined)}
         {readOnly('Last Reply', lastPro ? dayLabel(msgDay(lastPro), true) : 'No reply yet', lastPro ? agoText(lastPro) : undefined)}
       </div>
       {fu.replied && !t.off && notYet !== lastPro?.id && (
@@ -593,12 +600,17 @@ function TaskPage({ t }: { t: TaskT }) {
             Got {waitingWord(t.waitingOn)}? Mark it done, or keep waiting.
           </Banner>
           <div className="hc-c12-replied">
-            <Button size="small" onClick={markDone}>
+            <Button size="small" disabled={!!pending} onClick={markDone}>
               Yes, Mark Done
             </Button>
             <Button size="small" variant="secondary" onClick={() => setNotYet(lastPro!.id)}>
               Not Yet
             </Button>
+            {pending && (
+              <Button size="small" variant="link" onClick={showSubtasks}>
+                {pending}
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -859,7 +871,7 @@ function TaskPage({ t }: { t: TaskT }) {
   );
 
   // Review change (subtasks): under Steps, the tasks that must be done before this one: each a task of its own (its page
-  // from the arrow), ticked off here; a name and Enter adds one with this task's appliance, property, priority and date
+  // from the arrow), ticked off or deleted here; Add Subtask opens the Add Task form
   const doneOn = (k: TaskT) => k.history.find((x) => x.what === 'Done')?.date;
   const subtasksCard = !t.parent && (
     <Card className={card('hc-c12-subtasks')} padding="large" gap={3} aria-labelledby="hc-c12-subtasks-title">
@@ -896,42 +908,27 @@ function TaskPage({ t }: { t: TaskT }) {
                   {[k.ref, k.done ? `Done ${doneOn(k) ? dayLabel(doneOn(k)!) : ''}`.trim() : shownDue(k) ? `Due ${dayLabel(shownDue(k)!)}` : 'Someday'].join(' · ')}
                 </span>
                 {!k.done && (k.status === 'Overdue' || k.status === 'Due soon' || k.status === 'With a pro') && <StatusPill label={k.status} tone={k.tone} />}
-                <button type="button" className="hc-c12-subtasks__open hc-focus-ring" aria-label={`Open ${k.title}`} title={`Open ${k.title}`} onClick={() => openRelated(k)}>
-                  <Icon name="arrow-back" size={20} />
-                </button>
+                <span className="hc-c12-subtasks__tools">
+                  <button type="button" className="hc-c12-subtasks__btn hc-focus-ring" aria-label={`Delete ${k.title}`} title={`Delete ${k.title}`} onClick={() => setDeleting(k)}>
+                    <Icon name="delete" size={20} />
+                  </button>
+                  <button type="button" className="hc-c12-subtasks__btn hc-c12-subtasks__btn--open hc-focus-ring" aria-label={`Open ${k.title}`} title={`Open ${k.title}`} onClick={() => openRelated(k)}>
+                    <Icon name="arrow-back" size={20} />
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
         </>
       )}
       {!t.off && (
-        <form
-          className="hc-c12-subtasks__add"
-          onSubmit={(e) => {
-            e.preventDefault();
-            addSub();
-          }}
-        >
-          <Input
-            id="hc-c12-subtask-input"
-            label="New subtask"
-            hideLabel
-            placeholder="Add a subtask, e.g. Buy the filters"
-            value={subName}
-            error={subError}
-            onValueChange={(v) => {
-              setSubName(v);
-              if (v.trim()) setSubError(undefined);
-            }}
-          />
-          <Button type="submit" variant="secondary" leadingIcon="plus">
-            Add
-          </Button>
-        </form>
+        <Button variant="secondary" leadingIcon="plus" className="hc-c12-subtasks__add" onClick={() => setDialog('subtask')}>
+          Add Subtask
+        </Button>
       )}
     </Card>
   );
-  const actionsCard = <ActionsCard main={mobile ? undefined : mainAction} rows={actionRows} className={card('hc-c12-actions-card')} />;
+  const actionsCard = <ActionsCard main={mobile ? undefined : mainAction} rows={actionRows} className={card('hc-c12-actions-card')} onBlocked={showSubtasks} />;
   // Review change: Notes as on rooms, appliances and projects (_record-notes.tsx); the task's own note is the first row
   const noteTarget = { kind: 'task' as const, id: t.id, name: t.title };
   const noteSeed = { text: t.notes ?? '', date: t.history.find((h) => h.what === 'Notes changed')?.date, onChange: (text: string) => setNotes(fresh, t, text) };
@@ -1005,7 +1002,26 @@ function TaskPage({ t }: { t: TaskT }) {
     setNote(m);
   };
   const dialogEl =
-    dialog === 'edit' ? (
+    deleting ? (
+      <FormDialog
+        title="Delete This Subtask?"
+        description={`${deleting.ref} · ${deleting.title} is removed for good, with its steps, notes and history. This can’t be undone.`}
+        fields={[]}
+        values={{}}
+        submitLabel="Delete"
+        submitVariant="destructive"
+        onSave={() => {
+          deleteSubtask(fresh, t, deleting);
+          setNote(`Deleted subtask: ${deleting.title}`);
+          setDeleting(null);
+          // its row is gone: focus goes to the card's title
+          window.setTimeout(() => document.getElementById('hc-c12-subtasks-title')?.focus({ preventScroll: true }), 0);
+        }}
+        onCancel={() => setDeleting(null)}
+      />
+    ) : dialog === 'subtask' ? (
+      <AddTaskDialog fresh={fresh} parent={t} onSaved={(_, title) => done(`Added subtask: ${title}`)} onCancel={() => setDialog(null)} />
+    ) : dialog === 'edit' ? (
       <EditTaskDialog task={t} fresh={fresh} focus={editFocus} onDone={done} onCancel={() => setDialog(null)} />
     ) : dialog === 'part' ? (
       partDialog
@@ -1098,7 +1114,7 @@ function TaskPage({ t }: { t: TaskT }) {
           title: 'Task',
           action: pencil,
         }}
-        bottom={<BottomActions primaryLabel={mainAction.label} onPrimary={mainAction.onClick} />}
+        bottom={<BottomActions primaryLabel={mainAction.label} onPrimary={mainAction.onClick} primaryDisabled={!!mainAction.blocked} secondaryLabel={mainAction.blocked} onSecondary={showSubtasks} />}
       >
         <h1 className="hc-h3">{t.title}</h1>
         <div className="hc-c12-row hc-c12-row--between">
@@ -1120,8 +1136,8 @@ function TaskPage({ t }: { t: TaskT }) {
       <div className="hc-c12-web hc-c12-page">
         <div className="hc-c12-crumbs">
           {/* Review change: the breadcrumb ends with the task's number (T-5102); its name is the title below */}
-          {/* Review change (subtasks): a subtask's trail goes through its parent: Tasks / <parent> / T-#### */}
-          <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={parentTask ? [...origin.trail, { label: parentTask.title, to: `${screenPath('C12')}?task=${parentTask.id}${origin.carry}` }] : origin.trail} current={t.ref} />
+          {/* Review change (subtasks): a subtask's trail goes through its parent: Tasks / <parent's T-####> / T-#### */}
+          <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={parentTask ? [...origin.trail, { label: parentTask.ref, to: `${screenPath('C12')}?task=${parentTask.id}${origin.carry}` }] : origin.trail} current={t.ref} />
         </div>
         <div className="hc-c12-head">
           <div className="hc-c12-web__title">

@@ -2,169 +2,201 @@ import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card } from '../../../components/Card/Card';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
+import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { lowest, needsReview, QUOTE_REQUESTS, QUOTE_TONE, type QuoteRequest } from '../../data/quotes';
+import { QUOTE_REQUESTS, QUOTE_TONE } from '../../data/quotes';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
-import { createSignal, loadJson } from '../../prototype/store';
-import { plural } from '../../format';
-import { projectPath } from './_project-page';
-import { useProjectStates } from './_project-data';
+import { useOwnerJobs } from '../../prototype/ownerJobs';
+import { useTenantInvite } from '../../prototype/tenantInvite';
+import { ownerJobHref, shortIso } from './_owner-jobs';
+import { buildProject, findProjectBase, useProjectStates, type Project } from './_project-data';
+import { useProjectEdits } from './_project-edits';
+import { quotePath, withEdit } from './_project-parts';
+import { quoteRefOf } from './_record-refs';
+import { OWNER_DIY_JOBS, tenantJobList } from './_tenant-jobs';
 import './_quotes.css';
 
 /**
- * Review change: the homeowner's quotes (data/quotes.ts), one shared record per request (Q-####). Projects (C40) has a
- * Projects / Quotes switch (?view=quotes), on the menu's Projects and on a property's Projects tab; the Dashboard has a
- * Quotes to Review card; the menu's Projects shows how many wait on you. A request opens in a pop-up (?quote=Q-3104):
- * every quote in, cheapest first, with the pro's tier, trade and earliest date, and what the agent is doing. The AC repair
- * opens its project's Quotes tab (_project-page.tsx): compare side by side, choose and book there. A new homeowner has none.
+ * Review change (quotes and projects are separate): the homeowner's Quotes, every request they've made for prices
+ * (Q-####): a draft, one waiting on their OK, one collecting quotes, one ready to compare, and one whose vendor was chosen
+ * (it opens read-only; the work itself is in Projects). The list is C40 ?view=quotes, under the menu's Quotes and a
+ * property's own Quotes; the Dashboard's Quotes to Review card and the menu's count are the ones waiting on you. Each opens
+ * its page (_quote-page.tsx). A new homeowner has only their own.
  */
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 
-/** The requests booked from here this visit, and with whom */
-type Booked = { id: string; pro: string; price: number; visit: string };
-const BOOKED_KEY = 'hc-quote-booked';
-const booked = createSignal();
-const getBooked = () => loadJson<Booked[]>('session', BOOKED_KEY, []);
-
-/** The homeowner's open quote requests (none for a new homeowner; booked ones leave the list) */
-export function useQuoteRequests(): QuoteRequest[] {
-  // Review change (project page): a request whose pro you chose on its project page is booked, so it leaves Quotes
-  const chosen = useProjectStates();
-  return useQuoteProjects().filter((r) => !chosen[r.id]?.chosen && !chosen[r.id]?.cancelled);
-}
-
-/** Every quote request the homeowner has, booked or not: each is a project (Projects lists them all) */
-export function useQuoteProjects(): QuoteRequest[] {
-  booked.useChanges();
-  const done = getBooked().map((b) => b.id);
-  return useNewUser() === 'homeowner' ? [] : QUOTE_REQUESTS.filter((r) => !done.includes(r.id));
-}
-
-/** How many quote requests wait on the homeowner (ready to compare or about to expire) */
-export const useQuotesToReview = () => useQuoteRequests().filter(needsReview).length;
-
-/** "5 quotes · from $165" */
-export const quoteSummary = (r: QuoteRequest) => {
-  const low = lowest(r);
-  return r.quotes.length ? `${plural(r.quotes.length, 'quote')}${r.quotes.length < r.asked ? ` of ${r.asked}` : ''} · from ${money(low!)}` : 'No quotes yet';
+export type QuoteRow = {
+  id: string;
+  ref: string;
+  title: string;
+  about: string;
+  received: number;
+  asked: number;
+  low?: number;
+  expires?: string;
+  status: string;
+  tone: StatusTone;
+  /** Still being decided (not a chosen or closed one) */
+  open: boolean;
+  /** Waiting on the homeowner: their OK, or quotes to compare */
+  review: boolean;
+  /** A draft opens Request Quotes, filled in */
+  href?: string;
 };
 
-/** Projects' address for its Quotes view, optionally with one request open */
-export const quotesPath = (id?: string) => `${screenPath('C40', 'homeowner')}?view=quotes${id ? `&quote=${id}` : ''}`;
+const LABEL: Partial<Record<Project['stage'], { label: string; tone: StatusTone }>> = {
+  approval: { label: 'Needs Your OK', tone: 'warning' },
+  'waiting-tenant': { label: 'Needs Your OK', tone: 'warning' },
+  quoting: { label: 'Waiting for Quotes', tone: 'info' },
+  'quotes-ready': { label: 'Ready to Compare', tone: 'success' },
+};
 
-/** Open and close a request's pop-up from the address (?quote=) */
-function useOpenQuote() {
-  const [params, setParams] = useSearchParams();
-  const set = (id: string | null) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (id) next.set('quote', id);
-        else next.delete('quote');
-        return next;
-      },
-      { replace: true },
-    );
-  return { open: params.get('quote'), set };
+function rowOf(p: Project): QuoteRow {
+  const received = p.quotes.filter((q) => q.price && q.status !== 'waiting');
+  const live = received.filter((q) => q.status !== 'declined');
+  // The sample requests keep their finer status (Expiring Soon, Negotiating) until something changes on their page
+  const sample = QUOTE_REQUESTS.find((r) => r.id === p.id);
+  const touched = !!(p.mine.requote || p.mine.arrived || p.mine.moreQuotes || p.mine.invited || p.mine.declinedQuotes?.length);
+  const status = !p.isQuote ? { label: 'Vendor Chosen', tone: 'neutral' as const } : p.closed ? { label: p.status, tone: p.tone } : sample && !touched ? { label: sample.status, tone: QUOTE_TONE[sample.status] } : (LABEL[p.stage] ?? { label: p.status, tone: p.tone });
+  const open = p.isQuote && !p.closed;
+  return {
+    id: p.id,
+    ref: p.quoteRef!,
+    title: p.title,
+    about: p.isQuote ? p.room : `${p.pro?.name ?? 'Vendor'} · now project ${p.ref}`,
+    received: received.length,
+    asked: Math.max(p.quotes.length, p.quotesAsked),
+    low: live.length ? Math.min(...live.map((q) => q.price!)) : undefined,
+    expires: open ? (sample?.expires ?? live.find((q) => q.validUntil)?.validUntil) : undefined,
+    status: status.label,
+    tone: status.tone,
+    open,
+    review: open && ['Needs Your OK', 'Ready to Compare', 'Expiring Soon'].includes(status.label),
+  };
 }
 
-/** The Quotes view: a table on the web, rows on the phone */
-export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** Review change: at the end of the search line (New Project) */ actions?: ReactNode }) {
-  const requests = useQuoteRequests();
-  const { open } = useOpenQuote();
-  const current = requests.find((r) => r.id === open);
+/** Every quote request the homeowner has: the open ones first (those waiting on them at the top), then the decided ones */
+export function useQuoteRows(): QuoteRow[] {
+  const states = useProjectStates();
+  const edits = useProjectEdits();
+  const { persona } = useTenantInvite();
+  const { jobs: saved } = useOwnerJobs();
+  const fresh = useNewUser() === 'homeowner';
+  const list = tenantJobList(persona);
+  const ids = [...saved.filter((j) => j.stage !== 'draft').map((j) => j.id), ...(fresh ? [] : [...QUOTE_REQUESTS.map((r) => r.id), ...list.filter((j) => !OWNER_DIY_JOBS.some((d) => d.id === j.id)).map((j) => j.id)])];
+  const rows = [...new Set(ids)].flatMap((id): QuoteRow[] => {
+    const base = findProjectBase(id, list);
+    if (!base) return [];
+    const p = withEdit(buildProject(base, states[id] ?? {}), edits[id]);
+    // Work that's finished is history: its quote is read from the project
+    return p.quoteRef && p.stage !== 'done' ? [rowOf(p)] : [];
+  });
+  const drafts = saved
+    .filter((j) => j.stage === 'draft')
+    .map(
+      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, about: [j.item || j.room, j.needBy && `needed by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
+    );
+  const rank = (r: QuoteRow) => (r.review ? 0 : r.open ? 1 : 2);
+  return [...drafts, ...rows].sort((a, b) => rank(a) - rank(b));
+}
+
+/** How many quote requests wait on the homeowner (their OK, or quotes to compare) */
+export const useQuotesToReview = () => useQuoteRows().filter((r) => r.review).length;
+
+/** "5 quotes · from $165" */
+const quoteSummary = (r: QuoteRow) =>
+  r.status === 'Draft' ? r.about : r.status === 'Needs Your OK' ? 'Approve it to get quotes' : r.received ? `${r.received} of ${r.asked} quotes${r.low != null ? ` · from ${money(r.low)}` : ''}` : 'No quotes yet';
+
+/** The Quotes page's address */
+export const quotesPath = () => `${screenPath('C40', 'homeowner')}?view=quotes`;
+
+/** Opens on Compare once there's something to compare, else on Your Request */
+const openTab = (r: QuoteRow) => (r.open && r.received ? 'compare' : undefined);
+
+/** The Quotes list: a table on the web, rows on the phone */
+export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** Review change: at the end of the search line (Request Quotes) */ actions?: ReactNode }) {
+  const rows = useQuoteRows();
   const flow = useFlow();
-  // Review change (project page): quotes belong to a project, so a request opens its project's Quotes tab (compare side by
-  // side, choose and book there); on a property's Projects tab it stays in that property. An old ?quote= link goes there too.
   const navigate = useNavigate();
   const [query] = useSearchParams();
-  const openProject = (id: string) => navigate(projectPath(id, query.get('tab') === 'jobs' ? 'property' : 'jobs', true));
+  // On a property's Quotes the request stays in that property
+  const from = query.get('tab') === 'jobs' ? 'property' : 'jobs';
+  const open = (r: QuoteRow) => navigate(r.href ?? quotePath(r.id, from, openTab(r)));
+  // An old ?quote= link goes to the request's page
+  const linked = rows.find((r) => r.id === query.get('quote'));
   useEffect(() => {
-    if (current) navigate(projectPath(current.id, query.get('tab') === 'jobs' ? 'property' : 'jobs', true), { replace: true });
-  }, [current?.id]);
-  const empty = (
-    <StateBlock
-      title="No quotes out right now"
-      body="When your agent asks pros to quote a project, the quotes show up here."
-      actionLabel="Request a service"
-      onAction={() => flow.go('C13', '?from=jobs')}
-    />
-  );
+    if (linked) navigate(quotePath(linked.id, from, 'compare'), { replace: true });
+  }, [linked?.id]);
 
-  const title = (r: QuoteRequest) => (
-    <button type="button" className="hc-quotes__open hc-focus-ring" onClick={() => openProject(r.id)}>
+  const title = (r: QuoteRow) => (
+    <button type="button" className="hc-quotes__open hc-focus-ring" onClick={() => open(r)}>
       <span className="hc-medium-semibold">{r.title}</span>
       <span className="hc-small hc-muted">
-        {r.id} · {r.item}
+        {r.ref} · {r.about}
       </span>
     </button>
   );
-  const columns: DataTableColumn<QuoteRequest>[] = [
+  const columns: DataTableColumn<QuoteRow>[] = [
     { key: 'request', label: 'Request', rowHeader: true, value: (r) => r.title, render: title },
-    { key: 'quotes', label: 'Quotes', value: (r) => r.quotes.length, render: (r) => `${r.quotes.length} of ${r.asked}` },
-    { key: 'lowest', label: 'Lowest', value: (r) => lowest(r) ?? 0, render: (r) => (lowest(r) == null ? '—' : money(lowest(r)!)) },
-    { key: 'expires', label: 'Expires', value: (r) => r.expires, render: (r) => r.expires },
-    { key: 'status', label: 'Status', filter: true, value: (r) => r.status, render: (r) => <StatusPill label={r.status} tone={QUOTE_TONE[r.status]} /> },
+    { key: 'quotes', label: 'Quotes', value: (r) => r.received, render: (r) => (r.asked ? `${r.received} of ${r.asked}` : '—') },
+    { key: 'lowest', label: 'Lowest', value: (r) => r.low ?? 0, render: (r) => (r.low == null ? '—' : money(r.low)) },
+    { key: 'expires', label: 'Expires', value: (r) => r.expires ?? '', render: (r) => r.expires ?? '—' },
+    { key: 'status', label: 'Status', filter: true, value: (r) => r.status, render: (r) => <StatusPill label={r.status} tone={r.tone} /> },
   ];
-
-  const list = (rows: QuoteRequest[]): ReactNode => (
+  const list = (found: QuoteRow[]): ReactNode => (
     <ul className="hc-quotes__list hc-quotes__list--boxed">
-      {rows.map((r) => (
+      {found.map((r) => (
         <li key={r.id}>
-          <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => openProject(r.id)}>
+          <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => open(r)}>
             <span className="hc-quotes__row-text">
               <span className="hc-medium-semibold">{r.title}</span>
               <span className="hc-small hc-muted">
-                {quoteSummary(r)} · expires {r.expires}
+                {r.open ? `${quoteSummary(r)}${r.expires ? ` · expires ${r.expires}` : ''}` : r.about}
               </span>
             </span>
-            <StatusPill label={r.status} tone={QUOTE_TONE[r.status]} />
+            <StatusPill label={r.status} tone={r.tone} />
           </button>
         </li>
       ))}
     </ul>
   );
 
-  const body = requests.length ? (
-    <DataTable<QuoteRequest>
+  const body = rows.length ? (
+    <DataTable<QuoteRow>
       id="owner-quotes"
-      label="quote requests"
+      label="quotes"
       actions={actions}
       compactTools={!!actions}
       layout={device === 'mobile' ? 'list' : 'table'}
       renderList={device === 'mobile' ? list : undefined}
-      rows={requests}
+      rows={rows}
       rowKey={(r) => r.id}
-      searchText={(r) => [r.id, r.item, ...r.quotes.map((q) => q.pro)].join(' ')}
+      searchText={(r) => [r.ref, r.about].join(' ')}
       columns={columns}
       wrapClassName="hc-quotes__table"
     />
   ) : (
-    empty
+    <StateBlock title="No quotes yet" body="Tell your agent what needs doing. It asks pros near you, and their prices show up here to compare." actionLabel="Request Quotes" onAction={() => flow.go('C13', from === 'property' ? '?from=jobs&prop=jobs' : '?from=jobs')} />
   );
-
-  return (
-    <>
-      {device === 'mobile' ? (
-        body
-      ) : (
-        <Card padding="large" gap={3} aria-label="Quotes">
-          {body}
-        </Card>
-      )}
-    </>
+  return device === 'mobile' ? (
+    <>{body}</>
+  ) : (
+    <Card padding="large" gap={3} aria-label="Quotes">
+      {body}
+    </Card>
   );
 }
 
-/** Review change: the Dashboard's Quotes to Review card: the requests waiting on you, each opening its project's Quotes tab */
+/** Review change: the Dashboard's Quotes to Review card: the requests waiting on you, each opening its page */
 export function QuotesToReviewCard() {
   const navigate = useNavigate();
-  const waiting = useQuoteRequests().filter(needsReview);
+  const waiting = useQuoteRows().filter((r) => r.review);
   if (!waiting.length) return null;
+  const shown = waiting.slice(0, 4);
   return (
     <Card padding="large" gap={1} aria-labelledby="hc-quotes-review-title" className="hc-quotes-card">
       <div className="hc-quotes-card__head">
@@ -172,20 +204,21 @@ export function QuotesToReviewCard() {
           Quotes to Review
         </h2>
         <button type="button" className="hc-link hc-small hc-focus-ring hc-quotes-card__all" onClick={() => navigate(quotesPath())}>
-          See All Quotes
+          {waiting.length > shown.length ? `See All ${waiting.length}` : 'See All Quotes'}
         </button>
       </div>
       <ul className="hc-quotes__list">
-        {waiting.map((r) => (
+        {shown.map((r) => (
           <li key={r.id}>
-            <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => navigate(projectPath(r.id, 'home', true))}>
+            <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => navigate(quotePath(r.id, 'home', openTab(r)))}>
               <span className="hc-quotes__row-text">
                 <span className="hc-medium-semibold">{r.title}</span>
                 <span className="hc-small hc-muted">
-                  {quoteSummary(r)} · expires {r.expires}
+                  {quoteSummary(r)}
+                  {r.expires ? ` · expires ${r.expires}` : ''}
                 </span>
               </span>
-              <StatusPill label={r.status} tone={QUOTE_TONE[r.status]} />
+              <StatusPill label={r.status} tone={r.tone} />
             </button>
           </li>
         ))}

@@ -13,7 +13,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { Embedded, useEmbedded } from '../../shells/Embedded';
 import { AllPropertiesPage } from './_all-properties';
-import { QuotesView, useQuoteRequests } from './_quotes';
+import { QuotesView, useQuoteRows } from './_quotes';
 import { Segments } from './_repeat-picker';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
@@ -57,8 +57,9 @@ function ProjectsScreen(_: ScreenProps) {
   const allView = embedded && params.get('tab') !== 'jobs';
   // Review change: a tenant opening Jobs from their nav gets the tenant view (status only) too, not just ?state=tenant
   const [tenant] = useState(params.get('state') === 'tenant' || getActiveUser() === 'tenant');
-  // Review change: Projects or Quotes (?view=quotes; _quotes.tsx): the homeowner's quote requests, each opening its quotes
-  const quoteCount = useQuoteRequests().length;
+  // Review change (quotes and projects are separate): ?view=quotes is the Quotes page (_quotes.tsx), its own item in the
+  // side menus; the phone, whose tab bar has no Quotes, switches between the two here
+  const quoteCount = useQuoteRows().filter((r) => r.open).length;
   const quotesView = !tenant && params.get('view') === 'quotes';
   const setView = (v: 'projects' | 'quotes') =>
     setParams(
@@ -84,14 +85,14 @@ function ProjectsScreen(_: ScreenProps) {
     />
   );
 
-  // Review change: New Project at the end of a list's search line (the phone: just the +)
-  const addProject = (compact: boolean) => <TableAddButton label="New Project" onClick={() => flow.go('C13', newProject)} compact={compact} />;
+  // Review change: Request Quotes (was New Project) at the end of a list's search line (the phone: just the +)
+  const addProject = (compact: boolean) => <TableAddButton label="Request Quotes" onClick={() => flow.go('C13', newProject)} compact={compact} />;
   const empty = (
     <StateBlock
       title="No projects yet"
-      body="Projects you request or book show up here."
-      actionLabel="Request a service"
-      onAction={() => flow.go('C13')}
+      body="When you choose a vendor from a quote, or book a pro you know, the work shows up here."
+      actionLabel="Request Quotes"
+      onAction={() => flow.go('C13', newProject)}
     />
   );
   const error = (
@@ -182,12 +183,12 @@ function ProjectsScreen(_: ScreenProps) {
   // It was one card per status (Quotes, In progress, Estimate, Booked, Done, Complete) of task rows.
   if (device === 'mobile') {
     return (
-      <MobileShell tab="jobs" header={{ title: 'My projects', showBack: false }} background={stateContent ? 'card' : 'page'}>
-        {/* Review change: New Project is the + at the end of the search line (was a full-width button at the top);
+      <MobileShell tab="jobs" header={{ title: quotesView ? 'My quotes' : 'My projects', showBack: false }} background={stateContent && !quotesView ? 'card' : 'page'}>
+        {/* Review change: Request Quotes is the + at the end of the search line (was a full-width button at the top);
             with nothing to list (empty, loading, an error) it's at the top as before */}
         {embedded && stateContent && !quotesView && (
           <Button fullWidth onClick={() => flow.go('C13', newProject)}>
-            New Project
+            Request Quotes
           </Button>
         )}
         {views}
@@ -207,27 +208,22 @@ function ProjectsScreen(_: ScreenProps) {
   return (
     <WebShell nav="jobs">
       <div className="hc-web">
-        {/* Review change: embedded (a property's Projects, the menu's Projects) no title on screen (the highlighted menu
-            item names it; kept for screen readers): Projects / Quotes is the first line, and New Project sits at the end
-            of the list's search line (it's here only while there's nothing to list) */}
-        <header className="hc-c40-web__head">
-          {embedded ? (
-            <>
-              {!allView && (
-                <TabTitle>
-                  <h2 className="hc-visually-hidden">Projects</h2>
-                </TabTitle>
-              )}
-              {views}
-            </>
-          ) : (
-            <ExplainedTitle k="projects">
-              <h1 className="hc-h2">My projects</h1>
+        {/* Review change: embedded (a property's Projects or Quotes, the menu's) no title on screen (the highlighted menu
+            item names it; kept for screen readers), and Request Quotes sits at the end of the list's search line. With no
+            property's own Quotes row in the menu (one property) the main menu has it */}
+        {embedded ? (
+          !allView && (
+            <TabTitle>
+              <h2 className="hc-visually-hidden">{quotesView ? 'Quotes' : 'Projects'}</h2>
+            </TabTitle>
+          )
+        ) : (
+          <header className="hc-c40-web__head">
+            <ExplainedTitle k={quotesView ? 'quotes' : 'projects'}>
+              <h1 className="hc-h2">{quotesView ? 'My quotes' : 'My projects'}</h1>
             </ExplainedTitle>
-          )}
-          {stateContent && !quotesView && <Button onClick={() => flow.go('C13', newProject)}>New Project</Button>}
-        </header>
-        {!embedded && views}
+          </header>
+        )}
         {quotesView ? (
           <QuotesView device="web" actions={addProject(false)} />
         ) : stateContent ? (

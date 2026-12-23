@@ -87,7 +87,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
       fields={[]}
       values={{}}
       countsAsEdit={false}
-      submitLabel={j.stage === 'draft' ? 'Finish Draft' : 'Open Project'}
+      submitLabel={j.stage === 'draft' ? 'Finish Draft' : j.stage === 'finding' ? 'Open Quote' : 'Open Project'}
       cancelLabel="Close"
       extraAction={j.stage === 'booked' ? { label: 'Message Pro', variant: 'secondary', onClick: () => (j.proName && openProChat(j.proName) ? onClose() : flow.go('C19')) } : undefined}
       onSave={() => navigate(ownerJobHref(j, 'jobs'))}
@@ -96,14 +96,14 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
       <div className="hc-warranty-form">
         <Section id="hc-record-progress" title="Where It Stands">
           <ol className="hc-record-timeline">
-            <TimelineStep state={step(0)} title={j.stage === 'draft' ? 'Draft saved' : 'Project started'} meta={j.stage === 'draft' ? 'Not sent to pros yet' : `Updated ${shortDay(j.updated)}`} />
+            <TimelineStep state={step(0)} title={j.stage === 'draft' ? 'Draft saved' : 'Quotes requested'} meta={j.stage === 'draft' ? 'Not sent to pros yet' : `Updated ${shortDay(j.updated)}`} />
             <TimelineStep state={step(1)} title="Your agent finds pros" meta={j.stage === 'booked' ? 'Quotes in' : `Quotes ${QUOTES_BY[j.quoteWindow]?.replace(/^By/, 'by') ?? 'soon'}`} />
-            <TimelineStep state={step(2)} title="Pick a quote and book" meta={pro ? `Booked ${pro.name}` : 'Compare price, rating and timing'} />
+            <TimelineStep state={step(2)} title="Choose a vendor" meta={pro ? `Booked ${pro.name}` : 'Compare price, rating and timing'} />
             <TimelineStep state={step(3)} title="Visit" meta={j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : 'Once booked'} />
             <TimelineStep state="upcoming" title="Work done and signed off" meta="Payment is released when you sign off" />
           </ol>
         </Section>
-        <Section id="hc-record-project" title="Project Details">
+        <Section id="hc-record-project" title={j.stage === 'booked' ? 'Project Details' : 'Request Details'}>
           {rows([
             // Review change: the appliance it's for opens its pop-up (the footer already has Ask Agent / Message Pro)
             [
@@ -148,7 +148,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
             rows([['Name', j.proName]])
           ) : (
             <p className="hc-medium hc-muted">
-              {j.stage === 'draft' ? 'No pros yet. Finish the draft and your agent asks pros for quotes.' : 'Your agent is asking pros near you. Quotes show up here to compare.'}
+              {j.stage === 'draft' ? 'No pros yet. Finish the draft and your agent asks pros for quotes.' : 'Your agent is asking pros near you. Quotes show up on its page to compare.'}
             </p>
           )}
         </Section>

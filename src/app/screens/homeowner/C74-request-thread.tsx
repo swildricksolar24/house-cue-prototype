@@ -265,8 +265,8 @@ export default function RequestThread(_: ScreenProps) {
             />
           ) : (
             <ConsoleBreadcrumb
-              parent="Projects"
-              parentTo={screenPath('C40')}
+              parent="Quotes"
+              parentTo={`${screenPath('C40')}?view=quotes`}
               trail={[{ label: 'Finding pros', to: screenPath('C48') }]}
               current={VENDOR}
             />

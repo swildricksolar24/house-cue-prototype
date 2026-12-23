@@ -1,3 +1,4 @@
+import { QUOTE_REQUESTS } from '../../data/quotes';
 import { homeItems, planTaskDetails } from '../../data/sample';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
@@ -7,6 +8,8 @@ import { homeTab, itemPath } from './_home-links';
 import { homeItemsFor } from './_items';
 import { OWNER_STAGE_LABEL, ownerJobHref } from './_owner-jobs';
 import { MONTH_INDEX, usePlanTasks, yearOf, type PlanTask } from './_plan-tasks';
+import { getProjectState } from './_project-state';
+import { projectRefOf, quoteRefOf } from './_record-refs';
 import { findPlanTask } from './_saved-tasks';
 import { OWNER_PAST_JOBS } from './_tenant-jobs';
 import type { TaskIconKind } from './_task-icon';
@@ -46,7 +49,7 @@ export type TaskAttachment = {
   /** Review change: a line in place of the size, for a file kept elsewhere (a warranty's "210 KB", "Sample document") */
   sizeText?: string;
 };
-export type TaskSource = 'Maintenance plan' | 'Added by you' | 'Suggested by a pro' | 'Suggested by the Agent' | 'From a project';
+export type TaskSource = 'Maintenance plan' | 'Added by you' | 'Suggested by a pro' | 'Suggested by the Agent' | 'From a project' | 'From a quote';
 /** Review change: where a task came from, in a word (the Tasks list's From column and filter), and its icon */
 export const SOURCE_SHORT: Record<TaskSource, string> = {
   'Maintenance plan': 'HouseCue',
@@ -54,13 +57,15 @@ export const SOURCE_SHORT: Record<TaskSource, string> = {
   'Suggested by a pro': 'A pro',
   'Suggested by the Agent': 'Agent',
   'From a project': 'Project',
+  'From a quote': 'Quote',
 };
-export const SOURCE_ICON: Record<TaskSource, 'house' | 'account' | 'service' | 'agent' | 'tasks'> = {
+export const SOURCE_ICON: Record<TaskSource, 'house' | 'account' | 'service' | 'agent' | 'tasks' | 'quote'> = {
   'Maintenance plan': 'house',
   'Added by you': 'account',
   'Suggested by a pro': 'service',
   'Suggested by the Agent': 'agent',
   'From a project': 'tasks',
+  'From a quote': 'quote',
 };
 /** Review change: what a follow-up waits for from the pro; it says what "done" means */
 /** Review change: what a follow-up waits for: one of these, or your own word (Other), kept for next time (ownChoices) */
@@ -137,9 +142,9 @@ export function alertsLabel(list: string[] | undefined) {
   return before.length ? `${before.join(', ')} before${onDay ? ' and on the day' : ''}` : 'On the day';
 }
 export const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'With a pro' | 'Someday' | 'Turned off';
-/** Review change: 'Task': another task (shown on both) */
-export type LinkKind = 'Appliance' | 'Project' | 'Service plan' | 'Document' | 'Budget item' | 'Task';
+export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'Getting quotes' | 'With a pro' | 'Someday' | 'Turned off';
+/** Review change: 'Task': another task (shown on both); 'Quote': a quote request (Q-####), until its vendor is chosen */
+export type LinkKind = 'Appliance' | 'Quote' | 'Project' | 'Service plan' | 'Document' | 'Budget item' | 'Task';
 /** `type`: what the record is, in a word, when the kind alone says too little (a Document is a Manual, Warranty…) */
 export type TaskLink = { kind: LinkKind; id: string; ref?: string; title: string; detail?: string; to: string; added?: boolean; type?: string };
 /** Review change (task page): edits, notes, files and links are logged too, so History is the task's whole story */
@@ -160,6 +165,7 @@ export type HistoryWhat =
   | 'Messaged the pro'
   | 'Steps changed'
   | 'Subtask added'
+  | 'Subtask deleted'
   | 'Reopened';
 /** Review change: History's filter: what was done to the task, and what was changed about it */
 export const HISTORY_DONE: HistoryWhat[] = ['Done', 'Skipped', 'Snoozed', 'Turned off', 'Turned on', 'Added'];
@@ -340,16 +346,21 @@ export const refNumber = (prefix: 'T' | 'PR' | 'SP' | 'A' | 'D' | 'B', id: strin
 
 /* ---------- what can be linked ---------- */
 
-const messages = () => screenPath('C19', 'homeowner');
 const plans = () => screenPath('C70', 'homeowner');
 const jobPage = (id: string) => `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(id)}&from=jobs`;
 
-/** Projects the sample tasks' follow-ups are about (a pro quoting or visiting now) */
+/** The project a sample follow-up is about (a service plan's visit) */
 const SAMPLE_PROJECTS: TaskLink[] = [
-  { kind: 'Project', id: 'pr-water-heater', ref: 'PR-2214', title: 'Water heater replacement', detail: 'Copperwick Pipe Co. · Quote sent', to: messages() },
   { kind: 'Project', id: 'pr-hvac-visit', ref: 'PR-2231', title: 'HVAC care · Visit 1 of 2', detail: 'Desert Air · SP-1042', to: plans() },
-  { kind: 'Project', id: 'pr-roof-coating', ref: 'PR-2240', title: 'Roof coating', detail: 'Getting quotes · 2 pros asked', to: messages() },
 ];
+/** Review change (quotes and projects are separate): a sample quote request as a link; a project once you've chosen */
+const requestLink = (id: string): TaskLink => {
+  const r = QUOTE_REQUESTS.find((x) => x.id === id)!;
+  const { chosen, booked } = getProjectState(id);
+  if (chosen) return { kind: 'Project', id, ref: projectRefOf(id), title: r.title, detail: `${chosen} · Visit booked${booked ? ` · ${booked.when}` : ''}`, to: jobPage(id) };
+  const detail = r.quotes.length === 1 ? `${r.quotes[0].pro} · Quote sent` : r.quotes.length ? `Getting quotes · ${r.quotes.length} of ${r.asked} in` : `Getting quotes · ${r.asked} pros asked`;
+  return { kind: 'Quote', id, ref: id, title: r.title, detail, to: `${jobPage(id)}&via=quotes&view=quote` };
+};
 const SERVICE_PLANS: TaskLink[] = [
   { kind: 'Service plan', id: 'desert-air', ref: 'SP-1042', title: 'Desert Air · HVAC care', detail: 'Twice a year · $15/mo', to: plans() },
   { kind: 'Service plan', id: 'glasswing', ref: 'SP-1043', title: 'Glasswing Pools · Monthly', detail: 'Paused · $95/mo', to: plans() },
@@ -374,12 +385,13 @@ const applianceLink = (name: string, fresh: boolean): TaskLink | undefined => {
 };
 const pastProject = (id: string): TaskLink | undefined => {
   const j = OWNER_PAST_JOBS.find((x) => x.id === id);
-  return j && { kind: 'Project', id: j.id, ref: refNumber('PR', j.id), title: j.title, detail: j.vendor, to: jobPage(j.id) };
+  return j && { kind: 'Project', id: j.id, ref: projectRefOf(j.id), title: j.title, detail: j.vendor, to: jobPage(j.id) };
 };
+/** A saved request: a quote until its vendor is chosen, then a project */
 const ownerProject = (j: OwnerJob): TaskLink => ({
-  kind: 'Project',
+  kind: j.stage === 'booked' ? 'Project' : 'Quote',
   id: j.id,
-  ref: refNumber('PR', j.id),
+  ref: j.stage === 'booked' ? projectRefOf(j.id) : quoteRefOf(j.id),
   title: j.title,
   detail: [j.proName, OWNER_STAGE_LABEL[j.stage]].filter(Boolean).join(' · '),
   to: ownerJobHref(j, 'plan'),
@@ -400,11 +412,14 @@ export function useLinkables(except?: string): Record<LinkKind, TaskLink[]> {
   const fresh = useNewUser() === 'homeowner';
   const { jobs } = useOwnerJobs();
   const { tasks } = useTasks();
+  const mine = jobs.map(ownerProject);
+  const requests = [...mine, ...(fresh ? [] : QUOTE_REQUESTS.map((r) => requestLink(r.id)))];
   return {
     Task: tasks.filter((t) => t.id !== except).map(taskLinkOf),
     Appliance: homeItemsFor(fresh).map((i) => applianceLink(i.name, fresh)!).filter(Boolean),
+    Quote: requests.filter((l) => l.kind === 'Quote'),
     Project: [
-      ...jobs.map(ownerProject),
+      ...requests.filter((l) => l.kind === 'Project'),
       ...(fresh ? [] : [...SAMPLE_PROJECTS, ...OWNER_PAST_JOBS.filter((j) => j.vendor && j.vendor !== 'You').map((j) => pastProject(j.id)!)]),
     ],
     'Service plan': fresh ? [] : SERVICE_PLANS,
@@ -449,9 +464,9 @@ const SAMPLE: Record<string, Sample> = {
 /** Reminders and follow-ups for the sample homeowner */
 type Extra = Omit<CustomTask, 'created'>;
 const SAMPLE_EXTRAS: Extra[] = [
-  { id: 'fu-water-heater', title: 'Follow up on the water heater quote', type: 'Follow-up', source: 'From a project', system: 'Water Heater', icon: 'water-heater', due: '2026-12-19', repeat: null, links: [SAMPLE_PROJECTS[0]], waitingOn: 'Quote' },
-  { id: 'fu-ac-tuneup', title: 'Check in after the AC tune-up', type: 'Follow-up', source: 'From a project', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2026-12-22', repeat: null, links: [SAMPLE_PROJECTS[1], SERVICE_PLANS[0]], waitingOn: 'Invoice' },
-  { id: 'fu-roof-quote', title: 'Ask for a second roof coating quote', type: 'Follow-up', source: 'Suggested by the Agent', system: 'Roof', icon: 'roof', due: '2027-01-06', repeat: null, links: [SAMPLE_PROJECTS[2]], waitingOn: 'Quote' },
+  { id: 'fu-water-heater', title: 'Follow up on the water heater quote', type: 'Follow-up', source: 'From a quote', system: 'Water Heater', icon: 'water-heater', due: '2026-12-19', repeat: null, links: [requestLink('Q-3098')], waitingOn: 'Quote' },
+  { id: 'fu-ac-tuneup', title: 'Check in after the AC tune-up', type: 'Follow-up', source: 'From a project', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2026-12-22', repeat: null, links: [SAMPLE_PROJECTS[0], SERVICE_PLANS[0]], waitingOn: 'Invoice' },
+  { id: 'fu-roof-quote', title: 'Ask for a second roof coating quote', type: 'Follow-up', source: 'Suggested by the Agent', system: 'Roof', icon: 'roof', due: '2027-01-06', repeat: null, links: [requestLink('Q-3115')], waitingOn: 'Quote' },
   { id: 'rm-insurance', title: 'Renew home insurance', type: 'Reminder', source: 'Added by you', system: '', icon: 'alert', due: '2027-01-08', repeat: { every: 1, unit: 'year', from: 'fixed' }, links: [DOCUMENTS[2]], about: 'Renewal', alerts: ['1m', '1w'], amount: 1840 },
   { id: 'rm-dishwasher-warranty', title: 'Dishwasher warranty ends', type: 'Reminder', source: 'Suggested by the Agent', system: 'Dishwasher', icon: 'dishwasher', due: '2027-02-10', repeat: null, links: [DOCUMENTS[3]], notes: 'Claim anything that’s wrong before it ends.', about: 'Expiry', alerts: ['1m', '1w'] },
   { id: 'rm-srp-rebate', title: 'SRP AC rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2027-03-31', repeat: null, links: [BUDGET_ITEMS[0]], about: 'Deadline', alerts: ['2w', '1d'] },
@@ -574,24 +589,22 @@ function reopenRound(fresh: boolean, t: Task) {
 export function reopenTask(fresh: boolean, t: Task) {
   patch(fresh, t.id, (s) => withEntry({ ...s, doneOnce: false, ended: false }, { date: TODAY, what: 'Reopened', by: you }));
 }
-/** Review change (subtasks): a subtask from its name: a task of your own with the parent's appliance, property,
- *  priority and date (open it to change anything); the parent's History notes it */
-export function addSubtask(fresh: boolean, parent: Task, title: string) {
-  const id = addTask(fresh, {
-    title,
-    type: 'Your task',
-    source: 'Added by you',
-    system: parent.system,
-    icon: parent.icon,
-    due: shownDue(parent),
-    repeat: null,
-    links: [],
-    property: parent.property,
-    priority: parent.priority,
-    parent: parent.id,
-  });
-  patch(fresh, parent.id, (s) => withEntry(s, { date: TODAY, what: 'Subtask added', by: you, note: `${refNumber('T', id)} · ${title}` }));
+/** Review change (subtasks): a subtask, from Add Subtask (the Add Task form); the parent's History notes it */
+export function addSubtask(fresh: boolean, parent: Task, t: Omit<CustomTask, 'id' | 'created' | 'parent'>) {
+  const id = addTask(fresh, { ...t, parent: parent.id });
+  patch(fresh, parent.id, (s) => withEntry(s, { date: TODAY, what: 'Subtask added', by: you, note: `${refNumber('T', id)} · ${t.title}` }));
   return id;
+}
+/** Review change (subtasks): delete a subtask that's no longer needed, with what was saved for it; the parent's History
+ *  notes it (links to it from other tasks drop off by themselves) */
+export function deleteSubtask(fresh: boolean, parent: Task, t: Task) {
+  const without = <T,>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== t.id));
+  saveJson('session', customKey(fresh), customTasks(fresh).filter((x) => x.id !== t.id));
+  saveJson('session', stateKey(fresh), without(allState(fresh)));
+  saveJson('session', stepsKey(fresh), without(allSteps(fresh)));
+  saveJson('session', stepFilesKey(fresh), without(allStepFiles(fresh)));
+  saveJson('session', ownStepsKey(fresh), without(allOwnSteps(fresh)));
+  patch(fresh, parent.id, (s) => withEntry(s, { date: TODAY, what: 'Subtask deleted', by: you, note: `${t.ref} · ${t.title}` }));
 }
 /** Skip this time: the next one follows the repeat */
 export function skipTask(fresh: boolean, t: Task) {
@@ -813,13 +826,16 @@ const STATUS_TONE: Record<TaskStatus, Task['tone']> = {
   'Due soon': 'warning',
   Overdue: 'danger',
   Snoozed: 'neutral',
+  'Getting quotes': 'info',
   'With a pro': 'success',
   Someday: 'neutral',
   'Turned off': 'neutral',
 };
 function statusOf(t: Pick<Task, 'off' | 'project' | 'links' | 'snoozed' | 'due'>): TaskStatus {
   if (t.off) return 'Turned off';
-  if (t.project || t.links.some((l) => l.kind === 'Service plan')) return 'With a pro';
+  // Review change: asking for quotes isn't having a pro yet
+  if (t.project?.kind === 'Project' || t.links.some((l) => l.kind === 'Service plan')) return 'With a pro';
+  if (t.project) return 'Getting quotes';
   if (t.snoozed && t.snoozed > TODAY) return 'Snoozed';
   if (!t.due) return 'Someday';
   if (t.due < TODAY) return 'Overdue';
@@ -839,6 +855,14 @@ export function useTasks() {
   const { allTasks } = usePlanTasks();
   const { jobs } = useOwnerJobs();
   const state = allState(fresh);
+
+  // Review change: a linked quote reads as its project once a vendor is chosen (and as a quote again if it's reopened)
+  const isRecord = (l: TaskLink) => l.kind === 'Quote' || l.kind === 'Project';
+  const liveLink = (l: TaskLink): TaskLink => {
+    if (!isRecord(l)) return l;
+    const own = jobs.find((j) => j.id === l.id);
+    return own ? ownerProject(own) : QUOTE_REQUESTS.some((r) => r.id === l.id) ? requestLink(l.id) : l;
+  };
 
   const build = (base: {
     id: string;
@@ -874,8 +898,8 @@ export function useTasks() {
     const project = job && ownerProject(job);
     const system = s.system ?? base.system;
     const appliance = system ? applianceLink(system, fresh) : undefined;
-    const links = [...(appliance ? [appliance] : []), ...base.links, ...(project ? [project] : []), ...(s.links ?? [])].filter(
-      (l, i, all) => !(s.unlinked ?? []).includes(linkKey(l)) && all.findIndex((x) => linkKey(x) === linkKey(l)) === i,
+    const links = [...(appliance ? [appliance] : []), ...base.links, ...(project ? [project] : []), ...(s.links ?? [])].map(liveLink).filter(
+      (l, i, all) => !(s.unlinked ?? []).some((k) => k === linkKey(l) || (isRecord(l) && k.split(':')[1] === l.id)) && all.findIndex((x) => linkKey(x) === linkKey(l)) === i,
     );
     const due = s.due !== undefined ? s.due : base.due;
     const repeat = s.repeat !== undefined ? s.repeat : base.repeat;

@@ -1,5 +1,5 @@
-import { Fragment, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Fragment, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -7,171 +7,89 @@ import { Card } from '../../../components/Card/Card';
 import { ChangeOrderCard } from '../../../components/ChangeOrderCard/ChangeOrderCard';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
+import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { openConvoDock } from '../../messages/dockStore';
 import { ConversationsList } from '../../messages/ConversationsList';
-import { choosePro, convosForProject, ensureQuoteConvo, PARTIES, registerParty, useMessagesChanged } from '../../messages/store';
-import { useFlow } from '../../prototype/flow';
-import { propertyAddressNow } from '../../prototype/homeNickname';
-import { screenPath } from '../../prototype/journeys';
+import { convosForProject, reopenQuote, useMessagesChanged } from '../../messages/store';
 import { useNewUser } from '../../prototype/newUser';
+import { getOwnerJob, saveBookedJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { FormDialog } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
-import { homeTab, propertiesPath } from './_home-links';
 import { PageTabs, type PageTab } from './_page-tabs';
 import { EditProjectDialog } from './_project-dialog';
 import { useProjectEdits } from './_project-edits';
-import { PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ProjectQuote, type ScopeItem } from './_project-data';
+import { PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
+import {
+  AboutCard,
+  ActionsCard,
+  Field,
+  HistoryCard,
+  initials,
+  messagePro,
+  NextCard,
+  projectPath,
+  recordOrigin,
+  Steps,
+  Strip,
+  switchTo,
+  TrustRow,
+  withEdit,
+  type ActionRow,
+  type Next,
+} from './_project-parts';
+import { withLog } from './_project-state';
 import { NotesPopup, RecordNotes } from './_record-notes';
-import { AttachmentsEditor, readExtras } from './_task-attachments';
-import { PriorityMark } from './_task-fields';
+import { AttachmentsEditor } from './_task-attachments';
 import { dayLabel, useTasks } from './_tasks';
 import './C79-portfolio-dashboard.css';
-import './_project-page.css';
 
 /*
- * Review change (project page): one page for a project from request to paid (C18 ?job=<id>). The top says where it is
- * and what's next (a stepper, Requested → Quotes → Booked → Work → Verify → Paid, and a Next Step card with the one thing
- * to do). The tabs hold everything else: Overview (what it's about, your pro, the work and the money at a glance, notes,
- * actions), Quotes (side by side, the Agent's pick and why, things to check, choose and book), Work (the pro marks each item
- * done with a photo, you verify it or flag it, then sign off), Payments (where your money is, the invoice), Documents
- * (photos before, during and after; quotes, invoice, receipt, warranty), Conversations and History. Opened from a
- * property (from=property) it stays in that property: its menu and Properties / <address> / Projects.
+ * Review change (project page; quotes and projects are separate): one page for a project from booked to paid (C18
+ * ?job=<id>, once a vendor is chosen; before that it's a quote request, _quote-page.tsx). The top says where it is and
+ * what's next (a stepper, Booked → Work → Verify → Paid, and a Next Step card with the one thing to do). The tabs hold
+ * everything else: Overview (what it's about, your pro and the quote you accepted, the work and the money at a glance,
+ * notes, actions), Work (the pro marks each item done with a photo, you verify it or flag it, then sign off), Payments
+ * (where your money is, the invoice), Documents (photos before, during and after; the quote, invoice, receipt, warranty),
+ * Conversations and History. A project booked directly (Book Again, a service plan, DIY) has no quote. If the vendor
+ * falls through, Pick Another Vendor reopens the quote. Opened from a property (from=property) it stays in that property.
  */
-
-type Crumb = { label: string; to: string };
-type Origin = { parent: string; parentTo: string; trail: Crumb[]; nav: 'house' | 'jobs' | 'home' | 'plan' };
-
-/** Where the page was opened from, for the breadcrumb and the menu */
-export function projectOrigin(params: URLSearchParams, taskTitle?: string): Origin {
-  const quotes = params.get('via') === 'quotes';
-  // A project made from a task, opened from Tasks or the task: Tasks / <task> / PR-####
-  if (params.get('from') === 'plan') {
-    const task = params.get('task');
-    return { parent: 'Tasks', parentTo: screenPath('C11'), nav: 'plan', trail: task && taskTitle ? [{ label: taskTitle, to: `${screenPath('C12')}?task=${task}` }] : [] };
-  }
-  if (params.get('from') === 'property')
-    return {
-      parent: 'Properties',
-      parentTo: propertiesPath(),
-      nav: 'house',
-      trail: [
-        { label: propertyAddressNow(), to: homeTab('property') },
-        quotes ? { label: 'Quotes', to: homeTab('jobs', '&view=quotes') } : { label: 'Projects', to: homeTab('jobs') },
-      ],
-    };
-  if (params.get('from') === 'home') return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home', trail: [] };
-  return quotes
-    ? { parent: 'Projects', parentTo: screenPath('C40'), nav: 'jobs', trail: [{ label: 'Quotes', to: `${screenPath('C40')}?view=quotes` }] }
-    : { parent: 'Projects', parentTo: screenPath('C40'), nav: 'jobs', trail: [] };
-}
-
-/** A project's page address, opened from a list (from: where the list is; quotes: open its Quotes tab) */
-export const projectPath = (id: string, from: 'property' | 'jobs' | 'home', quotes = false) =>
-  `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(id)}&from=${from}${quotes ? '&via=quotes&tab=quotes' : ''}`;
-
-/* ---------------- Small helpers ---------------- */
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter((w) => /^[A-Z0-9]/.test(w))
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "Thu, Nov 20" → a number to sort by (soonest first); "Today" and "Tomorrow" first */
-const whenRank = (s?: string) => {
-  if (!s) return Infinity;
-  if (/today/i.test(s)) return 0;
-  if (/tomorrow/i.test(s)) return 1;
-  const m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w* (\d{1,2})/);
-  return m ? MONTHS.indexOf(m[1]) * 40 + Number(m[2]) + (MONTHS.indexOf(m[1]) < 10 ? 500 : 0) : 900;
-};
-
-/** The pro's id in Messages (registered the first time you message a pro not in the sample) */
-function partyFor(name: string, trade: string): string {
-  const found = Object.entries(PARTIES).find(([, p]) => p.role === 'pro' && (p.name === name || p.name.startsWith(name) || name.startsWith(p.name)));
-  if (found) return found[0];
-  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
-  registerParty(id, { name, role: 'pro', sub: `${trade} · Phoenix` });
-  return id;
-}
-function messagePro(p: Project, pro: string, trade: string, question?: string) {
-  const id = partyFor(pro, trade);
-  const { chatId, convoId } = ensureQuoteConvo(id, p.quoteId ?? p.ref, p.title, [
-    { from: id, text: question ? `Happy to answer any questions about the ${p.title.toLowerCase()}.` : `Hi! This is about the ${p.title.toLowerCase()} (${p.ref}).` },
-  ]);
-  openConvoDock(chatId, convoId);
-}
-
-/** What to look out for on a quote; positive ones are reassuring, the rest are worth a question */
-type Check = { text: string; tone: 'good' | 'warn' | 'bad' };
-function checksFor(q: ProjectQuote, median: number): Check[] {
-  const out: Check[] = [];
-  // What HouseCue checked is its own row; these are what that means for you
-  if (!q.trust.complaints) out.push({ text: 'Ask about the open complaint before you choose', tone: 'bad' });
-  if (!q.inNetwork) out.push({ text: 'You’d pay them directly, without HouseCue’s hold or guarantee', tone: 'bad' });
-  if (q.trust.background === 'running') out.push({ text: 'You can choose them once the background check clears', tone: 'warn' });
-  if (!q.trust.insurance && q.inNetwork) out.push({ text: 'Ask for their insurance certificate', tone: 'warn' });
-  if (q.price && median && q.price > median * 1.2) out.push({ text: `${Math.round((q.price / median - 1) * 100)}% above the middle quote`, tone: 'warn' });
-  if (q.price && median && q.price < median * 0.8) out.push({ text: 'Much lower than the rest: ask what’s left out', tone: 'warn' });
-  if (q.revisedFrom) out.push({ text: `Lowered from ${money(q.revisedFrom)} after your questions`, tone: 'good' });
-  if (q.jobsWithYou) out.push({ text: `Has done ${q.jobsWithYou} job${q.jobsWithYou === 1 ? '' : 's'} for you`, tone: 'good' });
-  return out;
-}
-/** The Agent's pick: checked and trusted first, then rating, warranty, price and how soon */
-function agentPick(quotes: ProjectQuote[]): { pick: ProjectQuote; why: string[] } | null {
-  const ready = quotes.filter((q) => q.price && (q.status === 'in' || q.status === 'chosen'));
-  if (!ready.length) return null;
-  const prices = ready.map((q) => q.price!);
-  const [lo, hi] = [Math.min(...prices), Math.max(...prices)];
-  const score = (q: ProjectQuote) =>
-    (q.rating ?? 4) * 20 +
-    (q.trust.license && q.trust.insurance && q.trust.background === 'clear' && q.trust.complaints ? 25 : -20) +
-    (q.inNetwork ? 10 : -25) +
-    q.warrantyMonths +
-    (hi > lo ? ((hi - q.price!) / (hi - lo)) * 18 : 0) +
-    q.jobsWithYou * 4 -
-    Math.min(whenRank(q.earliest), 900) / 100;
-  const pick = [...ready].sort((a, b) => score(b) - score(a))[0];
-  const why: string[] = [];
-  if (pick.trust.license && pick.trust.insurance && pick.trust.background === 'clear') why.push('licensed, insured and background-checked');
-  if (pick.rating && pick.rating >= Math.max(...ready.map((q) => q.rating ?? 0))) why.push(`the best rated (★ ${pick.rating} from ${pick.reviews} reviews)`);
-  if (pick.warrantyMonths >= Math.max(...ready.map((q) => q.warrantyMonths))) why.push(`the longest warranty (${pick.warranty})`);
-  if (pick.price === lo) why.push('the lowest price');
-  else why.push(`${money(pick.price! - lo)} more than the lowest, for the checks and warranty`);
-  if (pick.jobsWithYou) why.push(`they’ve worked for you before`);
-  return { pick, why };
-}
 
 /* ---------------- The page ---------------- */
 
-type Dialog = null | 'edit' | 'decline' | 'choose' | 'flag' | 'signoff' | 'problem' | 'rate' | 'invite' | 'cancel' | 'reschedule';
+type Dialog = null | 'edit' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again';
 
 export function ProjectPage({ project: raw }: { project: Project }) {
   const { device } = usePrototype();
   const mobile = device === 'mobile';
-  const flow = useFlow();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const taskTitle = useTasks().all.find((t) => t.id === params.get('task'))?.title;
-  const origin = projectOrigin(params, taskTitle);
+  const origin = recordOrigin(params, taskTitle, false);
   const fresh = useNewUser() === 'homeowner';
   useMessagesChanged();
   const edit = useProjectEdits()[raw.id];
-  const p: Project = edit
-    ? { ...raw, title: edit.title || raw.title, description: edit.description ?? raw.description, room: edit.room !== undefined ? edit.room || '—' : raw.room, category: edit.category || raw.category, priority: edit.priority ?? raw.priority, needBy: edit.needBy || raw.needBy }
-    : raw;
-  const extras = readExtras(edit?.extras);
+  const p = withEdit(raw, edit);
   const set = (change: Parameters<typeof setProjectState>[1]) => setProjectState(p.id, change);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [choosing, setChoosing] = useState<ProjectQuote | null>(null);
   const [flagging, setFlagging] = useState<ScopeItem | null>(null);
-  const [toast, setToast] = useState('');
+  // Just made from a quote (Choose on its page): say so once
+  const justBooked = params.get('booked') === '1';
+  const [toast, setToast] = useState(justBooked && p.pro ? `${p.pro.name} is booked${p.visit ? ` for ${p.visit.when}` : ''}. This is now project ${p.ref}.` : '');
+  useEffect(() => {
+    if (!justBooked) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('booked');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [justBooked, setParams]);
   const say = (m: string) => setToast(m);
   const goTab = (tab: string) =>
     setParams(
@@ -183,10 +101,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       { replace: true },
     );
 
-  const inQuotes = p.quotes.filter((q) => q.price && q.status !== 'waiting' && q.status !== 'declined');
-  const waiting = p.quotes.filter((q) => q.status === 'waiting');
   const chosen = p.quotes.find((q) => q.status === 'chosen');
-  const pick = agentPick(p.quotes);
   const doneCount = p.scope.filter((s) => s.proDone).length;
   const verifiedIds = new Set([...(p.mine.verified ?? []), ...p.scope.filter((s) => s.verifiedOn).map((s) => s.id)]);
   const verifiedCount = p.scope.filter((s) => verifiedIds.has(s.id)).length;
@@ -194,41 +109,29 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const flagCount = Object.keys(flags).length;
   const allVerified = p.scope.length > 0 && verifiedCount === p.scope.length;
   const total = p.invoice?.total ?? p.price ?? 0;
-  const messageMain = () => (p.pro ? messagePro(p, p.pro.name, p.pro.trade) : goTab('quotes'));
+  const messageMain = () => p.pro && messagePro(p, p.pro.name, p.pro.trade);
+  const from = params.get('from') === 'property' ? 'property' : params.get('from') === 'home' ? 'home' : 'jobs';
+  const seeQuote = () => navigate(switchTo(params, 'quote'));
+  /** The vendor fell through: their booking comes off and the quote is open again, with the other quotes still in it */
+  const pickAnother = () => {
+    const name = p.pro?.name;
+    const left = p.quotes.some((q) => q.price && q.pro !== name && (q.status === 'not-chosen' || q.status === 'in'));
+    set((s) =>
+      withLog(
+        { ...s, requote: true, chosen: undefined, booked: undefined, cancelled: false, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], moreQuotes: left ? s.moreQuotes : Math.max(1, s.moreQuotes ?? 0), arrived: left ? s.arrived : false },
+        'You reopened the quote',
+        name && `${name}’s visit was cancelled`,
+      ),
+    );
+    if (getOwnerJob(p.id)) updateOwnerJob(p.id, { stage: 'finding', proId: undefined, proName: undefined, visit: undefined });
+    if (p.quoteRef) reopenQuote(p.quoteRef);
+    navigate(switchTo(params, 'quote', { tab: 'compare' }));
+  };
 
   /* ---- What's next: the one thing to do now ---- */
-  type Next = { icon: IconName; title: string; body: ReactNode; main?: { label: string; onClick: () => void }; second?: { label: string; onClick: () => void }; tone: 'action' | 'wait' | 'done' | 'problem' };
   const next: Next = (() => {
     if (p.diy) return { icon: 'tasks', tone: p.closed ? 'done' : 'wait', title: p.closed ? 'You did this one yourself' : 'You’re doing this one yourself', body: p.description };
     switch (p.stage) {
-      case 'approval':
-      case 'waiting-tenant':
-        return {
-          icon: 'checklist',
-          tone: 'action',
-          title: 'Approve it so your agent can get quotes',
-          body: <>Your agent will ask 3 trusted pros near you. {p.budget ? `${p.budget}.` : ''} Nothing is booked or paid until you choose.</>,
-          main: { label: 'Approve and Get Quotes', onClick: () => (set((s) => ({ ...s, approved: true, declined: false })), say('Approved. Your agent is asking 3 pros for quotes.')) },
-          second: { label: 'Decline', onClick: () => setDialog('decline') },
-        };
-      case 'quoting':
-        return {
-          icon: 'orders',
-          tone: inQuotes.length ? 'action' : 'wait',
-          title: inQuotes.length ? `${inQuotes.length} of ${inQuotes.length + waiting.length} quotes are in` : 'Your agent is getting quotes',
-          body: inQuotes.length ? <>You can compare them now, or wait for the rest{p.quotesDue ? ` (due ${p.quotesDue})` : ''}.</> : <>Quotes usually come in within a day. We’ll tell you when they do.</>,
-          main: inQuotes.length ? { label: 'Compare Quotes', onClick: () => goTab('quotes') } : { label: 'Add a Pro You Know', onClick: () => setDialog('invite') },
-          second: { label: 'Get More Quotes', onClick: () => (set((s) => ({ ...s, moreQuotes: Math.min(3, (s.moreQuotes ?? 0) + 1) })), say('Asked one more pro to quote.')) },
-        };
-      case 'quotes-ready':
-        return {
-          icon: 'orders',
-          tone: 'action',
-          title: `${inQuotes.length} quotes are ready to compare`,
-          body: pick ? <>Your agent recommends <strong>{pick.pick.pro}</strong> at {money(pick.pick.price!)}: {pick.why[0]}.</> : 'Compare them side by side and choose one.',
-          main: { label: 'Compare Quotes', onClick: () => goTab('quotes') },
-          second: pick ? { label: `Choose ${pick.pick.pro}`, onClick: () => (setChoosing(pick.pick), setDialog('choose')) } : undefined,
-        };
       case 'scheduled':
       case 'planned':
       case 'overdue':
@@ -276,98 +179,57 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           title: p.mine.rating ? `Done. You rated ${p.pro?.name} ${p.mine.rating} stars.` : 'Done and paid',
           body: <>{p.warranty ? `Covered by ${p.warranty.label}, until ${p.warranty.until}.` : ''} {p.money.holdback ? `${money(p.money.holdback.amount)} goes to the pro on ${p.money.holdback.until}.` : ''}</>,
           main: p.mine.rating || !p.pro ? { label: 'See Payments', onClick: () => goTab('payments') } : { label: `Rate ${p.pro.name}`, onClick: () => setDialog('rate') },
-          second: p.pro ? { label: 'Book Again', onClick: () => flow.go('C13', '?from=jobs') } : undefined,
+          second: p.pro ? { label: 'Book Again', onClick: () => setDialog('again') } : undefined,
         };
-      case 'declined':
-        return { icon: 'close', tone: 'done', title: 'Declined', body: p.declineReason ?? 'Nothing was booked or paid.', main: { label: 'Reopen', onClick: () => set((s) => ({ ...s, declined: false, reopened: true, cancelled: false })) } };
+      // Cancelled (or declined): pick another vendor from its quote, or bring it back
+      default: {
+        const back = { label: p.mine.cancelled ? 'Undo Cancel' : 'Reopen', onClick: () => set((s) => ({ ...s, declined: false, reopened: true, cancelled: false })) };
+        return {
+          icon: 'close',
+          tone: 'done',
+          title: p.mine.cancelled ? `You cancelled ${p.pro?.name ?? 'the pro'}’s visit` : 'Declined',
+          body: p.mine.cancelled ? <>The hold on your card is released.{p.quoteRef ? ' Still need it done? Reopen the quote and pick another vendor.' : ''}</> : (p.declineReason ?? 'Nothing was booked or paid.'),
+          main: p.quoteRef && p.mine.cancelled ? { label: 'Pick Another Vendor', onClick: pickAnother } : back,
+          second: p.quoteRef && p.mine.cancelled ? back : undefined,
+        };
+      }
     }
   })();
 
-  // The phone's bottom button: the next step, unless it only opens the tab you're on (then Choose the Agent's pick, or none)
-  const here = params.get('tab');
-  const opensHere = !!next.main && ((here === 'quotes' && next.main.label === 'Compare Quotes') || (here === 'work' && /^(See|Check) the Work$/.test(next.main.label)));
-  const bottomMain = opensHere ? (next.second?.label.startsWith('Choose') ? next.second : undefined) : next.main;
-  // On the phone the card leaves out what the bottom button already does
-  const cardSecond = mobile && next.second === bottomMain ? undefined : next.second;
+  // The phone's bottom button: the next step, unless it only opens the tab you're on
+  const bottomMain = params.get('tab') === 'work' && next.main && /^(See|Check) the Work$/.test(next.main.label) ? undefined : next.main;
 
   /* ---- Header pieces ---- */
   const pill = <StatusPill label={p.status} tone={p.tone} />;
   const pencil = !p.closed && (
     <Button variant="tertiary" size="small" icon="edit" aria-label="Edit project" title="Edit project" className="hc-proj-pencil" onClick={() => setDialog('edit')} />
   );
+  const at = p.phase - 2;
   const strip = (
-    <ul className={mobile ? 'hc-proj-strip hc-proj-strip--mobile' : 'hc-proj-strip'} aria-label="At a glance">
-      {[
-        ['schedule', 'Stage', p.phase < 0 ? 'Declined' : phaseLabel(p, p.phase), `Step ${Math.max(1, p.phase + 1)} of ${PHASES.length}`],
-        ['account', 'Pro', p.pro?.name ?? (p.diy ? 'You' : 'Not chosen yet'), p.pro ? `★ ${p.pro.rating ?? '—'} · ${p.pro.trade}` : inQuotes.length ? `${inQuotes.length} quote${inQuotes.length === 1 ? '' : 's'} in` : undefined],
+    <Strip
+      mobile={mobile}
+      items={[
+        ['schedule', 'Stage', p.phase < 0 ? (p.mine.cancelled ? 'Cancelled' : 'Declined') : p.diy ? p.status : phaseLabel(p, at), p.phase < 0 || p.diy ? undefined : `Step ${at + 1} of ${PHASES.length}`],
+        ['account', 'Pro', p.pro?.name ?? (p.diy ? 'You' : 'Not chosen yet'), p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
         ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
-        ['dollar-sign', p.price ? 'Price' : 'Budget', p.price ? money(total) : (p.budget ?? (inQuotes.length ? `${money(Math.min(...inQuotes.map((q) => q.price!)))}+` : '—')), p.price ? (p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : inQuotes.length ? 'Lowest quote' : undefined],
+        ['dollar-sign', p.price ? 'Price' : 'Budget', p.price ? money(total) : (p.budget ?? '—'), p.price ? (p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined],
         ['clock', p.needBy ? 'Needed By' : 'Reported', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
-      ].map(([icon, label, value, sub]) => (
-        <li key={label} className="hc-proj-strip__item">
-          <span className="hc-proj-strip__icon" aria-hidden>
-            <Icon name={icon as IconName} size={20} />
-          </span>
-          <span className="hc-proj-strip__text">
-            <span className="hc-small hc-muted">{label}</span>
-            <span className="hc-medium-semibold">{value}</span>
-            {sub && <span className="hc-small hc-muted">{sub}</span>}
-          </span>
-        </li>
-      ))}
-    </ul>
+      ]}
+    />
   );
-  const stepper = p.phase >= 0 && !p.diy && (
-    <ol className="hc-proj-steps" aria-label="Where this project is">
-      {PHASES.map((_, i) => {
-        const state = i < p.phase || (i === p.phase && p.stage === 'done') ? 'done' : i === p.phase ? 'current' : 'upcoming';
-        const sub = [
-          p.reported,
-          inQuotes.length ? `${inQuotes.length} of ${p.quotes.length || p.quotesAsked}` : p.phase >= 1 ? 'Asking pros' : '',
-          p.visit?.when.split(',')[0] ?? '',
-          p.scope.length && p.phase >= 3 ? `${doneCount}/${p.scope.length} done` : '',
-          p.phase >= 4 ? `${verifiedCount}/${p.scope.length} verified` : '',
-          p.stage === 'done' ? money(total) : '',
-        ][i];
-        return (
-          <li key={i} className={`hc-proj-step hc-proj-step--${state}`} aria-current={state === 'current' ? 'step' : undefined}>
-            <span className="hc-proj-step__dot" aria-hidden>
-              {state === 'done' ? <Icon name="check" size={16} /> : i + 1}
-            </span>
-            <span className="hc-proj-step__text">
-              <span className={state === 'upcoming' ? 'hc-small' : 'hc-small-bold'}>{phaseLabel(p, i)}</span>
-              {sub && !mobile && <span className="hc-small hc-muted">{sub}</span>}
-            </span>
-            <span className="hc-visually-hidden">{state === 'done' ? ' (done)' : state === 'current' ? ' (now)' : ''}</span>
-          </li>
-        );
-      })}
-    </ol>
+  const stepper = at >= 0 && !p.diy && (
+    <Steps
+      mobile={mobile}
+      label="Where this project is"
+      at={at}
+      finished={p.stage === 'done'}
+      steps={PHASES.map((_, i) => ({
+        name: phaseLabel(p, i),
+        sub: [p.visit?.when.split(',').slice(0, 2).join(',') ?? '', p.scope.length && at >= 1 ? `${doneCount}/${p.scope.length} done` : '', at >= 2 ? `${verifiedCount}/${p.scope.length} verified` : '', p.stage === 'done' ? money(total) : ''][i],
+      }))}
+    />
   );
-  const nextCard = (
-    <section className={`hc-proj-next hc-proj-next--${next.tone}`} aria-labelledby="hc-proj-next-title">
-      <span className="hc-proj-next__icon" aria-hidden>
-        <Icon name={next.icon} size={24} />
-      </span>
-      <div className="hc-proj-next__text">
-        <p className="hc-small-bold hc-proj-next__eyebrow">{next.tone === 'action' ? 'Your next step' : next.tone === 'problem' ? 'Needs attention' : next.tone === 'done' ? 'Finished' : 'What’s happening'}</p>
-        <h2 id="hc-proj-next-title" className="hc-large-bold">
-          {next.title}
-        </h2>
-        {next.body && <p className="hc-medium">{next.body}</p>}
-      </div>
-      {((next.main && !mobile) || cardSecond) && (
-        <div className="hc-proj-next__actions">
-          {next.main && !mobile && <Button onClick={next.main.onClick}>{next.main.label}</Button>}
-          {cardSecond && (
-            <Button variant="secondary" onClick={cardSecond.onClick}>
-              {cardSecond.label}
-            </Button>
-          )}
-        </div>
-      )}
-    </section>
-  );
+  const nextCard = <NextCard next={next} mobile={mobile} />;
   const toastEl = toast && (
     <Banner tone="success" title={toast} onClose={() => setToast('')}>
       {null}
@@ -375,81 +237,13 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   );
 
   /* ---- Overview ---- */
-  const field = (label: string, value: ReactNode, wide?: boolean) => (
-    <div className={wide ? 'hc-proj-field hc-proj-field--wide' : 'hc-proj-field'}>
-      <dt className="hc-small hc-muted">{label}</dt>
-      <dd className="hc-medium">{value}</dd>
-    </div>
-  );
-  const detailsCard = (
-    <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-about">
-      <div className="hc-proj-card-head">
-        <ExplainedTitle k="project-about">
-          <h2 id="hc-proj-about" className="hc-large-bold">
-            What It’s About
-          </h2>
-        </ExplainedTitle>
-        <span className="hc-small hc-muted">{p.ref}</span>
-      </div>
-      <dl className="hc-proj-fields">
-        {field('What’s wrong or wanted', p.description, true)}
-        {field('Where', p.room)}
-        {field('Kind of work', p.category)}
-        {field('Priority', <span className="hc-proj-priority"><PriorityMark priority={p.priority} decorative /> {p.priority}</span>)}
-        {field('Reported', p.reported)}
-        {p.needBy && field('Needed By', dayLabel(p.needBy, true))}
-        {field('Property', propertyAddressNow())}
-      </dl>
-      {p.triage && (
-        <div className="hc-proj-agent">
-          <Icon name="agent" size={20} />
-          <p className="hc-medium">
-            <strong>Your agent: </strong>
-            {p.triage}
-          </p>
-        </div>
-      )}
-      {(p.photos.some((ph) => ph.phase === 'Reported') || extras.attachments.length > 0) && (
-        <div className="hc-proj-thumbs" aria-label="Your photos">
-          {p.photos
-            .filter((ph) => ph.phase === 'Reported')
-            .map((ph) => (
-              <figure key={ph.id} className="hc-proj-thumb">
-                <ImagePlaceholder label={ph.label} height={72} />
-              </figure>
-            ))}
-          {extras.attachments.map((a) => (
-            <span key={a.id} className="hc-small hc-proj-file-chip">
-              <Icon name="document" size={16} /> {a.name}
-            </span>
-          ))}
-        </div>
-      )}
-    </Card>
-  );
-
-  const trustRow = (t: Project['quotes'][number]['trust'], inNetwork: boolean) => (
-    <ul className="hc-proj-trust" aria-label="What HouseCue checked">
-      {[
-        [t.license, t.license ? `Licensed · ${t.licenseNo}` : 'No licence on file'],
-        [t.insurance, t.insurance ? `Insured · ${t.insuranceNote}` : `Insurance: ${t.insuranceNote ?? 'not verified'}`],
-        [t.background === 'clear', t.background === 'clear' ? 'Background-checked' : t.background === 'running' ? 'Background check running' : 'Not background-checked'],
-        [t.complaints, t.complaints ? 'No open complaints' : 'Open ROC complaint'],
-        [inNetwork, inNetwork ? 'On HouseCue: paid through your hold' : 'Not on HouseCue'],
-      ].map(([ok, text]) => (
-        <li key={String(text)} className={ok ? 'hc-proj-trust__ok' : 'hc-proj-trust__warn'}>
-          <Icon name={ok ? 'success' : 'warning'} size={16} />
-          <span className="hc-small">{text}</span>
-        </li>
-      ))}
-    </ul>
-  );
+  const detailsCard = <AboutCard p={p} title="What It’s About" explainer="project-about" number={p.ref} extras={edit?.extras} mobile={mobile} />;
 
   const vendorCard = (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-pro">
       <ExplainedTitle k="project-pro">
         <h2 id="hc-proj-pro" className="hc-large-bold">
-          {p.pro ? 'Your Pro' : 'Pros'}
+          Your Pro
         </h2>
       </ExplainedTitle>
       {p.pro ? (
@@ -468,13 +262,28 @@ export function ProjectPage({ project: raw }: { project: Project }) {
               </p>
             </div>
           </div>
-          {trustRow(p.pro.trust, p.pro.inNetwork)}
+          <TrustRow trust={p.pro.trust} inNetwork={p.pro.inNetwork} />
           <dl className="hc-proj-fields">
-            {field('Phone', <a className="hc-link" href={`tel:${p.pro.phone}`}>{p.pro.phone}</a>)}
-            {field('Email', <a className="hc-link" href={`mailto:${p.pro.email}`}>{p.pro.email}</a>)}
-            {field('Jobs with you', p.pro.jobsWithYou ? `${p.pro.jobsWithYou} before this one` : 'This is the first')}
-            {field('Replies', p.pro.replies)}
-            {chosen && field('Quote', `${money(chosen.price ?? 0)} · ${chosen.warranty}`)}
+            <Field label="Phone" value={<a className="hc-link" href={`tel:${p.pro.phone}`}>{p.pro.phone}</a>} />
+            <Field label="Email" value={<a className="hc-link" href={`mailto:${p.pro.email}`}>{p.pro.email}</a>} />
+            <Field label="Jobs with you" value={p.pro.jobsWithYou ? `${p.pro.jobsWithYou} before this one` : 'This is the first'} />
+            <Field label="Replies" value={p.pro.replies} />
+            {/* The quote you accepted, or that there wasn't one */}
+            {!p.quoteRef ? (
+              <Field label="Quote" value={p.upkeep ? 'None · part of your care plan' : 'None · booked directly'} />
+            ) : (
+              <Field
+                label="Accepted quote"
+                value={
+                  <>
+                    <button type="button" className="hc-link hc-focus-ring" onClick={seeQuote}>
+                      {p.quoteRef}
+                    </button>
+                    {chosen ? ` · ${money(chosen.price ?? 0)} · ${chosen.warranty}` : ''}
+                  </>
+                }
+              />
+            )}
           </dl>
           <div className="hc-proj-row">
             <Button variant="secondary" size="small" leadingIcon="chat" onClick={messageMain}>
@@ -483,41 +292,15 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             <Button variant="secondary" size="small" leadingIcon="phone" onClick={() => (window.location.href = `tel:${p.pro!.phone}`)}>
               Call
             </Button>
-            {p.quotes.length > 1 && (
-              <Button variant="tertiary" size="small" onClick={() => goTab('quotes')}>
-                See All Quotes
+            {p.quoteRef && (
+              <Button variant="tertiary" size="small" leadingIcon="quote" onClick={seeQuote}>
+                See the Quote
               </Button>
             )}
           </div>
         </>
-      ) : p.diy ? (
-        <p className="hc-medium hc-muted">You’re doing this one. If it turns out to be more than you want to take on, get quotes from pros.</p>
       ) : (
-        <>
-          <p className="hc-medium">
-            {inQuotes.length
-              ? `${inQuotes.length} pro${inQuotes.length === 1 ? ' has' : 's have'} quoted, from ${money(Math.min(...inQuotes.map((q) => q.price!)))} to ${money(Math.max(...inQuotes.map((q) => q.price!)))}.`
-              : p.phase >= 1
-                ? 'Your agent is asking pros near you.'
-                : 'Approve the project and your agent asks 3 pros near you.'}{' '}
-            {waiting.length > 0 && `Waiting on ${waiting.length}.`}
-          </p>
-          {pick && (
-            <div className="hc-proj-agent">
-              <Icon name="agent" size={20} />
-              <p className="hc-medium">
-                <strong>Agent’s pick: {pick.pick.pro}</strong>, {pick.why.slice(0, 2).join(', ')}.
-              </p>
-            </div>
-          )}
-          {inQuotes.length > 0 && (
-            <div className="hc-proj-row">
-              <Button size="small" onClick={() => goTab('quotes')}>
-                Compare Quotes
-              </Button>
-            </div>
-          )}
-        </>
+        <p className="hc-medium hc-muted">{p.diy ? 'You’re doing this one. If it turns out to be more than you want to take on, get quotes from pros.' : 'No pro on this one.'}</p>
       )}
     </Card>
   );
@@ -584,7 +367,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <p className="hc-small hc-muted">{p.money.events.find((e) => e.state === 'now' || e.state === 'frozen')?.detail ?? p.money.events[p.money.events.length - 1].title}</p>
         </>
       ) : (
-        <p className="hc-medium hc-muted">Nothing is charged yet. When you choose a pro, the price is held on your card and paid only after you check the work and sign off.</p>
+        <p className="hc-medium hc-muted">Nothing is charged yet. The price is held on your card when a visit is booked, and paid only after you check the work and sign off.</p>
       )}
     </Card>
   );
@@ -592,37 +375,17 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const noteTarget = { kind: 'project' as const, id: p.id, name: p.title };
   const notesCard = <RecordNotes target={noteTarget} explainer="record-notes" className="" />;
 
-  type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean };
   const actionRows: ActionRow[] = [
     ...(p.pro ? [{ label: `Message ${p.pro.name}`, icon: 'chat' as IconName, onClick: messageMain }] : []),
-    ...(inQuotes.length > 1 && !chosen ? [{ label: 'Compare Quotes', icon: 'orders' as IconName, onClick: () => goTab('quotes') }] : []),
-    ...(!p.closed && !chosen && p.phase >= 1 ? [{ label: 'Get More Quotes', icon: 'plus' as IconName, onClick: () => (set((s) => ({ ...s, moreQuotes: Math.min(3, (s.moreQuotes ?? 0) + 1) })), say('Asked one more pro to quote.'), goTab('quotes')) }] : []),
-    ...(!p.closed && !chosen && p.phase >= 1 ? [{ label: 'Add a Pro You Know', icon: 'account' as IconName, onClick: () => setDialog('invite') }] : []),
+    ...(p.quoteRef ? [{ label: `See Quote ${p.quoteRef}`, icon: 'quote' as IconName, onClick: seeQuote }] : []),
     ...(p.visit && p.phase < 4 ? [{ label: 'Reschedule the Visit', icon: 'calendar' as IconName, onClick: () => setDialog('reschedule') }] : []),
     ...(p.scope.length && p.phase >= 3 ? [{ label: 'Check the Work', icon: 'checklist' as IconName, onClick: () => goTab('work') }] : []),
     { label: 'Add Photos or Files', icon: 'document' as IconName, onClick: () => goTab('documents') },
     ...(!p.closed ? [{ label: 'Edit Project', icon: 'edit' as IconName, onClick: () => setDialog('edit') }] : []),
-    ...(p.stage === 'done' && p.pro ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => flow.go('C13', '?from=jobs') }] : []),
-    ...(!p.closed && p.phase < 3 && !p.diy ? [{ label: p.phase >= 2 ? 'Cancel the Visit' : 'Cancel Project', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
+    ...(p.stage === 'done' && p.pro ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => setDialog('again') }] : []),
+    ...(!p.closed && p.phase === 2 ? [{ label: 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
   ];
-  const actionsCard = (
-    <Card padding="large" gap={3} aria-labelledby="hc-proj-actions" className="hc-proj-actions-card">
-      <h2 id="hc-proj-actions" className="hc-large-bold">
-        Actions
-      </h2>
-      {next.main && <Button fullWidth onClick={next.main.onClick}>{next.main.label}</Button>}
-      <ul className="hc-proj-actions">
-        {actionRows.filter((r) => !(next.main?.label === 'Message the Pro' && r.icon === 'chat')).map((r) => (
-          <li key={r.label}>
-            <button type="button" className={['hc-proj-actions__row hc-focus-ring', r.danger && 'hc-proj-actions__row--danger'].filter(Boolean).join(' ')} onClick={r.onClick}>
-              <Icon name={r.icon} size={20} />
-              <span className="hc-medium">{r.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
+  const actionsCard = <ActionsCard main={mobile ? undefined : next.main} rows={actionRows.filter((r) => !(next.main?.label === 'Message the Pro' && r.icon === 'chat') && !(next.main?.label === 'Check the Work' && r.label === 'Check the Work'))} />;
 
   const overview = mobile ? (
     <div className="hc-proj-stack">
@@ -631,6 +394,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       {workSummary}
       {moneySummary}
       {notesCard}
+      {/* The phone has them last (the main one is the bottom button): Reschedule, Edit, Cancel the Visit */}
+      {actionsCard}
     </div>
   ) : (
     <div className="hc-proj-overview">
@@ -642,298 +407,6 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         {notesCard}
       </div>
       <div className="hc-proj-side">{actionsCard}</div>
-    </div>
-  );
-
-  /* ---- Quotes ---- */
-  const [compareIds, setCompareIds] = useState<string[] | null>(null);
-  const comparable = p.quotes.filter((q) => q.price && q.status !== 'waiting');
-  const compared = (compareIds ? comparable.filter((q) => compareIds.includes(q.id)) : comparable.slice(0, 4)).slice(0, 4);
-  const prices = comparable.map((q) => q.price!).sort((a, b) => a - b);
-  const median = prices.length ? prices[Math.floor(prices.length / 2)] : 0;
-  const best = (pickFn: (q: ProjectQuote) => number, low = false) => {
-    if (compared.length < 2) return null;
-    const vals = compared.map(pickFn);
-    const target = low ? Math.min(...vals) : Math.max(...vals);
-    return vals.filter((v) => v === target).length === vals.length ? null : target;
-  };
-  const bestPrice = best((q) => q.price!, true);
-  const bestWarranty = best((q) => q.warrantyMonths);
-  const bestRating = best((q) => q.rating ?? 0);
-  const bestWhen = best((q) => whenRank(q.earliest), true);
-  const trustScore = (q: ProjectQuote) => [q.trust.license, q.trust.insurance, q.trust.background === 'clear', q.trust.complaints, q.inNetwork].filter(Boolean).length;
-  const bestTrust = best(trustScore);
-  const cell = (content: ReactNode, isBest?: boolean) => (
-    <td className={isBest ? 'hc-proj-cmp__best' : undefined}>
-      {content}
-      {isBest && <span className="hc-proj-cmp__tag hc-small-bold">Best</span>}
-    </td>
-  );
-  const toggleCompare = (id: string) => {
-    const cur = compared.map((q) => q.id);
-    const nextIds = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-    if (nextIds.length > 4) return say('Compare up to 4 at a time. Untick one first.');
-    if (nextIds.length < 1) return;
-    setCompareIds(nextIds);
-  };
-  const chooseBtn = (q: ProjectQuote) =>
-    q.status === 'chosen' ? (
-      <StatusPill label="Chosen" tone="success" />
-    ) : q.status === 'not-chosen' || q.status === 'declined' ? (
-      <StatusPill label={q.status === 'declined' ? 'Declined' : 'Not chosen'} tone="neutral" />
-    ) : chosen || p.closed ? null : (
-      <Button size="small" disabled={q.trust.background === 'running'} onClick={() => (setChoosing(q), setDialog('choose'))} aria-label={`Choose ${q.pro}, ${money(q.price!)}`}>
-        Choose
-      </Button>
-    );
-  const compareTable = compared.length > 0 && (
-    <div className="hc-proj-cmp-wrap" tabIndex={0} role="region" aria-label="Quotes side by side">
-      <table className="hc-proj-cmp">
-        <thead>
-          <tr>
-            <th scope="col" className="hc-small hc-muted">
-              {compared.length} of {comparable.length} quotes
-            </th>
-            {compared.map((q) => (
-              <th key={q.id} scope="col" className={pick?.pick.id === q.id ? 'hc-proj-cmp__pick' : undefined}>
-                {pick?.pick.id === q.id && (
-                  <span className="hc-proj-cmp__picktag hc-small-bold">
-                    <Icon name="agent" size={16} /> Agent’s pick
-                  </span>
-                )}
-                <span className="hc-medium-semibold">{q.pro}</span>
-                <span className="hc-small hc-muted">{q.city}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Price</th>
-            {compared.map((q) => cell(<><span className="hc-h4">{money(q.price!)}</span>{q.revisedFrom && <span className="hc-small hc-muted"> was <s>{money(q.revisedFrom)}</s></span>}</>, q.price === bestPrice))}
-          </tr>
-          <tr>
-            <th scope="row">Breakdown</th>
-            {compared.map((q) => (
-              <td key={q.id}>
-                <ul className="hc-proj-cmp__lines">
-                  {q.lines.map((l) => (
-                    <li key={l.label} className="hc-small">
-                      <span>{l.label}</span>
-                      <span>{money(l.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row">Included</th>
-            {compared.map((q) => (
-              <td key={q.id}>
-                <ul className="hc-proj-cmp__list">
-                  {q.includes.map((x) => (
-                    <li key={x} className="hc-small">
-                      <Icon name="check" size={16} /> {x}
-                    </li>
-                  ))}
-                </ul>
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row">Not included</th>
-            {compared.map((q) => (
-              <td key={q.id}>
-                <ul className="hc-proj-cmp__list hc-proj-cmp__list--out">
-                  {q.excludes.map((x) => (
-                    <li key={x} className="hc-small">
-                      <Icon name="close-small" size={16} /> {x}
-                    </li>
-                  ))}
-                </ul>
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row">Warranty</th>
-            {compared.map((q) => cell(<span className="hc-small">{q.warranty}</span>, q.warrantyMonths === bestWarranty))}
-          </tr>
-          <tr>
-            <th scope="row">Earliest visit</th>
-            {compared.map((q) => cell(<span className="hc-small">{q.earliest ?? '—'}<br /><span className="hc-muted">Takes {q.duration}</span></span>, whenRank(q.earliest) === bestWhen))}
-          </tr>
-          <tr>
-            <th scope="row">Deposit and payment</th>
-            {compared.map((q) => (
-              <td key={q.id} className={q.inNetwork ? undefined : 'hc-proj-cmp__warn'}>
-                <span className="hc-small">{q.deposit}</span>
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row">Checked by HouseCue</th>
-            {compared.map((q) => cell(trustRow(q.trust, q.inNetwork), trustScore(q) === bestTrust))}
-          </tr>
-          <tr>
-            <th scope="row">Reviews</th>
-            {compared.map((q) => cell(<span className="hc-small"><span className="hc-proj-stars">★ {q.rating ?? '—'}</span> · {q.reviews} reviews<br /><span className="hc-muted">{q.tier}{q.nearbyJobs ? ` · ${q.nearbyJobs} job${q.nearbyJobs === 1 ? '' : 's'} near you` : ''}</span></span>, (q.rating ?? 0) === bestRating))}
-          </tr>
-          <tr>
-            <th scope="row">Things to check</th>
-            {compared.map((q) => {
-              const checks = checksFor(q, median);
-              return (
-                <td key={q.id}>
-                  {checks.length ? (
-                    <ul className="hc-proj-checks">
-                      {checks.map((c) => (
-                        <li key={c.text} className={`hc-small hc-proj-checks--${c.tone}`}>
-                          <Icon name={c.tone === 'good' ? 'success' : c.tone === 'bad' ? 'error' : 'warning'} size={16} /> {c.text}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <span className="hc-small hc-muted">Nothing to flag</span>
-                  )}
-                </td>
-              );
-            })}
-          </tr>
-          <tr>
-            <th scope="row">Good until</th>
-            {compared.map((q) => (
-              <td key={q.id}>
-                <span className="hc-small">{q.validUntil ?? '—'}</span>
-              </td>
-            ))}
-          </tr>
-          <tr className="hc-proj-cmp__actions">
-            <th scope="row">
-              <span className="hc-visually-hidden">Actions</span>
-            </th>
-            {compared.map((q) => (
-              <td key={q.id}>
-                <div className="hc-proj-cmp__btns">
-                  {chooseBtn(q)}
-                  {q.trust.background === 'running' && !chosen && <span className="hc-small hc-muted">Once the check clears</span>}
-                  <Button variant="secondary" size="small" leadingIcon="chat" onClick={() => messagePro(p, q.pro, q.trade, 'question')}>
-                    Ask a Question
-                  </Button>
-                  {q.status === 'in' && !chosen && (
-                    <Button variant="tertiary" size="small" onClick={() => (set((s) => ({ ...s, declinedQuotes: [...(s.declinedQuotes ?? []), q.pro] })), say(`Declined ${q.pro}’s quote. We’ll let them know.`))}>
-                      Decline
-                    </Button>
-                  )}
-                </div>
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  );
-  const quotesTab = (
-    <div className="hc-proj-stack">
-      {pick && !chosen && (
-        <Card padding={mobile ? 'medium' : 'large'} gap={2} className="hc-proj-pick" aria-labelledby="hc-proj-pick-title">
-          <div className="hc-proj-agent hc-proj-agent--plain">
-            <Icon name="agent" size={24} />
-            <div>
-              <h2 id="hc-proj-pick-title" className="hc-large-bold">
-                Your agent recommends {pick.pick.pro}, {money(pick.pick.price!)}
-              </h2>
-              <p className="hc-medium">Because they’re {pick.why.join(', ')}.</p>
-              {p.agentNote && <p className="hc-small hc-muted">{p.agentNote}</p>}
-            </div>
-          </div>
-          <div className="hc-proj-row">
-            <Button size="small" disabled={pick.pick.trust.background === 'running'} onClick={() => (setChoosing(pick.pick), setDialog('choose'))}>
-              Choose {pick.pick.pro}
-            </Button>
-            <Button variant="secondary" size="small" leadingIcon="chat" onClick={() => messagePro(p, pick.pick.pro, pick.pick.trade, 'question')}>
-              Ask a Question
-            </Button>
-          </div>
-        </Card>
-      )}
-      {chosen && (
-        <Banner tone="success" title={`You chose ${chosen.pro}, ${money(chosen.price ?? 0)}`}>
-          {p.visit ? `Visit: ${p.visit.when}. ` : ''}The other pros were told, politely. Their quotes stay here for your records.
-        </Banner>
-      )}
-      <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-cmp-title">
-        <div className="hc-proj-card-head">
-          <ExplainedTitle k="project-compare">
-            <h2 id="hc-proj-cmp-title" className="hc-large-bold">
-              Compare Quotes
-            </h2>
-          </ExplainedTitle>
-          {!chosen && !p.closed && p.phase >= 1 && (
-            <div className="hc-proj-row">
-              <Button variant="tertiary" size="small" leadingIcon="plus" onClick={() => (set((s) => ({ ...s, moreQuotes: Math.min(3, (s.moreQuotes ?? 0) + 1) })), say('Asked one more pro to quote.'))}>
-                Get More Quotes
-              </Button>
-              <Button variant="tertiary" size="small" leadingIcon="account" onClick={() => setDialog('invite')}>
-                Add a Pro You Know
-              </Button>
-            </div>
-          )}
-        </div>
-        {comparable.length > 1 && (
-          <fieldset className="hc-proj-pickrow">
-            <legend className="hc-small hc-muted">Side by side (up to 4)</legend>
-            {comparable.map((q) => {
-              const on = compared.some((c) => c.id === q.id);
-              return (
-                <label key={q.id} className={on ? 'hc-proj-chip hc-proj-chip--on' : 'hc-proj-chip'}>
-                  <input type="checkbox" checked={on} onChange={() => toggleCompare(q.id)} />
-                  <span className="hc-small">
-                    {q.pro} · {money(q.price!)}
-                  </span>
-                </label>
-              );
-            })}
-          </fieldset>
-        )}
-        {compareTable || <p className="hc-medium hc-muted">{p.phase < 1 ? 'Approve the project to get quotes.' : 'No quotes yet. Your agent will tell you when they come in.'}</p>}
-        {comparable.length > 0 && <p className="hc-small hc-muted">Best marks the strongest on each row. Every price is held on your card when you choose, and paid only after you check the work.</p>}
-      </Card>
-      {waiting.length > 0 && (
-        <Card padding={mobile ? 'medium' : 'large'} gap={2} aria-labelledby="hc-proj-waiting">
-          <h2 id="hc-proj-waiting" className="hc-large-bold">
-            Still Waiting On
-          </h2>
-          <ul className="hc-proj-waitlist">
-            {waiting.map((q) => (
-              <li key={q.id}>
-                <span className="hc-proj-avatar hc-proj-avatar--small" aria-hidden>
-                  {initials(q.pro)}
-                </span>
-                <span className="hc-proj-waitlist__text">
-                  <span className="hc-medium-semibold">{q.pro}</span>
-                  <span className="hc-small hc-muted">
-                    {q.trade} · ★ {q.rating ?? '—'} · asked {p.quotesDue ? `, due ${p.quotesDue}` : 'today'}
-                  </span>
-                </span>
-                <Button variant="tertiary" size="small" onClick={() => say(`Nudged ${q.pro}. Your agent will follow up too.`)}>
-                  Nudge
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      <Card padding={mobile ? 'medium' : 'large'} gap={2} aria-labelledby="hc-proj-tips">
-        <h2 id="hc-proj-tips" className="hc-large-bold">
-          Choosing the Right Pro
-        </h2>
-        <ul className="hc-proj-tips">
-          <li className="hc-medium">Compare what’s included, not just the price. A low quote that leaves out parts can cost more.</li>
-          <li className="hc-medium">Pros on HouseCue are paid from a hold on your card, only after you verify the work.</li>
-          <li className="hc-medium">Ask before you choose: when they can come, how long it takes, and what the warranty covers.</li>
-        </ul>
-      </Card>
     </div>
   );
 
@@ -962,7 +435,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
                 Work Checklist
               </h2>
             </ExplainedTitle>
-            <span className="hc-small hc-muted">From {chosen?.pro ?? p.pro?.name ?? 'the'} quote</span>
+            <span className="hc-small hc-muted">From {p.pro ? `${p.pro.name}’s` : 'the'} quote</span>
           </div>
           {progress(verifiedCount, p.scope.length, `${doneCount} of ${p.scope.length} done by the pro · ${verifiedCount} verified by you${flagCount ? ` · ${flagCount} flagged` : ''}`)}
           <ol className="hc-proj-checklist">
@@ -1041,7 +514,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         </Card>
       ) : (
         <Card padding="large">
-          <p className="hc-medium hc-muted">{p.diy ? 'You’re doing this one, so there’s no pro checklist.' : 'The checklist comes from the quote you choose.'}</p>
+          <p className="hc-medium hc-muted">{p.diy ? 'You’re doing this one, so there’s no pro checklist.' : 'There’s no checklist for this one.'}</p>
         </Card>
       )}
       {p.changeOrders.map((c) => (
@@ -1122,7 +595,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             </ol>
           </>
         ) : (
-          <p className="hc-medium hc-muted">Nothing is charged yet. When you choose a pro, the price is held on your card and paid only after you check the work and sign off.</p>
+          <p className="hc-medium hc-muted">Nothing is charged yet. The price is held on your card when a visit is booked, and paid only after you check the work and sign off.</p>
         )}
       </Card>
       {p.invoice && (
@@ -1246,7 +719,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   );
 
   /* ---- Conversations ---- */
-  const convos = convosForProject(p.ref, p.quoteId, fresh);
+  const convos = convosForProject(p.ref, p.quoteRef ? undefined : p.ref, fresh);
   const convoTab = (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-convos">
       <div className="hc-proj-card-head">
@@ -1259,39 +732,15 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           </Button>
         )}
       </div>
-      <ConversationsList convos={convos} empty={p.pro ? `No messages yet. Message ${p.pro.name} about the visit or the work.` : 'When pros quote, each one’s conversation shows here.'} />
+      <ConversationsList convos={convos} empty={p.pro ? `No messages yet. Message ${p.pro.name} about the visit or the work.` : 'No messages yet.'} />
     </Card>
   );
 
   /* ---- History ---- */
-  const historyTab = (
-    <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-hist">
-      <h2 id="hc-proj-hist" className="hc-large-bold">
-        History
-      </h2>
-      <ol className="hc-proj-history">
-        {p.history.map((h) => (
-          <li key={h.id}>
-            <span className={`hc-proj-history__icon hc-proj-history__icon--${h.kind}`} aria-hidden>
-              <Icon name={({ request: 'tasks', quote: 'orders', booking: 'calendar', work: 'checklist', money: 'dollar-sign', note: 'agent' } as const)[h.kind]} size={16} />
-            </span>
-            <div>
-              <p className="hc-medium-semibold">{h.title}</p>
-              {h.detail && <p className="hc-small">{h.detail}</p>}
-              <p className="hc-small hc-muted">
-                {h.date}
-                {h.by ? ` · ${h.by}` : ''}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Card>
-  );
+  const historyTab = <HistoryCard mobile={mobile} title="History" events={p.history} />;
 
   const tabs: PageTab[] = [
     { id: 'overview', label: 'Overview', content: overview },
-    ...(!p.diy ? [{ id: 'quotes', label: 'Quotes', count: comparable.length || undefined, content: quotesTab }] : []),
     { id: 'work', label: 'Work', count: p.scope.length ? `${verifiedCount}/${p.scope.length}` : undefined, content: workTab },
     ...(!p.diy ? [{ id: 'payments', label: 'Payments', content: paymentsTab }] : []),
     { id: 'documents', label: 'Documents', count: p.files.length + p.photos.length || undefined, content: docsTab },
@@ -1301,11 +750,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const tabsEl = <PageTabs tabs={tabs} label="Project sections" />;
 
   /* ---- Pop-ups ---- */
-  const close = () => (setDialog(null), setChoosing(null), setFlagging(null));
-  const slotsFor = (q: ProjectQuote) => {
-    const day = q.earliest ?? 'Mon, Nov 24';
-    return [`${day}, 8–10 AM`, `${day}, 1–3 PM`, 'The day after, 9–11 AM'];
-  };
+  const close = () => (setDialog(null), setFlagging(null));
   const dialogEl = (() => {
     switch (dialog) {
       case 'edit':
@@ -1318,61 +763,17 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             onCancel={close}
           />
         );
-      case 'choose':
-        return (
-          choosing && (
-            <FormDialog
-              title={`Choose ${choosing.pro}`}
-              description={`${money(choosing.price!)} · ${choosing.warranty}`}
-              fields={[{ key: 'slot', label: 'Pick a visit time', field: { kind: 'select', options: slotsFor(choosing) } }]}
-              values={{ slot: slotsFor(choosing)[0] }}
-              submitLabel={`Choose and Hold ${money(choosing.price!)}`}
-              onSave={(v) => {
-                set((s) => ({ ...s, chosen: choosing.pro, booked: { when: v.slot, method: 'Visa ending 4242' } }));
-                if (p.quoteId) choosePro(p.quoteId, partyFor(choosing.pro, choosing.trade), {});
-                close();
-                say(`Booked ${choosing.pro} for ${v.slot}. ${money(choosing.price!)} is held on your card.`);
-              }}
-              onCancel={close}
-            >
-              <ul className="hc-proj-dialog-list">
-                <li className="hc-medium">
-                  <Icon name="credit-card" size={20} /> {money(choosing.price!)} is held on your Visa ending 4242, not charged.
-                </li>
-                <li className="hc-medium">
-                  <Icon name="checklist" size={20} /> The pro marks each item done with a photo. You verify, then sign off to pay.
-                </li>
-                <li className="hc-medium">
-                  <Icon name="chat" size={20} /> The other {Math.max(0, inQuotes.length - 1)} pros are told you went with someone else.
-                </li>
-              </ul>
-            </FormDialog>
-          )
-        );
-      case 'decline':
-        return (
-          <FormDialog
-            title="Decline this project?"
-            description="Nothing is booked or paid. You can reopen it later."
-            fields={[{ key: 'why', label: 'Why', field: { kind: 'select', options: ['I’ll do it myself', 'Not needed anymore', 'Too expensive', 'Something else'] } }]}
-            values={{ why: 'Not needed anymore' }}
-            submitLabel="Decline"
-            submitVariant="destructive"
-            onSave={() => (set((s) => ({ ...s, declined: true, approved: false })), close(), say('Declined.'))}
-            onCancel={close}
-          />
-        );
       case 'cancel':
         return (
           <FormDialog
-            title={p.phase >= 2 ? 'Cancel the visit?' : 'Cancel this project?'}
-            description={p.phase >= 2 ? `${p.pro?.name ?? 'The pro'} is told and the hold on your card is released. Free up to 24 hours before.` : 'Pros who were asked to quote are told. Nothing is paid.'}
+            title="Cancel the visit?"
+            description={`${p.pro?.name ?? 'The pro'} is told and the hold on your card is released. Free up to 24 hours before.${p.quoteRef ? ' You can then pick another vendor from the quote.' : ''}`}
             fields={[]}
             values={{}}
-            submitLabel={p.phase >= 2 ? 'Cancel the Visit' : 'Cancel Project'}
+            submitLabel="Cancel the Visit"
             submitVariant="destructive"
             cancelLabel="Keep It"
-            onSave={() => (set((s) => ({ ...s, cancelled: true })), close(), say('Cancelled. The hold on your card is released.'))}
+            onSave={() => (set((s) => withLog({ ...s, cancelled: true }, `You cancelled ${p.pro?.name ?? 'the pro'}’s visit`)), close(), say('Cancelled. The hold on your card is released.'))}
             onCancel={close}
           />
         );
@@ -1383,7 +784,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             fields={[{ key: 'slot', label: 'New time', field: { kind: 'select', options: ['Fri, Nov 21, 8–10 AM', 'Fri, Nov 21, 1–3 PM', 'Mon, Nov 24, 9–11 AM'] } }]}
             values={{ slot: 'Fri, Nov 21, 8–10 AM' }}
             submitLabel="Ask for This Time"
-            onSave={(v) => (set((s) => ({ ...s, chosen: s.chosen ?? p.pro?.name, booked: { when: v.slot, method: 'Visa ending 4242' } })), close(), say(`Asked ${p.pro?.name ?? 'the pro'} for ${v.slot}.`))}
+            onSave={(v) => (set((s) => ({ ...s, booked: { when: v.slot, method: 'Visa ending 4242' } })), close(), say(`Asked ${p.pro?.name ?? 'the pro'} for ${v.slot}.`))}
             onCancel={close}
           />
         );
@@ -1450,20 +851,29 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             onCancel={close}
           />
         );
-      case 'invite':
+      // A pro you know, booked again without asking for quotes: a new project with no quote behind it
+      case 'again':
         return (
-          <FormDialog
-            title="Add a pro you know"
-            description="We’ll send them your job brief and ask for a quote. Their quote shows next to the others."
-            fields={[
-              { key: 'name', label: 'Business name', field: { kind: 'text', placeholder: 'e.g. Desert Door & Glass' } },
-              { key: 'phone', label: 'Phone or email', field: { kind: 'text' } },
-            ]}
-            values={{ name: '', phone: '' }}
-            submitLabel="Ask for a Quote"
-            onSave={(v) => (set((s) => ({ ...s, invited: [...(s.invited ?? []), { name: v.name, phone: v.phone }] })), close(), say(`Asked ${v.name} for a quote.`), goTab('quotes'))}
-            onCancel={close}
-          />
+          p.pro && (
+            <FormDialog
+              title={`Book ${p.pro.name} again`}
+              description="No quotes needed: you know them already. If you’d like other prices too, request quotes instead."
+              fields={[{ key: 'slot', label: 'Visit Time', field: { kind: 'select', options: ['Mon, Nov 24, 9–11 AM', 'Tue, Nov 25, 1–3 PM', 'Wed, Nov 26, 8–10 AM'] } }]}
+              values={{ slot: 'Mon, Nov 24, 9–11 AM' }}
+              submitLabel={`Book and Hold ${money(p.price ?? total)}`}
+              onSave={(v) => {
+                const j = saveBookedJob({ title: p.title, item: '', proId: '', proName: p.pro!.name, visit: v.slot, direct: true, price: p.price });
+                close();
+                navigate(`${projectPath(j.id, from)}&booked=1`);
+              }}
+              onCancel={close}
+            >
+              <div>
+                <DetailRow label="Price Last Time" value={money(p.price ?? total)} />
+                <DetailRow label="Held On" value="Visa ending 4242, not charged until you sign off" />
+              </div>
+            </FormDialog>
+          )
         );
       default:
         return null;

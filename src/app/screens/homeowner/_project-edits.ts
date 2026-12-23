@@ -11,6 +11,8 @@ export type ProjectEdit = {
   priority?: TaskPriority;
   /** Needed by, YYYY-MM-DD ('' for no date) */
   needBy?: string;
+  /** A quote request's budget, in your own words: "Up to $300" */
+  budget?: string;
   /** The room or appliance it's about */
   room?: string;
   description?: string;

@@ -12,6 +12,7 @@ import { Icon } from '../../../components/Icon/Icon';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
 import { useExplainer } from '../../shells/Explainer';
 import {
+  addSubtask,
   addTask,
   dayLabel,
   editTask,
@@ -23,6 +24,7 @@ import {
   repeatLong,
   setSchedule,
   setTaskOff,
+  shownDue,
   skipTask,
   snoozeTask,
   TODAY,
@@ -175,7 +177,7 @@ function TaskLinksField({ value, onChange, options, error, values, setValue }: {
     }
     // Review change: a follow-up's project fills in what you're waiting on (from its stage), a name and a day to check
     // back (3 days on), where they're still empty
-    const project = values.type === 'Follow-up' ? added.find((l) => l.kind === 'Project') : undefined;
+    const project = values.type === 'Follow-up' ? added.find((l) => l.kind === 'Quote' || l.kind === 'Project') : undefined;
     if (project) {
       const what: string[] = [];
       const w = waitingFromProject(project);
@@ -196,7 +198,7 @@ function TaskLinksField({ value, onChange, options, error, values, setValue }: {
         onToggle={(l, on) => set(on ? [...keys, linkKey(l)] : keys.filter((k) => k !== linkKey(l)))}
       />
       <LinkRows links={chosen} onRemove={(l) => set(keys.filter((k) => k !== linkKey(l)))} />
-      {filled && chosen.some((l) => l.kind === 'Project') && (
+      {filled && chosen.some((l) => l.kind === 'Quote' || l.kind === 'Project') && (
         <p className="hc-small hc-task-filled">
           <Icon name="sparkle" size={16} />
           {filled}
@@ -234,16 +236,18 @@ const TASK_SECTIONS = [
     title: 'Linked To',
     hint: (v: Record<string, string>) =>
       v.type === 'Follow-up'
-        ? 'The project you’re following up on. Linking it fills in the rest.'
+        ? 'The quote or project you’re following up on. Linking it fills in the rest.'
         : v.type === 'Reminder'
           ? 'A policy, warranty or rebate. Its end date becomes the reminder’s day.'
-          : 'An appliance, project, plan or document. It shows on both.',
+          : 'An appliance, quote, project, plan or document. It shows on both.',
   },
   { id: 'follow', title: 'The Follow-up', hint: 'What you need from the pro, and how to get it.' },
   { id: 'reminder', title: 'The Reminder', hint: 'What it’s about.' },
   { id: 'when', title: 'When', hint: (v: Record<string, string>) => (v.type === 'Reminder' ? 'The day it’s for, and when and how you hear about it.' : 'When it’s due, how you’re reminded, and if it repeats.') },
   { id: 'more', title: 'More', hint: 'Optional: an amount, notes and files.' },
 ];
+/** Review change (subtasks): the same cards for a subtask; it has no repeat of its own */
+const SUBTASK_SECTIONS = TASK_SECTIONS.map((s) => (s.id === 'when' ? { ...s, hint: 'When it’s due and how you’re reminded. If the main task repeats, this comes back with it.' } : s));
 /** Fields that only carry a value for the others (drawn by another field, or never) */
 const carrier = (key: string): FormDialogField => ({ key, label: key, optional: true, field: { kind: 'custom', render: () => null } });
 const WHO_HELP = (who: string, tenants: string[]) =>
@@ -256,7 +260,7 @@ const WHO_HELP = (who: string, tenants: string[]) =>
         : `${who} sees it on their Tasks and gets its reminders.`;
 
 type FormHomes = { homes: { id: string; name: string }[]; peopleFor: (homeId: string) => { people: string[]; tenants: string[] } };
-function taskFields({ fresh = false, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp, homes, peopleFor, except, onOpenTask }: { fresh?: boolean; upkeep?: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string; except?: string; onOpenTask?: (t: Task) => void } & FormHomes): FormDialogField[] {
+function taskFields({ fresh = false, subtask = false, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp, homes, peopleFor, except, onOpenTask }: { fresh?: boolean; subtask?: boolean; upkeep?: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string; except?: string; onOpenTask?: (t: Task) => void } & FormHomes): FormDialogField[] {
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   return [
     {
@@ -362,7 +366,7 @@ function taskFields({ fresh = false, linkOptions, typeHelp, priorityHelp, dueHel
       label: 'Links',
       section: 'links',
       optional: (v) => !projectNeeded(v),
-      missingText: 'A follow-up needs its project. Link one.',
+      missingText: 'A follow-up needs its quote or project. Link one.',
       field: { kind: 'custom', render: (value, onChange, v, error, set) => <TaskLinksField value={value} onChange={onChange} options={linkOptions} error={error} values={v} setValue={set} /> },
     },
     // Review change: a follow-up says what it's waiting for from the pro, how to reach them and who does it
@@ -467,7 +471,8 @@ function taskFields({ fresh = false, linkOptions, typeHelp, priorityHelp, dueHel
       field: { kind: 'custom', render: (value, onChange, v) => <MultiChips label={v.type === 'Reminder' ? 'Alert Me By' : 'Remind Me By'} options={REMIND_BY} value={value} onChange={onChange} keepOne /> },
     },
     // Review change (cards): Repeats is in When, with its switch (was an Add Details chip)
-    { ...repeatField(fromHelp), section: 'when' },
+    // Review change (subtasks): not on a subtask, which comes back with its parent
+    { ...repeatField(fromHelp), section: 'when', showIf: () => !subtask },
     {
       key: 'amount',
       label: 'Amount',
@@ -571,9 +576,12 @@ const typeFacts = (type: TaskType, v: Record<string, string>, fresh: boolean) =>
 /** "texts", "calls", "emails", "messages" */
 export const AGENT_VERB: Record<FollowBy, string> = { Text: 'texts', Call: 'calls', Email: 'emails', 'Portal message': 'messages' };
 
-/** Review change: `system` starts Appliance or System on that appliance (Add Task on an appliance's Upcoming tab) */
-export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: { fresh: boolean; system?: string; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
-  const linkables = useLinkables();
+/** Review change: `system` starts Appliance or System on that appliance (Add Task on an appliance's Upcoming tab).
+ *  Review change (subtasks): `parent` makes it Add Subtask, the same form, starting with the parent's appliance, property,
+ *  priority and date */
+export function AddTaskDialog({ fresh, system, parent, onSaved, onCancel }: { fresh: boolean; system?: string; parent?: Task; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
+  const forSystem = system ?? parent?.system;
+  const linkables = useLinkables(parent?.id);
   const linkOptions = linkChoices(linkables);
   const typeHelp = useExplainer('field-task-type');
   const priorityHelp = useExplainer('field-task-priority');
@@ -584,31 +592,32 @@ export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: {
   // Review change (simpler Add Task): the name and when, then details as you need them (taskFields); on an appliance's
   // Upcoming tab that appliance starts in Links
   const forLink = forSystem ? linkOptions.find((l) => l.kind === 'Appliance' && l.title.toLowerCase() === forSystem.toLowerCase()) : undefined;
-  const start = { title: '', type: 'Task', links: forLink ? writeLinks([linkKey(forLink)]) : '', due: '', remind: '1d', remindBy: 'In the App', priority: 'Normal', extras: '', repeat: repeatValue(null), waitingOn: '', waitingOther: '', followBy: 'Portal message', followWho: 'Me', about: '', aboutOther: '', alerts: '1w,0d', amount: '', dueFrom: '', property: home, who: 'Me', steps: '' };
+  const start = { title: '', type: 'Task', links: forLink ? writeLinks([linkKey(forLink)]) : '', due: (parent && shownDue(parent)) || '', remind: '1d', remindBy: 'In the App', priority: parent?.priority ?? 'Normal', extras: '', repeat: repeatValue(null), waitingOn: '', waitingOther: '', followBy: 'Portal message', followWho: 'Me', about: '', aboutOther: '', alerts: '1w,0d', amount: '', dueFrom: '', property: parent?.property ?? home, who: 'Me', steps: '' };
   return (
     <FormDialog
-      title="Add Task"
-      submitLabel="Add Task"
+      title={parent ? 'Add Subtask' : 'Add Task'}
+      description={parent && `For ${parent.ref} · ${parent.title}`}
+      submitLabel={parent ? 'Add Subtask' : 'Add Task'}
       width="wide"
-      sections={TASK_SECTIONS}
+      sections={parent ? SUBTASK_SECTIONS : TASK_SECTIONS}
       sectionsLayout="cards"
-      fields={taskFields({ fresh, upkeep: false, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp, ...formHomes, onOpenTask: (t) => flow.go('C12', `?task=${t.id}`) })}
+      fields={taskFields({ fresh, subtask: !!parent, upkeep: false, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp, ...formHomes, onOpenTask: (t) => flow.go('C12', `?task=${t.id}`) })}
       values={{ ...start, more: openDetails(start) }}
-      summary={addTaskSummary}
+      summary={(v) => addTaskSummary(parent ? { ...v, repeat: '' } : v)}
       onSave={(v) => {
         const type = TYPES[v.type] ?? 'Your task';
         // The task's appliance: the first appliance linked (on an appliance's tab, that one if it isn't an item)
         const firstApp = readLinks(v.links).map((k) => linkOptions.find((l) => linkKey(l) === k)).find((l) => l?.kind === 'Appliance');
         const system = firstApp?.title ?? (forSystem && !forLink ? forSystem : '');
         const template = TEMPLATES.find((tp) => tp.title === v.title);
-        const id = addTask(fresh, {
+        const made: Parameters<typeof addTask>[1] = {
           title: v.title,
           type,
           source: 'Added by you',
           system,
           icon: system ? iconForSystem(system, fresh) : 'wrench',
           due: v.due || null,
-          repeat: readRepeat(v.repeat),
+          repeat: parent ? null : readRepeat(v.repeat),
           links: readLinks(v.links).map((k) => linkOptions.find((l) => linkKey(l) === k)).filter((l): l is TaskLink => !!l),
           notes: readExtras(v.extras).notes.trim() || undefined,
           ...((f) => ({ ...f, amount: (f as { amount?: number | null }).amount ?? undefined }))(typeFacts(type, v, fresh)),
@@ -618,7 +627,8 @@ export function AddTaskDialog({ fresh, system: forSystem, onSaved, onCancel }: {
           safety: SAFETY_WORDS.test(v.title) || !!template?.safety,
           priority: (v.priority || 'Normal') as TaskPriority,
           attachments: readExtras(v.extras).attachments,
-        });
+        };
+        const id = parent ? addSubtask(fresh, parent, made) : addTask(fresh, made);
         if (v.steps) saveNewSteps(fresh, id, readList(v.steps));
         onSaved(id, v.title);
       }}
@@ -703,9 +713,9 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
       title="Edit Task"
       submitLabel="Save Changes"
       width="wide"
-      sections={TASK_SECTIONS}
+      sections={task.parent ? SUBTASK_SECTIONS : TASK_SECTIONS}
       sectionsLayout="cards"
-      fields={taskFields({ fresh, upkeep, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp, ...formHomes, except: task.id, onOpenTask: (t) => flow.go('C12', `?task=${t.id}`) })}
+      fields={taskFields({ fresh, subtask: !!task.parent, upkeep, linkOptions, typeHelp: !!typeHelp, priorityHelp, dueHelp, fromHelp, ...formHomes, except: task.id, onOpenTask: (t) => flow.go('C12', `?task=${t.id}`) })}
       values={{ ...current, more: openDetails(current) }}
       summary={addTaskSummary}
       onSave={(v) => {
@@ -721,7 +731,7 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
           notes: x.notes,
           attachments: x.attachments,
           due: v.due || null,
-          repeat: readRepeat(v.repeat),
+          repeat: task.parent ? task.repeat : readRepeat(v.repeat),
           ...typeFacts(type, v, fresh),
           property: task.property || (v.property && v.property !== current.property) ? v.property : undefined,
           assignee: type === 'Your task' || type === 'Upkeep' ? v.who || 'Me' : undefined,
@@ -773,10 +783,10 @@ export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: Task
       <FormDialog
         title="Change Schedule"
         width="wide"
-        fields={[dueField(dueHelp, task.type === 'Reminder'), remindField(task.type === 'Reminder'), repeatField(fromHelp)]}
+        fields={[dueField(dueHelp, task.type === 'Reminder'), remindField(task.type === 'Reminder'), ...(task.parent ? [] : [repeatField(fromHelp)])]}
         values={{ due: task.due ?? '', remind: (task.alerts ?? []).join(','), repeat: repeatValue(task.repeat) }}
         onSave={(v) => {
-          const repeat = readRepeat(v.repeat);
+          const repeat = task.parent ? task.repeat : readRepeat(v.repeat);
           setSchedule(fresh, task, v.due || null, repeat, readReminders(v));
           onDone(`Schedule changed: ${v.due ? `due ${dayLabel(v.due, true)}` : 'no due date'}, ${repeatLong(repeat, v.due || null).toLowerCase()}.`);
         }}
@@ -846,7 +856,7 @@ function SnoozeDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: bo
   );
 }
 
-const KIND_ORDER: LinkKind[] = ['Project', 'Service plan', 'Appliance', 'Document', 'Budget item', 'Task'];
+const KIND_ORDER: LinkKind[] = ['Quote', 'Project', 'Service plan', 'Appliance', 'Document', 'Budget item', 'Task'];
 function LinkDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: boolean; onDone: (m: string) => void; onCancel: () => void }) {
   const linkables = useLinkables(task.id);
   const linked = new Set(task.links.map(linkKey));
@@ -856,7 +866,7 @@ function LinkDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: bool
   return (
     <FormDialog
       title="Link To…"
-      description="Link this task to a project, service plan, appliance, document or budget item. It shows on both."
+      description="Link this task to a quote, project, service plan, appliance, document or budget item. It shows on both."
       width="wide"
       fields={[
         { key: 'kind', label: 'What Kind', field: { kind: 'select', options: kinds } },

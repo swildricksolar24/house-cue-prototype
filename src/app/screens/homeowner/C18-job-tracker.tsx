@@ -37,6 +37,7 @@ import { plural } from '../../format';
 import { getOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
 import { useProject } from './_project-data';
 import { ProjectPage } from './_project-page';
+import { QuotePage } from './_quote-page';
 
 /*
  * C18 Job tracker — Figma batch B4 (33:6).
@@ -133,8 +134,11 @@ function HomeownerJobRoute() {
   const id = params.get('job');
   // Review change: the homeowner's own DIY jobs too (a finished one opens here), and their older past jobs
   // Review change (project page): every project the homeowner opens (a sample job, a quote request, a saved project past
-  // its draft) is the one project page, _project-page.tsx, from request to paid
+  // its draft) opens its own page
   const project = useProject(id, tenantJobList(persona));
+  // Review change (quotes and projects are separate): a quote request until a vendor is chosen, then a project; its quote
+  // can still be read (?view=quote)
+  if (project && (project.isQuote || (project.quoteRef && params.get('view') === 'quote'))) return <QuotePage key={`quote-${project.id}`} project={project} />;
   if (project) return <ProjectPage key={project.id} project={project} />;
   // Review change: a job booked at checkout (prototype/ownerJobs.ts) opens the tracker at Booked
   const saved = getOwnerJob(id);

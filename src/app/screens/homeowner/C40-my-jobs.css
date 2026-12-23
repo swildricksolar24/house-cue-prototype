@@ -131,3 +131,5 @@
 .hc-c40-web__head > .hc-c40-views { margin-right: auto; }
 .hc-c40-web__head > .hc-explained:has(> .hc-visually-hidden),
 .hc-c40-web__head > .hc-visually-hidden { flex: none; }
+/* The phone: a gap between Projects / Quotes and the search line under it */
+.hc-mobile-shell .hc-c40-views { margin-bottom: var(--hc-space-3); }

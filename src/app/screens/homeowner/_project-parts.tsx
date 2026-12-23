@@ -1,0 +1,383 @@
+import type { ReactNode } from 'react';
+import { Button } from '../../../components/Button/Button';
+import { Card } from '../../../components/Card/Card';
+import { Icon, type IconName } from '../../../components/Icon/Icon';
+import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
+import type { ExplainerKey } from '../../explainers';
+import { openConvoDock } from '../../messages/dockStore';
+import { ensureQuoteConvo, PARTIES, registerParty } from '../../messages/store';
+import { propertyAddressNow } from '../../prototype/homeNickname';
+import { screenPath } from '../../prototype/journeys';
+import { ExplainedTitle } from '../../shells/Explainer';
+import { homeTab, propertiesPath } from './_home-links';
+import { projectMoney as money, type HistoryEvent, type Project, type ProjectQuote } from './_project-data';
+import type { ProjectEdit } from './_project-edits';
+import { readExtras } from './_task-attachments';
+import { PriorityMark } from './_task-fields';
+import { dayLabel } from './_tasks';
+import './_project-page.css';
+
+/*
+ * Review change (quotes and projects are separate): what the quote page (_quote-page.tsx) and the project page
+ * (_project-page.tsx) share, so the two look and work alike: where each was opened from, the strip at the top, the stepper,
+ * the Next Step card, what it's about, what HouseCue checked, the history, and the Agent's pick. Not a screen.
+ */
+
+/* ---------------- Where it was opened from ---------------- */
+
+type Crumb = { label: string; to: string };
+export type Origin = { parent: string; parentTo: string; trail: Crumb[]; nav: 'house' | 'jobs' | 'quotes' | 'home' | 'plan' };
+
+/** For the breadcrumb and the menu; `quote`: a quote request sits under Quotes, a project under Projects */
+export function recordOrigin(params: URLSearchParams, taskTitle: string | undefined, quote: boolean): Origin {
+  // Made from a task, opened from Tasks or the task: Tasks / <task> / Q-####
+  if (params.get('from') === 'plan') {
+    const task = params.get('task');
+    return { parent: 'Tasks', parentTo: screenPath('C11'), nav: 'plan', trail: task && taskTitle ? [{ label: taskTitle, to: `${screenPath('C12')}?task=${task}` }] : [] };
+  }
+  if (params.get('from') === 'property')
+    return {
+      parent: 'Properties',
+      parentTo: propertiesPath(),
+      nav: 'house',
+      trail: [{ label: propertyAddressNow(), to: homeTab('property') }, quote ? { label: 'Quotes', to: homeTab('jobs', '&view=quotes') } : { label: 'Projects', to: homeTab('jobs') }],
+    };
+  if (params.get('from') === 'home') return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home', trail: [] };
+  return quote ? { parent: 'Quotes', parentTo: `${screenPath('C40')}?view=quotes`, nav: 'quotes', trail: [] } : { parent: 'Projects', parentTo: screenPath('C40'), nav: 'jobs', trail: [] };
+}
+
+type From = 'property' | 'jobs' | 'home' | 'plan';
+/** A project's page address, opened from a list (from: where the list is) */
+export const projectPath = (id: string, from: From) => `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(id)}&from=${from}`;
+/** A quote request's page address; it stays readable (view=quote) once its vendor is chosen */
+export const quotePath = (id: string, from: From, tab?: string) => `${projectPath(id, from)}&via=quotes&view=quote${tab ? `&tab=${tab}` : ''}`;
+
+/** From a quote to its project or back, keeping where it was opened from (its property, the Dashboard, its task) */
+export function switchTo(params: URLSearchParams, page: 'quote' | 'project', extra: Record<string, string> = {}) {
+  const next = new URLSearchParams(params);
+  for (const k of ['tab', 'view', 'via', 'booked']) next.delete(k);
+  if (page === 'quote') (next.set('via', 'quotes'), next.set('view', 'quote'));
+  Object.entries(extra).forEach(([k, v]) => next.set(k, v));
+  return { search: next.toString() };
+}
+
+/** The project or request with what you changed in Edit on top */
+export const withEdit = (raw: Project, edit?: ProjectEdit): Project =>
+  edit
+    ? {
+        ...raw,
+        title: edit.title || raw.title,
+        description: edit.description ?? raw.description,
+        room: edit.room !== undefined ? edit.room || '—' : raw.room,
+        category: edit.category || raw.category,
+        priority: edit.priority ?? raw.priority,
+        needBy: edit.needBy || raw.needBy,
+        budget: edit.budget || raw.budget,
+      }
+    : raw;
+
+/* ---------------- Small helpers ---------------- */
+
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((w) => /^[A-Z0-9]/.test(w))
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Thu, Nov 20" → a number to sort by (soonest first); "Today" and "Tomorrow" first */
+export const whenRank = (s?: string) => {
+  if (!s) return Infinity;
+  if (/today/i.test(s)) return 0;
+  if (/tomorrow/i.test(s)) return 1;
+  const m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w* (\d{1,2})/);
+  return m ? MONTHS.indexOf(m[1]) * 40 + Number(m[2]) + (MONTHS.indexOf(m[1]) < 10 ? 500 : 0) : 900;
+};
+
+/** The pro's id in Messages (registered the first time you message a pro not in the sample) */
+export function partyFor(name: string, trade: string): string {
+  const found = Object.entries(PARTIES).find(([, p]) => p.role === 'pro' && (p.name === name || p.name.startsWith(name) || name.startsWith(p.name)));
+  if (found) return found[0];
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
+  registerParty(id, { name, role: 'pro', sub: `${trade} · Phoenix` });
+  return id;
+}
+/** Opens the pro's one conversation about this: started on the quote, it carries on in the project */
+export function messagePro(p: Project, pro: string, trade: string, question?: string) {
+  const id = partyFor(pro, trade);
+  const { chatId, convoId } = ensureQuoteConvo(
+    id,
+    p.quoteRef ?? p.ref,
+    p.title,
+    [{ from: id, text: question ? `Happy to answer any questions about the ${p.title.toLowerCase()}.` : `Hi! This is about the ${p.title.toLowerCase()} (${p.isQuote ? p.quoteRef : p.ref}).` }],
+    !p.isQuote && p.pro?.name === pro ? { project: p.ref } : undefined,
+  );
+  openConvoDock(chatId, convoId);
+}
+
+/** What to look out for on a quote; positive ones are reassuring, the rest are worth a question */
+type Check = { text: string; tone: 'good' | 'warn' | 'bad' };
+export function checksFor(q: ProjectQuote, median: number): Check[] {
+  const out: Check[] = [];
+  // What HouseCue checked is its own row; these are what that means for you
+  if (!q.trust.complaints) out.push({ text: 'Ask about the open complaint before you choose', tone: 'bad' });
+  if (!q.inNetwork) out.push({ text: 'You’d pay them directly, without HouseCue’s hold or guarantee', tone: 'bad' });
+  if (q.trust.background === 'running') out.push({ text: 'You can choose them once the background check clears', tone: 'warn' });
+  if (!q.trust.insurance && q.inNetwork) out.push({ text: 'Ask for their insurance certificate', tone: 'warn' });
+  if (q.price && median && q.price > median * 1.2) out.push({ text: `${Math.round((q.price / median - 1) * 100)}% above the middle quote`, tone: 'warn' });
+  if (q.price && median && q.price < median * 0.8) out.push({ text: 'Much lower than the rest: ask what’s left out', tone: 'warn' });
+  if (q.revisedFrom) out.push({ text: `Lowered from ${money(q.revisedFrom)} after your questions`, tone: 'good' });
+  if (q.jobsWithYou) out.push({ text: `Has done ${q.jobsWithYou} job${q.jobsWithYou === 1 ? '' : 's'} for you`, tone: 'good' });
+  return out;
+}
+/** The Agent's pick: checked and trusted first, then rating, warranty, price and how soon */
+export function agentPick(quotes: ProjectQuote[]): { pick: ProjectQuote; why: string[] } | null {
+  const ready = quotes.filter((q) => q.price && (q.status === 'in' || q.status === 'chosen'));
+  if (!ready.length) return null;
+  const prices = ready.map((q) => q.price!);
+  const [lo, hi] = [Math.min(...prices), Math.max(...prices)];
+  const score = (q: ProjectQuote) =>
+    (q.rating ?? 4) * 20 +
+    (q.trust.license && q.trust.insurance && q.trust.background === 'clear' && q.trust.complaints ? 25 : -20) +
+    (q.inNetwork ? 10 : -25) +
+    q.warrantyMonths +
+    (hi > lo ? ((hi - q.price!) / (hi - lo)) * 18 : 0) +
+    q.jobsWithYou * 4 -
+    Math.min(whenRank(q.earliest), 900) / 100;
+  const pick = [...ready].sort((a, b) => score(b) - score(a))[0];
+  const why: string[] = [];
+  if (pick.trust.license && pick.trust.insurance && pick.trust.background === 'clear') why.push('licensed, insured and background-checked');
+  if (pick.rating && pick.rating >= Math.max(...ready.map((q) => q.rating ?? 0))) why.push(`the best rated (★ ${pick.rating} from ${pick.reviews} reviews)`);
+  if (pick.warrantyMonths >= Math.max(...ready.map((q) => q.warrantyMonths))) why.push(`the longest warranty (${pick.warranty})`);
+  if (pick.price === lo) why.push('the lowest price');
+  else why.push(`${money(pick.price! - lo)} more than the lowest, for the checks and warranty`);
+  if (pick.jobsWithYou) why.push(`they’ve worked for you before`);
+  return { pick, why };
+}
+
+/** Visit times to offer, from the pro's earliest day */
+export const slotsFor = (q: ProjectQuote) => {
+  const day = q.earliest ?? 'Mon, Nov 24';
+  return /\d\s*(–|AM|PM)/.test(day) ? [day, 'Mon, Nov 24, 9–11 AM', 'Tue, Nov 25, 1–3 PM'] : [`${day}, 8–10 AM`, `${day}, 1–3 PM`, 'Tue, Nov 25, 9–11 AM'];
+};
+
+/* ---------------- The top of the page ---------------- */
+
+export type StripItem = [icon: IconName, label: string, value: string, sub?: string];
+export function Strip({ items, mobile }: { items: StripItem[]; mobile: boolean }) {
+  return (
+    <ul className={mobile ? 'hc-proj-strip hc-proj-strip--mobile' : 'hc-proj-strip'} aria-label="At a glance">
+      {items.map(([icon, label, value, sub]) => (
+        <li key={label} className="hc-proj-strip__item">
+          <span className="hc-proj-strip__icon" aria-hidden>
+            <Icon name={icon} size={20} />
+          </span>
+          <span className="hc-proj-strip__text">
+            <span className="hc-small hc-muted">{label}</span>
+            <span className="hc-medium-semibold">{value}</span>
+            {sub && <span className="hc-small hc-muted">{sub}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** `at`: the step it's on; `finished`: that step is done too */
+export function Steps({ label, steps, at, finished, mobile }: { label: string; steps: { name: string; sub?: string }[]; at: number; finished: boolean; mobile: boolean }) {
+  return (
+    <ol className="hc-proj-steps" aria-label={label}>
+      {steps.map((s, i) => {
+        const state = i < at || (i === at && finished) ? 'done' : i === at ? 'current' : 'upcoming';
+        return (
+          <li key={s.name} className={`hc-proj-step hc-proj-step--${state}`} aria-current={state === 'current' ? 'step' : undefined}>
+            <span className="hc-proj-step__dot" aria-hidden>
+              {state === 'done' ? <Icon name="check" size={16} /> : i + 1}
+            </span>
+            <span className="hc-proj-step__text">
+              <span className={state === 'upcoming' ? 'hc-small' : 'hc-small-bold'}>{s.name}</span>
+              {s.sub && !mobile && <span className="hc-small hc-muted">{s.sub}</span>}
+            </span>
+            <span className="hc-visually-hidden">{state === 'done' ? ' (done)' : state === 'current' ? ' (now)' : ''}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export type NextButton = { label: string; onClick: () => void };
+export type Next = { icon: IconName; title: string; body: ReactNode; main?: NextButton; second?: NextButton; tone: 'action' | 'wait' | 'done' | 'problem' };
+/** The one thing to do now. On the phone the main button is the page's bottom button, so the card leaves it out. */
+export function NextCard({ next, mobile, hideSecond }: { next: Next; mobile: boolean; hideSecond?: boolean }) {
+  const second = hideSecond ? undefined : next.second;
+  return (
+    <section className={`hc-proj-next hc-proj-next--${next.tone}`} aria-labelledby="hc-proj-next-title">
+      <span className="hc-proj-next__icon" aria-hidden>
+        <Icon name={next.icon} size={24} />
+      </span>
+      <div className="hc-proj-next__text">
+        <p className="hc-small-bold hc-proj-next__eyebrow">{next.tone === 'action' ? 'Your next step' : next.tone === 'problem' ? 'Needs attention' : next.tone === 'done' ? 'Finished' : 'What’s happening'}</p>
+        <h2 id="hc-proj-next-title" className="hc-large-bold">
+          {next.title}
+        </h2>
+        {next.body && <p className="hc-medium">{next.body}</p>}
+      </div>
+      {((next.main && !mobile) || second) && (
+        <div className="hc-proj-next__actions">
+          {next.main && !mobile && <Button onClick={next.main.onClick}>{next.main.label}</Button>}
+          {second && (
+            <Button variant="secondary" onClick={second.onClick}>
+              {second.label}
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------------- Cards ---------------- */
+
+export function Field({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) {
+  return (
+    <div className={wide ? 'hc-proj-field hc-proj-field--wide' : 'hc-proj-field'}>
+      <dt className="hc-small hc-muted">{label}</dt>
+      <dd className="hc-medium">{value}</dd>
+    </div>
+  );
+}
+
+/** What it's about: the problem, where, how soon, the agent's note and your photos (and more fields, as children) */
+export function AboutCard({ p, title, explainer, number, extras, mobile, children }: { p: Project; title: string; explainer: ExplainerKey; number: string; extras?: string; mobile: boolean; children?: ReactNode }) {
+  const mine = readExtras(extras);
+  const reported = p.photos.filter((ph) => ph.phase === 'Reported');
+  return (
+    <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-about">
+      <div className="hc-proj-card-head">
+        <ExplainedTitle k={explainer}>
+          <h2 id="hc-proj-about" className="hc-large-bold">
+            {title}
+          </h2>
+        </ExplainedTitle>
+        <span className="hc-small hc-muted">{number}</span>
+      </div>
+      <dl className="hc-proj-fields">
+        <Field label="What’s wrong or wanted" value={p.description} wide />
+        <Field label="Where" value={p.room} />
+        <Field label="Kind of work" value={p.category} />
+        <Field
+          label="Priority"
+          value={
+            <span className="hc-proj-priority">
+              <PriorityMark priority={p.priority} decorative /> {p.priority}
+            </span>
+          }
+        />
+        <Field label="Reported" value={p.reported} />
+        {children ?? (p.needBy && <Field label="Needed By" value={dayLabel(p.needBy, true)} />)}
+        <Field label="Property" value={propertyAddressNow()} />
+      </dl>
+      {p.triage && (
+        <div className="hc-proj-agent">
+          <Icon name="agent" size={20} />
+          <p className="hc-medium">
+            <strong>Your agent: </strong>
+            {p.triage}
+          </p>
+        </div>
+      )}
+      {(reported.length > 0 || mine.attachments.length > 0) && (
+        <div className="hc-proj-thumbs" aria-label="Your photos">
+          {reported.map((ph) => (
+            <figure key={ph.id} className="hc-proj-thumb">
+              <ImagePlaceholder label={ph.label} height={72} />
+            </figure>
+          ))}
+          {mine.attachments.map((a) => (
+            <span key={a.id} className="hc-small hc-proj-file-chip">
+              <Icon name="document" size={16} /> {a.name}
+            </span>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** What HouseCue checked about a pro */
+export function TrustRow({ trust: t, inNetwork }: { trust: ProjectQuote['trust']; inNetwork: boolean }) {
+  return (
+    <ul className="hc-proj-trust" aria-label="What HouseCue checked">
+      {(
+        [
+          [t.license, t.license ? `Licensed · ${t.licenseNo}` : 'No licence on file'],
+          [t.insurance, t.insurance ? `Insured · ${t.insuranceNote}` : `Insurance: ${t.insuranceNote ?? 'not verified'}`],
+          [t.background === 'clear', t.background === 'clear' ? 'Background-checked' : t.background === 'running' ? 'Background check running' : 'Not background-checked'],
+          [t.complaints, t.complaints ? 'No open complaints' : 'Open ROC complaint'],
+          [inNetwork, inNetwork ? 'On HouseCue: paid through your hold' : 'Not on HouseCue'],
+        ] as [boolean, string][]
+      ).map(([ok, text]) => (
+        <li key={text} className={ok ? 'hc-proj-trust__ok' : 'hc-proj-trust__warn'}>
+          <Icon name={ok ? 'success' : 'warning'} size={16} />
+          <span className="hc-small">{text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const HISTORY_ICON: Record<HistoryEvent['kind'], IconName> = { request: 'tasks', quote: 'quote', booking: 'calendar', work: 'checklist', money: 'dollar-sign', note: 'agent' };
+export function HistoryCard({ events, title, mobile }: { events: HistoryEvent[]; title: string; mobile: boolean }) {
+  return (
+    <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-hist">
+      <h2 id="hc-proj-hist" className="hc-large-bold">
+        {title}
+      </h2>
+      <ol className="hc-proj-history">
+        {events.map((h) => (
+          <li key={h.id}>
+            <span className={`hc-proj-history__icon hc-proj-history__icon--${h.kind}`} aria-hidden>
+              <Icon name={HISTORY_ICON[h.kind]} size={16} />
+            </span>
+            <div>
+              <p className="hc-medium-semibold">{h.title}</p>
+              {h.detail && <p className="hc-small">{h.detail}</p>}
+              <p className="hc-small hc-muted">
+                {h.date}
+                {h.by ? ` · ${h.by}` : ''}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+export type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean };
+export function ActionsCard({ main, rows }: { main?: NextButton; rows: ActionRow[] }) {
+  return (
+    <Card padding="large" gap={3} aria-labelledby="hc-proj-actions" className="hc-proj-actions-card">
+      <h2 id="hc-proj-actions" className="hc-large-bold">
+        Actions
+      </h2>
+      {main && (
+        <Button fullWidth onClick={main.onClick}>
+          {main.label}
+        </Button>
+      )}
+      <ul className="hc-proj-actions">
+        {rows.filter((r) => r.label !== main?.label).map((r) => (
+          <li key={r.label}>
+            <button type="button" className={['hc-proj-actions__row hc-focus-ring', r.danger && 'hc-proj-actions__row--danger'].filter(Boolean).join(' ')} onClick={r.onClick}>
+              <Icon name={r.icon} size={20} />
+              <span className="hc-medium">{r.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}

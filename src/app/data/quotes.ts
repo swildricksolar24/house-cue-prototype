@@ -1,6 +1,6 @@
 /**
- * Review change: quotes, one shared record per request (Q-####), seen from both sides: the homeowner's Projects → Quotes
- * (C40, `_quotes.tsx`) and the pro's Requests → Follow Up and Today's Needs You (V09, V08). Q-3109, the water heater
+ * Review change: quotes, one shared record per request (Q-####), seen from both sides: the homeowner's Quotes
+ * (C40 ?view=quotes, `_quotes.tsx`) and the pro's Requests → Follow Up and Today's Needs You (V09, V08). Q-3109, the water heater
  * flush, is the same quote on both: Copperwick Pipe Co. (the sample pro) quoted $149 for Marty's home, and it expires
  * tomorrow. Placeholder data; "today" is Tue, Nov 18, as on the pro's Today. Prices are whole dollars.
  */
@@ -85,13 +85,33 @@ export const QUOTE_REQUESTS: QuoteRequest[] = [
     expires: 'Nov 25',
     asked: 3,
     status: 'Waiting for Quotes',
-    agent: '1 of 3 pros has quoted. The others have until Thu, Nov 20.',
+    agent: '1 of 3 pros has quoted. The others have until Fri, Nov 20.',
     quotes: [{ pro: 'Bright Line Electric', trade: 'Electrical', price: 220, tier: 'Approved', earliest: 'Tue, Nov 25' }],
   },
+  // The two the sample follow-up tasks are about (_tasks.ts)
+  {
+    id: 'Q-3098',
+    title: 'Water heater replacement',
+    item: 'Water Heater · planned for 2028',
+    sent: 'Nov 9',
+    expires: 'Dec 20',
+    asked: 2,
+    status: 'Waiting for Quotes',
+    agent: '1 of 2 pros has quoted. No rush on this one: yours still works.',
+    quotes: [{ pro: 'Copperwick Pipe Co.', trade: 'Plumbing', price: 1850, tier: 'Approved', earliest: 'Mon, Dec 1' }],
+  },
+  {
+    id: 'Q-3115',
+    title: 'Roof coating',
+    item: 'Roof · recoat',
+    sent: 'Nov 16',
+    expires: 'Dec 16',
+    asked: 2,
+    status: 'Waiting for Quotes',
+    agent: 'Your agent asked 2 roofers. They need to see the roof before they give a price.',
+    quotes: [],
+  },
 ];
-
-/** The quotes that wait on the homeowner: ready to compare or about to expire */
-export const needsReview = (r: QuoteRequest) => r.status === 'Ready to Compare' || r.status === 'Expiring Soon';
 
 export const QUOTE_TONE: Record<QuoteStatus, 'success' | 'warning' | 'info' | 'neutral'> = {
   'Ready to Compare': 'success',
@@ -99,8 +119,6 @@ export const QUOTE_TONE: Record<QuoteStatus, 'success' | 'warning' | 'info' | 'n
   Negotiating: 'info',
   'Waiting for Quotes': 'neutral',
 };
-
-export const lowest = (r: QuoteRequest) => (r.quotes.length ? Math.min(...r.quotes.map((q) => q.price)) : null);
 
 /* ---------------- The pro's side (Copperwick Pipe Co.) ---------------- */
 

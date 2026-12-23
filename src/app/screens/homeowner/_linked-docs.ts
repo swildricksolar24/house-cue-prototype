@@ -79,7 +79,7 @@ export function linkGroups(fresh: boolean): LinkGroup[] {
     kind: 'job',
     id: j.id,
     label: j.title,
-    sub: [j.item || j.room, 'open'].filter(Boolean).join(' · '),
+    sub: [j.item || j.room, j.stage === 'booked' ? 'open' : 'getting quotes'].filter(Boolean).join(' · '),
     itemId: j.item ? itemByName(j.item)?.id : undefined,
     room: j.room || undefined,
   }));

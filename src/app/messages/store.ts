@@ -77,7 +77,7 @@ export type Conversation = {
   id: string;
   chatId: string;
   title: string;
-  /** Shared links, seen by both sides */
+  /** Shared links, seen by both sides. Review change: a quote has no project until its vendor is chosen (choosePro) */
   quote?: string;
   project?: string;
   /** The property, by id (the homeowner's) or as an address (a pro's customer) */
@@ -116,7 +116,7 @@ export type Message = {
 type State = { v: number; chats: Chat[]; convos: Conversation[]; messages: Message[]; /** Pros met this visit (Finding pros) */ parties?: Record<string, Party> };
 
 const KEY = 'hc-messages';
-const VERSION = 2;
+const VERSION = 3;
 const signal = createSignal();
 export const useMessagesChanged = () => signal.useChanges();
 
@@ -144,7 +144,7 @@ const members = (...ids: string[]): Member[] => ids.map((id) => ({ id, history: 
 
 function sample(): State {
   seq = 0;
-  const AC = { quote: 'Q-3104', project: 'PR-4102', property: 'palm', validUntil: '2026-11-21' };
+  const AC = { quote: 'Q-3104', property: 'palm', validUntil: '2026-11-21' };
   const acLinks = { customer: [item('ac', 'AC / Heat Pump')], pro: [] };
   const acQuote = (chat: string, pro: string, price: number, earliest: string, covers: string, warranty?: string): [Conversation, Message] => [
     { id: `${chat}-ac`, chatId: chat, title: 'AC not cooling', ...AC, links: acLinks, status: 'quoted', price, ...(warranty ? { warranty: { label: warranty } } : {}) },
@@ -192,7 +192,7 @@ function sample(): State {
   // Copperwick (the sample pro, also seen from the pro's side): the flush quote, today's disposal job (Dee added),
   // the softener install (still under its 1-year labor warranty) and an old faucet repair (no warranty: Inactive)
   convos.push(
-    { id: 'cw-flush', chatId: 'copperwick', title: 'Water heater flush', quote: 'Q-3109', project: 'PR-4088', property: 'palm', links: { customer: [item('water-heater', 'Water Heater')], pro: [] }, status: 'quoted', price: 149, validUntil: '2026-11-19' },
+    { id: 'cw-flush', chatId: 'copperwick', title: 'Water heater flush', quote: 'Q-3109', property: 'palm', links: { customer: [item('water-heater', 'Water Heater')], pro: [] }, status: 'quoted', price: 149, validUntil: '2026-11-19' },
     { id: 'cw-disposal', chatId: 'copperwick', title: 'Garbage disposal grinding', quote: 'Q-3092', project: 'PR-4071', property: 'palm', links: { customer: [item('garbage-disposal', 'Garbage Disposal')], pro: [] }, status: 'hired', price: 125, warranty: { label: '90-day labor' } },
     { id: 'cw-softener', chatId: 'copperwick', title: 'Water softener install', quote: 'Q-2633', project: 'PR-2950', property: 'palm', links: { customer: [item('water-softener', 'Water Softener')], pro: [] }, status: 'closed', price: 1480, closedOn: '2026-03-04', warranty: { label: '1-year labor', until: '2027-03-04' } },
     { id: 'cw-faucet', chatId: 'copperwick', title: 'Kitchen faucet leak', quote: 'Q-1820', project: 'PR-1904', property: 'palm', links: { customer: [{ kind: 'room', id: 'kitchen', label: 'Kitchen' }], pro: [] }, status: 'closed', price: 95, closedOn: '2024-08-20' },
@@ -211,7 +211,7 @@ function sample(): State {
     msg('copperwick', 'cw-disposal', 'dee', 'Hi, I’m Dee. I’ll message when I’m on the way.', at('2026-11-17', '8:45')),
   );
   // Valley 24/7: the other flush quote
-  convos.push({ id: 'valley-flush', chatId: 'valley', title: 'Water heater flush', quote: 'Q-3109', project: 'PR-4088', property: 'palm', links: { customer: [item('water-heater', 'Water Heater')], pro: [] }, status: 'quoted', price: 175, validUntil: '2026-11-19' });
+  convos.push({ id: 'valley-flush', chatId: 'valley', title: 'Water heater flush', quote: 'Q-3109', property: 'palm', links: { customer: [item('water-heater', 'Water Heater')], pro: [] }, status: 'quoted', price: 175, validUntil: '2026-11-19' });
   messages.push(msg('valley', 'valley-flush', 'valley', 'My quote is $175 for the flush. I can come Wed, Nov 19, 7–9 AM.', at('2026-11-13', '8:15')));
 
   // The pro's other customers (from the pro's Messages, V15): Pat L. (water heater repair), Dana (a faucet under
@@ -220,7 +220,7 @@ function sample(): State {
   convos.push(
     { id: 'pat-wh', chatId: 'pat', title: 'Water heater repair', quote: 'Q-3088', project: 'PR-4019', property: PAT, links: { customer: [], pro: [proJob('water-heater', 'Water heater repair')] }, status: 'hired', price: 240, warranty: { label: '1-year labor' } },
     { id: 'dana-faucet', chatId: 'dana', title: 'Faucet replacement', quote: 'Q-2990', project: 'PR-3941', property: '918 W Coolidge St, Phoenix', links: { customer: [], pro: [] }, status: 'closed', price: 310, closedOn: '2026-11-10', warranty: { label: '1-year labor', until: '2027-11-10' } },
-    { id: 'dana-repipe', chatId: 'dana', title: 'Estimate: repipe', quote: 'Q-3101', project: 'PR-4093', property: '918 W Coolidge St, Phoenix', links: { customer: [], pro: [] }, status: 'quoted', price: 6800, validUntil: '2026-11-29' },
+    { id: 'dana-repipe', chatId: 'dana', title: 'Estimate: repipe', quote: 'Q-3101', property: '918 W Coolidge St, Phoenix', links: { customer: [], pro: [] }, status: 'quoted', price: 6800, validUntil: '2026-11-29' },
     { id: 'corinne-sink', chatId: 'corinne', title: 'Kitchen sink · P-trap', quote: 'Q-3060', project: 'PR-3988', property: '1418 E Roosevelt St, Unit A', links: { customer: [], pro: [proJob('sink', 'Kitchen sink · P-trap')] }, status: 'hired', price: 165 },
     { id: 'team-week', chatId: 'team', title: 'This week’s schedule', links: { customer: [], pro: [] }, status: 'open' },
     { id: 'team-wh', chatId: 'team', title: 'Water heater repair · Pat L.', links: { customer: [], pro: [proJob('water-heater', 'Water heater repair')] }, status: 'open' },
@@ -406,7 +406,8 @@ export const convosForTask = (taskId: string, fresh: boolean, itemId?: string, p
 /** Review change (project page): the homeowner's conversations about a project: its quotes' (Q-####) and its own (PR-####) */
 export const convosForProject = (ref: string, quoteId: string | undefined, fresh: boolean) =>
   fresh
-    ? []
+    ? // A new homeowner has only the conversations started from their own requests
+      state().convos.filter((c) => c.project === ref || (!!quoteId && c.quote === quoteId))
     : state().convos.filter((c) => c.chatId !== 'pat' && c.chatId !== 'dana' && (c.project === ref || (!!quoteId && c.quote === quoteId) || c.links.customer.some((l) => l.kind === 'job' && l.id === ref)));
 
 /** The homeowner's conversations about a room: linked to it, or to one of its appliances, projects or tasks */
@@ -539,7 +540,7 @@ export function registerParty(id: string, party: Party) {
 export const quoteConvos = (quote: string) => state().convos.filter((c) => c.quote === quote && c.chatId !== 'pat' && c.chatId !== 'dana');
 
 /** The conversation with a pro about a request, made when it's first needed (Message on Finding pros) */
-export function ensureQuoteConvo(pro: string, quote: string, title: string, opening: { from: string; text: string }[]): { chatId: string; convoId: string } {
+export function ensureQuoteConvo(pro: string, quote: string, title: string, opening: { from: string; text: string }[], /** A project's own pro, already hired */ hired?: { project: string }): { chatId: string; convoId: string } {
   const s0 = state();
   const chat = s0.chats.find((c) => c.kind === 'pro' && isMember(c, OWNER) && isMember(c, pro));
   const convo = chat && s0.convos.find((c) => c.chatId === chat.id && c.quote === quote);
@@ -549,7 +550,7 @@ export function ensureQuoteConvo(pro: string, quote: string, title: string, open
   put((s) => {
     if (!s.chats.some((c) => c.id === chatId)) s.chats.push({ id: chatId, kind: 'pro', members: members(OWNER, pro), current: convoId });
     const sibling = s.convos.find((c) => c.quote === quote);
-    s.convos.push({ id: convoId, chatId, title, quote, project: sibling?.project, property: sibling?.property ?? 'palm', links: { customer: sibling?.links.customer ?? [], pro: [] }, status: 'quoted', validUntil: sibling?.validUntil });
+    s.convos.push({ id: convoId, chatId, title, quote, project: hired?.project, property: sibling?.property ?? 'palm', links: { customer: sibling?.links.customer ?? [], pro: [] }, status: hired ? 'hired' : 'quoted', validUntil: sibling?.validUntil });
     opening.forEach((o, i) => s.messages.push({ id: newId('m'), chatId, convoId, from: o.from, text: o.text, at: Date.now() - 60_000 + i, ...(o.from === 'agent' ? { only: OWNER } : {}) }));
     return s;
   });
@@ -560,7 +561,7 @@ export function ensureQuoteConvo(pro: string, quote: string, title: string, open
  * Chooses a pro on a request: their conversation is Hired; every other pro's is Not selected, and each sees the reason
  * the homeowner confirmed (the agent drafts it on Compare quotes, C14).
  */
-export function choosePro(quote: string, chosenPro: string, reasons: Record<string, string>) {
+export function choosePro(quote: string, chosenPro: string, reasons: Record<string, string>, /** The project it becomes (PR-####) */ project?: string) {
   put((s) => {
     for (const c of s.convos.filter((x) => x.quote === quote)) {
       const chat = s.chats.find((x) => x.id === c.chatId);
@@ -568,6 +569,7 @@ export function choosePro(quote: string, chosenPro: string, reasons: Record<stri
       if (!chat || !pro || !isMember(chat, OWNER)) continue;
       if (pro === chosenPro) {
         c.status = 'hired';
+        if (project) c.project = project;
         delete c.reason;
         sys(s, c.chatId, c.id, `${partyName(OWNER)} hired ${partyName(pro)}${c.price ? ` · $${c.price}` : ''}.`);
         s.messages.push({ id: newId('m'), chatId: c.chatId, convoId: c.id, from: pro, text: 'Thanks for choosing us! We’ll confirm the visit time shortly.', at: Date.now() + 2 });
@@ -576,6 +578,27 @@ export function choosePro(quote: string, chosenPro: string, reasons: Record<stri
         c.status = 'not-selected';
         c.reason = reasons[pro] ?? 'We went with another pro this time.';
         sys(s, c.chatId, c.id, `${partyName(OWNER)} chose another pro. Reason sent to ${partyName(pro)}: “${c.reason}”`);
+      }
+    }
+    return s;
+  });
+}
+
+/** The chosen pro fell through: their conversation closes as Not selected and the others' quotes are open again */
+export function reopenQuote(quote: string) {
+  put((s) => {
+    for (const c of s.convos.filter((x) => x.quote === quote)) {
+      const chat = s.chats.find((x) => x.id === c.chatId);
+      if (!chat || !isMember(chat, OWNER)) continue;
+      if (c.status === 'hired') {
+        c.status = 'not-selected';
+        c.reason = 'The visit was cancelled.';
+        delete c.project;
+        sys(s, c.chatId, c.id, `${partyName(OWNER)} cancelled the visit and reopened the quote.`);
+      } else if (c.status === 'not-selected') {
+        c.status = 'quoted';
+        delete c.reason;
+        sys(s, c.chatId, c.id, `${partyName(OWNER)} reopened the quote. This one is open again.`);
       }
     }
     return s;

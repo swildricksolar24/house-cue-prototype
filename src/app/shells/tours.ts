@@ -60,7 +60,7 @@ export const TOURS: Tour[] = [
       {
         target: 'heading:Requests and Visits',
         title: 'Requests and Visits',
-        text: 'Every job with a pro, from the first quote to sign-off. Open one to follow it.',
+        text: 'Every job with a pro, from the booked visit to sign-off. Prices you’re still comparing are in Quotes.',
       },
       {
         target: '.hc-setup-checklist',

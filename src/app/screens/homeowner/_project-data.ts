@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { QUOTE_REQUESTS, type QuoteRequest, type QuoteTier } from '../../data/quotes';
 import { getOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
@@ -6,13 +5,16 @@ import { OTHER_JOBS, reports, type Stage } from './_jobs';
 import { TENANT_JOB_DETAILS, type TenantJobDetails } from './_tenant-job-details';
 import { OWNER_DIY_JOBS, OWNER_PAST_JOBS, ownerWording, type TenantJob } from './_tenant-jobs';
 import { PRO_INFO } from './_property-alerts-vendors';
-import type { TaskAttachment } from './_tasks';
+import { getProjectState, setProjectState, useProjectStates, type ProjectState } from './_project-state';
+import { projectRefOf, quoteRefOf } from './_record-refs';
 import { prosForWork } from './_finding-pros';
+import { adviceFor } from './_quote-advice';
 
 /*
- * Review change (project page): one record for a homeowner's project, whatever it started as: a sample job (My projects),
- * a quote request (Quotes, Q-####: quotes belong to a project) or a project saved from New Project (prototype/ownerJobs.ts).
- * The project page (_project-page.tsx) reads everything from here: what it's about, the pro, the quotes (with their
+ * Review change (quotes and projects are separate): one record, seen first as a quote request (Q-####, _quote-page.tsx) and,
+ * once a vendor is chosen, as a project (PR-####, _project-page.tsx), whatever it started as: a sample job, a quote request
+ * (data/quotes.ts) or a request saved from Request Quotes (prototype/ownerJobs.ts). `isQuote` says which it is now. Some
+ * projects never had a quote: a pro you rebook, a service plan's visits, a DIY job. Both pages read everything from here: what it's about, the pro, the quotes (with their
  * breakdown, what's included, warranty and terms), the work checklist (the pro marks each item done, you verify it), where
  * the money is, the documents and photos, and the history. What you do on the page (approve, choose a pro, book, verify,
  * flag, sign off, rate) is kept for the visit in sessionStorage. Invented sample data; today is Wed, Nov 18, 2026.
@@ -23,9 +25,11 @@ const TODAY_LABEL = 'Nov 18';
 
 /* ---------------- Types ---------------- */
 
-/** Where the project is: Requested → Quotes → Booked → Work → Verify → Paid */
-export const PHASES = ['Requested', 'Quotes', 'Booked', 'Work', 'Verify', 'Paid'] as const;
-export type Phase = (typeof PHASES)[number];
+/** Where a quote request is, then where its project is (`phase` counts through both: 0–1 a quote, 2–5 a project) */
+export const QUOTE_PHASES = ['Requested', 'Quotes In', 'Vendor Chosen'] as const;
+export const PHASES = ['Booked', 'Work', 'Verify', 'Paid'] as const;
+/** The stages before a vendor is chosen */
+const QUOTE_STAGES: Stage[] = ['approval', 'waiting-tenant', 'quoting', 'quotes-ready'];
 
 export type QuoteState = 'in' | 'waiting' | 'chosen' | 'not-chosen' | 'declined';
 export type Trust = {
@@ -98,10 +102,13 @@ export type ProDetails = {
 
 export type Project = {
   id: string;
+  /** PR-####: shown only once a vendor is chosen */
   ref: string;
   title: string;
-  /** The quote request behind it (Q-####), when there is one */
-  quoteId?: string;
+  /** Still a quote request: no vendor chosen yet (or it was declined before one was) */
+  isQuote: boolean;
+  /** The quote request behind it (Q-####); none for a project that skipped quotes */
+  quoteRef?: string;
   source: 'sample' | 'quote' | 'saved';
   stage: Stage;
   phase: number;
@@ -140,55 +147,14 @@ export type Project = {
   photos: ProjectPhoto[];
   files: ProjectFile[];
   history: HistoryEvent[];
+  /** What you've confirmed on the quote, newest first: details shared, estimate visits, the final choice */
+  confirmations: { id: string; date: string; title: string; detail?: string }[];
   /** What you did here this visit */
   mine: ProjectState;
   rated?: number;
 };
 
-/* ---------------- What you do on the page (sessionStorage) ---------------- */
-
-export type ProjectState = {
-  approved?: boolean;
-  declined?: boolean;
-  reopened?: boolean;
-  chosen?: string;
-  booked?: { when: string; method: string };
-  verified?: string[];
-  flags?: Record<string, string>;
-  signedOff?: boolean;
-  problem?: string;
-  rating?: number;
-  review?: string;
-  moreQuotes?: number;
-  declinedQuotes?: string[];
-  attachments?: TaskAttachment[];
-  photo?: boolean;
-  cancelled?: boolean;
-  /** Pros you asked to quote yourself (Add a Pro You Know) */
-  invited?: { name: string; phone?: string }[];
-  /** Your answer to each change order, by its label */
-  changes?: Record<string, 'Approved' | 'Declined'>;
-};
-const KEY = 'hc-project-state';
-let cache: Record<string, ProjectState> | null = null;
-const listeners = new Set<() => void>();
-const readAll = (): Record<string, ProjectState> => {
-  if (cache) return cache;
-  try {
-    cache = JSON.parse(sessionStorage.getItem(KEY) ?? '{}') as Record<string, ProjectState>;
-  } catch {
-    cache = {};
-  }
-  return cache;
-};
-export function setProjectState(id: string, change: (s: ProjectState) => ProjectState) {
-  const all = readAll();
-  cache = { ...all, [id]: change(all[id] ?? {}) };
-  sessionStorage.setItem(KEY, JSON.stringify(cache));
-  listeners.forEach((l) => l());
-}
-const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
-export const useProjectStates = () => useSyncExternalStore(subscribe, readAll, readAll);
+export { setProjectState, useProjectStates };
 
 /* ---------------- Sample facts ---------------- */
 
@@ -259,7 +225,7 @@ export function proDetails(name: string): ProDetails {
   return {
     name,
     trade: TRADE_OF[trade] ?? trade,
-    rating: f.rating ?? info?.rating,
+    rating: f.rating ?? info?.rating ?? (43 + (hash(name) % 6)) / 10,
     reviews: f.reviews ?? 40 + (hash(name) % 160),
     phone: info?.phone ?? `602-555-0${100 + (hash(name) % 99)}`,
     email: `office@${name.toLowerCase().replace(/[^a-z0-9]+/g, '')}.example.com`,
@@ -383,13 +349,12 @@ const STAGE_STATUS: Record<Stage, { label: string; tone: StatusTone }> = {
   declined: { label: 'Declined', tone: 'neutral' },
 };
 
-const refOf = (id: string, quoteId?: string) => (quoteId === 'Q-3104' ? 'PR-4102' : quoteId === 'Q-3109' ? 'PR-4088' : `PR-${4100 + (hash(id) % 800)}`);
-
 type Base = {
   id: string;
   title: string;
   stage: Stage;
-  quoteId?: string;
+  /** Booked without asking for quotes (Book Again) */
+  direct?: boolean;
   source: Project['source'];
   details: TenantJobDetails;
   vendor?: string;
@@ -450,32 +415,35 @@ function fromSample(j: TenantJob): Base {
   };
 }
 
-/** A quote request (Quotes, Q-####): a project at Getting quotes or Ready to compare */
+/** A sample quote request (Quotes, Q-####) */
 function fromQuote(r: QuoteRequest): Base {
   const [item, what] = r.item.split(' · ');
+  const trade = r.quotes[0]?.trade ?? (/roof/i.test(r.title) ? 'Roofing' : 'General');
+  // The pros still to quote are in the work's own trade
+  const others = prosForWork(`${r.title} ${item}`, null).outreach.map((o) => o.name).filter((n) => !r.quotes.some((q) => q.pro === n));
   const quotes = [
     ...r.quotes.map((q) => makeQuote(r.id, q.pro, 'in', q.price, { tier: q.tier, earliest: q.earliest, validUntil: r.expires, note: q.note, trade: q.trade })),
-    ...Array.from({ length: Math.max(0, r.asked - r.quotes.length) }, (_, i) => makeQuote(r.id, ['Saguaro Electric', 'Camelback Electric', 'Overhead Pros', 'Roadrunner Rooter'][i % 4], 'waiting', undefined)),
+    ...Array.from({ length: Math.max(0, r.asked - r.quotes.length) }, (_, i) => makeQuote(r.id, others[i % others.length], 'waiting', undefined, { trade })),
   ];
   return {
     id: r.id,
     title: r.title,
     stage: r.status === 'Ready to Compare' || r.status === 'Expiring Soon' ? 'quotes-ready' : 'quoting',
-    quoteId: r.id,
     source: 'quote',
-    details: { description: `${r.title}: ${what ?? item}`, room: item, category: r.quotes[0]?.trade ?? 'General', attachments: r.id === 'Q-3104' ? '1 photo of the thermostat' : '1 photo', reported: r.sent },
+    details: { description: `${r.title}: ${what ?? item}`, room: item, category: trade, attachments: r.id === 'Q-3104' ? '1 photo of the thermostat' : '1 photo', reported: r.sent },
     next: r.status === 'Waiting for Quotes' ? `${r.quotes.length} of ${r.asked} quoted · due Nov 20` : `Quotes expire ${r.expires}`,
     quotes,
     quotesAsked: r.asked,
-    quotesDue: r.status === 'Waiting for Quotes' ? 'Thu, Nov 20' : undefined,
+    quotesDue: r.status === 'Waiting for Quotes' ? 'Fri, Nov 20' : undefined,
     agentNote: r.agent,
     upkeep: /upkeep/i.test(r.item),
   };
 }
 
-/** A project saved from New Project: finding pros (the Agent's outreach) or booked */
+/** Saved from Request Quotes: finding pros (the Agent's outreach) or booked */
 function fromSaved(j: OwnerJob): Base {
-  const booked = j.stage === 'booked';
+  // Chosen on the quote's page: buildProject books it from that quote, so its price and the other quotes stay
+  const booked = j.stage === 'booked' && !getProjectState(j.id).chosen;
   // The pros your agent asked (Finding pros, C48): the task's trade, or the AC pros; Quoted ones have a price
   const asked = prosForWork(`${j.title} ${j.item}`, j.task ?? null).outreach;
   const fromOutreach = asked.map((o) =>
@@ -486,14 +454,18 @@ function fromSaved(j: OwnerJob): Base {
     title: j.title,
     stage: booked ? 'scheduled' : fromOutreach.some((q) => q.status === 'in') ? 'quotes-ready' : 'quoting',
     source: 'saved',
-    details: { description: j.description || j.title, room: [j.room, j.item].filter(Boolean).join(' · ') || '—', category: 'General', attachments: j.photos?.length ? `${j.photos.length} photo${j.photos.length === 1 ? '' : 's'}` : 'None', reported: 'Today' },
+    details: { description: j.description || j.title, room: [j.room === 'not-sure' ? '' : j.room, j.item].filter(Boolean).join(' · ') || '—', category: fromOutreach[0]?.trade ?? 'General', attachments: j.photos?.length ? `${j.photos.length} photo${j.photos.length === 1 ? '' : 's'}` : 'None', reported: 'Today' },
     vendor: booked ? j.proName : undefined,
     when: booked ? (j.visit ?? 'Visit booked') : undefined,
     next: booked ? `${j.proName ?? 'Your pro'} · ${j.visit ?? 'visit booked'}` : 'Your agent is asking pros near you',
-    quotes: booked
-      ? [makeQuote(j.id, j.proName ?? 'Your pro', 'chosen', 165, { earliest: j.visit })]
-      : fromOutreach,
-    quotesAsked: booked ? 1 : asked.length,
+    direct: j.direct,
+    quotes: !booked
+      ? fromOutreach
+      : [
+          makeQuote(j.id, j.proName ?? 'Your pro', 'chosen', j.price ?? asked.find((o) => o.name === j.proName)?.quote?.price ?? 165, { earliest: j.visit }),
+          ...(j.direct ? [] : fromOutreach.filter((q) => q.status === 'in' && q.pro !== j.proName).map((q) => ({ ...q, status: 'not-chosen' as const }))),
+        ],
+    quotesAsked: booked && j.direct ? 0 : asked.length,
     agentNote: booked ? undefined : `Your agent asked ${asked.length} pros near you; ${fromOutreach.filter((q) => q.status === 'in').length} have quoted. The rest usually reply within a day.`,
     upkeep: false,
     needBy: j.needBy || undefined,
@@ -514,37 +486,66 @@ export function findProjectBase(id: string, ownerJobs: TenantJob[]): Base | unde
 /** Applies what you did this visit, then fills in the work, money, documents and history */
 export function buildProject(b: Base, mine: ProjectState): Project {
   let stage = b.stage;
-  let quotes = b.quotes.map((q) => (mine.declinedQuotes?.includes(q.pro) && q.status === 'in' ? { ...q, status: 'declined' as const } : q));
+  let quotes = b.quotes;
   let vendor = b.vendor;
   let when = b.when;
   let next = b.next;
+  // The vendor fell through: it's a quote again, with every quote open
+  if (mine.requote) {
+    stage = 'quotes-ready';
+    vendor = undefined;
+    when = undefined;
+    next = 'Reopened by you: pick another vendor';
+    quotes = quotes.map((q) => (q.status === 'chosen' || q.status === 'not-chosen' ? { ...q, status: 'in' as const } : q));
+  }
   if (mine.declined) stage = 'declined';
   else if (mine.reopened && stage === 'declined') stage = 'approval';
   if (mine.approved && (stage === 'approval' || stage === 'waiting-tenant')) {
     stage = 'quoting';
     next = 'Your agent is asking 3 pros near you';
-    if (!quotes.length) quotes = ['Valley Fix-It', 'Copper State Locksmith', 'Roadrunner Rooter'].map((p) => makeQuote(b.id, p, 'waiting', undefined));
+    if (!quotes.length) quotes = prosForWork(b.title, null).outreach.slice(0, 3).map((o) => makeQuote(b.id, o.name, 'waiting', undefined, { trade: b.details.category }));
   }
-  if (mine.moreQuotes) quotes = [...quotes, ...['Desert Door & Glass', 'Saguaro Fence Co.', 'Mesa Spark Electrical'].slice(0, mine.moreQuotes).map((p) => makeQuote(b.id, p, 'waiting', undefined))];
-  if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined))];
+  // Get More Quotes asks pros in the work's own trade
+  if (mine.moreQuotes) {
+    const { outreach, morePros } = prosForWork(b.title, null);
+    const extra = [...morePros, ...outreach].map((o) => o.name).filter((n) => !quotes.some((q) => q.pro === n));
+    quotes = [...quotes, ...extra.slice(0, mine.moreQuotes).map((p) => makeQuote(b.id, p, 'waiting', undefined, { trade: b.details.category }))];
+  }
+  if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined, { trade: b.details.category }))];
+  if (mine.arrived) {
+    const mid = adviceFor(b.title, b.details.description).range;
+    quotes = quotes.map((q) => (q.status === 'waiting' ? { ...makeQuote(b.id, q.pro, 'in', mid[0] + (hash(q.pro) % (mid[1] - mid[0])), { earliest: 'Fri, Nov 21', validUntil: 'Nov 30', trade: q.trade }) } : q));
+  }
+  quotes = quotes.map((q) => (mine.declinedQuotes?.includes(q.pro) && q.status === 'in' ? { ...q, status: 'declined' as const } : q));
+  // Ready once every pro asked has answered, or the sample says so; back to waiting when no quote is left
+  if (stage === 'quoting' && mine.arrived) stage = 'quotes-ready';
+  if (stage === 'quotes-ready' && !quotes.some((q) => q.status === 'in' || q.status === 'chosen') && !mine.chosen) stage = 'quoting';
+  if (QUOTE_STAGES.includes(stage) && !mine.chosen) vendor = undefined;
   if (mine.chosen) {
     quotes = quotes.map((q) => (q.pro === mine.chosen ? { ...q, status: 'chosen' as const } : q.status === 'in' ? { ...q, status: 'not-chosen' as const } : q));
     vendor = mine.chosen;
     if (stage === 'quoting' || stage === 'quotes-ready') stage = 'scheduled';
-    if (mine.booked) {
-      when = mine.booked.when;
-      next = `${mine.chosen} · ${mine.booked.when}`;
-    }
+  }
+  if (mine.booked && vendor) {
+    when = mine.booked.when;
+    next = `${vendor} · ${mine.booked.when}`;
+    if (stage === 'needs-access') stage = 'scheduled';
   }
   if (mine.signedOff && stage === 'sign-off') stage = 'done';
   if (mine.problem && stage === 'sign-off') stage = 'disputed';
   if (mine.cancelled) stage = 'declined';
+  // A quote until a vendor is chosen; a project that never asked for quotes has no Q number
+  const isQuote = !b.diy && (QUOTE_STAGES.includes(stage) || (stage === 'declined' && !vendor));
+  const quoteRef = !b.diy && !b.direct && (isQuote || b.source !== 'sample' || !!mine.chosen || !!mine.requote || b.quotes.length > 1) ? quoteRefOf(b.id) : undefined;
 
   const chosenQuote = quotes.find((q) => q.status === 'chosen');
   const price = chosenQuote?.price ?? b.price;
-  const pro = vendor ? proDetails(vendor) : undefined;
-  const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : STAGE_STATUS[stage];
+  // Its trade as on its quote, when the pro isn't one we list
+  const known = vendor ? proDetails(vendor) : undefined;
+  const pro = known && { ...known, trade: known.trade === 'Home services' ? (quotes.find((q) => q.pro === vendor)?.trade ?? known.trade) : known.trade };
+  const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : mine.cancelled ? { label: 'Cancelled', tone: 'neutral' as StatusTone } : STAGE_STATUS[stage];
   if (mine.signedOff) next = `Signed off and paid today`;
+  if (mine.cancelled) next = 'Cancelled by you today';
   if (mine.declined) next = 'Declined by you just now';
   if (mine.approved && stage === 'quoting' && !mine.chosen) next = 'Approved by you just now · your agent is asking pros';
 
@@ -635,9 +636,10 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   } else {
     add(b.details.reported, b.upkeep ? 'Added to your care plan' : 'You reported it', 'request', b.details.description, b.upkeep ? 'Your agent' : 'You');
     if (b.triage) add(b.details.reported, 'Your agent looked at it', 'note', b.triage, 'Your agent');
-    if (PHASE_OF[b.stage] >= 1 || mine.approved) add(mine.approved ? TODAY_LABEL : b.details.reported, `Asked ${b.quotesAsked || quotes.length || 3} pros for quotes`, 'quote', undefined, 'Your agent');
+    if (quoteRef && (PHASE_OF[b.stage] >= 1 || mine.approved)) add(mine.approved ? TODAY_LABEL : b.details.reported, `Asked ${b.quotesAsked || quotes.length || 3} pros for quotes`, 'quote', undefined, 'Your agent');
     for (const q of quotes.filter((x) => x.price && x.status !== 'waiting')) add(q.earliest && PHASE_OF[stage] >= 2 ? bookedOn : 'Nov 15', `Quote from ${q.pro}: ${money(q.price!)}`, 'quote', q.revisedFrom ? `Revised from ${money(q.revisedFrom)}` : undefined, q.pro);
-    if (vendor) add(mine.chosen ? TODAY_LABEL : bookedOn, `You chose ${vendor}`, 'quote', price ? money(price) : undefined, 'You');
+    for (const [pro, slot] of Object.entries(mine.estimates ?? {})) add(TODAY_LABEL, `Estimate visit with ${pro}`, 'booking', slot, 'You');
+    if (vendor) add(mine.chosen ? TODAY_LABEL : bookedOn, b.direct ? `You booked ${vendor} again` : `You chose ${vendor}`, 'quote', price ? money(price) : undefined, 'You');
     if (vendor && PHASE_OF[stage] >= 2) add(mine.chosen ? TODAY_LABEL : bookedOn, 'Visit booked', 'booking', when, vendor);
     if (PHASE_OF[stage] >= 3) add(stage === 'in-progress' ? 'Today' : 'Nov 17', 'Pro arrived', 'work', undefined, vendor);
     if (proDoneAll) add(stage === 'done' ? (b.paidOn ?? '') : 'Yesterday', 'Pro marked the work done', 'work', `${scope.length} checklist items, with photos`, vendor);
@@ -645,16 +647,31 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     for (const [id, note] of Object.entries(mine.flags ?? {})) add(TODAY_LABEL, `You flagged: ${scope.find((s) => s.id === id)?.text ?? id}`, 'work', note, 'You');
     if (stage === 'done') add(mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), `Signed off · ${price ? money(total) : 'paid'}`, 'money', undefined, 'You');
     if (stage === 'disputed') add(TODAY_LABEL, 'Problem reported · payment frozen', 'money', mine.problem, 'You');
+    if (mine.cancelled) add(TODAY_LABEL, isQuote ? 'You cancelled the request' : 'You cancelled the visit', 'booking', undefined, 'You');
     if (mine.declined) add(TODAY_LABEL, 'You declined it', 'request', undefined, 'You');
     if (mine.rating) add(TODAY_LABEL, `You rated ${vendor} ${mine.rating} stars`, 'note', mine.review, 'You');
   }
 
+  // What you confirmed: before this visit (from the sample), then what you did here
+  const shared = (n: number) => ({
+    title: `You shared your request with ${n} pro${n === 1 ? '' : 's'}`,
+    detail: 'What’s wrong, your photos, the room and when you’re home. Not your phone number, gate code or full address.',
+  });
+  const past: { date: string; title: string; detail?: string }[] = [];
+  if (quoteRef && (PHASE_OF[b.stage] >= 1 || b.source !== 'sample')) {
+    past.push({ date: b.details.reported, title: 'You asked for quotes', detail: b.budget });
+    past.push({ date: b.details.reported, ...shared(b.quotesAsked || quotes.length || 3) });
+    if (b.vendor && PHASE_OF[b.stage] >= 2) past.push({ date: bookedOn, title: `You chose ${b.vendor}`, detail: [b.price ? money(b.price) : '', b.when].filter(Boolean).join(' · ') || undefined });
+  }
+  const confirmations = [...past, ...(mine.log ?? []).map((l) => ({ date: TODAY_LABEL, ...l }))].map((c, i) => ({ id: `c${i}`, ...c })).reverse();
+
   const closed = stage === 'done' || stage === 'declined';
   return {
     id: b.id,
-    ref: refOf(b.id, b.quoteId),
+    ref: projectRefOf(b.id),
     title: b.title,
-    quoteId: b.quoteId,
+    isQuote,
+    quoteRef,
     source: b.source,
     stage,
     phase: stage === 'declined' ? -1 : PHASE_OF[stage],
@@ -669,7 +686,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     category: b.details.category,
     priority: /leak|no hot|won’t lock|not cooling|warm air/i.test(`${b.title} ${b.details.description}`) ? 'High' : 'Normal',
     reported: b.details.reported,
-    needBy: b.needBy ?? (b.quotesDue ? undefined : undefined),
+    needBy: b.needBy,
     triage: b.triage,
     attachments: b.details.attachments,
     declineReason: b.details.reason,
@@ -690,6 +707,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     photos,
     files,
     history: h.reverse(),
+    confirmations,
     mine,
     rated: mine.rating,
   };
@@ -736,15 +754,24 @@ export function useProject(id: string | null, ownerJobs: TenantJob[]): Project |
 }
 
 /** Review change (project page): a list row (Projects, the Dashboard) as you left the project on its page this visit */
-export function applyProjectState(j: TenantJob, s?: ProjectState): TenantJob {
-  if (!s) return j;
-  if (s.cancelled || s.declined) return { ...j, status: 'Declined', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Declined by you today', when: 'Today' };
+export function applyProjectState(row: TenantJob, s?: ProjectState): TenantJob {
+  if (!s) return row;
+  const j = s.requote ? { ...row, status: 'Ready to compare', tone: 'success' as const, kind: 'open' as const, stage: 'quotes-ready' as const, vendor: undefined, next: 'Pick another vendor', when: undefined } : row;
+  if (s.cancelled) return { ...j, vendor: j.vendor ?? s.chosen, status: 'Cancelled', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Cancelled by you today', when: 'Today' };
+  if (s.declined) return { ...j, status: 'Declined', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Declined by you today', when: 'Today' };
   if (s.signedOff) return { ...j, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: 'Signed off and paid today', when: 'Today' };
   if (s.problem) return { ...j, status: 'Problem reported', tone: 'danger', kind: 'open', stage: 'disputed', next: 'Payment frozen' };
   if (s.chosen && !j.vendor) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', vendor: s.chosen, next: s.booked?.when ?? 'Visit booked', when: s.booked?.when, href: undefined };
+  if (s.booked && (j.kind === 'visit' || j.stage === 'needs-access')) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', next: s.booked.when, when: s.booked.when };
   if (s.approved && (j.stage === 'approval' || j.stage === 'waiting-tenant')) return { ...j, status: 'Getting quotes', tone: 'info', kind: 'open', stage: 'quoting', next: 'Approved by you today' };
   return j;
 }
 
-/** The phase names, for the stepper */
-export const phaseLabel = (p: Project, i: number) => (p.upkeep && i === 0 ? 'Planned' : PHASES[i]);
+/** The project's phase names, for the stepper (i: 0 Booked … 3 Paid) */
+export const phaseLabel = (p: Project, i: number) => (p.upkeep && !p.quoteRef && i === 0 ? 'Planned' : PHASES[i]);
+
+/** Whether a row in the homeowner's lists is still a quote request (it's listed under Quotes, not Projects) */
+export function isQuoteRecord(id: string, ownerJobs: TenantJob[], s?: ProjectState): boolean {
+  const base = findProjectBase(id, ownerJobs);
+  return !!base && buildProject(base, s ?? {}).isQuote;
+}

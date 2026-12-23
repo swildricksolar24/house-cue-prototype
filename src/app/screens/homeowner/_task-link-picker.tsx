@@ -13,12 +13,12 @@ import './_task-link-picker.css';
  * it (LinkRows), with × to remove it. Used by Add Task and Edit Task, and by the Links card on a task's page. On a page it
  * drops down under the button; in a pop-up it opens in place (so it isn't cut off). Not a screen.
  */
-export const LINK_ICON: Record<LinkKind, IconName> = { Appliance: 'devices', Project: 'orders', 'Service plan': 'service', Document: 'document', 'Budget item': 'dollar-sign', Task: 'tasks' };
+export const LINK_ICON: Record<LinkKind, IconName> = { Appliance: 'devices', Quote: 'quote', Project: 'orders', 'Service plan': 'service', Document: 'document', 'Budget item': 'dollar-sign', Task: 'tasks' };
 /** The kinds a task links to here, in this order (its appliance has its own field) */
 // Review change: Appliances can be linked too (any number, each removable), first in the list
 // Review change: other tasks too, last
-export const LINK_KINDS: LinkKind[] = ['Appliance', 'Project', 'Service plan', 'Document', 'Budget item', 'Task'];
-const KIND_HEAD: Record<LinkKind, string> = { Project: 'Projects', 'Service plan': 'Service Plans', Document: 'Documents', 'Budget item': 'Budget Items', Appliance: 'Appliances', Task: 'Tasks' };
+export const LINK_KINDS: LinkKind[] = ['Appliance', 'Quote', 'Project', 'Service plan', 'Document', 'Budget item', 'Task'];
+const KIND_HEAD: Record<LinkKind, string> = { Quote: 'Quotes', Project: 'Projects', 'Service plan': 'Service Plans', Document: 'Documents', 'Budget item': 'Budget Items', Appliance: 'Appliances', Task: 'Tasks' };
 
 export function LinkPicker({
   title,
@@ -84,7 +84,7 @@ export function LinkPicker({
       </div>
       {open && (
         <div id={`${id}-panel`} className="hc-tlink-picker__panel" role="group" aria-label="Link to">
-          <Input type="search" label="Search what to link" hideLabel placeholder="Search appliances, projects, documents, tasks…" value={query} onValueChange={setQuery} />
+          <Input type="search" label="Search what to link" hideLabel placeholder="Search appliances, quotes, projects, documents, tasks…" value={query} onValueChange={setQuery} />
           {kinds.length > 1 && (
             <ChipGroup role="radiogroup" aria-label="Show" className="hc-tlink-picker__kinds">
               {(['all', ...kinds] as const).map((k) => (
@@ -95,7 +95,7 @@ export function LinkPicker({
             </ChipGroup>
           )}
           {groups.length === 0 ? (
-            <p className="hc-small hc-muted hc-tlink-picker__empty">{options.length ? (q ? `Nothing matches “${query.trim()}”${only === 'all' ? '' : ` in ${KIND_HEAD[only]}`}.` : `No ${KIND_HEAD[only as LinkKind]} to link.`) : 'Nothing to link yet: no appliances, projects, service plans, documents, budget items or tasks.'}</p>
+            <p className="hc-small hc-muted hc-tlink-picker__empty">{options.length ? (q ? `Nothing matches “${query.trim()}”${only === 'all' ? '' : ` in ${KIND_HEAD[only]}`}.` : `No ${KIND_HEAD[only as LinkKind]} to link.`) : 'Nothing to link yet: no appliances, quotes, projects, service plans, documents, budget items or tasks.'}</p>
           ) : (
             <div className="hc-tlink-picker__list">
               {groups.map((g) => (

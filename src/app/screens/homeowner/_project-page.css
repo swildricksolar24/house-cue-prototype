@@ -16,8 +16,8 @@
 .hc-proj-strip__icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text); }
 .hc-proj-strip__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 
-/* Stepper: Requested → Quotes → Booked → Work → Verify → Paid */
-.hc-proj-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--hc-space-1); }
+/* Stepper: a quote's Requested → Quotes In → Vendor Chosen, a project's Booked → Work → Verify → Paid */
+.hc-proj-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--hc-space-1); }
 .hc-proj-step { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); padding-top: 2px; }
 .hc-proj-step::before { content: ''; position: absolute; top: 13px; left: 28px; right: 4px; height: 2px; border-radius: 2px; background: var(--hc-border); }
 .hc-proj-step:last-child::before { display: none; }
@@ -197,9 +197,15 @@
 .hc-mobile-shell .hc-proj-step::before { left: calc(50% + 14px); right: calc(-50% + 14px); }
 .hc-mobile-shell .hc-proj-item { grid-template-columns: auto minmax(0, 1fr); }
 .hc-mobile-shell .hc-proj-item__actions { grid-column: 2; justify-content: flex-start; }
-/* Phone: six labels don't fit, so only the current step is named (the rest are read out, not shown) */
-.hc-mobile-shell .hc-proj-step:not(.hc-proj-step--current) .hc-proj-step__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.hc-mobile-shell .hc-proj-step--current .hc-proj-step__text { white-space: nowrap; }
+/* Agent's Advice on a quote: options side by side, then what to ask and what could raise the price */
+.hc-quote-options { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--hc-space-3); }
+.hc-quote-option { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); padding: var(--hc-space-4); border-radius: var(--hc-radius-md); border: 1px solid var(--hc-border); }
+.hc-quote-option--lean { background: var(--hc-info-bg); border-color: transparent; }
+.hc-quote-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-4); align-items: start; }
+.hc-mobile-shell .hc-quote-pair { grid-template-columns: minmax(0, 1fr); }
+.hc-quote-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-quote-list li { display: flex; align-items: flex-start; gap: var(--hc-space-2); }
+.hc-quote-list .hc-icon { flex: none; color: var(--hc-text-muted); margin-top: 2px; }
 /* The tabs' panel is no box of its own: each section is a card (as on a task's page) */
 .hc-proj-page .hc-c79-tabpanel,
 .hc-mobile-shell.hc-proj-host .hc-c79-tabpanel { padding: 0; border: 0; border-radius: 0; background: none; gap: var(--hc-space-4); }

@@ -296,7 +296,7 @@ export function taskOrigin(params: URLSearchParams) {
   }
   if (params.get('from') === 'home') return { parent: 'Dashboard', parentTo: screenPath('C08'), nav: 'home' as const, trail: [] as Crumb[], carry: '&from=home' };
   // Review change: a saved job opened from My jobs (prototype/ownerJobs.ts) keeps My jobs as its start
-  if (params.get('from') === 'jobs') return { parent: 'My projects', parentTo: screenPath('C40'), nav: 'jobs' as const, trail: [] as Crumb[], carry: '&from=jobs' };
+  if (params.get('from') === 'jobs') return { parent: 'Quotes', parentTo: `${screenPath('C40')}?view=quotes`, nav: 'quotes' as const, trail: [] as Crumb[], carry: '&from=jobs' };
   return { parent: 'Tasks', parentTo: screenPath('C11'), nav: 'plan' as const, trail: [] as Crumb[], carry: '' };
 }
 
@@ -332,7 +332,7 @@ export function jobTrail(taskId: string | null, params: URLSearchParams) {
       parent: o.parent,
       parentTo: o.parentTo,
       nav: o.nav,
-      trail: [...o.trail, { label: t.title, to: `${screenPath('C12')}?${search}` }, { label: 'New project', to: `${screenPath('C13')}?${search}` }],
+      trail: [...o.trail, { label: t.title, to: `${screenPath('C12')}?${search}` }, { label: 'Request Quotes', to: `${screenPath('C13')}?${search}` }],
       search,
     };
   }
@@ -343,16 +343,16 @@ export function jobTrail(taskId: string | null, params: URLSearchParams) {
       parent: 'Tasks',
       parentTo: screenPath('C11'),
       nav: 'plan' as const,
-      trail: [{ label: 'New project', to: `${screenPath('C13')}?${search}` }],
+      trail: [{ label: 'Request Quotes', to: `${screenPath('C13')}?${search}` }],
       search,
     };
   }
   const search = `from=jobs${homeCarry(params)}`;
   return {
-    parent: 'My projects',
-    parentTo: screenPath('C40'),
-    nav: 'jobs' as const,
-    trail: [{ label: 'New project', to: `${screenPath('C13')}?${search}` }],
+    parent: 'Quotes',
+    parentTo: `${screenPath('C40')}?view=quotes`,
+    nav: 'quotes' as const,
+    trail: [{ label: 'Request Quotes', to: `${screenPath('C13')}?${search}` }],
     search,
   };
 }

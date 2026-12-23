@@ -49,7 +49,10 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
   const fresh = useNewUser() === 'homeowner';
   useItemsChanged();
   usePropertiesChanged();
-  const title = TITLES[kind];
+  // Review change (quotes and projects are separate): C40 ?view=quotes is the Quotes page, not Projects
+  const quotes = kind === 'jobs' && params.get('view') === 'quotes';
+  const title = quotes ? 'Quotes' : TITLES[kind];
+  const explain = quotes ? 'quotes' : EXPLAIN[kind];
   const dataHome = homes.find((h) => h.id === recordsHomeId);
 
   // Review change: an appliance is its own page now; an old link to the pop-up here (?item=) goes there
@@ -58,7 +61,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
   const count = kind === 'appliances' ? plural(homeItemsFor(fresh).length, 'appliance') : kind === 'documents' ? plural(homeDocCount(fresh), 'document') : null;
   const openProperty = (h: AccountHome) => {
     setHomeId(h.id);
-    navigate(homeTab(kind as HomeTab));
+    navigate(quotes ? homeTab('jobs', '&view=quotes') : homeTab(kind as HomeTab));
   };
 
   const content: Record<AllKind, ReactNode> = {
@@ -104,7 +107,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
             Open Property
           </Button>
         </header>
-        {body ?? <p className="hc-medium hc-muted hc-all-props__empty">{EMPTY[kind]} for this property yet.</p>}
+        {body ?? <p className="hc-medium hc-muted hc-all-props__empty">{quotes ? 'No quotes' : EMPTY[kind]} for this property yet.</p>}
       </section>
     );
   });
@@ -114,7 +117,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
   if (device === 'mobile')
     return (
       <MobileShell header={{ title, showBack: false }} tab={MOBILE_TAB[kind]} className="hc-all-props">
-        <Explainer k={EXPLAIN[kind]} />
+        <Explainer k={explain} />
         <p className="hc-small hc-muted">All your properties{count ? ` · ${count}` : ''}</p>
         {sections}
         {dialog}
@@ -126,7 +129,7 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
       <div className="hc-web">
         <header className="hc-all-props__page-head">
           <h1 className="hc-h2">{title}</h1>
-          <Explainer k={EXPLAIN[kind]} />
+          <Explainer k={explain} />
           <p className="hc-medium hc-muted">
             All your properties · {plural(homes.length, 'property', 'properties')}
             {count ? ` · ${count}` : ''}

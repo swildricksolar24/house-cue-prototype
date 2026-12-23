@@ -156,7 +156,7 @@ function taskBrief(t: PlanTaskDetail) {
     .join('\n\n');
 }
 
-/** Review change: What's happening? written from one of your own tasks (Get a Pro): when it's due, its steps, its notes and
+/** Review change: What's happening? written from one of your own tasks (Request Quotes): when it's due, its steps, its notes and
  *  what you expect it to cost */
 function ownTaskBrief(t: Task, steps: string[]) {
   return [
@@ -216,7 +216,7 @@ function HomeownerRequest() {
   // Review change: a saved item's task (_saved-tasks.ts) too
   const taskId = params.get('task');
   const planTask = findPlanTask(taskId);
-  // Review change: one of your own tasks (Get a Pro, Make It a Project) opens it the same way, filled in from that task
+  // Review change: one of your own tasks (Request Quotes) opens it the same way, filled in from that task
   const { all: allTasks, fresh: tasksFresh } = useTasks();
   const ownTask = !planTask && taskId ? allTasks.find((t) => t.id === taskId) : undefined;
   const ownSteps = ownTask ? taskSteps(tasksFresh, ownTask.id) : [];
@@ -256,6 +256,8 @@ function HomeownerRequest() {
   // New job again from the breadcrumb of a job's later pages
   const savedJob = fromJobs ? getOwnerJob(params.get('job')) : undefined;
   const [jobId, setJobId] = useState(savedJob?.id);
+  // Just started from a task (Request Quotes): only its description is written yet; the place and date come from the task
+  const kept = savedJob && !savedJob.unsaved ? savedJob : undefined;
   const [item, setItem] = useState(fresh ? NOT_SURE : 'ac');
   // The new homeowner only has their added items and Not sure to pick; everyone else the sample systems, then theirs
   const addedCards = added.map((i) => ({ id: i.id, title: i.name, description: i.model === 'Not added' ? i.where : `${i.model} · ${i.where}` }));
@@ -266,7 +268,7 @@ function HomeownerRequest() {
   // the calendar starts today); otherwise no date until you pick one
   const taskDueIso = ownTask ? ownTask.due ?? '' : task ? dueIso(task.due) : '';
   const todayIso = toIsoDate(new Date());
-  const [needBy, setNeedBy] = useState(savedJob ? savedJob.needBy : taskDueIso && taskDueIso < todayIso ? todayIso : taskDueIso);
+  const [needBy, setNeedBy] = useState(kept ? kept.needBy : taskDueIso && taskDueIso < todayIso ? todayIso : taskDueIso);
   const [needByError, setNeedByError] = useState<string | undefined>();
   // Review change: the home times come back from the URL (?home=) when you return here from a later page
   const [homeTimes, setHomeTimes] = useState<string[]>(() => HOME_TIMES.filter((h) => homeTimesParam(params).includes(h.toLowerCase())));
@@ -285,9 +287,9 @@ function HomeownerRequest() {
   // Review change: New Project on an appliance's Upcoming tab (C23, ?item=<id>) starts with that appliance and its room
   const paramItem = !task && !savedJob && params.get('item') ? homeList.find((i) => i.id === params.get('item')) : undefined;
   const [room, setRoom] = useState(
-    savedJob ? savedJob.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : paramItem ? itemRooms(paramItem)[0] ?? roomParam : noItems ? ROOM_NOT_SURE : roomParam,
+    kept ? kept.room : task ? (taskHome ? itemRooms(taskHome)[0] ?? ROOM_NOT_SURE : ROOM_NOT_SURE) : paramItem ? itemRooms(paramItem)[0] ?? roomParam : noItems ? ROOM_NOT_SURE : roomParam,
   );
-  const [roomItem, setRoomItem] = useState(savedJob ? savedJob.roomItem : taskHome?.id ?? paramItem?.id ?? '');
+  const [roomItem, setRoomItem] = useState(kept ? kept.roomItem : taskHome?.id ?? paramItem?.id ?? '');
   const [roomError, setRoomError] = useState<string | undefined>();
   const [itemError, setItemError] = useState<string | undefined>();
   // Review change: on the New job page Add photo / Add video / Record sound open dialogs (_media-dialogs.tsx); what was
@@ -338,12 +340,12 @@ function HomeownerRequest() {
       <SoundDialog sound={sound} onSave={(s) => (setSound(s), closeMedia())} onCancel={closeMedia} />
     ) : null;
   const toTask = () => flow.go('C12', `?task=${taskId}${origin.carry}`);
-  // Review change: a project just made from a task (Make It a Project, ?made=1) that's cancelled before Save draft is
-  // taken away, so it comes off the task's links and Make It a Project is offered again
+  // Review change: a project just made from a task (Request Quotes, ?made=1) that's cancelled before Save draft is
+  // taken away, so it comes off the task's links and Request Quotes is offered again
   const madeFromTask = params.get('made') === '1';
   const toJobs = () => {
     if (madeFromTask && jobId && !saved) removeOwnerJob(jobId);
-    return task ? toTask() : fromProp ? navigate(homeTab(fromProp)) : flow.go(fromPlan ? 'C11' : 'C40');
+    return task ? toTask() : fromProp ? navigate(homeTab(fromProp)) : fromPlan ? flow.go('C11') : flow.go('C40', '?view=quotes');
   };
   const continueWithAgent = () => {
     if (!fromJobs) return notOpen ? flow.go('C55') : flow.goNext();
@@ -376,11 +378,11 @@ function HomeownerRequest() {
       itemName={picked?.name ?? (taskItemName || undefined)}
       onDone={() => {
         const j = persist('finding');
-        // Review change (project page): the new project opens on its project page, at Quotes (was Finding pros, C48),
-        // under where it was started: a property's Projects, its task, Tasks, the Dashboard or Projects
+        // Review change (project page): the new request opens on its quote page (was Finding pros, C48),
+        // under where it was started: a property's Quotes, its task, Tasks, the Dashboard or Projects
         const from = params.get('from');
         const via = fromProp === 'jobs' || from === 'property' ? 'property' : taskId ? `plan&task=${taskId}` : fromPlan || fromProp === 'plan' ? 'plan' : from === 'home' ? 'home' : 'jobs';
-        navigate(`${screenPath('C18')}?job=${j.id}&from=${via}&tab=quotes`, { replace: true });
+        navigate(`${screenPath('C18')}?job=${j.id}&from=${via}&via=quotes&view=quote`, { replace: true });
       }}
     />
   );
@@ -628,7 +630,7 @@ function HomeownerRequest() {
   if (device === 'mobile') {
     return (
       <MobileShell
-        header={fromJobs ? { title: 'New project', onBack: toJobs } : { title: 'New request' }}
+        header={fromJobs ? { title: 'Request Quotes', onBack: toJobs } : { title: 'New request' }}
         bottom={
           <BottomActions
             primaryLabel="Continue with the agent"
@@ -678,7 +680,7 @@ function HomeownerRequest() {
   }
 
   return (
-    <WebShell nav={task ? origin.nav : fromProp ? 'house' : fromPlan ? 'plan' : fromJobs ? 'jobs' : 'plan'}>
+    <WebShell nav={task ? origin.nav : fromProp ? 'house' : fromPlan ? 'plan' : fromJobs ? 'quotes' : 'plan'}>
       <div className="hc-web">
         {fromJobs ? (
           <div className="hc-c13-web__title">
@@ -687,14 +689,14 @@ function HomeownerRequest() {
                 parent={origin.parent}
                 parentTo={origin.parentTo}
                 trail={[...origin.trail, { label: task.title, onClick: toTask }]}
-                current="New project"
+                current="Request Quotes"
               />
             ) : fromProp ? (
-              <ConsoleBreadcrumb {...propertyCrumb(propName)} current="New project" />
+              <ConsoleBreadcrumb {...propertyCrumb(propName)} current="Request Quotes" />
             ) : (
-              <ConsoleBreadcrumb parent={fromPlan ? 'Tasks' : 'My projects'} parentTo={screenPath(fromPlan ? 'C11' : 'C40')} current="New project" />
+              <ConsoleBreadcrumb parent={fromPlan ? 'Tasks' : 'Quotes'} parentTo={fromPlan ? screenPath('C11') : `${screenPath('C40')}?view=quotes`} current="Request Quotes" />
             )}
-            <h1 className="hc-h2">New project</h1>
+            <h1 className="hc-h2">Request Quotes</h1>
             <p className="hc-medium hc-muted">Tell your agent what needs help. It drafts a brief for you to check before anything goes to pros.</p>
           </div>
         ) : (

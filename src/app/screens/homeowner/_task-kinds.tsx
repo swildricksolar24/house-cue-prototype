@@ -30,7 +30,7 @@ import './_task-kinds.css';
 
 /* ---------- follow-ups: the pro, their conversation and the message you send ---------- */
 
-const NOT_A_PRO = /^(Draft|Finding pros|Visit booked|Getting quotes|Quote sent)/i;
+const NOT_A_PRO = /^(Quote draft|Draft|Finding pros|Visit booked|Getting quotes|Quote sent)/i;
 const dayOf = (ms: number) => {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -113,7 +113,7 @@ export const followByLabel = (b: FollowBy) => (b === 'Portal message' ? 'Portal 
 /** The pro behind a follow-up's project, their conversation about it, and sending them a message */
 export function useFollowUp(t: Task, fresh: boolean, applianceId?: string): FollowUp {
   useMessagesChanged();
-  const project = t.project ?? t.links.find((l) => l.kind === 'Project');
+  const project = t.project ?? t.links.find((l) => l.kind === 'Project' || l.kind === 'Quote');
   const named = project?.detail?.split(' · ')[0];
   const pro = named && !NOT_A_PRO.test(named) ? named : undefined;
   const proId = pro ? Object.keys(PARTIES).find((k) => PARTIES[k].name === pro && PARTIES[k].role === 'pro') : undefined;
@@ -121,7 +121,7 @@ export function useFollowUp(t: Task, fresh: boolean, applianceId?: string): Foll
   const related = chat ? convosForTask(t.id, fresh, applianceId, project?.id).filter((c) => c.chatId === chat.id) : [];
   const all = chat ? convosOf(chat.id) : [];
   const convo =
-    all.find((c) => !!project?.ref && c.project === project.ref) ?? related.find((c) => c.status !== 'closed') ?? related[0] ?? all.find((c) => c.id === chat?.current) ?? all.at(-1);
+    all.find((c) => !!project?.ref && (c.project === project.ref || c.quote === project.ref)) ?? related.find((c) => c.status !== 'closed') ?? related[0] ?? all.find((c) => c.id === chat?.current) ?? all.at(-1);
   const msgs = chat && convo ? messagesOf(chat.id, OWNER).filter((m) => m.convoId === convo.id) : [];
   const fromPro = (m: Message) => m.from !== OWNER && m.from !== 'agent' && m.from !== 'system' && PARTIES[m.from]?.role !== 'household';
   const lastFromPro = msgs.filter(fromPro).at(-1);

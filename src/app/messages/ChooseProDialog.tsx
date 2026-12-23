@@ -1,4 +1,5 @@
 import { FormDialog } from '../shells/EditDialog';
+import { projectRefOf } from '../screens/homeowner/_record-refs';
 import { choosePro, getChat, PARTIES, partyName, quoteConvos, type Conversation } from './store';
 
 /**
@@ -36,7 +37,7 @@ export function ChooseProDialog({ quote, pro, onConfirm, onCancel }: { quote: st
       submitLabel={others.length ? 'Send and Continue' : 'Continue'}
       countsAsEdit={false}
       onSave={(v) => {
-        choosePro(quote, pro, v);
+        choosePro(quote, pro, v, projectRefOf(quote));
         onConfirm();
       }}
       onCancel={onCancel}

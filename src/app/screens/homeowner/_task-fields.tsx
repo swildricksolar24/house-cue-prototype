@@ -50,7 +50,7 @@ export function TitleField({ value, onChange, error }: { value: string; onChange
 export const TYPES = [
   { id: 'Task', label: 'Task', icon: 'tasks' as const, help: 'Something to do: upkeep, a fix, a job around the home.' },
   { id: 'Reminder', label: 'Reminder', icon: 'notification' as const, help: 'A date to remember: a renewal, a deadline, a warranty ending.' },
-  { id: 'Follow-up', label: 'Follow-up', icon: 'chat' as const, help: 'Checking back on a project with a pro.' },
+  { id: 'Follow-up', label: 'Follow-up', icon: 'chat' as const, help: 'Checking back on a quote or project with a pro.' },
 ];
 /** Review change (simpler Add Task): `chips`: small chips like Due's, each with its icon (was a row of large buttons) */
 export function TypeButtons({ value, onChange, explain, chips }: { value: string; onChange: (v: string) => void; explain: boolean; chips?: boolean }) {

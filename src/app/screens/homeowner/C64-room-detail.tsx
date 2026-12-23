@@ -384,7 +384,7 @@ export default function RoomDetail(_: ScreenProps) {
   const newJob = () => flow.go('C13', `?from=jobs&room=${encodeURIComponent(name)}`);
   const upcomingAdds = (
     <>
-      {add('New Project', newJob)}
+      {add('Request Quotes', newJob)}
       <TableAddButton label="Add Task" variant="secondary" compactIcon="tasks" onClick={() => setAddingTask(true)} compact={mobile} />
     </>
   );
@@ -428,7 +428,7 @@ export default function RoomDetail(_: ScreenProps) {
               key: u.key,
               icon: <TaskIcon kind="wrench" />,
               title: u.job.title,
-              sub: 'Project',
+              sub: u.job.stage === 'booked' ? 'Project' : 'Quote',
               cells: [u.for, when],
               mobileSub: [u.for, when].join(' · '),
               status: OWNER_STAGE_LABEL[u.job.stage],

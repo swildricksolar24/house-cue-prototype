@@ -54,7 +54,7 @@ export default function MaintenanceCalendar(props: ScreenProps) {
 
 /** The link a list shows for a task: its project or service plan first, else any other link but the appliance */
 // Review change: not another task (linked tasks have their own line under the name)
-const linkedTo = (t: Task) => t.project ?? t.links.find((l) => l.kind === 'Project' || l.kind === 'Service plan') ?? t.links.find((l) => l.kind !== 'Appliance' && l.kind !== 'Task');
+const linkedTo = (t: Task) => t.project ?? t.links.find((l) => l.kind === 'Project' || l.kind === 'Quote' || l.kind === 'Service plan') ?? t.links.find((l) => l.kind !== 'Appliance' && l.kind !== 'Task');
 const dueText = (t: Task) => {
   const d = shownDue(t);
   if (!d) return 'Someday';

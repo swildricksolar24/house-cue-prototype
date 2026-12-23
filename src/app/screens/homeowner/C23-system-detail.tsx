@@ -523,7 +523,7 @@ function ItemPage(_: ScreenProps) {
     icon: <TaskIcon kind="wrench" />,
     title: j.title,
     cells: [j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : 'Open'],
-    mobileSub: j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : 'Open project',
+    mobileSub: j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : j.stage === 'booked' ? 'Open project' : 'Open quote',
     pill: <StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone="info" />,
     onClick: () => setRecord({ kind: 'project', job: j, for: typeName }),
   }));
@@ -541,10 +541,10 @@ function ItemPage(_: ScreenProps) {
       onClick: () => setRecord({ kind: 'task', title: t.title, when, tag: t.status, for: typeName, taskId: t.id }),
     };
   });
-  // Review change: New Project and Add Task at the end of Upcoming's search line (New Project as on a room's Upcoming)
+  // Review change: Request Quotes and Add Task at the end of Upcoming's search line (Request Quotes as on a room's Upcoming)
   const upcomingAdds = (
     <>
-      {addButton('New Project', () => flow.go('C13', `?from=jobs&item=${encodeURIComponent(item.id)}`))}
+      {addButton('Request Quotes', () => flow.go('C13', `?from=jobs&item=${encodeURIComponent(item.id)}`))}
       <TableAddButton label="Add Task" variant="secondary" compactIcon="tasks" onClick={() => setAddingTask(true)} compact={device === 'mobile'} />
     </>
   );
