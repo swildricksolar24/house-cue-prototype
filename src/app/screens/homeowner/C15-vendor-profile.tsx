@@ -5,7 +5,10 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import { readReviews, reviewsChanged, scoreOf, ZEPHYRLINE_SCORE, type ScoreBase } from '../../feedback/feedback';
+import { Scorecard } from '../../feedback/Scorecard';
 import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -20,6 +23,8 @@ import './C15-vendor-profile.css';
  * Review change: rebuilt to the trust-first design ("HouseCue Vendor Profile — Design Review" artifact, customer
  * profile, Nov 25 2026): what HouseCue has checked comes before who the pro is. Every fact says who confirmed it and
  * when; gaps are listed as "Not yet verified"; reviews are read into themes (praised for / complaints), not a score.
+ * Review change (richer reviews): After the Job is what HouseCue homeowners answered when they closed out a job with
+ * this pro (feedback/feedback.ts): the work, the price, how quickly they responded. A review you leave is added in.
  * The pending state is Desert Peak Cooling, the pro whose background check is still running on C14.
  */
 
@@ -40,6 +45,8 @@ type Pro = {
   praise: Theme[];
   complaints: Theme[];
   more: { title: string; text: string }[];
+  /** What homeowners answered after their jobs (none yet: new on HouseCue) */
+  score?: ScoreBase;
 };
 
 const NOT_YET = 'Not yet verified by HouseCue';
@@ -47,6 +54,7 @@ const ACC: Fact = { label: 'Arizona Corporation Commission', value: 'Business en
 const WC: Fact = { label: 'Workers’ comp', value: 'No certificate or exemption on file yet', state: NOT_YET };
 
 const ZEPHYRLINE: Pro = {
+  score: ZEPHYRLINE_SCORE,
   name: 'Zephyrline HVAC',
   tradeLine: 'Heating and cooling · Phoenix, AZ',
   tier: 'Preferred',
@@ -135,6 +143,8 @@ export default function VendorProfile({ variant }: ScreenProps) {
   const [pending, setPending] = useState(fromUrl);
   useEffect(() => setPending(fromUrl), [fromUrl]);
   const mobile = device === 'mobile';
+  const fresh = useNewUser() === 'homeowner';
+  reviewsChanged.useChanges();
 
   const recommendations = variant === 'Vendor profile (recommendations)';
   const pro = pending && !recommendations ? DESERT_PEAK : ZEPHYRLINE;
@@ -229,6 +239,25 @@ export default function VendorProfile({ variant }: ScreenProps) {
     </ul>
   );
 
+  const score = pro.score && scoreOf(pro.score, readReviews(fresh).filter((r) => r.isNew && (r.pro === pro.name || r.pro === 'zephyrline')));
+  const afterJob = (
+    <section className="hc-c15-card" aria-labelledby="hc-c15-after">
+      <h2 className="hc-h4" id="hc-c15-after">
+        After the Job
+      </h2>
+      {score ? (
+        <>
+          <p className="hc-small hc-muted">
+            What {score.count} HouseCue homeowners said when their job was done{score.mine ? ', including you' : ''}
+          </p>
+          <Scorecard score={score} />
+        </>
+      ) : (
+        <p className="hc-medium">No HouseCue jobs yet. After the first ones, homeowners’ answers about the work, the price and how quickly this pro responded show here.</p>
+      )}
+    </section>
+  );
+
   const say = (
     <section className="hc-c15-card" aria-labelledby="hc-c15-say">
       <h2 className="hc-h4" id="hc-c15-say">
@@ -297,6 +326,7 @@ export default function VendorProfile({ variant }: ScreenProps) {
         {pendingBanner}
         {recommendCard}
         {checked}
+        {afterJob}
         {say}
         {more}
       </MobileShell>
@@ -322,6 +352,7 @@ export default function VendorProfile({ variant }: ScreenProps) {
           </div>
         </section>
         {checked}
+        {afterJob}
         {say}
         {more}
       </div>

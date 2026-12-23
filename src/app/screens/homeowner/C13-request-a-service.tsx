@@ -39,6 +39,7 @@ import { useCompanyName } from '../../prototype/portfolio';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { plural, listJoin } from '../../format';
+import { knownVendors } from './_known-vendors';
 
 const TENANT_VARIANT = 'Report an issue (tenant mode)';
 
@@ -357,11 +358,51 @@ function HomeownerRequest() {
     setDetailsError(noDetails ? 'Describe what’s happening.' : undefined);
     const noDate = planTiming && !needBy;
     setNeedByError(noDate ? 'Choose a date.' : undefined);
-    if (noRoom || noItem || noDetails || noDate) return;
+    const noOne = choosing && !askPros.length;
+    setAskError(noOne ? 'Pick at least one vendor to ask.' : undefined);
+    if (noRoom || noItem || noDetails || noDate || noOne) return;
     if (notOpen) return flow.go('C55');
     setPreloading(true);
   };
   const [preloading, setPreloading] = useState(false);
+  // Review change: who gets the request: the vendors the agent recommends, or the ones you pick yourself
+  const vendors = knownVendors(fresh);
+  const [choosing, setChoosing] = useState(!!savedJob?.askPros?.length);
+  const [askPros, setAskPros] = useState<string[]>(savedJob?.askPros ?? []);
+  const [askError, setAskError] = useState<string | undefined>();
+  const toggleAsk = (name: string) => {
+    setAskError(undefined);
+    setAskPros((a) => (a.includes(name) ? a.filter((x) => x !== name) : [...a, name]));
+  };
+  const whoToAsk = (
+    <>
+      <h2 id="hc-c13-who" className="hc-large-bold">
+        Who should we ask?
+      </h2>
+      <div role="radiogroup" aria-labelledby="hc-c13-who" className="hc-c13-options">
+        <OptionCard role="radio" aria-checked={!choosing} icon="agent" title="Vendors Your Agent Recommends" description="Checked pros near you who do this kind of work" selected={!choosing} onClick={() => (setChoosing(false), setAskError(undefined))} />
+        <OptionCard role="radio" aria-checked={choosing} icon="users" title="Vendors I Choose" description="Only the ones you pick get your request" selected={choosing} onClick={() => setChoosing(true)} />
+      </div>
+      {choosing && (
+        <>
+          <ChipGroup role="group" aria-label="Vendors to ask">
+            {vendors.map((v) => (
+              <Chip key={v.name} aria-pressed={askPros.includes(v.name)} selected={askPros.includes(v.name)} title={`${v.trade} · ${v.note}`} onClick={() => toggleAsk(v.name)}>
+                {v.name} · {v.trade}
+              </Chip>
+            ))}
+          </ChipGroup>
+          {askError ? (
+            <p className="hc-small hc-task-field__error" role="alert">
+              {askError}
+            </p>
+          ) : (
+            <p className="hc-small hc-muted">{askPros.length ? `${plural(askPros.length, 'vendor')} picked. ` : ''}You can add a vendor who isn’t listed once the request is sent.</p>
+          )}
+        </>
+      )}
+    </>
+  );
   const inRoom = room && room !== ROOM_NOT_SURE ? roomItems(room) : [];
   const step1Done = room === ROOM_NOT_SURE || (!!room && !!roomItem);
   const step2Done = step1Done && !!details.trim();
@@ -487,6 +528,7 @@ function HomeownerRequest() {
       photos: photos.map((ph) => ({ name: ph.name, file: !!ph.url })),
       video: video && { name: video.name, seconds: video.seconds, size: video.size, file: !!video.url },
       sound,
+      askPros: choosing && askPros.length ? askPros : undefined,
       // Saved now (Save Draft or Continue): it's listed and linked to its task
       unsaved: undefined,
     });
@@ -657,6 +699,7 @@ function HomeownerRequest() {
               <StepHead n={stepN(3)} of={stepOf} title={timingTitle} done={step3Done} locked={locked3} hint={HINT3} />
               {rows}
             </div>
+            <div className={stepClass(locked2)} inert={locked2}>{whoToAsk}</div>
             {creditsLine}
           </>
         ) : (
@@ -731,6 +774,11 @@ function HomeownerRequest() {
               </div>
               {fromJobs && mediaList}
             </Card>
+            {fromJobs && (
+              <Card className={stepClass(locked2)} inert={locked2} padding="large" gap={3}>
+                {whoToAsk}
+              </Card>
+            )}
           </div>
           <aside className="hc-c13-web__side">
             {fromJobs ? (

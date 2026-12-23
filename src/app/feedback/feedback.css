@@ -1,0 +1,41 @@
+/* Review change (richer reviews): the review form and the pro's scorecard */
+.hc-review { display: flex; flex-direction: column; gap: var(--hc-space-5); min-width: 0; }
+.hc-review p, .hc-review h3 { margin: 0; }
+.hc-review__top { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-review__stars { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-review__star {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hc-text);
+  cursor: pointer;
+  border-radius: var(--hc-radius-sm);
+}
+.hc-review__star:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
+.hc-review__error { color: var(--hc-danger); }
+.hc-review__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hc-space-4);
+  padding-top: var(--hc-space-4);
+  border-top: var(--hc-hairline);
+}
+
+/* Scorecard: three tiles, then the lines in columns that fold to one */
+.hc-score { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; container-type: inline-size; }
+.hc-score h3 { margin: 0; }
+.hc-score__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--hc-space-3); }
+.hc-score__groups { display: grid; gap: var(--hc-space-4) var(--hc-space-5); }
+@container (min-width: 640px) {
+  .hc-score__groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.hc-score__group { display: flex; flex-direction: column; gap: var(--hc-space-3); min-width: 0; }
+.hc-score__group ul, .hc-score__tips { display: flex; flex-direction: column; gap: var(--hc-space-3); margin: 0; padding: 0; list-style: none; }
+.hc-score__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--hc-space-1) var(--hc-space-2); }
+.hc-score__value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hc-score__track { grid-column: 1 / -1; height: var(--hc-space-2); border-radius: var(--hc-radius-pill); background: var(--hc-tint); overflow: hidden; }
+.hc-score__fill { display: block; height: 100%; border-radius: inherit; background: var(--hc-success); }
+.hc-score__praise { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-score__answers { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-score__tips li { display: flex; flex-direction: column; gap: var(--hc-space-1); }

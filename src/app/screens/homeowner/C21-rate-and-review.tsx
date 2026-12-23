@@ -1,94 +1,75 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
-import { Icon } from '../../../components/Icon/Icon';
+import { Card } from '../../../components/Card/Card';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
-import { useFlow } from '../../prototype/flow';
-import { usePrototype } from '../../prototype/PrototypeContext';
+import { emptyDraft, readReviews, saveReview, draftOf, type Draft } from '../../feedback/feedback';
+import { answeredText, ReviewForm } from '../../feedback/ReviewForm';
 import { useDemoActions } from '../../prototype/DemoTools';
+import { useFlow } from '../../prototype/flow';
+import { useNewUser } from '../../prototype/newUser';
+import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
-import { Card } from '../../../components/Card/Card';
-import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import './C21-rate-and-review.css';
 
 const PUBLIC_NOTE =
   'Public: shown on Zephyrline’s profile and quotes when you submit. Open until Nov 27 (14 days). The pro also rates working with you; that rating is private.';
-const MOBILE_TAGS = ['On time', 'Clean', 'Fair price', 'Explained the work'];
-const WEB_TAGS = [...MOBILE_TAGS, 'Friendly', 'Would hire again'];
+const PRO = 'Zephyrline HVAC';
+const REVIEW_ID = 'c21-ac-repair';
+const FACTS = { quote: true };
 
 /**
  * C21 Rate and review ("Rate your vendor") — Figma mobile 217:32310, web 217:32969 (J1 Payment & review step 3).
  * Public review, published on submit, open 14 days after sign-off.
+ * Review change (richer reviews): Figma's stars, tags and text are now the shared review form (feedback/ReviewForm.tsx):
+ * the work, the price, how quickly they responded and whether you'd hire them again, with only the stars required. It
+ * goes to My Reviews and counts on the pro's profile (C15).
  */
 export default function RateAndReview(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  // Review change: the form starts blank for everyone (no stars or tags picked, Your review empty with the sample answer
-  // as its placeholder); the sample review (5 stars, its tags and text) is the helper menu's Homeowner Demo fill-in
-  const [rating, setRating] = useState(0);
-  const [tags, setTags] = useState<string[]>([]);
-  const [text, setText] = useState('');
+  const fresh = useNewUser() === 'homeowner';
+  // Review change: the form starts blank for everyone; the sample review is the helper menu's Homeowner Demo fill-in.
+  // Opened again after submitting, it shows what you sent
+  const [draft, setDraft] = useState<Draft>(() => {
+    const left = readReviews(fresh).find((r) => r.id === REVIEW_ID);
+    return left ? draftOf(left) : emptyDraft();
+  });
+  const [error, setError] = useState(false);
   const [preferred, setPreferred] = useState(true);
+  const formTop = useRef<HTMLDivElement>(null);
   useDemoActions([
     {
       label: 'Homeowner Demo',
-      onClick: () => {
-        setRating(5);
-        setTags(['On time', 'Clean', 'Explained the work']);
-        setText('Fast and tidy. Explained what failed and showed me the old part.');
-      },
+      onClick: () =>
+        setDraft({
+          stars: 5,
+          text: 'Fast and tidy. Explained what failed and showed me the old part.',
+          privateNote: 'A text when running late would help.',
+          photos: [],
+          answers: { done: 'Yes, on the first visit', quality: 'Excellent', arrival: 'A little late', clean: 'Spotless', praise: 'Explained the work,Showed photos,Fast', price: 'Fair', matched: 'More, but I agreed first', reply: 'Within an hour', quote: 'Same day', updates: 'Always', again: 'Definitely' },
+        }),
     },
   ]);
 
-  const toggleTag = (t: string) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  const submit = () => {
+    if (!draft.stars) {
+      setError(true);
+      formTop.current?.querySelector('.hc-review__top')?.scrollIntoView({ block: 'center' });
+      formTop.current?.querySelector<HTMLElement>('.hc-review__star')?.focus({ preventScroll: true });
+      return;
+    }
+    saveReview({ id: REVIEW_ID, pro: PRO, job: 'AC repair', left: 'Nov 18, 2026', isNew: true, ...FACTS, ...draft, text: draft.text.trim(), privateNote: draft.privateNote.trim() }, fresh);
+    flow.goNext();
+  };
 
-  const stars = (
-    <div className="hc-c21-stars" role="radiogroup" aria-label="Rating">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="radio"
-          aria-checked={rating === n}
-          aria-label={`${n} star${n > 1 ? 's' : ''}`}
-          className="hc-c21-star"
-          onClick={() => setRating(n)}
-        >
-          <Icon name={n <= rating ? 'star' : 'rating-hollow'} size={36} />
-        </button>
-      ))}
+  const form = (
+    <div ref={formTop}>
+      <ReviewForm value={draft} onChange={setDraft} facts={FACTS} error={error} />
     </div>
   );
-
-  const chips = (list: string[]) => (
-    <ChipGroup>
-      {list.map((t) => (
-        <Chip
-          key={t}
-          aria-pressed={tags.includes(t)}
-          selected={tags.includes(t)}
-          onClick={() => toggleTag(t)}
-        >
-          {t}
-        </Chip>
-      ))}
-    </ChipGroup>
-  );
-
-  // Figma draws a borderless tint text area (not HC/Input), so this stays a local textarea
-  const textArea = (
-    <textarea
-      className="hc-c21-textarea"
-      aria-label="Your review"
-      rows={2}
-      placeholder="e.g. Fast and tidy. Explained what failed and showed me the old part."
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-    />
-  );
-
   const preferredRow = (
     <SettingRow
       title="Add to my preferred HVAC pros"
@@ -102,16 +83,11 @@ export default function RateAndReview(_: ScreenProps) {
     return (
       <MobileShell
         header={{ title: 'Rate your vendor' }}
-        bottom={<BottomActions primaryLabel="Submit review" onPrimary={flow.goNext} secondaryLabel="Skip" onSecondary={flow.goNext} />}
+        bottom={<BottomActions primaryLabel="Submit review" onPrimary={submit} secondaryLabel="Skip" onSecondary={flow.goNext} />}
       >
         <h2 className="hc-h3">How did Zephyrline HVAC do?</h2>
-        {stars}
+        {form}
         <p className="hc-small hc-muted">{PUBLIC_NOTE}</p>
-        {chips(MOBILE_TAGS)}
-        {textArea}
-        <Button variant="secondary" fullWidth>
-          Add photos
-        </Button>
         {preferredRow}
       </MobileShell>
     );
@@ -124,19 +100,15 @@ export default function RateAndReview(_: ScreenProps) {
         <div className="hc-web__cols">
           <Card className="hc-c21-card--form" padding="large" gap={0}>
             <p className="hc-small hc-muted">AC repair · Thu, Nov 13 · $374</p>
-            {stars}
+            {form}
             <p className="hc-small hc-muted">{PUBLIC_NOTE}</p>
-            {chips(WEB_TAGS)}
-            {textArea}
-            <Button variant="secondary" className="hc-c21-start">
-              Add photos
-            </Button>
             {preferredRow}
             <div className="hc-c21-actions">
-              <Button onClick={flow.goNext}>Submit review</Button>
+              <Button onClick={submit}>Submit review</Button>
               <Button variant="secondary" onClick={flow.goNext}>
                 Skip
               </Button>
+              <span className="hc-small hc-muted">{answeredText(draft, FACTS)}</span>
             </div>
           </Card>
           <Card className="hc-c21-card--side" padding="large" gap={0}>

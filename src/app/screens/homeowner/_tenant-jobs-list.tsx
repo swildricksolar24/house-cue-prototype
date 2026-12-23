@@ -112,7 +112,7 @@ export function useProjectCount(): number {
  * - phone: the same filters (no counts) and rows with the date, vendor and status.
  * `from` sets where the job page's breadcrumb and Report an issue lead back to. `newRequest={false}` leaves New request
  * out (the Jobs page shows it above its card). `groups` limits the list to some groups (the Jobs page lists Past jobs in
- * a card of their own); `filters={false}` hides the filter buttons. `whenInJob` (web, Home's Requests and visits) puts the
+ * a card of their own); `filters={false}` hides the filter buttons (the homeowner's Projects: its summary boxes filter instead). `whenInJob` (web, Home's Requests and visits) puts the
  * When under the job's name instead of in a column of its own. `jobIcons` shows an icon for each job, to the left of its
  * name (_task-icon.tsx jobIconKind). `owner` (the homeowner's Home and Jobs) words the statuses for someone with no
  * landlord (ownerWording). `pageSize` (My jobs' Past jobs) lists every job in the groups, not two per status, newest
@@ -131,7 +131,10 @@ export function TenantJobsList({
   owner = false,
   pageSize,
   actions,
+  only,
 }: {
+  /** Review change (summary boxes): just these projects, in this order (a box picked at the top of Projects) */
+  only?: string[];
   device: 'mobile' | 'web';
   /** Review change: at the end of the search line (New Project), with the search, Filter and Sort on one line */
   actions?: ReactNode;
@@ -161,7 +164,7 @@ export function TenantJobsList({
   const sorted = useListedJobs(owner, from, groups, pageSize);
   const [filter, setFilter] = useState<'all' | TenantGroup>('all');
   const [params, setParams] = useSearchParams();
-  const filtered = filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
+  const filtered = only ? only.flatMap((id) => sorted.find((j) => j.id === id) ?? []) : filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
   // Review change: the page tracker (paged lists only); the page is kept in ?past=
   const pageCount = pageSize ? Math.max(1, Math.ceil(filtered.length / pageSize)) : 1;
   const page = Math.min(pageCount, Math.max(1, Number(params.get('past')) || 1));
@@ -251,7 +254,7 @@ export function TenantJobsList({
     };
     return (
       <>
-        {filters && chips(false)}
+        {filters && !only && chips(false)}
         {filtered.length ? (
           <DataTable<TenantJob>
             id={tableId}
@@ -307,9 +310,9 @@ export function TenantJobsList({
   return (
     <>
       {/* The filters, with New request on the same line at the right (opens <from> / Report an issue) */}
-      {(filters || newRequest) && (
+      {((filters && !only) || newRequest) && (
       <div className="hc-c40-tenant-bar">
-        {filters && chips(true)}
+        {filters && !only && chips(true)}
         {newRequest && <Button onClick={() => navigate(`${screenPath('C13')}?from=${from}`)}>New project</Button>}
       </div>
       )}

@@ -55,6 +55,7 @@ All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has s
 - **ChangeOrderCard** `{ title, body?, meta?, status?, approveLabel?, declineLabel?, onApprove?, onDecline? }`
 - **HoldExplainer** `{ title, steps: ReactNode[] }`
 - **StatTile** `{ label, value, meta? }`
+- **SummaryTiles** `{ label, tiles: { key, label, value, meta?, empty?, action? }[], selected?, onSelect }` — StatTiles as buttons over a list, each filtering it (Tasks, Quotes, Projects). `action` tiles are highlighted, `empty` ones can’t be picked; four across, or two by two when narrow.
 - **MetricRow** `{ label, value }`
 
 ## Quotes and money

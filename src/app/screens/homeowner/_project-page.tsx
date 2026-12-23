@@ -10,6 +10,8 @@ import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { draftOf, projectReviewId, readReviews, saveReview } from '../../feedback/feedback';
+import { ReviewDialog } from '../../feedback/ReviewForm';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { convosForProject, reopenQuote, useMessagesChanged } from '../../messages/store';
 import { useNewUser } from '../../prototype/newUser';
@@ -73,12 +75,13 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   useMessagesChanged();
   const edit = useProjectEdits()[raw.id];
   const p = withEdit(raw, edit);
+  const myReview = readReviews(fresh).find((r) => r.id === projectReviewId(p.id));
   const set = (change: Parameters<typeof setProjectState>[1]) => setProjectState(p.id, change);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [flagging, setFlagging] = useState<ScopeItem | null>(null);
   // Just made from a quote (Choose on its page): say so once
   const justBooked = params.get('booked') === '1';
-  const [toast, setToast] = useState(justBooked && p.pro ? `${p.pro.name} is booked${p.visit ? ` for ${p.visit.when}` : ''}. This is now project ${p.ref}.` : '');
+  const [toast, setToast] = useState(justBooked && p.pro && p.added ? `Project ${p.ref} added with ${p.pro.name}${p.visit ? `, visit ${p.visit.when}` : ''}`.replace(/\.?$/, '.') : justBooked && p.pro ? `${p.pro.name} is booked${p.visit ? ` for ${p.visit.when}` : ''}. This is now project ${p.ref}.` : '');
   useEffect(() => {
     if (!justBooked) return;
     setParams(
@@ -110,6 +113,12 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const allVerified = p.scope.length > 0 && verifiedCount === p.scope.length;
   const total = p.invoice?.total ?? p.price ?? 0;
   const messageMain = () => p.pro && messagePro(p, p.pro.name, p.pro.trade);
+  // A vendor not on HouseCue is phoned or emailed; the rest have a chat
+  const canReach = !p.outside || !!(p.pro?.phone || p.pro?.email);
+  const contact = () => {
+    if (!p.outside) return messageMain();
+    window.location.href = p.pro?.phone ? `tel:${p.pro.phone}` : `mailto:${p.pro?.email}`;
+  };
   const from = params.get('from') === 'property' ? 'property' : params.get('from') === 'home' ? 'home' : 'jobs';
   const seeQuote = () => navigate(switchTo(params, 'quote'));
   /** The vendor fell through: their booking comes off and the quote is open again, with the other quotes still in it */
@@ -135,12 +144,22 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       case 'scheduled':
       case 'planned':
       case 'overdue':
+        // Added with a vendor you'd picked, its visit not set yet
+        if (p.added && !p.visit)
+          return {
+            icon: 'calendar',
+            tone: 'action',
+            title: 'Set the visit time',
+            body: <>Agree a time with {p.pro?.name ?? 'your vendor'}, then add it here so it’s on your calendar.</>,
+            main: { label: 'Set the Visit Time', onClick: () => setDialog('reschedule') },
+            second: canReach ? { label: p.outside ? 'Contact the Vendor' : 'Message the Pro', onClick: contact } : undefined,
+          };
         return {
           icon: 'calendar',
           tone: 'wait',
           title: p.visit ? `Visit booked: ${p.visit.when}` : 'Visit booked',
-          body: <>{p.pro?.name ?? 'Your pro'} will mark each item done with a photo. {p.money.held ? `${money(p.money.held)} is held on your card, not charged.` : ''}</>,
-          main: { label: 'Message the Pro', onClick: messageMain },
+          body: <>{p.pro?.name ?? 'Your pro'} {p.outside ? 'isn’t on HouseCue, so check the work with them and pay them directly.' : 'will mark each item done with a photo.'} {p.money.held ? `${money(p.money.held)} is held on your card, not charged.` : ''}</>,
+          main: canReach ? { label: p.outside ? 'Contact the Vendor' : 'Message the Pro', onClick: contact } : undefined,
           second: { label: 'Reschedule', onClick: () => setDialog('reschedule') },
         };
       case 'needs-access':
@@ -187,8 +206,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         return {
           icon: 'close',
           tone: 'done',
-          title: p.mine.cancelled ? `You cancelled ${p.pro?.name ?? 'the pro'}’s visit` : 'Declined',
-          body: p.mine.cancelled ? <>The hold on your card is released.{p.quoteRef ? ' Still need it done? Reopen the quote and pick another vendor.' : ''}</> : (p.declineReason ?? 'Nothing was booked or paid.'),
+          title: p.mine.cancelled && p.added ? 'You cancelled this project' : p.mine.cancelled ? `You cancelled ${p.pro?.name ?? 'the pro'}’s visit` : 'Declined',
+          body: p.mine.cancelled ? <>{p.outside || !p.price ? 'Nothing was charged.' : 'The hold on your card is released.'}{p.quoteRef ? ' Still need it done? Reopen the quote and pick another vendor.' : ''}</> : (p.declineReason ?? 'Nothing was booked or paid.'),
           main: p.quoteRef && p.mine.cancelled ? { label: 'Pick Another Vendor', onClick: pickAnother } : back,
           second: p.quoteRef && p.mine.cancelled ? back : undefined,
         };
@@ -212,8 +231,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         ['schedule', 'Stage', p.phase < 0 ? (p.mine.cancelled ? 'Cancelled' : 'Declined') : p.diy ? p.status : phaseLabel(p, at), p.phase < 0 || p.diy ? undefined : `Step ${at + 1} of ${PHASES.length}`],
         ['account', 'Pro', p.pro?.name ?? (p.diy ? 'You' : 'Not chosen yet'), p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
         ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
-        ['dollar-sign', p.price ? 'Price' : 'Budget', p.price ? money(total) : (p.budget ?? '—'), p.price ? (p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined],
-        ['clock', p.needBy ? 'Needed By' : 'Reported', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
+        ['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.outside ? 'You pay them directly' : p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined],
+        ['clock', p.needBy ? 'Needed By' : p.added ? 'Added' : 'Reported', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
       ]}
     />
   );
@@ -246,7 +265,26 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           Your Pro
         </h2>
       </ExplainedTitle>
-      {p.pro ? (
+      {p.pro && p.outside ? (
+        <>
+          <div className="hc-proj-pro">
+            <span className="hc-proj-avatar" aria-hidden>
+              {initials(p.pro.name)}
+            </span>
+            <div className="hc-proj-pro__text">
+              <p className="hc-medium-semibold">{p.pro.name}</p>
+              <p className="hc-small hc-muted">Added by you · not on HouseCue</p>
+            </div>
+          </div>
+          <p className="hc-medium hc-muted">HouseCue hasn’t checked their license or insurance, so ask to see both. You pay them directly.</p>
+          {canReach && (
+            <dl className="hc-proj-fields">
+              {p.pro.phone && <Field label="Phone" value={<a className="hc-link" href={`tel:${p.pro.phone}`}>{p.pro.phone}</a>} />}
+              {p.pro.email && <Field label="Email" value={<a className="hc-link" href={`mailto:${p.pro.email}`}>{p.pro.email}</a>} />}
+            </dl>
+          )}
+        </>
+      ) : p.pro ? (
         <>
           <div className="hc-proj-pro">
             <span className="hc-proj-avatar" aria-hidden>
@@ -270,7 +308,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             <Field label="Replies" value={p.pro.replies} />
             {/* The quote you accepted, or that there wasn't one */}
             {!p.quoteRef ? (
-              <Field label="Quote" value={p.upkeep ? 'None · part of your care plan' : 'None · booked directly'} />
+              <Field label="Quote" value={p.upkeep ? 'None · part of your care plan' : p.added ? 'None · added by you' : 'None · booked directly'} />
             ) : (
               <Field
                 label="Accepted quote"
@@ -334,6 +372,11 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       </ul>
     </Card>
   );
+  const noMoney = p.outside
+    ? `You pay ${p.pro?.name ?? 'them'} directly${p.price ? `: ${money(total)} agreed` : ''}. HouseCue doesn’t hold or send this payment.`
+    : p.added && !p.price
+      ? 'No price yet. Add it with Edit Project once you’ve agreed one; it’s held on your card and paid only when you sign off.'
+      : 'Nothing is charged yet. The price is held on your card when a visit is booked, and paid only after you check the work and sign off.';
   const moneySummary = !p.diy && (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-money-sum">
       <div className="hc-proj-card-head">
@@ -367,7 +410,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <p className="hc-small hc-muted">{p.money.events.find((e) => e.state === 'now' || e.state === 'frozen')?.detail ?? p.money.events[p.money.events.length - 1].title}</p>
         </>
       ) : (
-        <p className="hc-medium hc-muted">Nothing is charged yet. The price is held on your card when a visit is booked, and paid only after you check the work and sign off.</p>
+        <p className="hc-medium hc-muted">{noMoney}</p>
       )}
     </Card>
   );
@@ -376,14 +419,15 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const notesCard = <RecordNotes target={noteTarget} explainer="record-notes" className="" />;
 
   const actionRows: ActionRow[] = [
-    ...(p.pro ? [{ label: `Message ${p.pro.name}`, icon: 'chat' as IconName, onClick: messageMain }] : []),
+    ...(p.pro && !p.outside ? [{ label: `Message ${p.pro.name}`, icon: 'chat' as IconName, onClick: messageMain }] : []),
     ...(p.quoteRef ? [{ label: `See Quote ${p.quoteRef}`, icon: 'quote' as IconName, onClick: seeQuote }] : []),
     ...(p.visit && p.phase < 4 ? [{ label: 'Reschedule the Visit', icon: 'calendar' as IconName, onClick: () => setDialog('reschedule') }] : []),
     ...(p.scope.length && p.phase >= 3 ? [{ label: 'Check the Work', icon: 'checklist' as IconName, onClick: () => goTab('work') }] : []),
     { label: 'Add Photos or Files', icon: 'document' as IconName, onClick: () => goTab('documents') },
     ...(!p.closed ? [{ label: 'Edit Project', icon: 'edit' as IconName, onClick: () => setDialog('edit') }] : []),
+    ...(myReview ? [{ label: 'See or Edit Your Review', icon: 'star' as IconName, onClick: () => setDialog('rate') }] : []),
     ...(p.stage === 'done' && p.pro ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => setDialog('again') }] : []),
-    ...(!p.closed && p.phase === 2 ? [{ label: 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
+    ...(!p.closed && p.phase === 2 ? [{ label: p.added ? 'Cancel the Project' : 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
   ];
   const actionsCard = <ActionsCard main={mobile ? undefined : next.main} rows={actionRows.filter((r) => !(next.main?.label === 'Message the Pro' && r.icon === 'chat') && !(next.main?.label === 'Check the Work' && r.label === 'Check the Work'))} />;
 
@@ -595,7 +639,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             </ol>
           </>
         ) : (
-          <p className="hc-medium hc-muted">Nothing is charged yet. The price is held on your card when a visit is booked, and paid only after you check the work and sign off.</p>
+          <p className="hc-medium hc-muted">{noMoney}</p>
         )}
       </Card>
       {p.invoice && (
@@ -759,6 +803,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             id={p.id}
             fresh={fresh}
             start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, description: p.description, home: edit?.home ?? [], extras: edit?.extras ?? '' }}
+            price={p.added ? { value: p.price ? String(p.price) : '', onChange: (n) => updateOwnerJob(p.id, { price: n }) } : undefined}
             onDone={(m) => (close(), say(m))}
             onCancel={close}
           />
@@ -766,25 +811,25 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       case 'cancel':
         return (
           <FormDialog
-            title="Cancel the visit?"
-            description={`${p.pro?.name ?? 'The pro'} is told and the hold on your card is released. Free up to 24 hours before.${p.quoteRef ? ' You can then pick another vendor from the quote.' : ''}`}
+            title={p.added ? 'Cancel the project?' : 'Cancel the visit?'}
+            description={p.outside || (p.added && !p.visit) ? `Let ${p.pro?.name ?? 'your vendor'} know yourself if you’ve agreed a time.` : `${p.pro?.name ?? 'The pro'} is told and the hold on your card is released. Free up to 24 hours before.${p.quoteRef ? ' You can then pick another vendor from the quote.' : ''}`}
             fields={[]}
             values={{}}
-            submitLabel="Cancel the Visit"
+            submitLabel={p.added ? 'Cancel the Project' : 'Cancel the Visit'}
             submitVariant="destructive"
             cancelLabel="Keep It"
-            onSave={() => (set((s) => withLog({ ...s, cancelled: true }, `You cancelled ${p.pro?.name ?? 'the pro'}’s visit`)), close(), say('Cancelled. The hold on your card is released.'))}
+            onSave={() => (set((s) => withLog({ ...s, cancelled: true }, p.added ? 'You cancelled the project' : `You cancelled ${p.pro?.name ?? 'the pro'}’s visit`)), close(), say(p.money.held ? 'Cancelled. The hold on your card is released.' : 'Cancelled.'))}
             onCancel={close}
           />
         );
       case 'reschedule':
         return (
           <FormDialog
-            title="Reschedule the visit"
+            title={p.visit ? 'Reschedule the visit' : 'Set the visit time'}
             fields={[{ key: 'slot', label: 'New time', field: { kind: 'select', options: ['Fri, Nov 21, 8–10 AM', 'Fri, Nov 21, 1–3 PM', 'Mon, Nov 24, 9–11 AM'] } }]}
             values={{ slot: 'Fri, Nov 21, 8–10 AM' }}
-            submitLabel="Ask for This Time"
-            onSave={(v) => (set((s) => ({ ...s, booked: { when: v.slot, method: 'Visa ending 4242' } })), close(), say(`Asked ${p.pro?.name ?? 'the pro'} for ${v.slot}.`))}
+            submitLabel={p.outside || !p.visit ? 'Save the Time' : 'Ask for This Time'}
+            onSave={(v) => (set((s) => ({ ...s, booked: { when: v.slot, method: 'Visa ending 4242' } })), close(), say(p.outside || !p.visit ? `Visit set for ${v.slot}.` : `Asked ${p.pro?.name ?? 'the pro'} for ${v.slot}.`))}
             onCancel={close}
           />
         );
@@ -838,16 +883,18 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         );
       case 'rate':
         return (
-          <FormDialog
-            title={`How did ${p.pro?.name ?? 'the pro'} do?`}
-            fields={[
-              { key: 'stars', label: 'Rating', field: { kind: 'select', options: ['5 stars', '4 stars', '3 stars', '2 stars', '1 star'] } },
-              { key: 'review', label: 'A few words (optional)', optional: true, field: { kind: 'text', placeholder: 'On time, tidy, fixed it first go' } },
-            ]}
-            values={{ stars: '5 stars', review: '' }}
-            submitLabel="Send Rating"
-            cancelLabel="Not Now"
-            onSave={(v) => (set((s) => ({ ...s, rating: Number(v.stars[0]), review: v.review || undefined })), close(), say('Thanks. Your rating helps other homeowners.'))}
+          <ReviewDialog
+            title={myReview ? `Your review of ${p.pro?.name}` : `How did ${p.pro?.name ?? 'the pro'} do?`}
+            description={`${p.title} · ${p.ref}`}
+            initial={myReview && draftOf(myReview)}
+            facts={{ quote: !!p.quoteRef }}
+            submitLabel={myReview ? 'Save' : undefined}
+            cancelLabel={myReview ? 'Cancel' : undefined}
+            onSave={(d) => {
+              saveReview({ id: projectReviewId(p.id), pro: p.pro?.name ?? '', job: p.title, left: 'Nov 18, 2026', quote: !!p.quoteRef, isNew: true, ...d }, fresh);
+              close();
+              say(myReview ? 'Your review is updated.' : 'Thanks. Your review is in My Reviews, and your answers count on their profile.');
+            }}
             onCancel={close}
           />
         );

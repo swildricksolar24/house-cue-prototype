@@ -283,7 +283,7 @@ export function newHomeowner(): OwnerProfile {
 export function resetNewUser(role: NewUserRole) {
   clearNewUser();
   const keys: Partial<Record<NewUserRole, string[]>> = {
-    homeowner: ['hc-owner-jobs', 'hc-owner-done-tasks', 'hc-owner-book-visit'],
+    homeowner: ['hc-owner-jobs', 'hc-owner-done-tasks', 'hc-owner-book-visit', 'hc-pro-reviews-new'],
     landlord: ['hc-portfolio-plan'],
     pro: ['hc-pro-plan'],
   };

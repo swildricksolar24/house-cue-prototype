@@ -17,6 +17,9 @@ import { dayLabel, SYSTEM_NAMES, WEEKDAYS_SHORT, type TaskPriority } from './_ta
 export const PROJECT_CATEGORIES = ['Plumbing', 'HVAC', 'Electrical', 'Appliances', 'Roofing', 'Pest control', 'Landscaping', 'Handyman'];
 const HOME_TIMES = ['Mornings', 'Afternoons', 'Evenings', 'Weekends'];
 
+/** "$1,250" as a number */
+const toNumber = (s: string) => Number(s.replace(/[$,\s]/g, ''));
+
 type Detail = 'room' | 'description' | 'home' | 'extras';
 const details = makeDetails<Detail>([
   { key: 'room', label: 'Room or Appliance', cleared: '' },
@@ -26,7 +29,7 @@ const details = makeDetails<Detail>([
 ]);
 const { isOpen, Block } = details;
 
-function CategoryChips({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
+export function CategoryChips({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
   return (
     <div className="hc-task-field">
       <span className="hc-input__label">Category</span>
@@ -82,7 +85,7 @@ function summary(v: Record<string, string>) {
 
 export type ProjectStart = { title: string; category: string; priority: TaskPriority; needBy: string; budget?: string; room: string; description: string; home: string[]; extras: string };
 
-export function EditProjectDialog({ id, start, fresh, quote, onDone, onCancel }: { id: string; /** It's still a quote request: named so, with its budget */ quote?: boolean; start: ProjectStart; fresh: boolean; onDone: (message: string) => void; onCancel: () => void }) {
+export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCancel }: { id: string; /** It's still a quote request: named so, with its budget */ quote?: boolean; start: ProjectStart; fresh: boolean; /** Added with a vendor you'd picked (Add Project): its agreed price can be set or changed */ price?: { value: string; onChange: (n: number | undefined) => void }; onDone: (message: string) => void; onCancel: () => void }) {
   const categories = PROJECT_CATEGORIES.includes(start.category) || !start.category ? PROJECT_CATEGORIES : [...PROJECT_CATEGORIES, start.category];
   const places = [...itemPlaces, ...SYSTEM_NAMES(fresh)];
   const roomOptions = (start.room && !places.includes(start.room) ? [start.room, ...places] : places).map((p) => ({ value: p, label: p }));
@@ -92,6 +95,7 @@ export function EditProjectDialog({ id, start, fresh, quote, onDone, onCancel }:
     priority: start.priority,
     needBy: start.needBy,
     budget: start.budget ?? '',
+    price: price?.value ?? '',
     room: start.room,
     description: start.description,
     home: start.home.join(','),
@@ -106,6 +110,7 @@ export function EditProjectDialog({ id, start, fresh, quote, onDone, onCancel }:
     { key: 'priority', label: 'Priority', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} chips /> } },
     { key: 'needBy', label: 'Needed By', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Needed By" /> } },
     ...(quote ? [{ key: 'budget', label: 'Budget', optional: true, field: { kind: 'text', placeholder: 'e.g. Up to $300' } } as FormDialogField] : []),
+    ...(price ? [{ key: 'price', label: 'Agreed Price', optional: true, validate: (s: string) => (toNumber(s) > 0 ? undefined : 'Enter an amount, like 250.'), field: { kind: 'text', placeholder: 'e.g. $250' } } as FormDialogField] : []),
     {
       key: 'room',
       label: 'Room or Appliance',
@@ -159,6 +164,7 @@ export function EditProjectDialog({ id, start, fresh, quote, onDone, onCancel }:
           extras: v.extras ?? '',
         };
         saveProjectEdit(id, edit);
+        price?.onChange(v.price ? toNumber(v.price) : undefined);
         onDone('Saved your changes.');
       }}
       onCancel={onCancel}

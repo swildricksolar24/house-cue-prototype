@@ -212,10 +212,29 @@ A **quote** (Q-####) is for deciding; a **project** (PR-####) is for the work. A
 - **Choosing a vendor** is one confirmation: price, scope, visit time and the hold on your card. It creates the project, carries over the photos, messages and accepted quote, and tells the other vendors. The quote stays in the record, read-only, with a link to its project, and leaves the Quotes list's open ones.
 - **Estimate visits** stay with the quote; they are not projects.
 - **If the vendor falls through** (Cancel the Visit), Pick Another Vendor reopens the quote with that vendor marked declined.
-- **Projects without a quote:** Book Again with a pro you know (one confirmation), service plan visits, and DIY. They say "None · booked directly" where the quote would be.
+- **Add Project** (`_add-project-dialog.tsx`) is the main button on Projects, for work with a vendor you have already picked. It needs a name and the vendor: one from the list (the ones you have worked with or starred first, then the rest on HouseCue: `_known-vendors.ts`), or Vendor Not Listed? with their name and phone or email. Category, visit and agreed price are optional; without a visit the project says Visit not set and its next step is Set the Visit Time. A vendor on HouseCue is paid through the hold on your card; one who is not is paid directly, and the page says HouseCue has not checked them. No Vendor Yet? Request Quotes takes what was typed to the request form.
+- **Request Quotes** is the second button on Projects and the main one on Quotes. Who Should We Ask? on its form: Vendors Your Agent Recommends (the default) or Vendors I Choose, where only the ones picked are asked.
+- **Projects without a quote:** Add Project, Book Again with a pro you know (one confirmation), service plan visits, and DIY. They say "None · added by you" or "None · booked directly" where the quote would be.
 - **Follow-ups** can link to a quote or a project.
 - **Shared code:** numbers in `_record-refs.ts`, what was done this visit in `_project-state.ts` (`hc-project-state`), cards both pages use in `_project-parts.tsx`. C18 opens the quote or the project for `?job=<id>` (`&view=quote` shows the quote behind a project).
-- **Getting there:** Quotes has its own icon (`quote`) and its own place in the side menus; on the phone, Projects has a Projects / Quotes switch. A tenant's list is unchanged: status only.
+- **Getting there:** Quotes has its own icon (`quote`) and its own place in the side menus (in a property's menu, after Tasks and above Projects, with one property too); on the phone, Projects has a Projects / Quotes switch. A tenant's list is unchanged: status only.
+
+## Summary boxes (December 22, 2026)
+
+Four boxes over each list say what might need doing. Picking one filters the list (kept in `?show=`), with Show All to clear it. The ones waiting on you come first and are highlighted when they aren't zero; a zero can't be picked. A list with nothing in it has no boxes. Worked out in `_list-summary.ts`, drawn by SummaryTiles.
+
+- **Tasks:** Overdue, Due This Week, Waiting on Someone, Done This Month.
+- **Quotes:** Ready to Compare, Needs Your OK, Expiring Soon (within 3 days), Waiting on Vendors.
+- **Projects:** Needs You, Next Visit, In Progress, Held on Your Card. They replace the All / Upcoming / Active chips on the homeowner's Projects pages. The tenant's list and the Dashboard card keep the chips.
+
+## Reviews (December 22, 2026)
+
+Every close-out and review asks the same questions, from one list (`src/app/feedback/feedback.ts`; the form is `ReviewForm.tsx`). Only the stars are required.
+
+- **What's asked:** the work (finished, quality, on time, left clean, what stood out), the price (what they thought of it, whether it matched the quote), the response (first reply, wait for the quote, kept informed), whether they'd hire them again, a public review, a private note and photos. The two quote questions are left out when there was no quote.
+- **Where:** after Sign Off and Pay on a project's page (then Rate, or See or Edit Your Review), Rate your vendor (C21), a landlord's sign-off (C20) and Edit in My Reviews. A tenant confirming a repair is asked about the visit only; those answers aren't kept yet.
+- **Where it goes:** My Reviews, the project's History, and the pro's scorecard (`Scorecard.tsx`): After the Job on the vendor profile (C15), and What Homeowners Said on the pro's Reviews and performance (V19), which adds Where to Improve (the three lowest, with a tip each) and each review's answers. The stars and review are public; the other answers only show as totals.
+- **Totals are samples.** Reviews left this visit are added to Zephyrline HVAC's, the one profile with a scorecard.
 
 ## The project page (December 22, 2026)
 

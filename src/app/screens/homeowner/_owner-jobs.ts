@@ -38,13 +38,14 @@ export const OWNER_STAGE_LABEL: Record<OwnerJob['stage'], string> = { draft: 'Qu
 
 /** The job's second line: the visit once booked, else when it's needed by */
 const ownerJobWhen = (j: OwnerJob) =>
-  j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : j.stage === 'draft' ? 'Draft saved' : 'Agent is reaching out';
+  j.stage === 'booked' && j.added && !j.visit ? 'No visit set yet' : j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : j.stage === 'draft' ? 'Draft saved' : 'Agent is reaching out';
 
 /** A row for the Jobs lists (_tenant-jobs-list.tsx, homeowner only) */
 export const ownerJobRow = (j: OwnerJob, via: JobVia): TenantJob => ({
   id: j.id,
   title: j.title,
-  status: OWNER_STAGE_LABEL[j.stage],
+  // Added with a vendor you'd picked, its visit not set yet
+  status: j.added && !j.visit ? 'Visit not set' : OWNER_STAGE_LABEL[j.stage],
   tone: 'info',
   next: ownerJobWhen(j),
   kind: j.stage === 'booked' ? 'visit' : 'open',

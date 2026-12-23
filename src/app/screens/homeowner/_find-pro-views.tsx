@@ -18,7 +18,7 @@ import './_find-pro-views.css';
  * removes a favorite (kept for the visit). Sample pros; a new homeowner has none.
  */
 type Pro = { id: string; name: string; trade: string; rating: number; reviews: number };
-const PROS: Record<string, Pro> = {
+export const PROS: Record<string, Pro> = {
   saguaro: { id: 'saguaro', name: 'Saguaro Air Pros', trade: 'HVAC', rating: 4.9, reviews: 212 },
   copperwick: { id: 'copperwick', name: 'Copperwick Pipe Co.', trade: 'Plumbing', rating: 4.8, reviews: 164 },
   brightline: { id: 'brightline', name: 'Bright Line Electric', trade: 'Electrical', rating: 4.7, reviews: 93 },

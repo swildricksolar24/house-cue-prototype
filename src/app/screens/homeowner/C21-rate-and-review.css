@@ -1,35 +1,3 @@
-.hc-c21-stars {
-  display: flex;
-  gap: var(--hc-space-2);
-}
-.hc-c21-star {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hc-text);
-  cursor: pointer;
-  border-radius: var(--hc-radius-sm);
-}
-.hc-c21-star:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-
-/* Figma "text area": tint fill, 16 padding, 12 radius, no stroke */
-.hc-c21-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--hc-space-4);
-  border: 0;
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-tint);
-  color: var(--hc-text);
-  font: var(--hc-type-medium);
-  resize: none;
-  field-sizing: content;
-}
-.hc-c21-textarea:focus-visible { outline: none; box-shadow: var(--hc-focus-ring); }
-
-.hc-c21-start { align-self: flex-start; }
-
 /* Web 1440: title, then a 640px form card + side card */
 .hc-c21-card--form {
   width: 640px;
@@ -43,6 +11,8 @@
 }
 .hc-c21-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--hc-space-2);
 }
 .hc-c21-inline-link {

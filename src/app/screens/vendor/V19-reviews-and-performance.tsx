@@ -9,6 +9,8 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import { MY_SCORE, scoreOf, type Answers } from '../../feedback/feedback';
+import { AnswerList, Scorecard, WhereToImprove } from '../../feedback/Scorecard';
 import { screenPath } from '../../prototype/journeys';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useNewUserState } from '../../prototype/newUser';
@@ -27,12 +29,15 @@ type Review = {
   text: string;
   reply: string;
   status: ReplyState;
+  /** What they answered about the job (richer reviews), and what they said only to the pro */
+  answers?: Answers;
+  privateNote?: string;
 };
 
 /** Rows as drawn; Luis M.'s review and reply are invented in the same shape, K. Patel's is held */
 const REVIEWS: Review[] = [
-  { id: 'dana', job: 'Water heater install', author: 'Dana R.', stars: 5, date: 'Nov 30', text: 'On time, explained everything and cleaned up.', reply: 'Thanks, Dana. Glad it went well.', status: 'draft' },
-  { id: 'luis', job: 'Leak repair', author: 'Luis M.', stars: 4, date: 'Nov 22', text: 'Fixed the leak quickly. The arrival window was long.', reply: 'Thanks, Luis. We’re tightening our arrival windows.', status: 'replied' },
+  { id: 'dana', job: 'Water heater install', author: 'Dana R.', stars: 5, date: 'Nov 30', text: 'On time, explained everything and cleaned up.', reply: 'Thanks, Dana. Glad it went well.', status: 'draft', answers: { done: 'Yes, on the first visit', quality: 'Excellent', arrival: 'On time', clean: 'Spotless', praise: 'Explained the work,Friendly', price: 'Fair', matched: 'Yes, the same', reply: 'Within an hour', quote: '1–2 days', updates: 'Always', again: 'Definitely' } },
+  { id: 'luis', job: 'Leak repair', author: 'Luis M.', stars: 4, date: 'Nov 22', text: 'Fixed the leak quickly. The arrival window was long.', reply: 'Thanks, Luis. We’re tightening our arrival windows.', status: 'replied', answers: { done: 'Yes, on the first visit', quality: 'Good', arrival: 'A little late', price: 'Fair', matched: 'Yes, the same', reply: 'Same day', quote: 'Same day', updates: 'Not often', again: 'Maybe' }, privateNote: 'A text when you’re running late would help.' },
   { id: 'patel', job: 'Drain clearing', author: 'K. Patel', stars: 2, date: 'Nov 18', text: '', reply: '', status: 'held' },
 ];
 
@@ -52,6 +57,9 @@ const TONE: Record<ReplyState, StatusTone> = { draft: 'neutral', replied: 'succe
  * (→ a banner; moderation is AD14, an admin screen); Held while a dispute is open (K. Patel's row: no text, no reply).
  * Review changes: "My score and tier (V36)" is a link to V36, without the code; "(AD14)" dropped from the moderation
  * note; the phone's "14 jobs completed in the last 90 days" (link-coloured in Figma) opens Jobs (V11).
+ * Review change (richer reviews): What Homeowners Said is the scorecard homeowners see on the pro's profile, from the
+ * questions they answer when a job is closed out; Where to Improve is its three lowest with a tip each; a selected review
+ * shows its answers and any private note.
  * States: empty ("No HouseCue job reviews yet", rating — and 0 reviews on the phone), loading, error ("Couldn't load your
  * reviews"). Not drawn: an edited review's history.
  */
@@ -148,6 +156,32 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
       </>
     );
 
+  const card = scoreOf(MY_SCORE, []);
+  const scoreCards = (
+    <>
+      <ProCard title="What Homeowners Said">
+        <p className="hc-small hc-muted">From {card.count} finished jobs. Homeowners see this on your profile.</p>
+        <Scorecard score={card} />
+      </ProCard>
+      <ProCard title="Where to Improve">
+        <p className="hc-small hc-muted">Your three lowest. Only you see this.</p>
+        <WhereToImprove score={card} />
+      </ProCard>
+    </>
+  );
+  const details = (r: Review) =>
+    r.answers && (
+      <>
+        <AnswerList answers={r.answers} />
+        {r.privateNote && (
+          <div className="hc-v19-reply">
+            <p className="hc-small hc-muted">Private note to you</p>
+            <p className="hc-medium">{r.privateNote}</p>
+          </div>
+        )}
+      </>
+    );
+
   const workedNearby = (text: string) => (
     <ProCard title="Worked nearby">
       <p className="hc-small hc-muted">{text}</p>
@@ -182,11 +216,13 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
                 <StatTile label="HouseCue rating" value="4.8" />
                 <StatTile label="Reviews" value="212" />
               </div>
+              {scoreCards}
               <ProCard title={`★★★★★ · ${REVIEWS[0].job}`}>
                 <p className="hc-medium">{REVIEWS[0].text}</p>
                 <p className="hc-small hc-muted">
                   {REVIEWS[0].author} · {REVIEWS[0].date}
                 </p>
+                {details(REVIEWS[0])}
                 {replyBlock}
               </ProCard>
               {workedNearby(
@@ -247,6 +283,7 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
                   },
                 ]}
               />
+              {scoreCards}
             </div>
             <div className="hc-web__col">
               <ProCard title="HouseCue job reviews">
@@ -261,6 +298,7 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
               </ProCard>
               <ProCard title={current === 'held' ? `Review by ${review.author}` : `Reply to ${review.author}`}>
                 {review.text && <p className="hc-medium">{review.text}</p>}
+                {details(review)}
                 {replyBlock}
                 <p className="hc-small hc-muted">One public reply per review. Reports go to moderation.</p>
               </ProCard>

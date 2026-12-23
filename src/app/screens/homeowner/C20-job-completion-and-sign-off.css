@@ -44,3 +44,7 @@
   bottom: var(--hc-space-5);
   z-index: 10;
 }
+
+/* Review change (richer reviews): the tenant’s questions about the visit */
+.hc-c20-visit { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-c20-visit p { margin: 0; }

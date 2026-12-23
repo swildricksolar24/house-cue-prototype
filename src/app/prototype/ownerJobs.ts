@@ -42,6 +42,13 @@ export type OwnerJob = {
   tracker?: boolean;
   /** Review change: a pro you booked again, without asking for quotes: a project with no quote behind it */
   direct?: boolean;
+  /** Review change: made with Add Project (a vendor you'd already picked); its visit and price may not be set yet */
+  added?: boolean;
+  /** Its vendor isn't on HouseCue: you typed their name (and how to reach them), and pay them directly */
+  outside?: boolean;
+  contact?: string;
+  /** Request Quotes: the vendors you chose to ask, instead of the agent's picks */
+  askPros?: string[];
   /** The price agreed, when it's booked directly */
   price?: number;
   /** Review change: made by a task's Request Quotes and not saved yet (no Save Draft or Continue): it isn't listed and isn't

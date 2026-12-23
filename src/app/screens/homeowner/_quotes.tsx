@@ -16,6 +16,8 @@ import { buildProject, findProjectBase, useProjectStates, type Project } from '.
 import { useProjectEdits } from './_project-edits';
 import { quotePath, withEdit } from './_project-parts';
 import { quoteRefOf } from './_record-refs';
+import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
+import { quoteSummaryGroups, useSummaryPick } from './_list-summary';
 import { OWNER_DIY_JOBS, tenantJobList } from './_tenant-jobs';
 import './_quotes.css';
 
@@ -120,6 +122,10 @@ const openTab = (r: QuoteRow) => (r.open && r.received ? 'compare' : undefined);
 /** The Quotes list: a table on the web, rows on the phone */
 export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** Review change: at the end of the search line (Request Quotes) */ actions?: ReactNode }) {
   const rows = useQuoteRows();
+  // Review change (summary boxes): what needs doing, over the list; picking one shows only those
+  const groups = quoteSummaryGroups(rows);
+  const { picked, pick } = useSummaryPick(groups);
+  const summary = rows.length > 0 && <SummaryTiles label="Quote summary" tiles={groups} selected={picked?.key} onSelect={pick} />;
   const flow = useFlow();
   const navigate = useNavigate();
   const [query] = useSearchParams();
@@ -173,7 +179,7 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
       compactTools={!!actions}
       layout={device === 'mobile' ? 'list' : 'table'}
       renderList={device === 'mobile' ? list : undefined}
-      rows={rows}
+      rows={picked?.rows ?? rows}
       rowKey={(r) => r.id}
       searchText={(r) => [r.ref, r.about].join(' ')}
       columns={columns}
@@ -183,11 +189,17 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
     <StateBlock title="No quotes yet" body="Tell your agent what needs doing. It asks pros near you, and their prices show up here to compare." actionLabel="Request Quotes" onAction={() => flow.go('C13', from === 'property' ? '?from=jobs&prop=jobs' : '?from=jobs')} />
   );
   return device === 'mobile' ? (
-    <>{body}</>
-  ) : (
-    <Card padding="large" gap={3} aria-label="Quotes">
+    <>
+      {summary}
       {body}
-    </Card>
+    </>
+  ) : (
+    <>
+      {summary}
+      <Card padding="large" gap={3} aria-label="Quotes">
+        {body}
+      </Card>
+    </>
   );
 }
 

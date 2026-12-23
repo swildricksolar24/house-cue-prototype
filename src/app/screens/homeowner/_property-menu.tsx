@@ -16,6 +16,7 @@ import { useSuggestionsWaiting } from './_task-suggestions';
 import { useTasks } from './_tasks';
 import { useDocEditsChanged } from './_doc-edits';
 import { useProjectCount } from './_tenant-jobs-list';
+import { useQuoteRows } from './_quotes';
 
 export type PropertyMenuKey = 'property' | 'rooms' | 'appliances' | 'plan' | 'jobs' | 'budget' | 'documents' | 'suggestions' | 'people' | 'settings' | 'messages' | 'calendar' | 'quotes';
 
@@ -40,6 +41,7 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
   const off = inactive[home.id];
   const planCount = useTasks().tasks.filter((t) => !t.off).length;
   const projectCount = useProjectCount();
+  const quoteCount = useQuoteRows().filter((r) => r.open).length;
   const waiting = useSuggestionsWaiting();
   const newMessages = useUnseen('messages', fresh);
   const peopleCount = getPeople(fresh, home.id).length + tenantsOf(fresh, home.id).length;
@@ -54,16 +56,14 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
     count,
     active: active === key,
   });
-  // Review change: with several properties, the property's Messages, Calendar and Quotes come first, then a line, then its
-  // pages (Suggestions, People and Property Settings after Documents; no Tools heading). With one, those three are the
+  // Review change: with several properties, the property's Messages and Calendar come first, then a line, then its
+  // pages (Suggestions, People and Property Settings after Documents; no Tools heading). With one, those two are the
   // main menu's, so only the pages.
   const talk: SectionNavItem[] = onlyHome
     ? []
     : [
         { key: 'messages', label: 'Messages', icon: 'chat', to: forHome(homeownerPaths.messages), active: active === 'messages', alert: hasRecords && newMessages && active !== 'messages' },
         { key: 'calendar', label: 'Calendar', icon: 'schedule', to: forHome(homeownerPaths.calendar), active: active === 'calendar' },
-        // Review change (project page): the property's own quotes, on its Projects page (was every property's Quotes)
-        { key: 'quotes', label: 'Quotes', icon: 'quote', to: homeTab('jobs', '&view=quotes'), active: active === 'quotes' },
       ];
   const menu: SectionNavConfig = {
     label: 'Property menu',
@@ -84,6 +84,8 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
           page('rooms', 'Rooms', 'home', hasRecords ? loadRooms(fresh).length : undefined),
           page('appliances', 'Appliances', 'devices', hasRecords ? homeItemsFor(fresh).length : undefined),
           page('plan', 'Tasks', 'checkbox-checked', hasRecords && !off ? planCount : undefined),
+          // Review change: the property's own quotes, after Tasks and above Projects (they become projects)
+          { ...page('quotes', 'Quotes', 'quote', hasRecords ? quoteCount || undefined : undefined), to: homeTab('jobs', '&view=quotes') },
           page('jobs', 'Projects', 'tasks', (hasRecords ? projectCount : 0) + rentalProjectCount(fresh, home.id) || undefined),
           page('budget', 'Budget', 'dollar-sign'),
           page('documents', 'Documents', 'document', hasRecords ? homeDocCount(fresh) : undefined),

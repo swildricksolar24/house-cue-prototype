@@ -8,6 +8,8 @@ import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlac
 import { Input } from '../../../components/Input/Input';
 import { MetricRow } from '../../../components/MetricRow/MetricRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
+import { QUESTIONS, saveReview, type Answers } from '../../feedback/feedback';
+import { QuestionChips, ReviewDialog } from '../../feedback/ReviewForm';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -146,6 +148,20 @@ function LandlordSignOff() {
   // Jobs (C86). They used to see the demo's kitchen sink repair (Clara Clayton confirmed it, Copperwick Pipe Co., $214,
   // a tenant-caused damage flag).
   const fresh = useNewUser() === 'landlord';
+  // Review change (richer reviews): signing off asks how the pro did, then goes on; Not Now skips it
+  const [reviewing, setReviewing] = useState(false);
+  const review = reviewing && (
+    <ReviewDialog
+      title="Signed off. How did Copperwick Pipe Co. do?"
+      description="Kitchen sink repair · $214"
+      facts={{ quote: true }}
+      onSave={(d) => {
+        saveReview({ id: 'c20-kitchen-sink', pro: 'copperwick', job: 'Kitchen sink repair', left: 'Nov 18, 2026', quote: true, isNew: true, ...d }, 'landlord');
+        flow.goNext();
+      }}
+      onCancel={flow.goNext}
+    />
+  );
   if (fresh) {
     const empty = (
       <StateBlock
@@ -181,7 +197,7 @@ function LandlordSignOff() {
         bottom={
           <BottomActions
             primaryLabel="Sign off and release $214"
-            onPrimary={flow.goNext}
+            onPrimary={() => setReviewing(true)}
             secondaryLabel="Report a problem"
             onSecondary={() => flow.go('C31')}
           />
@@ -198,6 +214,7 @@ function LandlordSignOff() {
         <Button variant="link" fullWidth>
           Download damage record
         </Button>
+        {review}
       </MobileShell>
     );
   }
@@ -231,9 +248,10 @@ function LandlordSignOff() {
               <p className="hc-small hc-muted">Only you and managers see this. HouseCue does not bill or contact the tenant.</p>
             </Card>
             {/* Web frame has no primary button; sign-off continues the journey from here */}
-            <Button onClick={flow.goNext} className="hc-c20-web__cta">
+            <Button onClick={() => setReviewing(true)} className="hc-c20-web__cta">
               Sign off and release $214
             </Button>
+            {review}
           </div>
         </div>
       </div>
@@ -245,6 +263,8 @@ function TenantConfirm() {
   const { device } = usePrototype();
   const flow = useFlow();
   const [fixed, setFixed] = useState(true);
+  // Review change (richer reviews): the tenant was there for the visit, so they're asked what the landlord can't see
+  const [answers, setAnswers] = useState<Answers>({});
   // Review change: the form starts blank for everyone (the private note empty, the sample answer as its placeholder);
   // the sample note is the helper menu's Tenant Demo fill-in
   const [note, setNote] = useState('');
@@ -253,7 +273,7 @@ function TenantConfirm() {
   // bedroom AC repair done". No fill-in then: there's no form.
   const { persona } = useTenantInvite();
   const fresh = persona.tenantId === 'new-tenant';
-  useDemoActions(fresh ? [] : [{ label: 'Tenant Demo', onClick: () => setNote('Tech was on time and cleaned up') }]);
+  useDemoActions(fresh ? [] : [{ label: 'Tenant Demo', onClick: () => (setNote('Tech was on time and cleaned up'), setAnswers({ arrival: 'On time', clean: 'Spotless', updates: 'Always' })) }]);
   if (fresh) {
     const empty = (
       <StateBlock
@@ -303,6 +323,13 @@ function TenantConfirm() {
           aria-checked={!fixed}
           onClick={() => setFixed(false)}
         />
+      </div>
+      <div className="hc-c20-visit">
+        <p className="hc-medium-semibold">How was the visit? (optional)</p>
+        {QUESTIONS.filter((q) => ['arrival', 'clean', 'updates'].includes(q.key)).map((q) => (
+          <QuestionChips key={q.key} q={q} value={answers[q.key] ?? ''} onChange={(v) => setAnswers((a) => ({ ...a, [q.key]: v }))} />
+        ))}
+        <p className="hc-small hc-muted">Your landlord sees your answers. The pro’s profile only shows them as totals.</p>
       </div>
       <Input
         type="multiline"

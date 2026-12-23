@@ -7,6 +7,8 @@ import { Icon, type IconName } from '../../../components/Icon/Icon';
 import type { SectionNavConfig } from '../../../components/SectionNav/SectionNav';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import { draftOf, readReviews, reviewsChanged, saveReview, type Review } from '../../feedback/feedback';
+import { ReviewDialog } from '../../feedback/ReviewForm';
 import { screenPath } from '../../prototype/journeys';
 import { openProChat } from '../../messages/dockStore';
 import { useNewUser } from '../../prototype/newUser';
@@ -54,6 +56,9 @@ const DIRECTORY: DirPro[] = [
   { id: 'saltriver', name: 'Salt River Pools', trade: 'Pool and spa', services: 'Pumps, filters, weekly cleaning', area: 'Gilbert', rating: 4.6, reviews: 88, licensed: true, network: 'In network', emergency: false, languages: 'English, Spanish', warranty: '1-year parts', price: '$$', years: 8 },
 ];
 const byId = (id: string) => DIRECTORY.find((p) => p.id === id);
+/** A review's pro: by directory id, or by name when it was left on a project */
+const reviewed = (r: Review) => DIRECTORY.find((p) => p.id === r.pro || p.name === r.pro);
+const reviewedName = (r: Review) => reviewed(r)?.name ?? r.pro;
 /** The details that have no column of their own (they still filter, from the Filter menu) */
 const details = (p: DirPro) =>
   [p.licensed ? 'Licensed and insured' : 'Not licensed', p.emergency && '24/7 emergencies', p.languages, p.warranty === 'None' ? 'No warranty' : `${p.warranty} warranty`, p.price, `${p.years} years`].filter(Boolean).join(' · ');
@@ -294,22 +299,14 @@ export function ComplaintsView() {
 
 /* ---------------- My Reviews ---------------- */
 
-type Review = { id: string; pro: string; job: string; stars: number; text: string; left: string };
-const REVIEWS: Review[] = [
-  { id: 'r1', pro: 'copperwick', job: 'Water heater flush', stars: 5, text: 'On time, explained the sediment build-up and left the garage cleaner than they found it.', left: 'Jun 14, 2026' },
-  { id: 'r2', pro: 'bluequail', job: 'HVAC filter replaced', stars: 4, text: 'Quick and friendly. Had to come back for the right size filter, but they did it the next morning.', left: 'Apr 25, 2026' },
-  { id: 'r3', pro: 'zephyrline', job: 'Furnace tune-up', stars: 5, text: 'Thorough tune-up; the heat strips tested fine and it runs quieter.', left: 'Oct 15, 2025' },
-];
-const RKEY = 'hc-pro-reviews';
-
 export function ReviewsView() {
-  changes.useChanges();
+  reviewsChanged.useChanges();
   const { device } = usePrototype();
   const navigate = useNavigate();
   const fresh = useNewUser() === 'homeowner';
   const mobile = device === 'mobile';
   const [editing, setEditing] = useState<Review | null>(null);
-  const rows = loadJson<Review[]>('session', RKEY, fresh ? [] : REVIEWS);
+  const rows = readReviews(fresh);
   const write = <TableAddButton label="Write a Review" compact={mobile} onClick={() => navigate(screenPath('C21'))} />;
   const edit = (r: Review) => (
     <Button
@@ -336,14 +333,14 @@ export function ReviewsView() {
           rows={rows}
           rowKey={(r) => r.id}
           onRowClick={setEditing}
-          searchText={(r) => [byId(r.pro)?.name, r.job, r.text].join(' ')}
+          searchText={(r) => [reviewedName(r), r.job, r.text].join(' ')}
           actions={write}
           renderList={(list) => (
             <Card className="hc-fp-list">
               {list.map((r) => (
                 <div key={r.id} className="hc-fp-row hc-pn-row" onClick={() => setEditing(r)}>
                   <div className="hc-fp-row__text">
-                    <span className="hc-medium-semibold">{byId(r.pro)?.name}</span>
+                    <span className="hc-medium-semibold">{reviewedName(r)}</span>
                     <span className="hc-small">
                       {r.job} · {r.left}
                     </span>
@@ -356,27 +353,25 @@ export function ReviewsView() {
             </Card>
           )}
           columns={[
-            { key: 'pro', label: 'Pro', rowHeader: true, filter: true, value: (r) => byId(r.pro)?.name, render: (r) => <span className="hc-medium-semibold">{byId(r.pro)?.name}</span> },
+            { key: 'pro', label: 'Pro', rowHeader: true, filter: true, value: (r) => reviewedName(r), render: (r) => <span className="hc-medium-semibold">{reviewedName(r)}</span> },
             { key: 'job', label: 'Job', value: (r) => r.job, render: (r) => r.job },
             { key: 'stars', label: 'Rating', filter: true, value: (r) => r.stars, render: (r) => <Stars n={r.stars} /> },
-            { key: 'text', label: 'Review', value: (r) => r.text, render: (r) => r.text },
+            { key: 'text', label: 'Review', value: (r) => r.text, render: (r) => r.text || <span className="hc-muted">—</span> },
             { key: 'left', label: 'Left On', value: (r) => Date.parse(r.left), render: (r) => r.left },
             { key: 'edit', label: 'Actions', sortable: false, render: edit },
           ]}
         />
       )}
       {editing && (
-        <FormDialog
-          title={`Edit Your Review of ${byId(editing.pro)?.name}`}
-          description="Your review is public. The pro sees the change."
-          fields={[
-            { key: 'stars', label: 'Rating', field: { kind: 'select', options: ['5 stars', '4 stars', '3 stars', '2 stars', '1 star'] } },
-            { key: 'text', label: 'Review', field: { kind: 'text' } },
-          ]}
-          values={{ stars: `${editing.stars} ${editing.stars === 1 ? 'star' : 'stars'}`, text: editing.text }}
-          onSave={(v) => {
-            saveJson('session', RKEY, rows.map((r) => (r.id === editing.id ? { ...r, stars: parseInt(v.stars, 10), text: v.text } : r)));
-            changes.emit();
+        <ReviewDialog
+          title={`Edit Your Review of ${reviewedName(editing)}`}
+          description={`${editing.job} · ${editing.left}`}
+          initial={draftOf(editing)}
+          facts={{ quote: editing.quote }}
+          submitLabel="Save"
+          cancelLabel="Cancel"
+          onSave={(d) => {
+            saveReview({ ...editing, ...d }, fresh);
             setEditing(null);
           }}
           onCancel={() => setEditing(null)}
@@ -394,11 +389,12 @@ type MyPro = { p: DirPro; favorite: boolean; hired?: (typeof HIRED)[number]; rev
 function useMyPros(fresh: boolean): { rows: MyPro[]; counts: Record<'favorites' | 'hired' | 'reviews' | 'complaints', number> } {
   favoritesChanged.useChanges();
   changes.useChanges();
+  reviewsChanged.useChanges();
   const favs = fresh ? [] : favorites();
   const hired = fresh ? [] : HIRED;
-  const reviews = loadJson<Review[]>('session', RKEY, fresh ? [] : REVIEWS);
+  const reviews = readReviews(fresh);
   const complaints = loadJson<Complaint[]>('session', CKEY, fresh ? [] : COMPLAINTS);
-  const ids = [...new Set([...favs, ...hired.map((h) => h.pro), ...reviews.map((r) => r.pro), ...complaints.map((c) => c.pro)])];
+  const ids = [...new Set([...favs, ...hired.map((h) => h.pro), ...reviews.map((r) => reviewed(r)?.id ?? r.pro), ...complaints.map((c) => c.pro)])];
   const rows = ids
     .map((id) => byId(id))
     .filter((p): p is DirPro => !!p)
@@ -406,7 +402,7 @@ function useMyPros(fresh: boolean): { rows: MyPro[]; counts: Record<'favorites' 
       p,
       favorite: favs.includes(p.id),
       hired: hired.find((h) => h.pro === p.id),
-      review: reviews.find((r) => r.pro === p.id),
+      review: reviews.find((r) => reviewed(r)?.id === p.id),
       complaint: complaints.find((c) => c.pro === p.id),
     }));
   return { rows, counts: { favorites: favs.length, hired: hired.length, reviews: reviews.length, complaints: complaints.length } };

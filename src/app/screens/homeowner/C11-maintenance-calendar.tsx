@@ -23,6 +23,8 @@ import { AddTaskDialog, TaskTile } from './_task-dialogs';
 import { completeTask, dayLabel, dueSoonText, linkType, stepsProgress, typeLabel, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
 import { PriorityMark } from './_task-fields';
 import { dateRanges } from '../../dateRanges';
+import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
+import { doneThisMonth, taskSummary, useSummaryPick } from './_list-summary';
 import './C40-my-jobs.css';
 import './C11-maintenance-calendar.css';
 
@@ -78,13 +80,17 @@ function TasksScreen(_: ScreenProps) {
   const setView = (v: View) =>
     setParams(
       (p) => {
-        if (v === 'calendar') p.set('view', 'calendar');
+        if (v === 'calendar') (p.set('view', 'calendar'), p.delete('show'));
         else p.delete('view');
         return p;
       },
       { replace: true },
     );
   const { tasks, all, fresh } = useTasks();
+  // Review change (summary boxes): what's overdue, due this week, waiting on someone and done this month, over the list;
+  // picking one shows only those (subtasks too, each on its own row)
+  const groups = taskSummary(tasks, all);
+  const { picked, pick } = useSummaryPick(groups);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
 
@@ -128,6 +134,8 @@ function TasksScreen(_: ScreenProps) {
   const open = (t: Task) => flow.go('C12', `?task=${t.id}${onProperty ? '&from=property' : ''}`);
   // Review change: under the status, how soon it's due ("3 days overdue", "In 12 days") when the status is about its date
   const pill = (t: Task) => {
+    // Under Done This Month: the day it was done (a repeating one's own status is about its next date)
+    if (picked?.key === 'done-month' && doneThisMonth(t)) return <StatusPill label={`Done ${dayLabel(doneThisMonth(t)!)}`} tone="success" />;
     // A subtask that's done still shows under its parent, as Done
     if (t.done) return <StatusPill label="Done" tone="success" />;
     const soon = dueSoonText(t);
@@ -182,7 +190,7 @@ function TasksScreen(_: ScreenProps) {
   const kidsOf = (t: Task) => t.subtasks.map((k) => all.find((x) => x.id === k)).filter((x): x is Task => !!x);
   const isOpen = (t: Task) => openParents.includes(t.id);
   const toggleParent = (t: Task) => setOpenParents((list) => (list.includes(t.id) ? list.filter((x) => x !== t.id) : [...list, t.id]));
-  const withKids = (list: Task[]) => list.flatMap((t) => (isOpen(t) ? [t, ...kidsOf(t)] : [t]));
+  const withKids = (list: Task[]) => [...new Set(list.flatMap((t) => (isOpen(t) ? [t, ...kidsOf(t)] : [t])))];
   const topLevel = tasks.filter((t) => !t.parent || !all.some((p) => p.id === t.parent));
   const subToggle = (t: Task) => {
     if (!t.subtasks.length) return null;
@@ -357,7 +365,7 @@ function TasksScreen(_: ScreenProps) {
       label="tasks"
       layout={view === 'list' && !mobile ? 'table' : 'list'}
       renderList={view === 'calendar' ? calendars : rowsList}
-      rows={topLevel}
+      rows={picked?.rows ?? topLevel}
       page={(found) => ({ rows: withKids(found) })}
       rowClassName={(t) => (t.parent ? 'hc-c11-subrow' : undefined)}
       rowKey={(t) => t.id}
@@ -409,6 +417,7 @@ function TasksScreen(_: ScreenProps) {
   // Review change: no This year summary (was Done, Skipped, Snoozed, With a pro, Due this month); suggestions (bundling,
   // service plans) in a box you can act on, ignore or page through (_task-suggestions.tsx)
   const suggestions = !fresh && screenState === 'default' && <TaskSuggestions project={newProject} />;
+  const summary = screenState === 'default' && <SummaryTiles label="Task summary" tiles={groups} selected={picked?.key} onSelect={pick} />;
   const addDialog = adding && (
     <AddTaskDialog
       fresh={fresh}
@@ -456,6 +465,7 @@ function TasksScreen(_: ScreenProps) {
       <MobileShell header={{ title: 'Tasks', showBack: false }} tab="plan">
         {doneBanner}
         {addedBanner}
+        {summary}
         {suggestions}
         {screenState === 'default' ? (
           sections(title)
@@ -475,6 +485,7 @@ function TasksScreen(_: ScreenProps) {
       <div className="hc-web">
         {doneBanner}
         {addedBanner}
+        {summary}
         {suggestions}
         {screenState === 'default' ? (
           sections(title)

@@ -129,7 +129,8 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
 
   useEffect(() => {
     opener.current = document.activeElement as HTMLElement | null;
-    panel.current?.querySelector<HTMLElement>(`${FIELD_SELECTOR}, .hc-edit-dialog__actions button`)?.focus();
+    // No scrolling: on the phone the sheet is still sliding up, and following it moved the whole page (review change)
+    panel.current?.querySelector<HTMLElement>(`${FIELD_SELECTOR}, .hc-edit-dialog__actions button`)?.focus({ preventScroll: true });
     return () => opener.current?.focus({ preventScroll: true });
   }, []);
 

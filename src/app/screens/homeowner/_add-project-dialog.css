@@ -1,0 +1,5 @@
+/* Add Project: the vendor field with its two links under it */
+.hc-addproj-vendor { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-addproj-vendor__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--hc-space-1) var(--hc-space-4); }
+/* Two ways to start, under an empty Projects */
+.hc-c40-starts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--hc-space-2); }

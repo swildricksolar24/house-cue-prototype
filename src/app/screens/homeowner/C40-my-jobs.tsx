@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ExplainedTitle, TabTitle } from '../../shells/Explainer';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/Button/Button';
 import { TableAddButton } from '../../../components/DataTable/DataTable';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
@@ -15,6 +15,10 @@ import { Embedded, useEmbedded } from '../../shells/Embedded';
 import { AllPropertiesPage } from './_all-properties';
 import { QuotesView, useQuoteRows } from './_quotes';
 import { Segments } from './_repeat-picker';
+import { AddProjectDialog } from './_add-project-dialog';
+import { projectPath } from './_project-parts';
+import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
+import { useProjectSummary, useSummaryPick } from './_list-summary';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C40-my-jobs.css';
@@ -49,6 +53,8 @@ export default function MyJobs(props: ScreenProps) {
 function ProjectsScreen(_: ScreenProps) {
   const { device, screenState, setScreenState } = usePrototype();
   const flow = useFlow();
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
   const [params, setParams] = useSearchParams();
   const embedded = useEmbedded();
   // Review change: on a property's Projects tab, New project starts under that property (breadcrumb, Cancel back to the tab)
@@ -68,6 +74,7 @@ function ProjectsScreen(_: ScreenProps) {
         if (v === 'quotes') next.set('view', 'quotes');
         else next.delete('view');
         next.delete('quote');
+        next.delete('show');
         return next;
       },
       { replace: true },
@@ -85,15 +92,45 @@ function ProjectsScreen(_: ScreenProps) {
     />
   );
 
-  // Review change: Request Quotes (was New Project) at the end of a list's search line (the phone: just the +)
-  const addProject = (compact: boolean) => <TableAddButton label="Request Quotes" onClick={() => flow.go('C13', newProject)} compact={compact} />;
+  // Review change (summary boxes): what needs you, the next visit, who's on site and what's held, over the list; picking
+  // one shows only those projects (and not the past ones)
+  const groups = useProjectSummary();
+  const { picked, pick } = useSummaryPick(groups);
+  const only = picked?.rows.map((r) => r.id);
+  const summary = <SummaryTiles label="Project summary" tiles={groups} selected={picked?.key} onSelect={pick} />;
+
+  // Review change: Add Project (primary) for work with a vendor you've already picked, and Request Quotes (secondary) for
+  // when you haven't, at the end of Projects' search line (the phone: a + and the quote icon). Quotes has only Request Quotes
+  const requestQuotes = () => flow.go('C13', newProject);
+  const quoteAction = (compact: boolean) => <TableAddButton label="Request Quotes" onClick={requestQuotes} compact={compact} />;
+  const projectActions = (compact: boolean) => (
+    <>
+      <TableAddButton label="Add Project" onClick={() => setAdding(true)} compact={compact} />
+      <TableAddButton label="Request Quotes" variant="secondary" compactIcon="quote" onClick={requestQuotes} compact={compact} />
+    </>
+  );
+  const addDialog = adding && (
+    <AddProjectDialog
+      onAdded={(id) => navigate(`${projectPath(id, params.get('tab') === 'jobs' ? 'property' : 'jobs')}&booked=1`)}
+      onQuotes={(draft) => flow.go('C13', draft ? `${newProject}&job=${draft}&made=1` : newProject)}
+      onCancel={() => setAdding(false)}
+    />
+  );
   const empty = (
     <StateBlock
       title="No projects yet"
-      body="When you choose a vendor from a quote, or book a pro you know, the work shows up here."
-      actionLabel="Request Quotes"
-      onAction={() => flow.go('C13', newProject)}
+      body="Know who’s doing the work? Add the project. If not, request quotes and choose a vendor."
     />
+  );
+  const starts = (
+    <div className="hc-c40-starts">
+      <Button leadingIcon="plus" fullWidth={device === 'mobile'} onClick={() => setAdding(true)}>
+        Add Project
+      </Button>
+      <Button variant="secondary" fullWidth={device === 'mobile'} onClick={requestQuotes}>
+        Request Quotes
+      </Button>
+    </div>
   );
   const error = (
     <StateBlock
@@ -184,23 +221,27 @@ function ProjectsScreen(_: ScreenProps) {
   if (device === 'mobile') {
     return (
       <MobileShell tab="jobs" header={{ title: quotesView ? 'My quotes' : 'My projects', showBack: false }} background={stateContent && !quotesView ? 'card' : 'page'}>
-        {/* Review change: Request Quotes is the + at the end of the search line (was a full-width button at the top);
-            with nothing to list (empty, loading, an error) it's at the top as before */}
-        {embedded && stateContent && !quotesView && (
-          <Button fullWidth onClick={() => flow.go('C13', newProject)}>
-            Request Quotes
-          </Button>
-        )}
         {views}
         {quotesView ? (
-          <QuotesView device="mobile" actions={addProject(true)} />
-        ) : stateContent ?? (
+          <QuotesView device="mobile" actions={quoteAction(true)} />
+        ) : stateContent ? (
           <>
-            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} showNote={false} actions={addProject(true)} />
-            <h2 className="hc-large-bold">Past projects</h2>
-            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
+            {stateContent}
+            {stateContent === empty && starts}
+          </>
+        ) : (
+          <>
+            {summary}
+            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} filters={false} showNote={false} actions={projectActions(true)} only={only} />
+            {!only && (
+              <>
+                <h2 className="hc-large-bold">Past projects</h2>
+                <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
+              </>
+            )}
           </>
         )}
+        {addDialog}
       </MobileShell>
     );
   }
@@ -209,8 +250,7 @@ function ProjectsScreen(_: ScreenProps) {
     <WebShell nav="jobs">
       <div className="hc-web">
         {/* Review change: embedded (a property's Projects or Quotes, the menu's) no title on screen (the highlighted menu
-            item names it; kept for screen readers), and Request Quotes sits at the end of the list's search line. With no
-            property's own Quotes row in the menu (one property) the main menu has it */}
+            item names it; kept for screen readers), and Add Project and Request Quotes sit at the end of the list's search line */}
         {embedded ? (
           !allView && (
             <TabTitle>
@@ -225,25 +265,30 @@ function ProjectsScreen(_: ScreenProps) {
           </header>
         )}
         {quotesView ? (
-          <QuotesView device="web" actions={addProject(false)} />
+          <QuotesView device="web" actions={quoteAction(false)} />
         ) : stateContent ? (
           <Card padding="large" gap={1}>
-            <div className="hc-c40-stack">{stateContent}</div>
+            <div className="hc-c40-stack">
+              {stateContent}
+              {stateContent === empty && starts}
+            </div>
           </Card>
         ) : (
           <>
+            {summary}
             <Card padding="large" gap={3} aria-label="Current projects">
-              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} showNote={false} actions={addProject(false)} />
+              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} filters={false} showNote={false} actions={projectActions(false)} only={only} />
             </Card>
-            <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
+            {!only && <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
               <h2 id="hc-c40-past-title" className="hc-large-bold">
                 Past projects
               </h2>
               <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
-            </Card>
+            </Card>}
           </>
         )}
       </div>
+      {addDialog}
     </WebShell>
   );
 }
