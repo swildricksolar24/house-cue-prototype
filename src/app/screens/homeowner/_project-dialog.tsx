@@ -4,7 +4,7 @@ import { Input } from '../../../components/Input/Input';
 import { itemPlaces } from '../../data/sample';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
 import { ListPicker, makeDetails } from './_form-details';
-import { saveProjectEdit, type ProjectEdit } from './_project-edits';
+import { getProjectEdit, saveProjectEdit, type ProjectEdit } from './_project-edits';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
 import { DueChips, PriorityButtons, PriorityMark, TitleField } from './_task-fields';
 import { dayLabel, SYSTEM_NAMES, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
@@ -26,12 +26,6 @@ const toNumber = (s: string) => Number(s.replace(/[$,\s]/g, ''));
 type Detail = 'room' | 'description' | 'home' | 'extras';
 const details = makeDetails<Detail>([
   { key: 'room', label: 'Room or Appliance', cleared: '' },
-  { key: 'description', label: 'Details', cleared: '' },
-  { key: 'home', label: 'When You’re Home', cleared: '' },
-  { key: 'extras', label: 'Notes & Files', cleared: '' },
-]);
-// A quote request has no room (an appliance is linked on Request Quotes instead)
-const quoteDetails = makeDetails<Exclude<Detail, 'room'>>([
   { key: 'description', label: 'Details', cleared: '' },
   { key: 'home', label: 'When You’re Home', cleared: '' },
   { key: 'extras', label: 'Notes & Files', cleared: '' },
@@ -88,9 +82,9 @@ function summary(v: Record<string, string>) {
   ));
 }
 
-export type ProjectStart = { title: string; category: string; priority: TaskPriority; needBy: string; budget?: string; room: string; description: string; homeTimes?: HomeTimes; extras: string };
+export type ProjectStart = { title: string; category: string; priority: TaskPriority; needBy: string; room: string; description: string; homeTimes?: HomeTimes; extras: string };
 
-export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCancel }: { id: string; /** It's still a quote request: named so, with its budget */ quote?: boolean; start: ProjectStart; fresh: boolean; /** Added with a vendor you'd picked (Add Project): its agreed price can be set or changed */ price?: { value: string; onChange: (n: number | undefined) => void }; onDone: (message: string) => void; onCancel: () => void }) {
+export function EditProjectDialog({ id, start, fresh, price, onDone, onCancel }: { id: string; start: ProjectStart; fresh: boolean; /** Added with a vendor you'd picked (Add Project): its agreed price can be set or changed */ price?: { value: string; onChange: (n: number | undefined) => void }; onDone: (message: string) => void; onCancel: () => void }) {
   const categories = PROJECT_CATEGORIES.includes(start.category) || !start.category ? PROJECT_CATEGORIES : [...PROJECT_CATEGORIES, start.category];
   const places = [...itemPlaces, ...SYSTEM_NAMES(fresh)];
   const roomOptions = (start.room && !places.includes(start.room) ? [start.room, ...places] : places).map((p) => ({ value: p, label: p }));
@@ -99,9 +93,8 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
     category: start.category,
     priority: start.priority,
     needBy: start.needBy,
-    budget: start.budget ?? '',
     price: price?.value ?? '',
-    room: quote ? '' : start.room,
+    room: start.room,
     description: start.description,
     home: writeHomeTimes(start.homeTimes),
     extras: start.extras,
@@ -110,17 +103,16 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
   const more = details.used({ room: !!values.room, description: !!values.description.trim(), home: !!values.home, extras: !!x.notes.trim() || x.attachments.length > 0 });
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   const fields: FormDialogField[] = [
-    { key: 'title', label: quote ? 'Request Name' : 'Project Name', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
+    { key: 'title', label: 'Project Name', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
     { key: 'category', label: 'Category', field: { kind: 'custom', render: (value, onChange) => <CategoryChips value={value} onChange={onChange} options={categories} /> } },
     { key: 'priority', label: 'Priority', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} chips /> } },
     { key: 'needBy', label: 'Want Project Completed By', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Want Project Completed By" /> } },
-    ...(quote ? [{ key: 'budget', label: 'Budget', optional: true, field: { kind: 'text', placeholder: 'e.g. Up to $300' } } as FormDialogField] : []),
     ...(price ? [{ key: 'price', label: 'Agreed Price', optional: true, validate: (s: string) => (toNumber(s) > 0 ? undefined : 'Enter an amount, like 250.'), field: { kind: 'text', placeholder: 'e.g. $250' } } as FormDialogField] : []),
     {
       key: 'room',
       label: 'Room or Appliance',
       optional: true,
-      showIf: (v) => !quote && open('room')(v),
+      showIf: open('room'),
       field: {
         kind: 'custom',
         render: (value, onChange, v, _e, set) => (
@@ -146,11 +138,11 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
     },
     { key: 'home', label: 'When You’re Home', optional: true, showIf: open('home'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="home" values={v} set={set}><HomeTimesField value={value} onChange={onChange} /></Block> } },
     { key: 'extras', label: 'Notes & Files', optional: true, showIf: open('extras'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="extras" label="Notes & Files" values={v} set={set}><NotesAndAttachments value={value} onChange={onChange} /></Block> } },
-    { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (_value, onChange, v) => (quote ? <quoteDetails.Chips values={v} onChange={onChange} /> : <details.Chips values={v} onChange={onChange} />) } },
+    { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (_value, onChange, v) => <details.Chips values={v} onChange={onChange} /> } },
   ];
   return (
     <FormDialog
-      title={quote ? 'Edit Request' : 'Edit Project'}
+      title="Edit Project"
       submitLabel="Save Changes"
       width="wide"
       fields={fields}
@@ -158,12 +150,12 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
       summary={summary}
       onSave={(v) => {
         const edit: ProjectEdit = {
+          ...getProjectEdit(id),
           title: (v.title ?? '').trim() || start.title,
           category: v.category,
           priority: (v.priority || 'Normal') as TaskPriority,
           needBy: v.needBy ?? '',
-          budget: (v.budget ?? '').trim() || undefined,
-          room: quote ? undefined : !v.room || v.room === 'None' ? '' : v.room,
+          room: !v.room || v.room === 'None' ? '' : v.room,
           description: (v.description ?? '').trim(),
           homeTimes: v.home ? (sentHomeTimes(readHomeTimes(v.home)) ?? null) : null,
           extras: v.extras ?? '',

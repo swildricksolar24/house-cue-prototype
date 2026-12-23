@@ -1,5 +1,6 @@
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import type { HomeTimes } from '../../prototype/availability';
+import type { OwnerJob } from '../../prototype/ownerJobs';
 import type { TaskPriority } from './_tasks';
 
 /**
@@ -21,6 +22,8 @@ export type ProjectEdit = {
   homeTimes?: HomeTimes | null;
   /** Notes and attachments, as the task form keeps them (readExtras) */
   extras?: string;
+  /** Edit Request on a sample quote: the rest of the form (one you made keeps these on its own saved request) */
+  request?: Partial<Pick<OwnerJob, 'kinds' | 'priorities' | 'links' | 'visitNotes' | 'photos' | 'video' | 'sound' | 'agent' | 'quoteWindow' | 'quoteWithin'>>;
 };
 
 const KEY = 'hc-project-edits';

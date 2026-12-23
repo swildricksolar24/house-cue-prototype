@@ -23,7 +23,8 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { PageTabs, type PageTab } from './_page-tabs';
 import { EditProjectDialog } from './_project-dialog';
-import { useProjectEdits } from './_project-edits';
+import { getProjectEdit, useProjectEdits } from './_project-edits';
+import { DeadlineDialog, deadlineLine, shortDay, tellVendors, toldText } from './_request-changes';
 import { PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
 import {
   AboutCard,
@@ -44,9 +45,11 @@ import {
   type Next,
 } from './_project-parts';
 import { withLog } from './_project-state';
+import { requestKinds } from './_request-quotes';
+import { bestVendors } from './_vendor-picker';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { AttachmentsEditor } from './_task-attachments';
-import { dayLabel, useTasks } from './_tasks';
+import { useTasks } from './_tasks';
 import './C79-portfolio-dashboard.css';
 
 /*
@@ -62,7 +65,7 @@ import './C79-portfolio-dashboard.css';
 
 /* ---------------- The page ---------------- */
 
-type Dialog = null | 'edit' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again';
+type Dialog = null | 'edit' | 'deadline' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again';
 
 export function ProjectPage({ project: raw }: { project: Project }) {
   const { device } = usePrototype();
@@ -127,7 +130,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     const left = p.quotes.some((q) => q.price && q.pro !== name && (q.status === 'not-chosen' || q.status === 'in'));
     set((s) =>
       withLog(
-        { ...s, requote: true, chosen: undefined, booked: undefined, cancelled: false, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], moreQuotes: left ? s.moreQuotes : Math.max(1, s.moreQuotes ?? 0), arrived: left ? s.arrived : false },
+        { ...s, requote: true, chosen: undefined, booked: undefined, cancelled: false, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], invited: left ? s.invited : [...(s.invited ?? []), ...bestVendors(false, requestKinds(p), p.priorities, [...p.quotes.map((q) => q.pro), ...(name ? [name] : [])], 1).map((x) => ({ name: x.name, by: 'agent' as const }))] },
         'You reopened the quote',
         name && `${name}’s visit was cancelled`,
       ),
@@ -232,7 +235,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         ['account', 'Pro', p.pro?.name ?? (p.diy ? 'You' : 'Not chosen yet'), p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
         ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
         ['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.outside ? 'You pay them directly' : p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined],
-        ['clock', p.needBy ? 'Finish By' : p.added ? 'Added' : 'Reported', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
+        // The quote's deadline carries over, and can still change
+        p.needBy || !p.closed ? ['flag', 'Deadline', p.needBy ? shortDay(p.needBy) : 'Not set', p.priority === 'High' ? 'High priority' : undefined, p.closed ? undefined : { label: p.needBy ? 'Change the deadline' : 'Add a deadline', onClick: () => setDialog('deadline') }] : ['clock', p.added ? 'Added' : 'Reported', p.reported],
       ]}
     />
   );
@@ -804,10 +808,17 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             fresh={fresh}
             start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, description: p.description, homeTimes: (edit?.homeTimes !== undefined ? edit.homeTimes : getOwnerJob(p.id)?.homeTimes) ?? undefined, extras: edit?.extras ?? p.extras ?? '' }}
             price={p.added ? { value: p.price ? String(p.price) : '', onChange: (n) => updateOwnerJob(p.id, { price: n }) } : undefined}
-            onDone={(m) => (close(), say(m))}
+            onDone={(m) => {
+              close();
+              // Its vendor hears about a new deadline
+              const needBy = getProjectEdit(p.id)?.needBy ?? '';
+              say([m, needBy !== (p.needBy ?? '') && toldText(tellVendors(p, [deadlineLine(needBy)]))].filter(Boolean).join(' '));
+            }}
             onCancel={close}
           />
         );
+      case 'deadline':
+        return <DeadlineDialog p={p} onDone={(m) => (close(), say(m))} onCancel={close} />;
       case 'cancel':
         return (
           <FormDialog

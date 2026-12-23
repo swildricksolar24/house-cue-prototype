@@ -40,7 +40,6 @@ export type QuoteRow = {
   ref: string;
   title: string;
   icon: TaskIconKind;
-  /** None on a draft */
   priority?: TaskPriority;
   about: string;
   received: number;
@@ -69,7 +68,7 @@ function rowOf(p: Project): QuoteRow {
   const live = received.filter((q) => q.status !== 'declined');
   // The sample requests keep their finer status (Expiring Soon, Negotiating) until something changes on their page
   const sample = QUOTE_REQUESTS.find((r) => r.id === p.id);
-  const touched = !!(p.mine.requote || p.mine.arrived || p.mine.moreQuotes || p.mine.invited || p.mine.declinedQuotes?.length);
+  const touched = !!(p.mine.requote || p.mine.came?.length || p.mine.invited || p.mine.recommended || p.mine.declinedQuotes?.length);
   const status = !p.isQuote ? { label: 'Vendor Chosen', tone: 'neutral' as const } : p.closed ? { label: p.status, tone: p.tone } : sample && !touched ? { label: sample.status, tone: QUOTE_TONE[sample.status] } : (LABEL[p.stage] ?? { label: p.status, tone: p.tone });
   const open = p.isQuote && !p.closed;
   return {
@@ -109,7 +108,7 @@ export function useQuoteRows(): QuoteRow[] {
   const drafts = saved
     .filter((j) => j.stage === 'draft')
     .map(
-      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, icon: ownerJobIcon(j), about: [j.item || kindsText(j), j.needBy && `finish by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
+      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, icon: ownerJobIcon(j), priority: j.priority, about: [j.item || kindsText(j), j.needBy && `finish by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
     );
   const rank = (r: QuoteRow) => (r.review ? 0 : r.open ? 1 : 2);
   return [...drafts, ...rows].sort((a, b) => rank(a) - rank(b));
@@ -125,7 +124,7 @@ const quoteSummary = (r: QuoteRow) =>
 /** The Quotes page's address */
 export const quotesPath = () => `${screenPath('C40', 'homeowner')}?view=quotes`;
 
-/** Opens on Compare once there's something to compare, else on Your Request */
+/** Opens on Compare once there's something to compare, else on Details */
 const openTab = (r: QuoteRow) => (r.open && r.received ? 'compare' : undefined);
 
 /** The Quotes list: a table on the web, rows on the phone */

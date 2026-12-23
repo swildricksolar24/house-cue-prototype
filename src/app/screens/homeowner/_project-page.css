@@ -15,13 +15,24 @@
 .hc-proj-strip__item { display: flex; align-items: flex-start; gap: var(--hc-space-2); min-width: 0; }
 .hc-proj-strip__icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text); }
 .hc-proj-strip__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hc-proj-strip__value { display: inline-flex; align-items: center; white-space: nowrap; }
+/* Its pencil doesn't make the line taller */
+.hc-proj-strip__value .hc-proj-pencil { margin: -10px -8px -10px 0; }
 
 /* Stepper: a quote's Requested → Quotes In → Vendor Chosen, a project's Booked → Work → Verify → Paid */
-.hc-proj-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--hc-space-1); }
-.hc-proj-step { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); padding-top: 2px; }
-.hc-proj-step::before { content: ''; position: absolute; top: 13px; left: 28px; right: 4px; height: 2px; border-radius: 2px; background: var(--hc-border); }
-.hc-proj-step:last-child::before { display: none; }
-.hc-proj-step--done::before { background: var(--hc-success); }
+/* It spans the page, like the card under it: the first step at the left edge, the last at the right, the rest evenly between.
+   Each step draws the line on both its sides (::before up to its dot, ::after on from it) */
+.hc-proj-steps { list-style: none; margin: 0; padding: 0; display: flex; }
+.hc-proj-step { position: relative; flex: 2 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-1); padding-top: 2px; text-align: center; }
+.hc-proj-step:first-child { flex-grow: 1; align-items: flex-start; text-align: left; }
+.hc-proj-step:last-child { flex-grow: 1; align-items: flex-end; text-align: right; }
+.hc-proj-step::before, .hc-proj-step::after { content: ''; position: absolute; top: 13px; height: 2px; background: var(--hc-border); }
+.hc-proj-step::before { left: 0; right: calc(50% + 16px); }
+.hc-proj-step::after { left: calc(50% + 16px); right: 0; }
+.hc-proj-step:first-child::before, .hc-proj-step:last-child::after { display: none; }
+.hc-proj-step:first-child::after { left: 28px; }
+.hc-proj-step:last-child::before { right: 28px; }
+.hc-proj-step--done::before, .hc-proj-step--done::after, .hc-proj-step--current::before { background: var(--hc-success); }
 .hc-proj-step__dot { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--hc-radius-pill); font: var(--hc-type-small-bold); background: var(--hc-card); border: 2px solid var(--hc-border-strong); color: var(--hc-text-muted); }
 .hc-proj-step--done .hc-proj-step__dot { background: var(--hc-success); border-color: var(--hc-success); color: var(--hc-on-primary); }
 .hc-proj-step--current .hc-proj-step__dot { background: var(--hc-primary); border-color: var(--hc-primary); color: var(--hc-on-primary); box-shadow: 0 0 0 4px var(--hc-info-bg); }
@@ -29,7 +40,9 @@
 .hc-proj-step--upcoming .hc-proj-step__text { color: var(--hc-text-muted); }
 
 /* Next step */
-.hc-proj-next { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--hc-space-4); padding: var(--hc-space-5) var(--hc-space-6); border-radius: var(--hc-radius-lg); border: 1px solid var(--hc-border); background: var(--hc-card); }
+/* The buttons beside the text, then under it, then one on top of the other: by the card's own width */
+.hc-proj-next-wrap { container-type: inline-size; }
+.hc-proj-next { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--hc-space-4); padding: var(--hc-space-5) var(--hc-space-6); border-radius: var(--hc-radius-lg); border: 1px solid var(--hc-border); background: var(--hc-card); }
 .hc-proj-next--action { background: var(--hc-info-bg); border-color: transparent; }
 .hc-proj-next--problem { background: var(--hc-danger-bg); border-color: transparent; }
 .hc-proj-next--done { background: var(--hc-success-bg); border-color: transparent; }
@@ -40,7 +53,17 @@
 .hc-proj-next__text { display: flex; flex-direction: column; gap: var(--hc-space-1); min-width: 0; }
 .hc-proj-next__text p, .hc-proj-next__text h2 { margin: 0; }
 .hc-proj-next__eyebrow { text-transform: uppercase; letter-spacing: 0.04em; color: var(--hc-text-muted-on-tint); }
-.hc-proj-next__actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); justify-content: flex-end; }
+.hc-proj-next__actions { display: flex; gap: var(--hc-space-2); justify-content: flex-end; }
+.hc-proj-next__close { position: absolute; top: var(--hc-space-2); right: var(--hc-space-2); }
+.hc-proj-next--closable { padding-right: calc(var(--hc-space-6) + 36px); }
+@container (max-width: 860px) {
+  .hc-proj-next { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .hc-proj-next__actions { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
+}
+@container (max-width: 520px) {
+  .hc-proj-next__actions { grid-column: 1 / -1; flex-direction: column; }
+  .hc-proj-next--closable .hc-proj-next__actions { margin-right: -36px; }
+}
 
 /* Fields */
 .hc-proj-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-3) var(--hc-space-4); margin: 0; }
@@ -189,12 +212,9 @@
   .hc-proj-overview { grid-template-columns: minmax(0, 1fr); }
   .hc-proj-side { position: static; }
 }
-.hc-mobile-shell .hc-proj-next { grid-template-columns: auto minmax(0, 1fr); padding: var(--hc-space-4); }
-.hc-mobile-shell .hc-proj-next__actions { grid-column: 1 / -1; justify-content: flex-start; }
+.hc-mobile-shell .hc-proj-next { padding: var(--hc-space-4); }
+.hc-mobile-shell .hc-proj-next--closable { padding-right: calc(var(--hc-space-4) + 36px); }
 .hc-mobile-shell .hc-proj-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hc-mobile-shell .hc-proj-steps { gap: 0; }
-.hc-mobile-shell .hc-proj-step { align-items: center; text-align: center; }
-.hc-mobile-shell .hc-proj-step::before { left: calc(50% + 14px); right: calc(-50% + 14px); }
 .hc-mobile-shell .hc-proj-item { grid-template-columns: auto minmax(0, 1fr); }
 .hc-mobile-shell .hc-proj-item__actions { grid-column: 2; justify-content: flex-start; }
 /* Agent's Advice on a quote: options side by side, then what to ask and what could raise the price */

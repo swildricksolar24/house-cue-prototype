@@ -109,6 +109,8 @@ export type Message = {
   photo?: string;
   /** Agent lines only one side sees */
   only?: string;
+  /** A system line the pro is notified of too (a changed request, V23 Notification center) */
+  notice?: boolean;
   /** A logged call (the pro's Call) */
   call?: boolean;
 };
@@ -322,7 +324,7 @@ export function convoState(c: Conversation): { label: string; tone: 'info' | 'su
   if (c.reopened) return { label: 'Reopened', tone: 'warning', active: true, note: `Reopened for ${REOPEN_LABEL[c.reopened.why].replace(/^A /, 'a ').toLowerCase()}` };
   switch (c.status) {
     case 'quoted':
-      return { label: 'Quoted', tone: 'info', active: true, note: c.validUntil ? `Quote valid until ${dayShort(c.validUntil)}` : undefined };
+      return { label: c.price ? 'Quoted' : 'Quote request', tone: 'info', active: true, note: c.validUntil ? `Quote valid until ${dayShort(c.validUntil)}` : undefined };
     case 'hired':
       return { label: 'Hired', tone: 'success', active: true, note: c.warranty ? `${c.warranty.label} warranty once it’s done` : undefined };
     case 'not-selected':
@@ -436,6 +438,15 @@ export function sendMessage(chatId: string, convoId: string, from: string, text:
     return s;
   });
 }
+
+/** Tells the other side something changed, as a line in the conversation (it doesn't move the chat to it) */
+export const notify = (chatId: string, convoId: string, text: string) => put((s) => (s.messages.push(msg(chatId, convoId, 'system', text, Date.now(), { id: newId('m'), notice: true })), s));
+/** What someone has been notified of, newest first */
+export const noticesFor = (viewer: string) =>
+  chatsFor(viewer)
+    .flatMap((c) => messagesOf(c.id, viewer))
+    .filter((m) => m.notice)
+    .sort((a, b) => b.at - a.at);
 
 /** Chooses which conversation new messages join (the chat's question, or the label above the message box) */
 export function setCurrent(chatId: string, convoId: string) {

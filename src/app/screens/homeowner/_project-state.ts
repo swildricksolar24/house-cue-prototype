@@ -5,6 +5,7 @@ import type { TaskAttachment } from './_tasks';
  * Review change: what the homeowner does on a quote request's page and on its project's page, kept for the visit
  * (sessionStorage) by the record's id. The two pages share one record, so a project always matches the quote it came from.
  */
+export type RecommendedPro = { name: string; trade: string; contact: string; why?: string; joined?: boolean };
 export type ProjectState = {
   approved?: boolean;
   declined?: boolean;
@@ -17,21 +18,28 @@ export type ProjectState = {
   estimates?: Record<string, string>;
   /** Everything you confirmed this visit, oldest first (the quote's Confirmations) */
   log?: { title: string; detail?: string }[];
-  /** Prototype: the quotes still out have come in (the helper menu's Quotes Arrive) */
-  arrived?: boolean;
+  /** Prototype: vendors whose quote has come in since (the helper menu's Quotes Arrive) */
+  came?: string[];
   verified?: string[];
   flags?: Record<string, string>;
   signedOff?: boolean;
   problem?: string;
   rating?: number;
   review?: string;
-  moreQuotes?: number;
   declinedQuotes?: string[];
   attachments?: TaskAttachment[];
   photo?: boolean;
   cancelled?: boolean;
-  /** Pros you asked to quote yourself (Add a Pro You Know) */
-  invited?: { name: string; phone?: string }[];
+  /** Vendors asked after it was sent (Get More Quotes, Edit Request), and who picked each */
+  invited?: { name: string; by?: 'you' | 'agent' }[];
+  /** Pros you recommended to HouseCue from this request: it's their first one. `joined`: they're in, and can quote */
+  recommended?: RecommendedPro[];
+  /** Reminded this visit, by name */
+  nudged?: string[];
+  /** Quotes you've opened in full, by the pro's name */
+  reviewed?: string[];
+  /** The step whose banner you closed, by its title: the next one shows again */
+  nextClosed?: string;
   /** Your answer to each change order, by its label */
   changes?: Record<string, 'Approved' | 'Declined'>;
 };

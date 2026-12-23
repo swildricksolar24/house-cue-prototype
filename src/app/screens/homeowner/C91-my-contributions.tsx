@@ -13,6 +13,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
+import { setProjectState, useProjectStates } from './_project-state';
 import './C91-my-contributions.css';
 
 type Tab = 'recs' | 'guides';
@@ -129,10 +130,25 @@ export default function MyContributions({ variant }: ScreenProps) {
   const [removed, setRemoved] = useState<string[]>([]);
 
   const isWeb = device === 'web';
-  const recs = recommendations.filter((r) => !removed.includes(r.id));
+  // Review change: pros you recommended from a quote's page (_more-quotes.tsx) are here too, waiting to join, or counted once they have
+  const fromQuotes = Object.entries(useProjectStates()).flatMap(([id, s]) =>
+    (s.recommended ?? []).map((r) => ({
+      quote: id,
+      pro: r.name,
+      rec: { id: `quote:${id}:${r.name}`, name: r.name, status: r.joined ? 'Counted' : 'Waiting to join', tone: r.joined ? 'success' : 'info', mobileMeta: `${r.trade} · invited today`, webMeta: `${r.trade} · invited today`, note: r.why ? `“${r.why}”` : undefined, action: r.joined ? 'Remove' : 'Withdraw' } as Rec,
+    })),
+  );
+  const mine = fromQuotes.map((x) => x.rec).filter((r) => !removed.includes(r.id));
+  const recs = [...mine, ...(screenState === 'empty' ? [] : recommendations.filter((r) => !removed.includes(r.id)))];
   const guides = suggestions.filter((s) => !removed.includes(s.id) && (isWeb || !s.webOnly));
-  const remove = (id: string) => setRemoved((r) => [...r, id]);
-  const empty = screenState === 'empty';
+  const remove = (id: string) => {
+    setRemoved((r) => [...r, id]);
+    // Withdrawn: they're off that quote's page too
+    const from = fromQuotes.find((x) => x.rec.id === id && x.rec.action === 'Withdraw');
+    if (from) setProjectState(from.quote, (s) => ({ ...s, recommended: s.recommended?.filter((r) => r.name !== from.pro) }));
+  };
+  const joined = mine.filter((r) => r.action === 'Remove').length;
+  const empty = screenState === 'empty' && !(tab === 'recs' && mine.length);
 
   const segmented = (
     <div className="hc-c91-segmented" role="tablist" aria-label="Contribution type">
@@ -159,8 +175,8 @@ export default function MyContributions({ variant }: ScreenProps) {
   const stats =
     tab === 'recs' ? (
       <div className="hc-c91-stats">
-        <StatTile label="Counted" value={empty ? '0' : '2'} meta={empty ? 'nothing yet' : isWeb ? 'feeding reputation' : 'feed reputation'} />
-        <StatTile label="Pending" value={empty ? '0' : '2'} meta={empty ? 'nothing yet' : isWeb ? 'waiting or in review' : '1 waiting · 1 review'} />
+        <StatTile label="Counted" value={String((screenState === 'empty' ? 0 : 2) + joined)} meta={empty ? 'nothing yet' : isWeb ? 'feeding reputation' : 'feed reputation'} />
+        <StatTile label="Pending" value={String((screenState === 'empty' ? 0 : 2) + mine.length - joined)} meta={empty ? 'nothing yet' : 'waiting or in review'} />
       </div>
     ) : (
       <div className="hc-c91-stats">
@@ -179,7 +195,7 @@ export default function MyContributions({ variant }: ScreenProps) {
         </div>
       );
     }
-    if (screenState === 'empty') {
+    if (empty) {
       return tab === 'recs' ? (
         <StateBlock title="No recommendations yet" body="Recommend a pro you’ve hired. It shows on their profile without your name." />
       ) : (

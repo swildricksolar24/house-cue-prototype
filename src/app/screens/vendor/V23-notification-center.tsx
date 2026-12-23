@@ -8,6 +8,7 @@ import { PushCard } from '../../../components/PushCard/PushCard';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import { getConvo, noticesFor, PRO, useMessagesChanged } from '../../messages/store';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -38,6 +39,13 @@ const ALERTS: Alert[] = [
   { id: 'payout', when: 'Yesterday', kind: 'Payout', web: '$361.80 released · $42.10 held until Dec 20', title: '$361.80 released', body: 'Water heater repair · $42.10 held until Dec 20', code: 'V16', ago: 60 * 24 },
   { id: 'insurance', when: 'Nov 15', kind: 'Compliance', web: 'Insurance expires Dec 1 · upload your renewal', title: 'Insurance expires Dec 1', body: 'Upload your renewal to keep getting requests', code: 'V37', ago: 60 * 24 * 31 },
 ];
+
+/** Review change: a homeowner changed a request you were asked about (Edit Request, or its deadline); it opens in Messages */
+const requestUpdates = (): Alert[] =>
+  noticesFor(PRO).map((m) => {
+    const what = getConvo(m.convoId)?.title ?? 'request';
+    return { id: m.id, when: 'Now', kind: 'Request', web: `${what} · ${m.text}`, title: `${m.text.startsWith('Reminder:') ? 'Reminder' : 'Updated'}: ${what}`, body: m.text, code: 'V15', query: `chat=${m.chatId}&c=${m.convoId}`, ago: 0 };
+  });
 
 const TONE: Record<Kind, StatusTone> = { Emergency: 'danger', Request: 'info', Payout: 'success', Compliance: 'warning' };
 const IN_FILTER: Record<Exclude<Filter, 'all' | 'unread'>, Kind[]> = {
@@ -70,9 +78,11 @@ export default function NotificationCenter(_: ScreenProps) {
   const state = screenState as string;
   const viaSettings = params.get('via') === 'settings';
 
+  useMessagesChanged();
+  const alerts = [...requestUpdates(), ...ALERTS];
   const [filter, setFilter] = useState<Filter>('all');
   // Review change: nothing unread in the empty state (a new pro's)
-  const [unread, setUnread] = useState<string[]>(state === 'empty' ? [] : ['burst', 'water-heater']);
+  const [unread, setUnread] = useState<string[]>(state === 'empty' ? [] : [...requestUpdates().map((a) => a.id), 'burst', 'water-heater']);
   const [pushOn, setPushOn] = useState(state !== 'push-off');
 
   const parent = viaSettings ? `${screenPath('V24', 'pro')}${keep}` : `${screenPath('V08', 'pro')}${keep}`;
@@ -86,7 +96,7 @@ export default function NotificationCenter(_: ScreenProps) {
     navigate(link(a));
   };
 
-  const shown = ALERTS.filter((a) =>
+  const shown = alerts.filter((a) =>
     filter === 'all' ? true : filter === 'unread' ? unread.includes(a.id) : IN_FILTER[filter].includes(a.kind),
   );
 
@@ -183,7 +193,7 @@ export default function NotificationCenter(_: ScreenProps) {
           <>
             {pushBanner}
             {pushOnBanner}
-            {alertTable(ALERTS, (shown) => (
+            {alertTable(alerts, (shown) => (
               <ul className="hc-v23-cards">
                 {shown.map((a) => (
                   <li key={a.id}>

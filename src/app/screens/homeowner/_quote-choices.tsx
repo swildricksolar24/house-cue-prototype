@@ -34,7 +34,7 @@ export const byAgent = (v: V) => v.agent !== 'me';
 type Window = Pick<QuoteDefaults, 'window' | 'within'>;
 export const windowValues = ({ window, within }: Window): V => ({ window: within ? OTHER : WINDOWS[window], windowN: String(within?.n ?? ''), windowUnit: within?.unit ?? 'days' });
 export const windowIn = (v: V): Window => ({ window: Math.max(0, WINDOWS.indexOf(v.window)), within: v.window === OTHER && Number(v.windowN) ? { n: Number(v.windowN), unit: v.windowUnit as QuoteUnit } : undefined });
-const windowText = ({ window, within }: Window) => (within ? plural(within.n, within.unit.slice(0, -1)) : WINDOWS[window].toLowerCase());
+export const windowText = ({ window, within }: Window) => (within ? plural(within.n, within.unit.slice(0, -1)) : WINDOWS[window].toLowerCase());
 
 /** Get Quotes Within, with your own number under Other */
 export function windowFields({ section, showIf = () => true }: { section?: string; showIf?: () => boolean } = {}): FormDialogField[] {

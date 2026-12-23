@@ -3,7 +3,7 @@
 All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has stories in Storybook (`npm run storybook`, port 6008) linked to its Figma node. Read the component file when you need the exact prop types.
 
 ## Foundations
-- **Icon** `{ name: IconName, size?: 16|20|24|28|36, label? }` — icons (review change: + print, for the document pop-up; + minus, for Show Less): account, calendar, caution, chat, check, checkbox, checkbox-checked, close, close-small, credit-card, dashboard, data, delete, devices, document, dollar-sign, email, error, help, home, in-process, information, location, lock, notification, orders, phone (review change, not in Figma), plus, rating-hollow, review, schedule, search, service, shield, star, success, tasks, users, visibility. Colour = currentColor.
+- **Icon** `{ name: IconName, size?: 16|20|24|28|36, label? }` — icons (review change: + print, for the document pop-up; + minus, for Show Less; + flag, for a Deadline): account, calendar, caution, chat, check, checkbox, checkbox-checked, close, close-small, credit-card, dashboard, data, delete, devices, document, dollar-sign, email, error, help, home, in-process, information, location, lock, notification, orders, phone (review change, not in Figma), plus, rating-hollow, review, schedule, search, service, shield, star, success, tasks, users, visibility. Colour = currentColor.
 - **Logo** `{ type?: 'horizontal'|'symbol', color?: 'auto'|'light'|'dark'|'mono', height?, fill? }` (fill: full width of the parent, e.g. the side nav column)
 
 ## Forms

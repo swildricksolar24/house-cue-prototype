@@ -13,6 +13,10 @@
 .hc-rq-who .hc-option-card:disabled { opacity: 0.55; cursor: not-allowed; }
 .hc-rq-vendors { display: flex; flex-direction: column; gap: var(--hc-space-3); outline: none; }
 .hc-rq-vendors > p { margin: 0; }
+/* Edit Request: the vendors who have it, and where their quote is */
+.hc-rq-asked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--hc-border); border-radius: var(--hc-radius-md); }
+.hc-rq-asked li { display: flex; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-2) var(--hc-space-3); }
+.hc-rq-asked li + li { border-top: 1px solid var(--hc-border); }
 .hc-rq-more { align-self: flex-start; }
 
 /* The tip under the summary, by the buttons */

@@ -10,7 +10,8 @@ import { projectRefOf, quoteRefOf } from './_record-refs';
 import { listJoin } from '../../format';
 import { prosForKinds, prosForWork, type Outreach } from './_finding-pros';
 import { quotesDueText, requestHomeTimes } from './_owner-jobs';
-import { PROS } from './_find-pro-views';
+import { favorites, HIRED, PROS } from './_find-pro-views';
+import { isNewUser } from '../../prototype/newUser';
 import { adviceFor } from './_quote-advice';
 import type { TaskLink } from './_tasks';
 
@@ -36,6 +37,7 @@ export const PHASES = ['Booked', 'Work', 'Verify', 'Paid'] as const;
 const QUOTE_STAGES: Stage[] = ['approval', 'waiting-tenant', 'quoting', 'quotes-ready'];
 
 export type QuoteState = 'in' | 'waiting' | 'chosen' | 'not-chosen' | 'declined';
+export type AskedBy = 'you' | 'agent' | 'recommended';
 export type Trust = {
   license: boolean;
   licenseNo?: string;
@@ -63,6 +65,10 @@ export type ProjectQuote = {
   nearbyJobs?: number;
   /** How many jobs this pro has done for you */
   jobsWithYou: number;
+  /** Who picked them: you, your agent, or you recommended them to HouseCue */
+  askedBy: AskedBy;
+  /** When they were asked ("Nov 15"; unset = with the request) */
+  asked?: string;
   trust: Trust;
   lines: { label: string; amount: number }[];
   includes: string[];
@@ -215,9 +221,20 @@ const PRO_FACTS: Record<string, ProFacts> = {
 };
 const TRADE_OF: Record<string, string> = { HVAC: 'Heating and cooling' };
 
-/** Every past or current job a pro has done for the homeowner (the sample jobs' pros), for "Jobs with you" */
-const jobsWithYou = (pro: string) =>
-  [...OTHER_JOBS.filter((j) => j.stage === 'done').map((j) => j.facts.find(([l]) => l === 'Pro')?.[1]), ...OWNER_PAST_JOBS.map((j) => j.vendor)].filter((v) => v === pro).length;
+/** Every job a pro has finished for the homeowner (the sample jobs' and Pros You've Hired), newest first; none for a new one */
+export const jobsDoneBy = (pro: string): { title: string; when: string }[] =>
+  isNewUser('homeowner')
+    ? []
+    : [
+        ...HIRED.filter((h) => !h.active && PROS[h.pro].name === pro).map((h) => ({ title: h.work, when: h.when })),
+        ...OTHER_JOBS.filter((j) => j.stage === 'done' && j.facts.find(([l]) => l === 'Pro')?.[1] === pro).map((j) => ({ title: j.title, when: j.when.replace(/^\w+ (?=[A-Z])/, '') })),
+        ...OWNER_PAST_JOBS.filter((j) => j.vendor === pro).map((j) => ({ title: j.title, when: j.next.replace(/^\w+ (?=[A-Z])/, '') })),
+      ];
+const jobsWithYou = (pro: string) => jobsDoneBy(pro).length;
+/** One of your favorites (Find a Pro) */
+export const isFavorite = (pro: string) => !isNewUser('homeowner') && favorites().some((id) => PROS[id]?.name === pro);
+/** On a sample request, the ones you'd know are the ones you picked */
+const likelyBy = (pro: string): AskedBy => (jobsWithYou(pro) || isFavorite(pro) ? 'you' : 'agent');
 
 function trustOf(pro: string, tier: QuoteTier): Trust {
   const f: Partial<Trust> = PRO_FACTS[pro]?.trust ?? {};
@@ -298,9 +315,11 @@ function linesFor(price: number, trade: string): { label: string; amount: number
   ];
 }
 
-function makeQuote(projectId: string, pro: string, status: QuoteState, price: number | undefined, opts: { tier?: QuoteTier; earliest?: string; validUntil?: string; note?: string; trade?: string } = {}): ProjectQuote {
+function makeQuote(projectId: string, pro: string, status: QuoteState, price: number | undefined, opts: { tier?: QuoteTier; earliest?: string; validUntil?: string; note?: string; trade?: string; askedBy?: AskedBy; asked?: string } = {}): ProjectQuote {
   const d = proDetails(pro);
-  const tier = opts.tier ?? d.tier;
+  // Joined because you recommended them: no HouseCue rating yet
+  const isNew = opts.askedBy === 'recommended';
+  const tier = isNew ? 'Provisional' : (opts.tier ?? d.tier);
   const trade = opts.trade ?? d.trade;
   const cover = coverFor(trade);
   const months = tier === 'Preferred' ? 12 : tier === 'Approved' ? 6 : 3;
@@ -315,12 +334,14 @@ function makeQuote(projectId: string, pro: string, status: QuoteState, price: nu
     inNetwork: d.inNetwork,
     earliest: notPast(opts.earliest),
     validUntil: opts.validUntil,
-    rating: d.rating,
-    reviews: d.reviews,
+    rating: isNew ? undefined : d.rating,
+    reviews: isNew ? undefined : d.reviews,
     city: d.city,
     nearbyJobs: PRO_FACTS[pro]?.nearby,
     jobsWithYou: d.jobsWithYou,
-    trust: tier === opts.tier ? trustOf(pro, tier) : d.trust,
+    askedBy: opts.askedBy ?? likelyBy(pro),
+    asked: opts.asked,
+    trust: tier === d.tier ? d.trust : trustOf(pro, tier),
     lines: price ? linesFor(price, trade) : [],
     includes: cover.includes,
     excludes: hash(pro) % 3 === 0 ? [...cover.excludes, 'After-hours visits'] : cover.excludes,
@@ -464,6 +485,8 @@ function fromQuote(r: QuoteRequest): Base {
 
 /** The kinds of work picked on the request (not Other) */
 const kindsOf = (j?: OwnerJob) => (j?.kinds ?? (j?.category ? [j.category] : [])).filter((k) => k !== 'Other');
+/** What the request said when it was sent: changing it later doesn't change who was asked */
+const sentAs = (j: OwnerJob) => j.sentAs ?? { title: j.title, item: j.item, kinds: kindsOf(j) };
 
 /** Saved from Request Quotes: finding pros (the Agent's outreach) or booked */
 function fromSaved(j: OwnerJob): Base {
@@ -472,7 +495,8 @@ function fromSaved(j: OwnerJob): Base {
   // Who's asked: the vendors you ticked, then (your agent handling it) new ones in this kind of work for the rest of the
   // quotes you wanted; about half have answered. A request with no number asks the agent's usual list
   const kinds = kindsOf(j);
-  const usual = prosForKinds(`${j.title} ${j.item}`, j.task ?? null, kinds).outreach;
+  const sent = sentAs(j);
+  const usual = prosForKinds(`${sent.title} ${sent.item}`, j.task ?? null, sent.kinds).outreach;
   const picked = j.askPros ?? [];
   const more = usual.filter((o) => !picked.includes(o.name)).slice(0, !j.howMany ? 0 : Math.max(0, j.howMany - picked.length));
   const total = picked.length + more.length;
@@ -488,7 +512,7 @@ function fromSaved(j: OwnerJob): Base {
   const selfRun = j.agent === false;
   const attached = [j.photos?.length && `${j.photos.length} photo${j.photos.length === 1 ? '' : 's'}`, j.video && '1 video', j.sound && '1 sound'].filter(Boolean).join(', ');
   const fromOutreach = asked.map((o) =>
-    makeQuote(j.id, o.name, o.status === 'Quoted' ? 'in' : 'waiting', o.quote?.price, { earliest: o.quote?.earliest, validUntil: 'Nov 30', trade: o.trade === 'hvac' || !o.trade ? undefined : o.trade, note: o.why }),
+    makeQuote(j.id, o.name, o.status === 'Quoted' ? 'in' : 'waiting', o.quote?.price, { earliest: o.quote?.earliest, validUntil: 'Nov 30', trade: o.trade === 'hvac' || !o.trade ? undefined : o.trade, note: o.why, askedBy: selfRun || picked.includes(o.name) ? 'you' : 'agent' }),
   );
   return {
     id: j.id,
@@ -552,20 +576,16 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     next = 'Your agent is asking 3 pros near you';
     if (!quotes.length) quotes = prosForWork(b.title, null).outreach.slice(0, 3).map((o) => makeQuote(b.id, o.name, 'waiting', undefined, { trade: b.details.category }));
   }
-  // Get More Quotes asks pros in the work's own trade
-  if (mine.moreQuotes) {
-    const { outreach, morePros } = prosForKinds(b.title, null, kindsOf(b.request));
-    const extra = [...(b.request?.howMany ? outreach : []), ...morePros, ...outreach].map((o) => o.name).filter((n) => !quotes.some((q) => q.pro === n));
-    quotes = [...quotes, ...extra.slice(0, mine.moreQuotes).map((p) => makeQuote(b.id, p, 'waiting', undefined, { trade: kindsOf(b.request)[0] ?? b.details.category }))];
-  }
-  if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined, { trade: kindsOf(b.request)[0] ?? b.details.category }))];
-  if (mine.arrived) {
+  if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined, { trade: [proDetails(p.name).trade].find((t) => t !== 'Home services') ?? kindsOf(b.request)[0] ?? b.details.category, askedBy: p.by ?? 'you', asked: 'Today' }))];
+  // One you recommended is asked once they've joined
+  quotes = [...quotes, ...(mine.recommended ?? []).filter((r) => r.joined).map((r) => makeQuote(b.id, r.name, 'waiting', undefined, { trade: r.trade, askedBy: 'recommended', asked: 'Today' }))];
+  if (mine.came?.length) {
     const mid = adviceFor(b.title, b.details.description).range;
-    quotes = quotes.map((q) => (q.status === 'waiting' ? { ...makeQuote(b.id, q.pro, 'in', mid[0] + (hash(q.pro) % (mid[1] - mid[0])), { earliest: 'Fri, Nov 21', validUntil: 'Nov 30', trade: q.trade }) } : q));
+    quotes = quotes.map((q) => (q.status === 'waiting' && mine.came!.includes(q.pro) ? { ...makeQuote(b.id, q.pro, 'in', mid[0] + (hash(q.pro) % (mid[1] - mid[0])), { earliest: 'Fri, Nov 21', validUntil: 'Nov 30', trade: q.trade, askedBy: q.askedBy, asked: q.asked }) } : q));
   }
   quotes = quotes.map((q) => (mine.declinedQuotes?.includes(q.pro) && q.status === 'in' ? { ...q, status: 'declined' as const } : q));
   // Ready once every pro asked has answered, or the sample says so; back to waiting when no quote is left
-  if (stage === 'quoting' && mine.arrived) stage = 'quotes-ready';
+  if (stage === 'quoting' && mine.came?.length) stage = 'quotes-ready';
   if (stage === 'quotes-ready' && !quotes.some((q) => q.status === 'in' || q.status === 'chosen') && !mine.chosen) stage = 'quoting';
   if (QUOTE_STAGES.includes(stage) && !mine.chosen) vendor = undefined;
   if (mine.chosen) {
@@ -738,7 +758,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     description: b.details.description,
     room: b.details.room,
     category: b.details.category,
-    priority: /leak|no hot|won’t lock|not cooling|warm air/i.test(`${b.title} ${b.details.description}`) ? 'High' : 'Normal',
+    priority: b.request?.priority ?? (/leak|no hot|won’t lock|not cooling|warm air/i.test(`${b.title} ${b.details.description}`) ? 'High' : 'Normal'),
     reported: b.details.reported,
     needBy: b.needBy,
     triage: b.triage,
@@ -781,6 +801,21 @@ function parseLabel(s?: string): Date | null {
   if (!m) return null;
   return new Date(Date.UTC(m[3] ? Number(m[3]) : 2026, MONTHS.indexOf(m[1]), Number(m[2])));
 }
+/** How many days ago a request was made ("Nov 15", "2 days ago", "Today, 8:15 AM"); null when it isn't a date */
+export function daysOld(reported: string): number | null {
+  if (/^today|hours? ago/i.test(reported)) return 0;
+  if (/^yesterday/i.test(reported)) return 1;
+  const ago = reported.match(/^(\d+) days? ago/);
+  if (ago) return Number(ago[1]);
+  const d = parseLabel(reported);
+  const n = d ? Math.round((Date.UTC(2026, 10, 18) - d.getTime()) / 86_400_000) : -1;
+  return n < 0 ? null : n;
+}
+/** "3 days old", "New today" */
+export const ageText = (reported: string) => {
+  const n = daysOld(reported);
+  return n === null ? '' : n === 0 ? 'New today' : `${n} day${n === 1 ? '' : 's'} old`;
+};
 function shiftLabel(s: string | undefined, days: number, year = false): string {
   const d = parseLabel(s) ?? new Date(Date.UTC(2026, 10, 18));
   d.setUTCDate(d.getUTCDate() + days);

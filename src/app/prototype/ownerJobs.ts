@@ -56,6 +56,10 @@ export type OwnerJob = {
   /** Review change (simpler Request Quotes): the kind of work, what matters most (at least 3 of QUOTE_FACTORS, in order;
    *  vendors see them), what it's linked to, a budget, what to know before a visit, and notes and files (readExtras) */
   category?: string;
+  /** Review change: how soon it matters; vendors see it */
+  priority?: 'High' | 'Normal' | 'Low';
+  /** Set when a sent request is changed: what it said when it went out, which is who was asked (the vendors stay the same) */
+  sentAs?: { title: string; item: string; kinds: string[] };
   /** Review change: every kind of work it needs (`category` is the first), and which of them HouseCue suggested from the words */
   kinds?: string[];
   suggestedKinds?: string[];

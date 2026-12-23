@@ -1,0 +1,61 @@
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { Button } from '../../components/Button/Button';
+import { usePrototype } from '../prototype/PrototypeContext';
+import './Flyout.css';
+
+/**
+ * Review change: a panel that slides in from the right over the page (a sheet on the phone), to look something up without
+ * leaving: a pro's profile or a quote in full (_pro-flyout.tsx). With more than one, the round arrows at the top, or ← and →,
+ * go through them. Esc, × or a click on the page closes it, and focus goes back to what opened it. `at` counts from 0.
+ */
+export function Flyout({ label, title, at = 0, of = 1, noun, onMove, footer, onClose, children }: { label: string; title: ReactNode; at?: number; of?: number; /** "pro": what the arrows go through */ noun?: string; onMove?: (to: number) => void; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
+  const mobile = usePrototype().device === 'mobile';
+  const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    panel.current?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
+  }, []);
+  // The next one starts at its top
+  useEffect(() => {
+    body.current?.scrollTo({ top: 0 });
+  }, [at]);
+  const move = (by: number) => onMove?.((at + by + of) % of);
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') return (e.stopPropagation(), onClose());
+    if (of > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !(e.target as HTMLElement).closest('input, textarea, select')) {
+      e.preventDefault();
+      move(e.key === 'ArrowLeft' ? -1 : 1);
+    }
+    if (e.key === 'Tab' && panel.current) {
+      const els = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input')];
+      const i = els.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey ? i <= 0 : i === els.length - 1) (e.preventDefault(), els[e.shiftKey ? els.length - 1 : 0]?.focus());
+    }
+  };
+  return (
+    <div className={`hc-flyout${mobile ? ' hc-flyout--mobile' : ''}`} onKeyDown={onKeyDown}>
+      <button type="button" className="hc-flyout__scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
+      <div ref={panel} className="hc-flyout__panel" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+        <div className="hc-flyout__bar">
+          <span className="hc-medium-semibold">{title}</span>
+          {of > 1 && (
+            <span className="hc-flyout__move">
+              <Button variant="secondary" size="small" icon="arrow-back" aria-label={`Previous ${noun ?? ''}`.trim()} title="Previous" onClick={() => move(-1)} />
+              <span className="hc-small" aria-live="polite">
+                {at + 1} of {of}
+              </span>
+              <Button variant="secondary" size="small" icon="arrow-back" className="hc-flyout__next" aria-label={`Next ${noun ?? ''}`.trim()} title="Next" onClick={() => move(1)} />
+            </span>
+          )}
+          <Button variant="tertiary" size="small" icon="close-small" aria-label="Close" title="Close" onClick={onClose} />
+        </div>
+        <div ref={body} className="hc-flyout__body">
+          {children}
+        </div>
+        {footer && <div className="hc-flyout__foot">{footer}</div>}
+      </div>
+    </div>
+  );
+}

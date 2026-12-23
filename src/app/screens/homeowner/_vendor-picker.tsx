@@ -58,7 +58,22 @@ export function vendorDirectory(fresh: boolean): VendorInfo[] {
     const { outreach, morePros } = prosForWork('', null, c);
     for (const o of [...outreach, ...morePros]) add(o.name, c);
   }
-  return [...kinds].map(([name, found]) => {
+  return [...kinds].map(([name, found]) => factsOf(name, found, favs.has(name), known.some((k) => k.name === name && k.note === 'Worked with you')));
+}
+
+/** One vendor's facts, whether or not they're in the directory (a quote's page: Who Was Asked and the pro's profile) */
+export const vendorFacts = (name: string, trade: string, fresh: boolean): VendorInfo => {
+  const known = knownVendors(fresh);
+  return factsOf(name, categoryOf(trade) || trade, !fresh && favorites().some((id) => PROS[id]?.name === name), known.some((k) => k.name === name && k.note === 'Worked with you'));
+};
+/** The vendors your agent would ask next: this kind of work, best for what matters most, none asked already */
+export const bestVendors = (fresh: boolean, kinds: string[], top: string[], exclude: string[], n: number): VendorInfo[] =>
+  vendorDirectory(fresh)
+    .filter((x) => (!kinds.length || kinds.includes(x.kind)) && !exclude.includes(x.name))
+    .sort((a, b) => score(b, top) - score(a, top))
+    .slice(0, n);
+
+function factsOf(name: string, found: string, favorite: boolean, worked: boolean): VendorInfo {
     const kind = found === 'Heating and cooling' ? 'HVAC' : [...WORK_KINDS, OTHER].includes(found) ? found : OTHER;
     const p = proDetails(name);
     const listed = DIRECTORY.find((x) => x.name === name);
@@ -79,10 +94,9 @@ export function vendorDirectory(fresh: boolean): VendorInfo[] {
       fast: p.tier === 'Preferred',
       replies: p.replies,
       languages: listed?.languages ?? 'English',
-      favorite: favs.has(name),
-      worked: known.some((k) => k.name === name && k.note === 'Worked with you'),
+      favorite,
+      worked,
     };
-  });
 }
 
 type Sort = 'best' | 'near' | 'rating' | 'price';
@@ -127,7 +141,7 @@ const score = (x: VendorInfo, top: string[]) => {
   );
 };
 
-export function VendorPicker({ fresh, kinds, top, ticked, onToggle }: { fresh: boolean; /** The request's kinds of work: what it shows first */ kinds: string[]; /** What Matters Most, in order */ top: string[]; ticked: string[]; onToggle: (name: string) => void }) {
+export function VendorPicker({ fresh, kinds, top, ticked, exclude = [], onToggle }: { fresh: boolean; /** Already asked: not listed */ exclude?: string[]; /** The request's kinds of work: what it shows first */ kinds: string[]; /** What Matters Most, in order */ top: string[]; ticked: string[]; onToggle: (name: string) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   // Review change: one or more kinds of work (was one, in a drop-down). null = the request's own kinds; none = all kinds
@@ -140,7 +154,8 @@ export function VendorPicker({ fresh, kinds, top, ticked, onToggle }: { fresh: b
   const [musts, setMusts] = useState<string[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
-  const all = useMemo(() => vendorDirectory(fresh), [fresh, open]);
+  const everyone = useMemo(() => vendorDirectory(fresh), [fresh, open]);
+  const all = everyone.filter((x) => !exclude.includes(x.name));
 
   useEffect(() => {
     if (!open) return;

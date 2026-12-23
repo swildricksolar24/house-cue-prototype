@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { homeTimesText } from './_owner-jobs';
+import { homeTimesText, quotesDueText } from './_owner-jobs';
 import { homeItemsFor } from './_items';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
@@ -66,20 +66,30 @@ export function switchTo(params: URLSearchParams, page: 'quote' | 'project', ext
 }
 
 /** The project or request with what you changed in Edit on top */
-export const withEdit = (raw: Project, edit?: ProjectEdit): Project =>
-  edit
-    ? {
-        ...raw,
-        title: edit.title || raw.title,
-        description: edit.description ?? raw.description,
-        room: edit.room !== undefined ? edit.room || '—' : raw.room,
-        category: edit.category || raw.category,
-        priority: edit.priority ?? raw.priority,
-        needBy: edit.needBy || raw.needBy,
-        budget: edit.budget || raw.budget,
-        homeTimes: edit.homeTimes !== undefined ? homeTimesText(edit.homeTimes) : raw.homeTimes,
-      }
-    : raw;
+export function withEdit(raw: Project, edit?: ProjectEdit): Project {
+  if (!edit) return raw;
+  const r = edit.request;
+  const mine = (n: number, id: string, label: string, video?: boolean) => Array.from({ length: n }, (_, i) => ({ id: `${id}${i}`, label: `Your ${label} ${i + 1}`, phase: 'Reported' as const, by: 'You', video }));
+  return {
+    ...raw,
+    title: edit.title || raw.title,
+    description: edit.description ?? raw.description,
+    room: edit.room !== undefined ? edit.room || '—' : raw.room,
+    category: edit.category || raw.category,
+    priority: edit.priority ?? raw.priority,
+    // '' is one you took off
+    needBy: edit.needBy !== undefined ? edit.needBy || undefined : raw.needBy,
+    budget: edit.budget !== undefined ? edit.budget || undefined : raw.budget,
+    extras: edit.extras ?? raw.extras,
+    priorities: r?.priorities ?? raw.priorities,
+    links: (r?.links as Project['links'] | undefined) ?? raw.links,
+    visitNotes: r?.visitNotes !== undefined ? r.visitNotes || undefined : raw.visitNotes,
+    selfRun: r?.agent !== undefined ? !r.agent : raw.selfRun,
+    quotesDue: r?.quoteWindow !== undefined ? quotesDueText({ quoteWindow: r.quoteWindow, quoteWithin: r.quoteWithin }) : raw.quotesDue,
+    photos: r?.photos ? [...mine(r.photos.length, 'r', 'photo'), ...mine(r.video ? 1 : 0, 'rv', 'video', true), ...raw.photos.filter((ph) => ph.phase !== 'Reported' || ph.id === 'mine')] : raw.photos,
+    homeTimes: edit.homeTimes !== undefined ? homeTimesText(edit.homeTimes) : raw.homeTimes,
+  };
+}
 
 /* ---------------- Small helpers ---------------- */
 
@@ -196,18 +206,21 @@ export const slotsFor = (q: ProjectQuote) => {
 
 /* ---------------- The top of the page ---------------- */
 
-export type StripItem = [icon: IconName, label: string, value: string, sub?: string];
+export type StripItem = [icon: IconName, label: string, value: string, sub?: string, /** Changed right here: what its pencil says and does */ change?: { label: string; onClick: () => void }];
 export function Strip({ items, mobile }: { items: StripItem[]; mobile: boolean }) {
   return (
     <ul className={mobile ? 'hc-proj-strip hc-proj-strip--mobile' : 'hc-proj-strip'} aria-label="At a glance">
-      {items.map(([icon, label, value, sub]) => (
+      {items.map(([icon, label, value, sub, change]) => (
         <li key={label} className="hc-proj-strip__item">
           <span className="hc-proj-strip__icon" aria-hidden>
             <Icon name={icon} size={20} />
           </span>
           <span className="hc-proj-strip__text">
             <span className="hc-small hc-muted">{label}</span>
-            <span className="hc-medium-semibold">{value}</span>
+            <span className={change ? 'hc-medium-semibold hc-proj-strip__value' : 'hc-medium-semibold'}>
+              {value}
+              {change && <Button variant="tertiary" size="small" icon="edit" aria-label={change.label} title={change.label} className="hc-proj-pencil" onClick={change.onClick} />}
+            </span>
             {sub && <span className="hc-small hc-muted">{sub}</span>}
           </span>
         </li>
@@ -241,11 +254,13 @@ export function Steps({ label, steps, at, finished, mobile }: { label: string; s
 
 export type NextButton = { label: string; onClick: () => void };
 export type Next = { icon: IconName; title: string; body: ReactNode; main?: NextButton; second?: NextButton; tone: 'action' | 'wait' | 'done' | 'problem' };
-/** The one thing to do now. On the phone the main button is the page's bottom button, so the card leaves it out. */
-export function NextCard({ next, mobile, hideSecond }: { next: Next; mobile: boolean; hideSecond?: boolean }) {
+/** The one thing to do now. On the phone the main button is the page's bottom button, so the card leaves it out. `onClose` adds an ×.
+ *  The buttons sit beside the text, move under it as it narrows, then stack. */
+export function NextCard({ next, mobile, hideSecond, onClose }: { next: Next; mobile: boolean; hideSecond?: boolean; onClose?: () => void }) {
   const second = hideSecond ? undefined : next.second;
   return (
-    <section className={`hc-proj-next hc-proj-next--${next.tone}`} aria-labelledby="hc-proj-next-title">
+    <div className="hc-proj-next-wrap">
+    <section className={`hc-proj-next hc-proj-next--${next.tone}${onClose ? ' hc-proj-next--closable' : ''}`} aria-labelledby="hc-proj-next-title">
       <span className="hc-proj-next__icon" aria-hidden>
         <Icon name={next.icon} size={24} />
       </span>
@@ -266,7 +281,9 @@ export function NextCard({ next, mobile, hideSecond }: { next: Next; mobile: boo
           )}
         </div>
       )}
+      {onClose && <Button className="hc-proj-next__close" variant="tertiary" size="small" icon="close-small" aria-label="Close this step" title="Close" onClick={onClose} />}
     </section>
+    </div>
   );
 }
 
@@ -282,7 +299,7 @@ export function Field({ label, value, wide }: { label: string; value: ReactNode;
 }
 
 /** What it's about: the problem, where, how soon, the agent's note and your photos (and more fields, as children) */
-export function AboutCard({ p, title, explainer, number, extras, mobile, children, quote }: { /** On a quote's page: its appliance, never a room */ quote?: boolean; p: Project; title: string; explainer: ExplainerKey; number: string; extras?: string; mobile: boolean; children?: ReactNode }) {
+export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: Project; title: string; explainer: ExplainerKey; number: string; extras?: string; mobile: boolean }) {
   const navigate = useNavigate();
   const mine = readExtras(extras ?? p.extras);
   const reported = p.photos.filter((ph) => ph.phase === 'Reported');
@@ -299,9 +316,7 @@ export function AboutCard({ p, title, explainer, number, extras, mobile, childre
       <dl className="hc-proj-fields">
         <Field label="What’s wrong or wanted" value={p.description} wide />
         {/* A request of yours says what it's linked to instead */}
-        {quote
-          ? !p.links.length && quoteAppliance(p) && <Field label="Appliance" value={quoteAppliance(p)} />
-          : !p.links.length && p.room !== '—' && <Field label="Where" value={p.room} />}
+        {!p.links.length && p.room !== '—' && <Field label="Where" value={p.room} />}
         <Field label="Kind of work" value={p.category} />
         <Field
           label="Priority"
@@ -312,7 +327,7 @@ export function AboutCard({ p, title, explainer, number, extras, mobile, childre
           }
         />
         <Field label="Reported" value={p.reported} />
-        {children ?? (p.needBy && <Field label="Want Project Completed By" value={dayLabel(p.needBy, true)} />)}
+        {p.needBy && <Field label="Want Project Completed By" value={dayLabel(p.needBy, true)} />}
         <Field label="Property" value={propertyAddressNow()} />
         {p.homeTimes.length > 0 && <Field label="When You’re Home" value={p.homeTimes.map((h) => <span key={h} className="hc-rq-home">{h}</span>)} />}
         {p.priorities.length > 0 && (
