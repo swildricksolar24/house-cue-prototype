@@ -224,7 +224,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
                 <th key={q.id} scope="col" className={q.pro === pickName ? 'hc-proj-cmp__pick' : undefined}>
                   {q.pro === pickName && (
                     <span className="hc-proj-cmp__picktag hc-small-bold">
-                      <Icon name="agent" size={16} /> Agent’s pick
+                      <Icon name="agent" size={16} /> Agent’s Pick
                     </span>
                   )}
                   <button type="button" className="hc-medium-semibold hc-qv-name hc-focus-ring" onClick={() => onProfile(q.pro)}>

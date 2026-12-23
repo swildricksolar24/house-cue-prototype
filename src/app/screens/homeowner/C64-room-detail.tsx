@@ -32,7 +32,7 @@ import { DocumentsTable } from './_documents-table';
 import type { HistoryKind } from './_item-details';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { AddDocumentDialog } from './_c24-add-document';
-import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
+import { OWNER_STAGE_LABEL, OWNER_STAGE_TONE, shortIso } from './_owner-jobs';
 import { PageTabs } from './_page-tabs';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, itemPath, usePropertyCrumbs } from './_home-links';
@@ -432,7 +432,7 @@ export default function RoomDetail(_: ScreenProps) {
               cells: [u.for, when],
               mobileSub: [u.for, when].join(' · '),
               status: OWNER_STAGE_LABEL[u.job.stage],
-              pill: <StatusPill label={OWNER_STAGE_LABEL[u.job.stage]} tone="info" />,
+              pill: <StatusPill label={OWNER_STAGE_LABEL[u.job.stage]} tone={OWNER_STAGE_TONE[u.job.stage]} />,
               onClick: () => setRecord({ view: { kind: 'project', job: u.job, for: u.for }, itemId: items.find((i) => i.name.toLowerCase() === (u.job.item || '').toLowerCase())?.id }),
             };
           }

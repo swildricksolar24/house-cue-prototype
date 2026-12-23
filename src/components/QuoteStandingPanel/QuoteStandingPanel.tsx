@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '../Button/Button';
 import { MetricRow } from '../MetricRow/MetricRow';
+import { chipChildren } from '../chipCase';
 import './QuoteStandingPanel.css';
 
 export type QuoteStandingState = 'standing' | 'below-floor' | 'locked' | 'final-lost' | 'final-won';
@@ -81,7 +82,7 @@ export function QuoteStandingPanel({
     <section className={classes}>
       <div className="hc-quote-standing__header">
         <p className="hc-quote-standing__heading">{title ?? head.title}</p>
-        <span className={`hc-quote-standing__pill hc-quote-standing__pill--${head.tone}`}>{badge ?? head.badge}</span>
+        <span className={`hc-quote-standing__pill hc-quote-standing__pill--${head.tone}`}>{chipChildren(badge ?? head.badge)}</span>
       </div>
 
       {summary && <p className="hc-quote-standing__summary">{summary}</p>}
@@ -109,7 +110,7 @@ export function QuoteStandingPanel({
           {isLive && engagementTier && (
             <div className="hc-quote-standing__header">
               <p className="hc-quote-standing__heading">{engagementTitle}</p>
-              <span className={`hc-quote-standing__pill hc-quote-standing__pill--${tierTone[engagementTier]}`}>{engagementTier}</span>
+              <span className={`hc-quote-standing__pill hc-quote-standing__pill--${tierTone[engagementTier]}`}>{chipChildren(engagementTier)}</span>
             </div>
           )}
           {engagement.map((m, i) => (

@@ -90,3 +90,18 @@
 .hc-cq-yn--off { color: var(--hc-text-muted); }
 .hc-cq-table thead th .hc-qv-name, .hc-cq-table thead th .hc-proj-cmp__picktag { display: flex; }
 .hc-mobile-shell .hc-cq-table thead td, .hc-mobile-shell .hc-cq-table tbody th[scope='row'] { width: 112px; min-width: 112px; overflow-wrap: anywhere; }
+
+/* What homeowners say (_pro-reputation.tsx), in the flyout and on the full profile */
+.hc-rep-place { margin: 0; padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-rep-reviews { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-rep-review { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-rep-review:first-child { border-top: 0; padding-top: 0; }
+.hc-rep-review:last-child { padding-bottom: 0; }
+.hc-rep-review p { margin: 0; }
+.hc-rep-review__by { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1) var(--hc-space-2); }
+.hc-pf-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); padding-top: var(--hc-space-2); }
+.hc-flyout__body .hc-card > .hc-button--link { align-self: flex-start; margin-left: -4px; }
+/* Review themes: what people like, common complaints */
+.hc-rep-themes { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-rep-themes li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.hc-rep-latest { padding-top: var(--hc-space-3); border-top: var(--hc-hairline); }

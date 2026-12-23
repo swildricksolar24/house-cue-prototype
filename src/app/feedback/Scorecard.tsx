@@ -9,19 +9,21 @@ import './feedback.css';
  * the pro sees the same numbers on Reviews and performance (V19), with Where to Improve.
  */
 
-function Bar({ m }: { m: Metric }) {
+function Bar({ m, average }: { m: Metric; average?: number }) {
   return (
     <li className="hc-score__row">
       <span className="hc-small">{m.label}</span>
-      <span className="hc-small hc-score__value">{m.share}%</span>
+      <span className="hc-small hc-score__value">{m.share}%{average !== undefined && <span className="hc-visually-hidden">, average {average}%</span>}</span>
       <span className="hc-score__track" aria-hidden>
         <span className="hc-score__fill" style={{ width: `${m.share}%` }} />
+        {average !== undefined && <span className="hc-score__avg" style={{ left: `${average}%` }} />}
       </span>
     </li>
   );
 }
 
-export function Scorecard({ score }: { score: Score }) {
+/** `average`: what pros like this one usually get, by question, marked on each bar; `averageLabel` says who that is */
+export function Scorecard({ score, average, averageLabel }: { score: Score; average?: Record<string, number>; averageLabel?: string }) {
   const again = score.metrics.find((m) => m.key === 'again');
   return (
     <div className="hc-score">
@@ -30,6 +32,11 @@ export function Scorecard({ score }: { score: Score }) {
         <StatTile label="Usual First Reply" value={score.reply} />
         <StatTile label="Usual Wait for a Quote" value={score.quote} />
       </div>
+      {averageLabel && (
+        <p className="hc-small hc-muted hc-score__legend">
+          <span aria-hidden /> {averageLabel}
+        </p>
+      )}
       <div className="hc-score__groups">
         {SECTIONS.filter((s) => s.id !== 'again').map((s) => (
           <div key={s.id} className="hc-score__group">
@@ -38,7 +45,7 @@ export function Scorecard({ score }: { score: Score }) {
               {score.metrics
                 .filter((m) => m.section === s.id)
                 .map((m) => (
-                  <Bar key={m.key} m={m} />
+                  <Bar key={m.key} m={m} average={average?.[m.key]} />
                 ))}
             </ul>
           </div>

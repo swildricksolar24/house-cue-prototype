@@ -6,6 +6,7 @@ import { StatusPill, type StatusTone } from '../../../components/StatusPill/Stat
 import { plural } from '../../format';
 import { useNewUser } from '../../prototype/newUser';
 import { ExplainedTitle } from '../../shells/Explainer';
+import { favoritesChanged } from './_find-pro-views';
 import { daysOld, isFavorite, projectMoney as money, type AskedBy, type Project, type ProjectQuote } from './_project-data';
 import { initials } from './_project-parts';
 import type { RecommendedPro } from './_project-state';
@@ -33,12 +34,12 @@ const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >
 export const hasOpened = (q: ProjectQuote, reported: string) => q.status !== 'waiting' || (daysOld(q.asked ?? reported) !== 0 && hash(q.id) % 3 !== 0);
 
 /** Who picked them, and whether you've used them before */
-export function ProTags({ q }: { q: ProjectQuote }) {
+export function ProTags({ q, favorite = true }: { q: ProjectQuote; /** false where there's a Favorite button */ favorite?: boolean }) {
   return (
     <span className="hc-qv-tags">
       <StatusPill label={ASKED_BY[q.askedBy]} tone={q.askedBy === 'agent' ? 'info' : 'success'} />
       <StatusPill label={q.jobsWithYou ? `Used before · ${plural(q.jobsWithYou, 'job')}` : 'New to you'} tone="neutral" />
-      {isFavorite(q.pro) && <StatusPill label="Favorite" tone="neutral" />}
+      {favorite && isFavorite(q.pro) && <StatusPill label="Favorite" tone="neutral" />}
     </span>
   );
 }
@@ -50,6 +51,7 @@ export const inOrder = (quotes: ProjectQuote[]) => [...quotes].sort((a, b) => OR
 
 export function VendorsCard({ p, mobile, open, asked, estimates, onOpen, onReview, onNudge, onMore, onRecommend }: { p: Project; mobile: boolean; /** It can still change */ open: boolean; asked: boolean; estimates: Record<string, string>; onOpen: (name: string) => void; onReview: (name: string) => void; onNudge: (names: string[]) => void; onMore: () => void; onRecommend: () => void }) {
   const fresh = useNewUser() === 'homeowner';
+  favoritesChanged.useChanges();
   const nudged = p.mine.nudged ?? [];
   const joining = (p.mine.recommended ?? []).filter((r) => !r.joined);
   const list = asked ? inOrder(p.quotes) : [];

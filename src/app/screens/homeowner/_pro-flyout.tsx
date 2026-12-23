@@ -2,13 +2,14 @@ import { useEffect, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
-import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { listJoin } from '../../format';
 import { useNewUser } from '../../prototype/newUser';
 import { Flyout } from '../../shells/Flyout';
+import { FavoriteButton } from './_find-pro-views';
+import { GoogleLine, HomeownerScore, ProReviews, ReviewThemes } from './_pro-reputation';
 import { jobsDoneBy, proDetails, projectMoney as money, type Project, type ProjectQuote } from './_project-data';
-import { checksFor, Field, initials, TrustRow, whenRank } from './_project-parts';
+import { checksFor, ContactFields, Field, initials, TrustRow, whenRank } from './_project-parts';
 import type { RecommendedPro } from './_project-state';
 import { adviceFor } from './_quote-advice';
 import { factsLine, ProTags, quoteWord } from './_quote-vendors';
@@ -17,7 +18,9 @@ import './_quote-page.css';
 
 /**
  * Review change (quote page): a pro's profile, or their quote in full, in a flyout over the quote's page (shells/Flyout.tsx).
- * The arrows go through the pros who were asked, or the quotes that are in. The profile leads to the quote and back.
+ * The arrows go through the pros who were asked, or the quotes that are in. The profile leads to the quote and back. It's
+ * for deciding, the company first (about and how to reach them, what HouseCue checked), then what homeowners said and what
+ * reviews come down to; View Full Profile (C15) has the rest.
  */
 
 /* ---------- what a quote says, in words (also Compare's cards and table) ---------- */
@@ -71,19 +74,6 @@ export function factorText(factor: string, q: ProjectQuote, all: ProjectQuote[])
   }
 }
 
-/* ---------- sample profile text ---------- */
-
-const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const PRAISE = ['Explains the problem before starting', 'Shows up on time', 'Leaves the place clean', 'Clear prices with no surprises', 'Sends photos of the work', 'Friendly, patient techs', 'Comes back quickly if something isn’t right'];
-const GRUMBLES = ['Can be booked up in the busy season', 'Arrival windows are wide', 'Phone calls can go to voicemail'];
-const REVIEWS = [
-  ['Did what the quote said, for the price it said.', 'A homeowner in Tempe', 'Oct 2026'],
-  ['Walked me through what was wrong and what could wait.', 'A homeowner in Mesa', 'Sep 2026'],
-  ['Second time using them. Same good work.', 'A homeowner in Phoenix', 'Aug 2026'],
-  ['Quick, tidy, and texted when they were on the way.', 'A homeowner in Scottsdale', 'Jul 2026'],
-];
-const some = <T,>(list: T[], seed: string, n: number) => Array.from({ length: n }, (_, i) => list[(hash(seed) + i * 2) % list.length]);
-
 /** Why they were asked, in a sentence */
 function whyAsked(p: Project, q: ProjectQuote, f: VendorInfo): string {
   if (q.askedBy === 'recommended') return 'You recommended them to HouseCue. They joined, and this is their first request.';
@@ -122,7 +112,7 @@ export type QuoteActions = {
 };
 
 /** The profile of a pro who was asked, or one you recommended who hasn't joined yet */
-export function ProFlyout({ p, names, name, actions, onName, onReview, onNudge, onClose }: { p: Project; /** The pros to go through, in the list's order */ names: string[]; name: string; actions: QuoteActions; onName: (name: string) => void; onReview: (name: string) => void; onNudge: (names: string[]) => void; onClose: () => void }) {
+export function ProFlyout({ p, names, name, actions, onName, onReview, onFull, onNudge, onClose }: { p: Project; /** The pros to go through, in the list's order */ names: string[]; name: string; actions: QuoteActions; onName: (name: string) => void; onReview: (name: string) => void; /** Their full profile, a page (C15) */ onFull: (name: string) => void; onNudge: (names: string[]) => void; onClose: () => void }) {
   const fresh = useNewUser() === 'homeowner';
   const q = p.quotes.find((x) => x.pro === name);
   const joining = !q ? p.mine.recommended?.find((r) => r.name === name) : undefined;
@@ -146,7 +136,7 @@ export function ProFlyout({ p, names, name, actions, onName, onReview, onNudge, 
   ) : undefined;
   return (
     <Flyout label={`${name}, pro profile`} title="Pro Profile" noun="pro" at={at} of={names.length} onMove={(i) => onName(names[i])} footer={footer} onClose={onClose}>
-      {joining ? <Joining p={p} r={joining} /> : q && <Profile p={p} q={q} fresh={fresh} over={!actions.open} onReview={onReview} />}
+      {joining ? <Joining p={p} r={joining} /> : q && <Profile p={p} q={q} fresh={fresh} over={!actions.open} onReview={onReview} onFull={onFull} />}
     </Flyout>
   );
 }
@@ -175,7 +165,7 @@ function Joining({ p, r }: { p: Project; r: RecommendedPro }) {
   );
 }
 
-function Profile({ p, q, fresh, over, onReview }: { p: Project; q: ProjectQuote; fresh: boolean; over: boolean; onReview: (name: string) => void }) {
+function Profile({ p, q, fresh, over, onReview, onFull }: { p: Project; q: ProjectQuote; fresh: boolean; over: boolean; onReview: (name: string) => void; onFull: (name: string) => void }) {
   const f = vendorFacts(q.pro, q.trade, fresh);
   const d = proDetails(q.pro);
   const isNew = q.askedBy === 'recommended';
@@ -183,7 +173,6 @@ function Profile({ p, q, fresh, over, onReview }: { p: Project; q: ProjectQuote;
   const word = quoteWord(q, over);
   const quoted = !!q.price && q.status !== 'waiting';
   const live = liveQuotes(p);
-  const [review] = some(REVIEWS, q.pro, 1);
   return (
     <>
       <div className="hc-pf-head">
@@ -193,7 +182,13 @@ function Profile({ p, q, fresh, over, onReview }: { p: Project; q: ProjectQuote;
         <div>
           <h2 className="hc-h4">{q.pro}</h2>
           <p className="hc-small hc-muted">{factsLine(q, f)}</p>
-          <ProTags q={q} />
+          <ProTags q={q} favorite={false} />
+          <div className="hc-pf-actions">
+            <FavoriteButton pro={{ name: q.pro, trade: q.trade, rating: q.rating ?? 0, reviews: q.reviews ?? 0 }} />
+            <Button variant="secondary" size="small" onClick={() => onFull(q.pro)}>
+              View Full Profile
+            </Button>
+          </div>
         </div>
       </div>
       <Section id="request" title="On This Request">
@@ -211,6 +206,22 @@ function Profile({ p, q, fresh, over, onReview }: { p: Project; q: ProjectQuote;
           )}
         </div>
       </Section>
+      <Section id="about" title="About">
+        <dl className="hc-proj-fields">
+          <Field label="What They Do" value={f.services} wide />
+          <ContactFields name={q.pro} given={isNew ? (p.mine.recommended?.find((r) => r.name === q.pro)?.contact ?? '') : undefined}>
+            <Field label="Based In" value={`${f.city}, ${f.miles} miles away`} />
+          </ContactFields>
+          <Field label="Prices" value={['Lower', 'About average', 'Higher'][f.price - 1]} />
+          <Field label="Replies" value={isNew ? 'New here, no history yet' : f.replies} />
+          <Field label="Emergencies" value={f.emergency ? '24/7' : 'Business hours'} />
+          <Field label="Languages" value={f.languages} />
+          <Field label="On HouseCue" value={isNew ? 'Just joined' : d.since.replace(/^On HouseCue since/, 'Since')} />
+        </dl>
+      </Section>
+      <Section id="checked" title="Checked by HouseCue">
+        <TrustRow trust={q.trust} inNetwork={q.inNetwork} />
+      </Section>
       <Section id="you" title="With You">
         {past.length ? (
           <ul className="hc-pf-past">
@@ -225,39 +236,19 @@ function Profile({ p, q, fresh, over, onReview }: { p: Project; q: ProjectQuote;
           <p className="hc-medium hc-muted">You haven’t used them before.</p>
         )}
       </Section>
-      <Section id="checked" title="Checked by HouseCue">
-        <TrustRow trust={q.trust} inNetwork={q.inNetwork} />
+      <Section id="score" title="What Homeowners Said">
+        <HomeownerScore name={q.pro} trade={q.trade} isNew={isNew} />
       </Section>
-      <Section id="people" title="What People Say">
-        {isNew ? (
-          <p className="hc-medium">No HouseCue reviews yet. Yours can be the first.</p>
-        ) : (
-          <>
-            <div className="hc-pf-tiles">
-              <StatTile label="Rating" value={`★ ${q.rating}`} meta={`${q.reviews} reviews`} />
-              <StatTile label="Would Hire Again" value={`${q.tier === 'Preferred' ? 93 + (hash(q.pro) % 5) : q.tier === 'Approved' ? 85 + (hash(q.pro) % 7) : 76 + (hash(q.pro) % 6)}%`} />
-            </div>
-            <Bullets icon="check" tone="good" items={[...new Set(some(PRAISE, q.pro, 3))]} />
-            {(q.rating ?? 5) < 4.8 && <Bullets icon="warning" tone="warn" items={some(GRUMBLES, q.pro, 1)} />}
-            <blockquote className="hc-pf-review">
-              <p className="hc-medium">“{review[0]}”</p>
-              <footer className="hc-small hc-muted">
-                {review[1]} · {review[2]}
-              </footer>
-            </blockquote>
-          </>
+      <Section id="reviews" title="Reviews">
+        {q.rating && !isNew && <GoogleLine name={q.pro} rating={q.rating} reviews={q.reviews ?? 0} />}
+        <ReviewThemes name={q.pro} trade={q.trade} isNew={isNew} />
+        {!isNew && <h4 className="hc-medium-semibold hc-rep-latest">Latest from HouseCue Homeowners</h4>}
+        <ProReviews name={q.pro} trade={q.trade} n={2} isNew={isNew} />
+        {!isNew && (
+          <Button variant="link" size="small" onClick={() => onFull(q.pro)}>
+            See More on Their Full Profile
+          </Button>
         )}
-      </Section>
-      <Section id="about" title="About">
-        <dl className="hc-proj-fields">
-          <Field label="What They Do" value={f.services} wide />
-          <Field label="Based In" value={`${f.city}, ${f.miles} miles away`} />
-          <Field label="Prices" value={['Lower', 'About average', 'Higher'][f.price - 1]} />
-          <Field label="Replies" value={isNew ? 'New here, no history yet' : f.replies} />
-          <Field label="Emergencies" value={f.emergency ? '24/7' : 'Business hours'} />
-          <Field label="Languages" value={f.languages} />
-          <Field label="On HouseCue" value={isNew ? 'Just joined' : d.since.replace(/^On HouseCue since/, 'Since')} />
-        </dl>
       </Section>
     </>
   );

@@ -17,6 +17,7 @@ import { convosForProject, reopenQuote, useMessagesChanged } from '../../message
 import { useNewUser } from '../../prototype/newUser';
 import { getOwnerJob, saveBookedJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useTenantInvite } from '../../prototype/tenantInvite';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { FormDialog } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
@@ -25,7 +26,10 @@ import { PageTabs, type PageTab } from './_page-tabs';
 import { EditProjectDialog } from './_project-dialog';
 import { getProjectEdit, useProjectEdits } from './_project-edits';
 import { DeadlineDialog, deadlineLine, shortDay, tellVendors, toldText } from './_request-changes';
-import { PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
+import { RecordSteps } from './_record-steps';
+import { tenantJobList } from './_tenant-jobs';
+import { useAllProjects } from './_tenant-jobs-list';
+import { findProjectBase, PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
 import {
   AboutCard,
   ActionsCard,
@@ -938,6 +942,24 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     }
   })();
 
+  // The Projects list's order, only the ones with a project page: not the emergency, or a DIY one that's a task. Not when it
+  // was opened from a task: that's one project, not the list
+  const { persona } = useTenantInvite();
+  const samples = tenantJobList(persona);
+  const listed = useAllProjects().filter((j) => !j.diy?.task && findProjectBase(j.id, samples));
+  const switcher = params.get('from') !== 'plan' && (
+    <RecordSteps
+      noun="project"
+      current={p.id}
+      records={listed.map((j) => ({ id: j.id, name: j.title }))}
+      onGo={(id) => {
+        const tab = params.get('tab');
+        navigate(switchTo(params, 'project', { job: id, ...(tab && { tab }) }), { replace: true });
+        window.scrollTo(0, 0);
+      }}
+    />
+  );
+
   if (mobile) {
     return (
       <MobileShell className="hc-proj-host" header={{ title: 'Project', action: pencil || undefined }} bottom={bottomMain ? <BottomActions primaryLabel={bottomMain.label} onPrimary={bottomMain.onClick} /> : undefined}>
@@ -945,6 +967,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         <div className="hc-proj-row">
           {pill}
           <span className="hc-small hc-muted">{p.ref}</span>
+          {switcher}
         </div>
         {toastEl}
         {stepper}
@@ -964,6 +987,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <h1 className="hc-h2">{p.title}</h1>
           {pencil}
           {pill}
+          {switcher}
         </div>
         {toastEl}
         {strip}

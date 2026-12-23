@@ -92,8 +92,8 @@ export default function RecommendVendor(_: ScreenProps) {
     <div className="hc-c90-segmented" role="tablist" aria-label="Who do you recommend?">
       {(
         [
-          ['jobs', isWeb ? 'A pro from my projects' : 'From my projects'],
-          ['outside', isWeb ? 'A business not on HouseCue' : 'Not on HouseCue'],
+          ['jobs', isWeb ? 'A Pro from My Projects' : 'From My Projects'],
+          ['outside', isWeb ? 'A Business Not on HouseCue' : 'Not on HouseCue'],
         ] as const
       ).map(([key, label]) => (
         <button
@@ -132,7 +132,7 @@ export default function RecommendVendor(_: ScreenProps) {
 
   const fromJobs = fresh ? (
     <p className="hc-medium hc-muted">
-      Pros you hire show up here. To recommend a business you found yourself, choose {isWeb ? 'A business not on HouseCue' : 'Not on HouseCue'}.
+      Pros you hire show up here. To recommend a business you found yourself, choose {isWeb ? 'A Business Not on HouseCue' : 'Not on HouseCue'}.
     </p>
   ) : (
     <>

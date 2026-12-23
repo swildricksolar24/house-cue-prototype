@@ -150,7 +150,7 @@ export const TOURS: Tour[] = [
         title: 'Tabs',
         text: 'Steps to do it yourself, your notes and files, and a history of everything that’s happened to it.',
       },
-      { target: '.hc-c12-pager', title: 'Next task', text: 'Move through your tasks without going back to the list.' },
+      { target: '.hc-item-steps', title: 'Next task', text: 'Move through your tasks without going back to the list.' },
     ],
   },
   {

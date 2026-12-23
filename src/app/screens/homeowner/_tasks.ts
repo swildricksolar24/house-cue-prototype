@@ -940,7 +940,8 @@ export function useTasks() {
       tone: STATUS_TONE[status],
       safety: !!base.safety,
       links,
-      project,
+      // A request that's still a draft is only a link: Request Quotes stays offered and opens it again
+      project: draft.project,
       subtasks: [],
       subtasksOpen: 0,
       // Newest first; on the same day, the latest change first (as saved)

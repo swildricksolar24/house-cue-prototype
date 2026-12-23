@@ -1,10 +1,11 @@
 import type { HTMLAttributes } from 'react';
+import { chipCase } from '../chipCase';
 import './StatusPill.css';
 
 export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 export type StatusPillProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
-  /** Free text, e.g. "Paid", "Pending review" */
+  /** Free text, e.g. "Paid", "Pending review"; shown in Title Case (chipCase.ts) */
   label: string;
   /** Defaults to the tone the "one tone per label" guidance assigns to `label` (see `toneForLabel`) */
   tone?: StatusTone;
@@ -48,7 +49,7 @@ export function StatusPill({ label, tone, className, ...props }: StatusPillProps
   const t = tone ?? toneForLabel(label);
   return (
     <span {...props} className={['hc-status-pill', `hc-status-pill--${t}`, className].filter(Boolean).join(' ')}>
-      {label}
+      {chipCase(label)}
     </span>
   );
 }

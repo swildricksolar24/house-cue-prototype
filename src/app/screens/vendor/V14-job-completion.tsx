@@ -114,7 +114,7 @@ function JobCompletion(_: ScreenProps) {
   const shadow = (
     <span className="hc-v14-shadow">
       <Icon name="visibility" size={16} />
-      Shadow mode · a person checks this
+      Shadow Mode · A Person Checks This
     </span>
   );
 

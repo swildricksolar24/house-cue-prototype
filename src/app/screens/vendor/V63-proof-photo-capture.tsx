@@ -157,7 +157,7 @@ function ProofPhotoCapture(_: ScreenProps) {
   const badge = (
     <span className="hc-v63-badge hc-small">
       <Icon name="visibility" size={16} />
-      Shadow mode · a person checks this
+      Shadow Mode · A Person Checks This
     </span>
   );
 

@@ -28,9 +28,11 @@ export function openConvoDock(chatId: string, convoId?: string | null, side: 'cu
   return true;
 }
 
+const proChat = (pro: string) => chatsFor(OWNER).find((c) => c.kind === 'pro' && c.members.some((m) => m.id === pro || partyName(m.id) === pro));
+export const hasProChat = (pro: string) => !!proChat(pro);
 /** Opens the homeowner's chat with a pro (by id or name) in the dock; false when there's no chat with them yet */
 export function openProChat(pro: string) {
-  const chat = chatsFor(OWNER).find((c) => c.kind === 'pro' && c.members.some((m) => m.id === pro || partyName(m.id) === pro));
+  const chat = proChat(pro);
   return chat ? openConvoDock(chat.id) : false;
 }
 

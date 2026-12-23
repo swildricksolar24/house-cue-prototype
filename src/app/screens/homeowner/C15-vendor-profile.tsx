@@ -1,18 +1,27 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
-import { readReviews, reviewsChanged, scoreOf, ZEPHYRLINE_SCORE, type ScoreBase } from '../../feedback/feedback';
-import { Scorecard } from '../../feedback/Scorecard';
+import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
+import { hasProChat, openProChat } from '../../messages/dockStore';
 import { useFlow } from '../../prototype/flow';
+import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
+import { openRequestQuotes } from '../../prototype/requestQuotes';
+import { useTenantInvite } from '../../prototype/tenantInvite';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { FavoriteButton } from './_find-pro-views';
+import { HomeownerScore, LEVEL, ProReviews, useThemes, type Theme } from './_pro-reputation';
+import { jobsDoneBy, proDetails, useProject } from './_project-data';
+import { ContactFields, messagePro, recordOrigin } from './_project-parts';
+import { tenantJobList } from './_tenant-jobs';
+import { vendorFacts } from './_vendor-picker';
 import './C15-vendor-profile.css';
 
 /**
@@ -26,10 +35,51 @@ import './C15-vendor-profile.css';
  * Review change (richer reviews): After the Job is what HouseCue homeowners answered when they closed out a job with
  * this pro (feedback/feedback.ts): the work, the price, how quickly they responded. A review you leave is added in.
  * The pending state is Desert Peak Cooling, the pro whose background check is still running on C14.
+ * Review change: ?pro=<name> opens any pro's own profile (it was always Zephyrline's), from My Pros, Find a Pro (&from=) or
+ * a quote's page (the quote's own address is kept, so the breadcrumb and Review Quote go back to it). It adds a Favorite
+ * button, their jobs with you and the reviews from HouseCue homeowners. Without it, the journey's page as in Figma.
  */
 
+/** Any other pro, from what the rest of the app says about them */
+function proFor(name: string, fresh: boolean, /** You recommended them and they just joined: their trade, and no history yet */ joined?: string): Pro {
+  if (name === ZEPHYRLINE.name) return ZEPHYRLINE;
+  if (name === DESERT_PEAK.name) return DESERT_PEAK;
+  const known = proDetails(name);
+  const d = joined ? { ...known, trade: joined, tier: 'Provisional' as const, replies: 'New here, no history yet', since: 'Just joined' } : known;
+  const f = vendorFacts(name, d.trade, fresh);
+  const t = d.trust;
+  const facts: (Fact & { ok: boolean })[] = [
+    { ok: t.license, label: 'Arizona ROC license', value: t.license ? `${t.licenseNo} · Active through 2027` : 'No license on file yet', state: t.license ? 'Verified by HouseCue · Nov 12, 2026 · Arizona ROC' : NOT_YET },
+    { ok: t.complaints, label: 'ROC complaints', value: t.complaints ? '0 open · 0 disciplined' : 'One open', state: t.complaints ? 'Verified by HouseCue · Nov 12, 2026 · Arizona ROC' : 'Ask the pro about it' },
+    { ok: t.insurance, label: 'Liability insurance', value: t.insurance ? (t.insuranceNote ?? '') : 'No certificate on file yet', state: t.insurance ? 'Verified by HouseCue · Nov 10, 2026 · insurer' : 'Not yet verified · ask the pro for one' },
+    { ok: t.background === 'clear', label: 'Background check', value: t.background === 'clear' ? 'Owner and field techs passed' : 'Not checked', state: t.background === 'clear' ? 'Verified by HouseCue · Oct 30, 2026' : NOT_YET },
+  ];
+  return {
+    name,
+    tradeLine: `${d.trade} · ${f.city}, AZ`,
+    tier: d.tier,
+    tierTone: d.tier === 'Preferred' ? 'success' : d.tier === 'Approved' ? 'info' : 'warning',
+    sub: t.license ? 'License verified' : 'License not verified',
+    subTone: t.license ? 'success' : 'warning',
+    rating: String(d.rating ?? '—'),
+    reviews: `${d.reviews ?? 0} Google reviews`,
+    readLine: 'Read by HouseCue · Nov 12, 2026 · reviews from 2025–2026',
+    verified: facts.filter((x) => x.ok),
+    notyet: [...facts.filter((x) => !x.ok), ACC, WC],
+    more: [
+      { title: 'Services', text: f.services },
+      { title: 'Based in', text: `${f.city}, ${f.miles} miles away` },
+      { title: 'Prices', text: ['Lower than most', 'About average', 'Higher than most'][f.price - 1] },
+      { title: 'Replies', text: d.replies },
+      { title: 'Emergencies', text: f.emergency ? 'Takes calls 24/7' : 'Business hours only' },
+      { title: 'Languages', text: f.languages },
+      { title: 'On HouseCue', text: d.since },
+      { title: 'Reports & recourse', text: `Report to HouseCue, Arizona ROC complaint (${t.licenseNo}), Recovery Fund` },
+    ],
+  };
+}
+
 type Fact = { label: string; value: string; state: string };
-type Theme = { text: string; level: 'many' | 'several' | 'few' };
 type Pro = {
   name: string;
   tradeLine: string;
@@ -42,11 +92,7 @@ type Pro = {
   readLine: string;
   verified: Fact[];
   notyet: Fact[];
-  praise: Theme[];
-  complaints: Theme[];
   more: { title: string; text: string }[];
-  /** What homeowners answered after their jobs (none yet: new on HouseCue) */
-  score?: ScoreBase;
 };
 
 const NOT_YET = 'Not yet verified by HouseCue';
@@ -54,7 +100,6 @@ const ACC: Fact = { label: 'Arizona Corporation Commission', value: 'Business en
 const WC: Fact = { label: 'Workers’ comp', value: 'No certificate or exemption on file yet', state: NOT_YET };
 
 const ZEPHYRLINE: Pro = {
-  score: ZEPHYRLINE_SCORE,
   name: 'Zephyrline HVAC',
   tradeLine: 'Heating and cooling · Phoenix, AZ',
   tier: 'Preferred',
@@ -73,16 +118,6 @@ const ZEPHYRLINE: Pro = {
     { label: 'Better Business Bureau', value: 'A · 1 complaint in 3 years, resolved', state: 'Verified by HouseCue · Nov 2, 2026 · bbb.org' },
   ],
   notyet: [ACC, WC],
-  praise: [
-    { text: 'Same-day AC repairs in the summer heat', level: 'many' },
-    { text: 'Techs who explain the problem and show photos', level: 'many' },
-    { text: 'On time, tidy, and clean up after the job', level: 'several' },
-    { text: 'Clear, upfront prices before work starts', level: 'several' },
-  ],
-  complaints: [
-    { text: 'Waits of several days in the busy season', level: 'several' },
-    { text: 'Tune-ups that turned into pitches for a new system', level: 'few' },
-  ],
   more: [
     { title: 'Services', text: 'Licensed for air conditioning and refrigeration · AC repair and tune-ups, heat pumps, duct cleaning' },
     { title: 'HouseCue track record', text: '126 HouseCue jobs · ★ 4.8 from homeowners · 1 job with you: AC tune-up, Mar 12, 2025' },
@@ -113,12 +148,6 @@ const DESERT_PEAK: Pro = {
     ACC,
     WC,
   ],
-  praise: [
-    { text: 'Quick replies and next-day visits', level: 'many' },
-    { text: 'Friendly, patient technicians', level: 'several' },
-    { text: 'Fair prices on small repairs', level: 'few' },
-  ],
-  complaints: [],
   more: [
     { title: 'Services', text: 'Licensed for air conditioning and refrigeration · AC repair, refrigerant, thermostats' },
     { title: 'HouseCue track record', text: 'New on HouseCue: no jobs yet' },
@@ -127,7 +156,6 @@ const DESERT_PEAK: Pro = {
   ],
 };
 
-const LEVEL = { many: 'Many reviews mention this', several: 'Several reviews mention this', few: 'A few reviews mention this' };
 const GAP_SOME = 'HouseCue hasn’t checked these yet. A gap isn’t a red flag, but ask the pro if it matters to you.';
 const GAP_ALL = 'HouseCue hasn’t confirmed anything about this business yet. Treat what it says as unverified until we do.';
 
@@ -144,10 +172,32 @@ export default function VendorProfile({ variant }: ScreenProps) {
   useEffect(() => setPending(fromUrl), [fromUrl]);
   const mobile = device === 'mobile';
   const fresh = useNewUser() === 'homeowner';
-  reviewsChanged.useChanges();
 
   const recommendations = variant === 'Vendor profile (recommendations)';
-  const pro = pending && !recommendations ? DESERT_PEAK : ZEPHYRLINE;
+  const named = params.get('pro');
+  // Opened from a quote's page: which quote, and where theirs is
+  const navigate = useNavigate();
+  const { persona } = useTenantInvite();
+  const quote = useProject(named ? params.get('job') : null, tenantJobList(persona));
+  const theirs = quote?.quotes.find((q) => q.pro === named);
+  const isNew = theirs?.askedBy === 'recommended';
+  const pro = named ? proFor(named, fresh, isNew ? theirs?.trade : undefined) : pending && !recommendations ? DESERT_PEAK : ZEPHYRLINE;
+  const trade = isNew ? theirs!.trade : proDetails(pro.name).trade;
+  const toQuote = (open?: 'quote') => {
+    const next = new URLSearchParams(params);
+    next.delete('pro');
+    if (named) next.set('see', named);
+    if (open) next.set('open', open);
+    return `${screenPath('C18', 'homeowner')}?${next}`;
+  };
+  const from = params.get('from');
+  const origin = quote
+    ? recordOrigin(params, undefined, true)
+    : from === 'find'
+      ? { parent: 'Find a Pro', parentTo: `${screenPath('C56')}?view=search`, nav: 'findPro' as const, trail: [] }
+      : { parent: 'My Pros', parentTo: `${screenPath('C56')}?view=pros`, nav: 'pros' as const, trail: [] };
+  const trail = quote ? [...origin.trail, { label: quote.quoteRef ?? quote.ref, to: toQuote() }] : origin.trail;
+  const hired = named ? jobsDoneBy(pro.name) : [];
   // Review & book: Choose is the next step (C16). Community contributions: next step is C90 Recommend a vendor.
   const chooseThisQuote = recommendations ? () => flow.go('C16') : flow.goNext;
   const recommend = recommendations ? flow.goNext : () => flow.go('C90');
@@ -162,9 +212,33 @@ export default function VendorProfile({ variant }: ScreenProps) {
         <StatusPill label={pro.sub} tone={pro.subTone} />
       </div>
       <p className="hc-medium-semibold">
-        ★ {pro.rating} · {pro.reviews}
+        {isNew ? 'No reviews yet' : `★ ${pro.rating} · ${pro.reviews}`}
       </p>
+      {named && (
+        <div className="hc-c15-pills">
+          <FavoriteButton pro={{ name: pro.name, trade, rating: Number(pro.rating) || 0, reviews: parseInt(pro.reviews) || 0 }} />
+        </div>
+      )}
     </div>
+  );
+  // What you can do from here: the quote they gave, a word with them, or ask them for one
+  const message = () => {
+    if (quote && theirs) messagePro(quote, theirs.pro, theirs.trade, 'question');
+    else openProChat(pro.name);
+  };
+  const actions = named && (
+    <>
+      {quote ? (
+        <Button onClick={() => navigate(toQuote(theirs?.price && theirs.status !== 'waiting' ? 'quote' : undefined))}>{theirs?.price && theirs.status !== 'waiting' ? 'Review Quote' : 'Back to Your Quote'}</Button>
+      ) : (
+        <Button onClick={() => openRequestQuotes(`vendor=${encodeURIComponent(pro.name)}`)}>{hired.length ? 'Hire Again' : 'Ask for a Quote'}</Button>
+      )}
+      {(theirs || hasProChat(pro.name)) && (
+        <Button variant="secondary" leadingIcon="chat" onClick={message}>
+          Message
+        </Button>
+      )}
+    </>
   );
 
   const recommendCard = recommendations && (
@@ -181,7 +255,8 @@ export default function VendorProfile({ variant }: ScreenProps) {
     </section>
   );
 
-  const pendingBanner = pending && (
+  const checking = proDetails(pro.name).trust.background === 'running';
+  const pendingBanner = (pending || checking) && (
     <Banner tone="warning" title={PENDING_TITLE}>
       {PENDING_BODY}
     </Banner>
@@ -222,6 +297,7 @@ export default function VendorProfile({ variant }: ScreenProps) {
     </section>
   );
 
+  const said = useThemes(pro.name, trade, isNew);
   const themes = (list: Theme[], complaint: boolean) => (
     <ul className="hc-c15-themes">
       {list.map((t) => (
@@ -239,21 +315,42 @@ export default function VendorProfile({ variant }: ScreenProps) {
     </ul>
   );
 
-  const score = pro.score && scoreOf(pro.score, readReviews(fresh).filter((r) => r.isNew && (r.pro === pro.name || r.pro === 'zephyrline')));
   const afterJob = (
     <section className="hc-c15-card" aria-labelledby="hc-c15-after">
       <h2 className="hc-h4" id="hc-c15-after">
-        After the Job
+        What Homeowners Said
       </h2>
-      {score ? (
-        <>
-          <p className="hc-small hc-muted">
-            What {score.count} HouseCue homeowners said when their job was done{score.mine ? ', including you' : ''}
-          </p>
-          <Scorecard score={score} />
-        </>
+      <div className="hc-c15-stack">
+        <HomeownerScore name={pro.name} trade={trade} isNew={isNew} />
+      </div>
+    </section>
+  );
+  const fromHomeowners = (
+    <section className="hc-c15-card" aria-labelledby="hc-c15-reviews">
+      <h2 className="hc-h4" id="hc-c15-reviews">
+        HouseCue Reviews
+      </h2>
+      <div className="hc-c15-stack">
+        <ProReviews name={pro.name} trade={trade} n={5} isNew={isNew} />
+      </div>
+    </section>
+  );
+  const withYou = named && (
+    <section className="hc-c15-card" aria-labelledby="hc-c15-you">
+      <h2 className="hc-h4" id="hc-c15-you">
+        With You
+      </h2>
+      {hired.length ? (
+        <ul className="hc-c15-more">
+          {hired.map((j) => (
+            <li key={`${j.title}${j.when}`} className="hc-c15-more__row">
+              <span className="hc-medium-semibold">{j.title}</span>
+              <span className="hc-small hc-muted">{j.when}</span>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="hc-medium">No HouseCue jobs yet. After the first ones, homeowners’ answers about the work, the price and how quickly this pro responded show here.</p>
+        <p className="hc-medium hc-c15-stack">You haven’t used them before.</p>
       )}
     </section>
   );
@@ -261,7 +358,7 @@ export default function VendorProfile({ variant }: ScreenProps) {
   const say = (
     <section className="hc-c15-card" aria-labelledby="hc-c15-say">
       <h2 className="hc-h4" id="hc-c15-say">
-        What people say
+        What Google Reviews Say
       </h2>
       <div className="hc-c15-score">
         <span className="hc-c15-score__value">{pro.rating}</span>
@@ -271,14 +368,13 @@ export default function VendorProfile({ variant }: ScreenProps) {
         </span>
       </div>
       <h3 className="hc-medium-semibold">Praised for</h3>
-      {themes(pro.praise, false)}
+      {themes(said?.likes ?? [], false)}
       <h3 className="hc-medium-semibold">Complaints</h3>
-      {pro.complaints.length > 0 ? (
-        themes(pro.complaints, true)
+      {said?.complaints.length ? (
+        themes(said.complaints, true)
       ) : (
         <p className="hc-medium">
-          <strong>No recurring complaints found.</strong> There were no low-rated reviews to read, so this summary rests on
-          positive reviews only.
+          <strong>No recurring complaints found.</strong>{pro === DESERT_PEAK ? ' There were no low-rated reviews to read, so this summary rests on positive reviews only.' : ' Nothing comes up more than once.'}
         </p>
       )}
       <details className="hc-c15-sources">
@@ -294,10 +390,15 @@ export default function VendorProfile({ variant }: ScreenProps) {
   const more = (
     <section className="hc-c15-card" aria-labelledby="hc-c15-more">
       <h2 className="hc-h4" id="hc-c15-more">
-        More about this pro
+        {named ? 'About' : 'More about this pro'}
       </h2>
+      {named && (
+        <dl className="hc-proj-fields hc-c15-stack">
+          <ContactFields name={pro.name} given={isNew ? (quote?.mine.recommended?.find((r) => r.name === named)?.contact ?? '') : undefined} />
+        </dl>
+      )}
       <ul className="hc-c15-more">
-        {pro.more.map((m) => (
+        {pro.more.filter((m) => !named || m.title !== 'HouseCue track record').map((m) => (
           <li key={m.title} className="hc-c15-more__row">
             <span className="hc-medium-semibold">{m.title}</span>
             <span className="hc-small hc-muted">{m.text}</span>
@@ -306,6 +407,39 @@ export default function VendorProfile({ variant }: ScreenProps) {
       </ul>
     </section>
   );
+
+  if (named && mobile)
+    return (
+      <MobileShell header={{ title: 'Pro Profile', onBack: () => navigate(trail.at(-1)?.to ?? origin.parentTo) }} bottom={<div className="hc-c15-bottom">{actions}</div>}>
+        {header}
+        {checking && pendingBanner}
+        {more}
+        {checked}
+        {withYou}
+        {afterJob}
+        {!isNew && say}
+        {fromHomeowners}
+      </MobileShell>
+    );
+  if (named)
+    return (
+      <WebShell nav={origin.nav}>
+        <div className="hc-c15-web">
+          <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={trail} current={pro.name} />
+          {checking && pendingBanner}
+          <section className="hc-c15-card hc-c15-card--profile">
+            {header}
+            <div className="hc-c15-pills">{actions}</div>
+          </section>
+          {more}
+          {checked}
+          {withYou}
+          {afterJob}
+          {!isNew && say}
+          {fromHomeowners}
+        </div>
+      </WebShell>
+    );
 
   // ───────────── Mobile ─────────────
   if (mobile) {
@@ -327,6 +461,7 @@ export default function VendorProfile({ variant }: ScreenProps) {
         {recommendCard}
         {checked}
         {afterJob}
+        {fromHomeowners}
         {say}
         {more}
       </MobileShell>
@@ -353,6 +488,7 @@ export default function VendorProfile({ variant }: ScreenProps) {
         </section>
         {checked}
         {afterJob}
+        {fromHomeowners}
         {say}
         {more}
       </div>

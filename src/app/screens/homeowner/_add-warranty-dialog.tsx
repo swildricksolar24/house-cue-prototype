@@ -10,6 +10,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { COVERAGE, WARRANTY_LENGTHS, WARRANTY_TYPES, warrantyEnd, type Warranty, type WarrantyFile } from './_warranties';
 import { AttachmentsEditor, linkName } from './_task-attachments';
 import type { TaskAttachment } from './_tasks';
+import { chipCase } from '../../../components/chipCase';
 import './_add-warranty-dialog.css';
 
 /**
@@ -328,7 +329,7 @@ export function WarrantyDetailsDialog({
                   <ChipGroup>
                     {w.coverage.map((c) => (
                       <span key={c} className="hc-warranty-details__tag hc-small-semibold">
-                        {c}
+                        {chipCase(c)}
                       </span>
                     ))}
                   </ChipGroup>

@@ -155,7 +155,7 @@ export default function MyContributions({ variant }: ScreenProps) {
       {(
         [
           ['recs', 'Recommendations'],
-          ['guides', 'Guide suggestions'],
+          ['guides', 'Guide Suggestions'],
         ] as const
       ).map(([key, label]) => (
         <button

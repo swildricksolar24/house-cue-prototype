@@ -39,3 +39,13 @@
 .hc-score__praise { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
 .hc-score__answers { display: flex; flex-direction: column; gap: var(--hc-space-2); }
 .hc-score__tips li { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+/* The average for pros like this one, a mark on each bar */
+.hc-score__track { position: relative; }
+.hc-score__avg { position: absolute; inset-block: 0; width: 3px; margin-left: -1px; background: var(--hc-text); box-shadow: 0 0 0 1px var(--hc-card); }
+.hc-score__legend { display: flex; align-items: center; gap: var(--hc-space-2); margin: 0; }
+.hc-score__legend > span { width: 3px; height: 12px; background: var(--hc-text); }
+/* Narrow: Would Hire Again across the top, the two waits under it */
+@container (max-width: 480px) {
+  .hc-score__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hc-score__tiles > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+}

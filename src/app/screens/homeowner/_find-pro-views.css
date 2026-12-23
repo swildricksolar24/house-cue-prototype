@@ -34,3 +34,6 @@
 .hc-pn-row { cursor: pointer; }
 .hc-pn-stars { display: inline-flex; gap: 2px; color: var(--hc-warning); }
 .hc-pn-col-pro { width: 42%; min-width: 280px; }
+.hc-fp-star.is-on .hc-icon { color: var(--hc-warning); }
+.hc-fp-name { padding: 0; border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-sm); }
+.hc-fp-name:hover { color: var(--hc-link); text-decoration: underline; }

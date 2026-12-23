@@ -32,7 +32,7 @@ import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
 import { applyDocEdits, useDocEditsChanged } from './_doc-edits';
 import { DocumentsTable } from './_documents-table';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
-import { OWNER_STAGE_LABEL, shortIso } from './_owner-jobs';
+import { OWNER_STAGE_LABEL, OWNER_STAGE_TONE, shortIso } from './_owner-jobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { SectionSwitcher } from '../../shells/SectionSwitcher';
@@ -523,8 +523,8 @@ function ItemPage(_: ScreenProps) {
     icon: <TaskIcon kind="wrench" />,
     title: j.title,
     cells: [j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'Open'],
-    mobileSub: j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : j.stage === 'booked' ? 'Open project' : 'Open quote',
-    pill: <StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone="info" />,
+    mobileSub: j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : j.stage === 'booked' ? 'Open project' : j.stage === 'draft' ? 'Not sent yet' : 'Open quote',
+    pill: <StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone={OWNER_STAGE_TONE[j.stage]} />,
     onClick: () => setRecord({ kind: 'project', job: j, for: typeName }),
   }));
   const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Task' };

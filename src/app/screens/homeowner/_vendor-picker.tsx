@@ -48,7 +48,7 @@ const CITY_MILES: Record<string, number> = { Phoenix: 2, Glendale: 7, Scottsdale
 
 /** Every vendor on HouseCue near the home, each once: the ones you know, Find a Pro's, and those who do each kind of work */
 export function vendorDirectory(fresh: boolean): VendorInfo[] {
-  const favs = new Set(fresh ? [] : favorites().map((id) => PROS[id]?.name));
+  const favs = new Set(favorites().map((id) => PROS[id]?.name));
   const known = knownVendors(fresh);
   const kinds = new Map<string, string>();
   const add = (name: string, kind: string) => !kinds.has(name) && kinds.set(name, kind);
@@ -64,7 +64,7 @@ export function vendorDirectory(fresh: boolean): VendorInfo[] {
 /** One vendor's facts, whether or not they're in the directory (a quote's page: Who Was Asked and the pro's profile) */
 export const vendorFacts = (name: string, trade: string, fresh: boolean): VendorInfo => {
   const known = knownVendors(fresh);
-  return factsOf(name, categoryOf(trade) || trade, !fresh && favorites().some((id) => PROS[id]?.name === name), known.some((k) => k.name === name && k.note === 'Worked with you'));
+  return factsOf(name, categoryOf(trade) || trade, favorites().some((id) => PROS[id]?.name === name), known.some((k) => k.name === name && k.note === 'Worked with you'));
 };
 /** The vendors your agent would ask next: this kind of work, best for what matters most, none asked already */
 export const bestVendors = (fresh: boolean, kinds: string[], top: string[], exclude: string[], n: number): VendorInfo[] =>
@@ -243,7 +243,7 @@ export function VendorPicker({ fresh, kinds, top, ticked, exclude = [], onToggle
                     <span className="hc-vpick__name">
                       <span className="hc-medium-semibold">{x.name}</span>
                       {x.favorite && <span className="hc-small hc-vpick__tag">Favorite</span>}
-                      {x.worked && <span className="hc-small hc-vpick__tag">Worked with you</span>}
+                      {x.worked && <span className="hc-small hc-vpick__tag">Worked with You</span>}
                     </span>
                     <span className="hc-small hc-vpick__facts">
                       <Icon name="star" size={16} /> {x.rating.toFixed(1)} ({x.reviews}) · {x.miles} mi, {x.city} · {'$'.repeat(x.price)}

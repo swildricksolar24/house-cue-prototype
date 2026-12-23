@@ -76,7 +76,7 @@ import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { PageTabs, type PageTab } from './_page-tabs';
 import './C79-portfolio-dashboard.css';
-import './_item-dialog.css';
+import { RecordSteps } from './_record-steps';
 import './C12-task-detail.css';
 
 /**
@@ -426,10 +426,6 @@ function TaskPage({ t }: { t: TaskT }) {
     ...(!t.off ? [{ label: 'Turn Off…', icon: 'close' as IconName, danger: true, onClick: () => setDialog('off') }] : []),
   ];
 
-  // Review change: Previous and Next through the list (Tasks' order: by the date shown, turned-off ones last)
-  const at = tasks.findIndex((x) => x.id === id);
-  const prev = at > 0 ? tasks[at - 1] : undefined;
-  const next = at >= 0 && at < tasks.length - 1 ? tasks[at + 1] : undefined;
   // Review change (subtasks): a subtask or the parent opens as a page of its own (Back returns here)
   const openRelated = (x: TaskT) => {
     const search = new URLSearchParams(params);
@@ -464,29 +460,14 @@ function TaskPage({ t }: { t: TaskT }) {
       <span className="hc-small hc-muted">{parentTask.ref} · needs this done first</span>
     </div>
   );
-  const openTask = (x: TaskT) => {
+  const openTask = (taskId: string) => {
     const search = new URLSearchParams(params);
-    search.set('task', x.id);
+    search.set('task', taskId);
     navigate({ search: search.toString() }, { replace: true });
     window.scrollTo(0, 0);
   };
-  const pageStep = (x: TaskT | undefined, dir: 'Previous' | 'Next') => {
-    const name = x ? `${dir}: ${x.title}` : `No ${dir.toLowerCase()} task`;
-    return (
-      <button type="button" className={`hc-item-steps__btn hc-item-steps__btn--${dir.toLowerCase()} hc-focus-ring`} disabled={!x} aria-label={name} title={name} onClick={() => x && openTask(x)}>
-        <Icon name="arrow-back" size={20} />
-      </button>
-    );
-  };
-  const pager = at >= 0 && tasks.length > 1 && (
-    <nav className="hc-item-steps" aria-label="Other tasks">
-      {pageStep(prev, 'Previous')}
-      <span className="hc-small hc-item-steps__count" aria-live="polite">
-        {at + 1} of {tasks.length}
-      </span>
-      {pageStep(next, 'Next')}
-    </nav>
-  );
+  // Review change: Previous and Next through the list (Tasks' order: by the date shown, turned-off ones last)
+  const pager = <RecordSteps noun="task" current={id} records={tasks.map((x) => ({ id: x.id, name: x.title }))} onGo={openTask} />;
 
   const card = (extra?: string) => ['hc-c12-card', extra, mobile && 'hc-c12-card--mobile'].filter(Boolean).join(' ');
 

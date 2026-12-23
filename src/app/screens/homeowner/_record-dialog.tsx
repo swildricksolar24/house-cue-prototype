@@ -12,7 +12,7 @@ import type { OwnerJob } from '../../prototype/ownerJobs';
 import { FormDialog } from '../../shells/EditDialog';
 import { Section } from './_add-warranty-dialog';
 import { itemDetails, type HistoryKind, type ItemHistory } from './_item-details';
-import { OWNER_STAGE_LABEL, ownerJobHref, quotesDueText, requestHomeTimes, shortIso } from './_owner-jobs';
+import { OWNER_STAGE_LABEL, OWNER_STAGE_TONE, ownerJobHref, quotesDueText, requestHomeTimes, shortIso } from './_owner-jobs';
 import { findPlanTask } from './_saved-tasks';
 import './_add-warranty-dialog.css';
 
@@ -81,7 +81,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
   return (
     <FormDialog
       title={j.title}
-      titleAside={<StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone="info" />}
+      titleAside={<StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone={OWNER_STAGE_TONE[j.stage]} />}
       width="wide"
       fields={[]}
       values={{}}

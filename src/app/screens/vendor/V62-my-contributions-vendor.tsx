@@ -100,7 +100,7 @@ export default function MyContributionsVendor(_: ScreenProps) {
           className={['hc-v62-tab', tab === t && 'is-selected'].filter(Boolean).join(' ')}
           onClick={() => setTab(t)}
         >
-          {t === 'guide' ? 'Guide suggestions' : 'Recommendations'}
+          {t === 'guide' ? 'Guide Suggestions' : 'Recommendations'}
         </button>
       ))}
     </div>

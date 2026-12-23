@@ -111,7 +111,7 @@ export default function BetaAndRaterOversight(_: ScreenProps) {
       actions={
         <span className="hc-ad43-badge">
           <Icon name="visibility" size={16} />
-          {beta.mode === 'shadow' ? 'Shadow mode · a person checks this' : 'Manual · a person checks every case'}
+          {beta.mode === 'shadow' ? 'Shadow Mode · A Person Checks This' : 'Manual · A Person Checks Every Case'}
         </span>
       }
     >

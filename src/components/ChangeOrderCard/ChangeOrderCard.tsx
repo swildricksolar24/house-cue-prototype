@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '../Button/Button';
+import { chipChildren } from '../chipCase';
 import './ChangeOrderCard.css';
 
 export type ChangeOrderCardProps = {
@@ -33,7 +34,7 @@ export function ChangeOrderCard({
   return (
     <section className={['hc-change-order-card', className].filter(Boolean).join(' ')}>
       <div className="hc-change-order-card__header">
-        <span className="hc-change-order-card__pill">{status}</span>
+        <span className="hc-change-order-card__pill">{chipChildren(status)}</span>
         {meta && <span className="hc-change-order-card__meta">{meta}</span>}
       </div>
       <p className="hc-change-order-card__title">{title}</p>

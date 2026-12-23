@@ -13,7 +13,7 @@ import { propertyAddressNow } from '../../prototype/homeNickname';
 import { screenPath } from '../../prototype/journeys';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { homeTab, propertiesPath } from './_home-links';
-import { projectMoney as money, type HistoryEvent, type Project, type ProjectQuote } from './_project-data';
+import { proDetails, projectMoney as money, type HistoryEvent, type Project, type ProjectQuote } from './_project-data';
 import type { ProjectEdit } from './_project-edits';
 import { readExtras } from './_task-attachments';
 import { PriorityMark } from './_task-fields';
@@ -295,6 +295,31 @@ export function Field({ label, value, wide }: { label: string; value: ReactNode;
       <dt className="hc-small hc-muted">{label}</dt>
       <dd className="hc-medium">{value}</dd>
     </div>
+  );
+}
+
+/** How to reach a pro, as links; `given` is all we have for one you recommended (a phone or an email) */
+export function ContactFields({ name, given, children }: { name: string; given?: string; /** A short field to sit beside the phone */ children?: ReactNode }) {
+  const d = proDetails(name);
+  const phone = given === undefined ? d.phone : given.includes('@') ? '' : given;
+  const email = given === undefined ? d.email : given.includes('@') ? given : '';
+  return (
+    <>
+      {phone && <Field label="Phone" value={<a className="hc-proj-link" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>} />}
+      {children}
+      {given === undefined && (
+        <Field
+          wide
+          label="Website"
+          value={
+            <a className="hc-proj-link" href={`https://${d.website}`} target="_blank" rel="noreferrer">
+              {d.website} ↗
+            </a>
+          }
+        />
+      )}
+      {email && <Field wide label="Email" value={<a className="hc-proj-link" href={`mailto:${email}`}>{email}</a>} />}
+    </>
   );
 }
 

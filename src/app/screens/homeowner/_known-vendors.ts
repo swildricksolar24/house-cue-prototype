@@ -18,8 +18,8 @@ export function knownVendors(fresh: boolean): KnownVendor[] {
   if (!fresh) {
     for (const h of HIRED) add(PROS[h.pro].name, PROS[h.pro].trade, 'Worked with you', true);
     for (const j of OWNER_PAST_JOBS) if (j.vendor && j.vendor !== 'You') add(j.vendor, proDetails(j.vendor).trade, 'Worked with you', true);
-    for (const id of favorites()) if (PROS[id]) add(PROS[id].name, PROS[id].trade, 'Favorite', true);
   }
+  for (const id of favorites()) if (PROS[id]) add(PROS[id].name, PROS[id].trade, 'Favorite', true);
   for (const p of Object.values(PROS)) add(p.name, p.trade, `★ ${proDetails(p.name).rating} on HouseCue`, false);
   return [...out.values()];
 }

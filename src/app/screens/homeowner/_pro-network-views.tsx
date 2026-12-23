@@ -16,7 +16,8 @@ import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import { FormDialog } from '../../shells/EditDialog';
-import { favorites, setFavorite, favoritesChanged, FavoritesView, HIRED, HiredView } from './_find-pro-views';
+import { favorites, setFavorite, favoritesChanged, FavoritesView, HIRED, HiredView, proPath, PROS } from './_find-pro-views';
+import { proDetails } from './_project-data';
 import { PageTabs } from './_page-tabs';
 import './C79-portfolio-dashboard.css';
 import './_find-pro-views.css';
@@ -45,10 +46,10 @@ type DirPro = {
   years: number;
 };
 export const DIRECTORY: DirPro[] = [
-  { id: 'saguaro', name: 'Saguaro Air Pros', trade: 'HVAC', services: 'AC repair, heat pumps, duct cleaning', area: 'Glendale', rating: 4.9, reviews: 212, licensed: true, network: 'In network', emergency: true, languages: 'English, Spanish', warranty: '1-year labor', price: '$$', years: 14 },
-  { id: 'zephyrline', name: 'Zephyrline HVAC', trade: 'HVAC', services: 'AC repair, furnace tune-ups, installs', area: 'Phoenix', rating: 4.8, reviews: 301, licensed: true, network: 'In network', emergency: true, languages: 'English', warranty: '90-day labor', price: '$$', years: 21 },
-  { id: 'copperwick', name: 'Copperwick Pipe Co.', trade: 'Plumbing', services: 'Water heaters, leaks, disposals, softeners', area: 'Phoenix', rating: 4.8, reviews: 164, licensed: true, network: 'In network', emergency: true, languages: 'English, Spanish', warranty: '1-year labor', price: '$$', years: 9 },
-  { id: 'brightline', name: 'Bright Line Electric', trade: 'Electrical', services: 'Panels, fans, lighting, EV chargers', area: 'Tempe', rating: 4.7, reviews: 93, licensed: true, network: 'In network', emergency: false, languages: 'English', warranty: '2-year labor', price: '$$$', years: 12 },
+  { id: 'saguaro', name: 'Saguaro Air Pros', trade: 'HVAC', services: 'AC repair, heat pumps, duct cleaning', area: 'Glendale', rating: 4.6, reviews: 140, licensed: true, network: 'In network', emergency: true, languages: 'English, Spanish', warranty: '1-year labor', price: '$$', years: 14 },
+  { id: 'zephyrline', name: 'Zephyrline HVAC', trade: 'HVAC', services: 'AC repair, furnace tune-ups, installs', area: 'Phoenix', rating: 4.8, reviews: 312, licensed: true, network: 'In network', emergency: true, languages: 'English', warranty: '90-day labor', price: '$$', years: 21 },
+  { id: 'copperwick', name: 'Copperwick Pipe Co.', trade: 'Plumbing', services: 'Water heaters, leaks, disposals, softeners', area: 'Phoenix', rating: 4.7, reviews: 189, licensed: true, network: 'In network', emergency: true, languages: 'English, Spanish', warranty: '1-year labor', price: '$$', years: 9 },
+  { id: 'brightline', name: 'Bright Line Electric', trade: 'Electrical', services: 'Panels, fans, lighting, EV chargers', area: 'Tempe', rating: 4.6, reviews: 69, licensed: true, network: 'In network', emergency: false, languages: 'English', warranty: '2-year labor', price: '$$$', years: 12 },
   { id: 'bluequail', name: 'Bluequail Air Service', trade: 'HVAC', services: 'Filters, tune-ups, small repairs', area: 'Mesa', rating: 4.6, reviews: 58, licensed: true, network: 'Out of network', emergency: false, languages: 'English', warranty: '30-day labor', price: '$', years: 4 },
   { id: 'valley', name: 'Valley Water Works', trade: 'Plumbing', services: 'Water heater flush, drains, repiping', area: 'Scottsdale', rating: 4.5, reviews: 77, licensed: true, network: 'In network', emergency: true, languages: 'English', warranty: '6-month labor', price: '$$', years: 7 },
   { id: 'sonoran', name: 'Sonoran Roof & Gutter', trade: 'Roofing', services: 'Tile and foam roofs, gutters, leaks', area: 'Tucson', rating: 4.7, reviews: 140, licensed: true, network: 'In network', emergency: false, languages: 'English, Spanish', warranty: '5-year workmanship', price: '$$$', years: 18 },
@@ -56,7 +57,11 @@ export const DIRECTORY: DirPro[] = [
   { id: 'tumbleweed', name: 'Tumbleweed Handyman', trade: 'Handyman', services: 'Doors, drywall, fixtures, small jobs', area: 'Phoenix', rating: 4.3, reviews: 36, licensed: false, network: 'Out of network', emergency: false, languages: 'English', warranty: 'None', price: '$', years: 3 },
   { id: 'saltriver', name: 'Salt River Pools', trade: 'Pool and spa', services: 'Pumps, filters, weekly cleaning', area: 'Gilbert', rating: 4.6, reviews: 88, licensed: true, network: 'In network', emergency: false, languages: 'English, Spanish', warranty: '1-year parts', price: '$$', years: 8 },
 ];
-const byId = (id: string) => DIRECTORY.find((p) => p.id === id);
+/** One from Find a Pro, else a pro you starred somewhere else (their profile) */
+const byId = (id: string): DirPro | undefined => {
+  const p = PROS[id];
+  return DIRECTORY.find((x) => x.id === id) ?? (p && { ...p, services: p.trade, area: proDetails(p.name).city, licensed: true, network: 'In network', emergency: false, languages: 'English', warranty: 'None', price: '$$', years: 5 });
+};
 /** A review's pro: by directory id, or by name when it was left on a project */
 const reviewed = (r: Review) => DIRECTORY.find((p) => p.id === r.pro || p.name === r.pro);
 const reviewedName = (r: Review) => reviewed(r)?.name ?? r.pro;
@@ -65,7 +70,7 @@ const details = (p: DirPro) =>
   [p.licensed ? 'Licensed and insured' : 'Not licensed', p.emergency && '24/7 emergencies', p.languages, p.warranty === 'None' ? 'No warranty' : `${p.warranty} warranty`, p.price, `${p.years} years`].filter(Boolean).join(' · ');
 const yesNo = (b: boolean) => (b ? 'Yes' : 'No');
 
-function Stars({ n }: { n: number }) {
+export function Stars({ n }: { n: number }) {
   return (
     <span className="hc-pn-stars" aria-label={`${n} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
@@ -101,7 +106,7 @@ export function ProSearchView() {
   const { device } = usePrototype();
   const navigate = useNavigate();
   const mobile = device === 'mobile';
-  const profile = () => navigate(screenPath('C15'));
+  const profile = (p: DirPro) => navigate(proPath(p.name, '&from=find'));
   // Request Quotes opens with them ticked
   const ask = (name: string) => openRequestQuotes(`vendor=${encodeURIComponent(name)}`);
   const actions = (p: DirPro) => (
@@ -142,7 +147,7 @@ export function ProSearchView() {
       renderList={(rows) => (
         <Card className="hc-fp-list">
           {rows.map((p) => (
-            <div key={p.id} className="hc-fp-row hc-pn-row" onClick={profile}>
+            <div key={p.id} className="hc-fp-row hc-pn-row" onClick={() => profile(p)}>
               <div className="hc-fp-row__text">
                 <span className="hc-medium-semibold">{p.name}</span>
                 <span className="hc-small hc-muted hc-fp-rating">
@@ -392,7 +397,7 @@ function useMyPros(fresh: boolean): { rows: MyPro[]; counts: Record<'favorites' 
   favoritesChanged.useChanges();
   changes.useChanges();
   reviewsChanged.useChanges();
-  const favs = fresh ? [] : favorites();
+  const favs = favorites();
   const hired = fresh ? [] : HIRED;
   const reviews = readReviews(fresh);
   const complaints = loadJson<Complaint[]>('session', CKEY, fresh ? [] : COMPLAINTS);
@@ -414,7 +419,7 @@ function AllProsTable({ rows }: { rows: MyPro[] }) {
   const { device } = usePrototype();
   const navigate = useNavigate();
   const mobile = device === 'mobile';
-  const profile = () => navigate(screenPath('C15'));
+  const profile = (m: MyPro) => navigate(proPath(m.p.name, '&from=pros'));
   const act = (m: MyPro) => (
     <span className="hc-pn-actions">
       <Button
@@ -447,7 +452,7 @@ function AllProsTable({ rows }: { rows: MyPro[] }) {
       renderList={(list) => (
         <Card className="hc-fp-list">
           {list.map((m) => (
-            <div key={m.p.id} className="hc-fp-row hc-pn-row" onClick={profile}>
+            <div key={m.p.id} className="hc-fp-row hc-pn-row" onClick={() => profile(m)}>
               <div className="hc-fp-row__text">
                 <span className="hc-medium-semibold">{m.p.name}</span>
                 <span className="hc-small hc-muted">

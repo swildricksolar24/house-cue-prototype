@@ -7,7 +7,8 @@ import { Icon } from '../../../components/Icon/Icon';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { openRequestQuotes } from '../../prototype/requestQuotes';
-import { useNewUser } from '../../prototype/newUser';
+import { screenPath } from '../../prototype/journeys';
+import { isNewUser, useNewUser } from '../../prototype/newUser';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import { homeownerPaths } from '../../shells/navPaths';
 import './_find-pro-views.css';
@@ -19,10 +20,10 @@ import './_find-pro-views.css';
  */
 type Pro = { id: string; name: string; trade: string; rating: number; reviews: number };
 export const PROS: Record<string, Pro> = {
-  saguaro: { id: 'saguaro', name: 'Saguaro Air Pros', trade: 'HVAC', rating: 4.9, reviews: 212 },
-  copperwick: { id: 'copperwick', name: 'Copperwick Pipe Co.', trade: 'Plumbing', rating: 4.8, reviews: 164 },
-  brightline: { id: 'brightline', name: 'Bright Line Electric', trade: 'Electrical', rating: 4.7, reviews: 93 },
-  zephyrline: { id: 'zephyrline', name: 'Zephyrline HVAC', trade: 'HVAC', rating: 4.8, reviews: 301 },
+  saguaro: { id: 'saguaro', name: 'Saguaro Air Pros', trade: 'HVAC', rating: 4.6, reviews: 140 },
+  copperwick: { id: 'copperwick', name: 'Copperwick Pipe Co.', trade: 'Plumbing', rating: 4.7, reviews: 189 },
+  brightline: { id: 'brightline', name: 'Bright Line Electric', trade: 'Electrical', rating: 4.6, reviews: 69 },
+  zephyrline: { id: 'zephyrline', name: 'Zephyrline HVAC', trade: 'HVAC', rating: 4.8, reviews: 312 },
   bluequail: { id: 'bluequail', name: 'Bluequail Air Service', trade: 'HVAC', rating: 4.6, reviews: 58 },
   // Review change: the rest of Find a Pro's search (_pro-network-views.tsx), so a pro starred there shows in Favorites
   valley: { id: 'valley', name: 'Valley Water Works', trade: 'Plumbing', rating: 4.5, reviews: 77 },
@@ -47,12 +48,49 @@ const KEY = 'hc-pro-favorites';
 const signal = createSignal();
 /** Changes to the favorites (the pro search's stars use them too) */
 export const favoritesChanged = signal;
-export const favorites = () => loadJson<string[]>('session', KEY, ['saguaro', 'copperwick', 'brightline']);
+/** A new homeowner starts with none and keeps their own */
+const favKey = () => (isNewUser('homeowner') ? `${KEY}-new` : KEY);
+export const favorites = () => loadJson<string[]>('session', favKey(), isNewUser('homeowner') ? [] : ['saguaro', 'copperwick', 'brightline']);
 export const setFavorite = (id: string, on: boolean) => {
   const list = favorites().filter((x) => x !== id);
-  saveJson('session', KEY, on ? [...list, id] : list);
+  saveJson('session', favKey(), on ? [...list, id] : list);
   signal.emit();
 };
+/** Any pro can be a favorite, not only the ones above: a new one is added to them, kept for the visit */
+const STARRED = 'hc-pros-starred';
+Object.assign(PROS, loadJson<Record<string, Pro>>('session', STARRED, {}));
+export type StarPro = Omit<Pro, 'id'>;
+const idOf = (name: string) => Object.values(PROS).find((p) => p.name === name)?.id;
+export const isStarred = (name: string) => favorites().includes(idOf(name) ?? '');
+function starPro(pro: StarPro, on: boolean) {
+  let id = idOf(pro.name);
+  if (!id) {
+    id = pro.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    PROS[id] = { ...pro, id };
+    saveJson('session', STARRED, { ...loadJson<Record<string, Pro>>('session', STARRED, {}), [id]: PROS[id] });
+  }
+  setFavorite(id, on);
+}
+/** Adds or removes a favorite by name, in words (a pro's profile, in full or in a flyout) */
+export function FavoriteButton({ pro }: { pro: StarPro }) {
+  signal.useChanges();
+  const on = isStarred(pro.name);
+  return (
+    <Button
+      variant="secondary"
+      size="small"
+      leadingIcon={on ? 'star' : 'rating-hollow'}
+      className={on ? 'hc-fp-star is-on' : 'hc-fp-star'}
+      aria-pressed={on}
+      title={on ? 'Remove from favorites' : 'Favorites are asked first when your agent gets quotes'}
+      onClick={() => starPro(pro, !on)}
+    >
+      {on ? 'Favorite' : 'Add to Favorites'}
+    </Button>
+  );
+}
+/** A pro's full profile (C15). `extra` says where it was opened from, for its breadcrumb */
+export const proPath = (name: string, extra = '') => `${screenPath('C15', 'homeowner')}?pro=${encodeURIComponent(name)}${extra}`;
 
 function Stars({ p }: { p: Pro }) {
   return (
@@ -93,9 +131,9 @@ function FavoriteToggle({ p }: { p: Pro }) {
 
 export function FavoritesView() {
   signal.useChanges();
-  const fresh = useNewUser() === 'homeowner';
+  const navigate = useNavigate();
   const [removed, setRemoved] = useState<Pro | null>(null);
-  const list = fresh ? [] : favorites().map((id) => PROS[id]).filter(Boolean);
+  const list = favorites().map((id) => PROS[id]).filter(Boolean);
   // Request Quotes opens with them ticked
   const ask = (name: string) => openRequestQuotes(`from=find-pro&vendor=${encodeURIComponent(name)}`);
   return (
@@ -122,7 +160,9 @@ export function FavoritesView() {
             <div key={p.id} className="hc-fp-row">
               <Avatar p={p} />
               <div className="hc-fp-row__text">
-                <span className="hc-medium-semibold">{p.name}</span>
+                <button type="button" className="hc-medium-semibold hc-fp-name hc-focus-ring" onClick={() => navigate(proPath(p.name, '&from=pros'))}>
+                  {p.name}
+                </button>
                 <Stars p={p} />
                 {FAVORITE_NOTES[p.id] && <span className="hc-small">{FAVORITE_NOTES[p.id]}</span>}
               </div>

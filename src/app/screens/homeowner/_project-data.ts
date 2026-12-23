@@ -10,7 +10,7 @@ import { projectRefOf, quoteRefOf } from './_record-refs';
 import { listJoin } from '../../format';
 import { prosForKinds, prosForWork, type Outreach } from './_finding-pros';
 import { quotesDueText, requestHomeTimes } from './_owner-jobs';
-import { favorites, HIRED, PROS } from './_find-pro-views';
+import { HIRED, isStarred, PROS } from './_find-pro-views';
 import { isNewUser } from '../../prototype/newUser';
 import { adviceFor } from './_quote-advice';
 import type { TaskLink } from './_tasks';
@@ -101,6 +101,7 @@ export type ProDetails = {
   reviews?: number;
   phone: string;
   email: string;
+  website: string;
   city: string;
   tier: QuoteTier;
   inNetwork: boolean;
@@ -200,7 +201,7 @@ const SAMPLE_QUOTES: Record<string, Record<string, number>> = {
 /** What HouseCue has checked about each pro (invented); pros not listed are licensed, insured and background-checked */
 type ProFacts = Partial<Omit<ProDetails, 'trust'>> & { trust?: Partial<Trust>; nearby?: number; revisedFrom?: number };
 const PRO_FACTS: Record<string, ProFacts> = {
-  'Zephyrline HVAC': { city: 'Phoenix', reviews: 312, rating: 4.8, tier: 'Preferred', since: 'On HouseCue since 2022', nearby: 3, trust: { licenseNo: 'ROC 312845' } },
+  'Zephyrline HVAC': { city: 'Phoenix', reviews: 312, rating: 4.8, tier: 'Preferred', since: 'On HouseCue since 2022', nearby: 3, trust: { licenseNo: 'ROC 312904' } },
   'Saguaro Air Pros': { city: 'Glendale', reviews: 140, rating: 4.6, tier: 'Approved', since: 'On HouseCue since 2024', nearby: 1, trust: { insurance: false, insuranceNote: 'Not yet verified' } },
   'Mesa Comfort Co.': { city: 'Mesa', reviews: 96, rating: 4.5, tier: 'Preferred', since: 'On HouseCue since 2023', nearby: 2, revisedFrom: 285 },
   'Desert Peak Cooling': { city: 'Phoenix', reviews: 38, rating: 4.6, tier: 'Approved', since: 'New on HouseCue · Oct 2026', trust: { background: 'running', insurance: false, insuranceNote: 'Not yet verified' } },
@@ -219,6 +220,8 @@ const PRO_FACTS: Record<string, ProFacts> = {
   'Overhead Pros': { city: 'Scottsdale', reviews: 57, rating: 4.4, tier: 'Approved', since: 'On HouseCue since 2024' },
   'Bright Line Electric': { city: 'Phoenix', reviews: 69, rating: 4.6, tier: 'Approved', since: 'On HouseCue since 2024', nearby: 1 },
 };
+/** The pros who quote on the sample requests */
+export const QUOTING_PROS = Object.keys(PRO_FACTS);
 const TRADE_OF: Record<string, string> = { HVAC: 'Heating and cooling' };
 
 /** Every job a pro has finished for the homeowner (the sample jobs' and Pros You've Hired), newest first; none for a new one */
@@ -232,7 +235,7 @@ export const jobsDoneBy = (pro: string): { title: string; when: string }[] =>
       ];
 const jobsWithYou = (pro: string) => jobsDoneBy(pro).length;
 /** One of your favorites (Find a Pro) */
-export const isFavorite = (pro: string) => !isNewUser('homeowner') && favorites().some((id) => PROS[id]?.name === pro);
+export const isFavorite = isStarred;
 /** On a sample request, the ones you'd know are the ones you picked */
 const likelyBy = (pro: string): AskedBy => (jobsWithYou(pro) || isFavorite(pro) ? 'you' : 'agent');
 
@@ -250,6 +253,7 @@ function trustOf(pro: string, tier: QuoteTier): Trust {
 }
 
 export function proDetails(name: string): ProDetails {
+  const domain = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '')}.example.com`;
   const info = PRO_INFO[name];
   const f = PRO_FACTS[name] ?? {};
   // Find a Pro's own details for one with no others
@@ -262,7 +266,8 @@ export function proDetails(name: string): ProDetails {
     rating: f.rating ?? info?.rating ?? found?.rating ?? (43 + (hash(name) % 6)) / 10,
     reviews: f.reviews ?? found?.reviews ?? 40 + (hash(name) % 160),
     phone: info?.phone ?? `602-555-0${100 + (hash(name) % 99)}`,
-    email: `office@${name.toLowerCase().replace(/[^a-z0-9]+/g, '')}.example.com`,
+    email: `office@${domain}`,
+    website: domain,
     city: f.city ?? 'Phoenix',
     tier,
     inNetwork: f.inNetwork ?? true,
@@ -612,7 +617,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   // A vendor you typed in: only what you told us, nothing HouseCue has checked
   const typed: ProDetails | undefined =
     known && b.outside
-      ? { ...known, rating: undefined, reviews: 0, phone: b.contact && !b.contact.includes('@') ? b.contact : '', email: b.contact?.includes('@') ? b.contact : '', city: '', tier: 'Provisional', inNetwork: false, since: 'Added by you', replies: '', jobsWithYou: 0 }
+      ? { ...known, rating: undefined, reviews: 0, phone: b.contact && !b.contact.includes('@') ? b.contact : '', email: b.contact?.includes('@') ? b.contact : '', website: '', city: '', tier: 'Provisional', inNetwork: false, since: 'Added by you', replies: '', jobsWithYou: 0 }
       : undefined;
   const pro = typed ?? (known && { ...known, trade: known.trade === 'Home services' ? (quotes.find((q) => q.pro === vendor)?.trade ?? known.trade) : known.trade });
   const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : mine.cancelled ? { label: 'Cancelled', tone: 'neutral' as StatusTone } : b.added && stage === 'scheduled' && !when ? { label: 'Visit not set', tone: 'neutral' as StatusTone } : STAGE_STATUS[stage];

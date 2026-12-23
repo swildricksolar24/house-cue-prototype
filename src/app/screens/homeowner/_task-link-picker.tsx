@@ -3,6 +3,7 @@ import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { linkKey, linkLabel, linkType, type LinkKind, type TaskLink } from './_tasks';
 import './_task-link-picker.css';
 
@@ -172,7 +173,7 @@ function LinkText({ l }: { l: TaskLink }) {
         {l.ref ? ` · ${l.ref}` : ''}
       </span>
       <span className="hc-medium-semibold">{l.title}</span>
-      {l.detail && <span className="hc-small hc-muted">{l.detail}</span>}
+      {l.kind === 'Quote' && l.detail === 'Draft' ? <StatusPill label="Draft" tone="neutral" /> : l.detail && <span className="hc-small hc-muted">{l.detail}</span>}
     </>
   );
 }

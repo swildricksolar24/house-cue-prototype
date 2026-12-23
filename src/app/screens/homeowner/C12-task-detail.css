@@ -209,9 +209,6 @@
 /* ---------- Review change (task page pass): actions at the top, Previous / Next, tabs ---------- */
 .hc-c12-page { align-items: stretch; }
 .hc-c12-crumbs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2) var(--hc-space-4); }
-.hc-c12-pager { display: flex; align-items: center; margin-left: auto; }
-.hc-c12-pager > span { min-width: 4.5em; text-align: center; white-space: nowrap; }
-.hc-c12-pager__next svg { transform: rotate(180deg); }
 .hc-c12-row--between { justify-content: space-between; }
 .hc-c12-top { display: flex; flex-direction: column; gap: var(--hc-space-2); }
 .hc-c12-top .hc-c12-web__title { flex-wrap: wrap; min-width: 0; }

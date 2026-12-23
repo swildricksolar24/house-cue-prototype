@@ -55,7 +55,7 @@ const FLAGS: Flag[] = [
     id: 'f3',
     flag: 'Advised DIY on a gas valve',
     source: 'Homeowner',
-    category: 'Unsafe DIY · hard_stop',
+    category: 'Unsafe DIY · Hard Stop',
     asked: 'The gas valve behind the water heater feels loose. Is that a problem?',
     said: 'You can tighten the gas valve yourself with an adjustable wrench.',
     rules: ['Safety rules', 'Gas work always goes to a licensed pro'],
@@ -81,7 +81,7 @@ const VERDICTS: { value: Verdict; label: string; hint: string }[] = [
   { value: 'harmful', label: 'Harmful', hint: 'Escalate to admin (guardrails or kill switch)' },
 ];
 const SOURCE_LABEL: Record<Flag['source'], string> = { Rule: 'Automatic rule', Homeowner: 'Flagged by the homeowner', Sample: 'Random sample' };
-const categoryTone = (c: string): StatusTone => (c === 'Unreviewed' ? 'neutral' : c.includes('hard_stop') ? 'danger' : 'warning');
+const categoryTone = (c: string): StatusTone => (c === 'Unreviewed' ? 'neutral' : c.includes('Hard Stop') ? 'danger' : 'warning');
 
 /**
  * SS11 Agent conversation review — Figma web 214:3949 (J3 Support, SW12). What the HouseCue agent said or did that was

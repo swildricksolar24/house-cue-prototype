@@ -82,7 +82,9 @@ export function ownerJobHref(j: OwnerJob, via: JobVia) {
   return `${screenPath('C18')}?job=${j.id}&from=${via}${j.task && via === 'plan' ? `&task=${j.task}` : ''}${j.stage === 'finding' ? '&via=quotes' : ''}`;
 }
 
-export const OWNER_STAGE_LABEL: Record<OwnerJob['stage'], string> = { draft: 'Quote draft', finding: 'Getting quotes', booked: 'Visit booked' };
+/** Its chip: a request saved but not sent says Draft everywhere, as on the Quotes list */
+export const OWNER_STAGE_LABEL: Record<OwnerJob['stage'], string> = { draft: 'Draft', finding: 'Getting quotes', booked: 'Visit booked' };
+export const OWNER_STAGE_TONE: Record<OwnerJob['stage'], 'neutral' | 'info'> = { draft: 'neutral', finding: 'info', booked: 'info' };
 
 /** The job's second line: the visit once booked, else when it's needed by */
 const ownerJobWhen = (j: OwnerJob) =>

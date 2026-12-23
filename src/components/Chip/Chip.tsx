@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes } from 'react';
+import { chipChildren } from '../chipCase';
 import './Chip.css';
 
 export type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -11,10 +12,11 @@ export type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 /**
  * HC/Chip — a pill button for picking one or more short options (filters, time slots, tags, tabs).
  * No Figma component yet: built from the chips the screens drew (C05, C13, C16, C21, C24, C33, C40, C42, X10, …).
+ * Its words show in Title Case (chipCase.ts).
  * The caller sets the semantics: a toggle gets aria-pressed (the default when `selected` is given and no role is set),
  * a radio group passes role="radio" + aria-checked, a tab list role="tab" + aria-selected.
  */
-export function Chip({ selected, size = 'medium', className, type = 'button', ...props }: ChipProps) {
+export function Chip({ selected, size = 'medium', className, type = 'button', children, ...props }: ChipProps) {
   const role = props.role;
   const pressed = selected !== undefined && !role && props['aria-pressed'] === undefined ? selected : props['aria-pressed'];
   return (
@@ -23,7 +25,9 @@ export function Chip({ selected, size = 'medium', className, type = 'button', ..
       type={type}
       aria-pressed={pressed}
       className={['hc-chip', size === 'small' && 'hc-chip--small', selected && 'hc-chip--selected', className].filter(Boolean).join(' ')}
-    />
+    >
+      {chipChildren(children)}
+    </button>
   );
 }
 

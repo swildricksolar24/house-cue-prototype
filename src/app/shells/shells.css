@@ -81,6 +81,13 @@
   margin-left: auto;
   margin-right: auto;
 }
+/* What covers the whole window isn't page content: with the cap, a fly-out stopped short of the right edge and a pop-up's
+   dim left a strip on each side on a window wider than 1600px */
+.hc-web-shell--app > .hc-web-shell__main > :is(.hc-flyout, .hc-edit-dialog, .hc-rq-preload, .hc-c12-viewer-layer, .hc-v64-viewer, .hc-c09-scrim--web, [class*='-overlay--'], .hc-onb-dialog, .hc-home-picker--sheet, .hc-account-sheet, .hc-site-menu, .hc-tour) {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
 
 /* Review change: wide forms. Forms fill the width like every other page, and their fields sit in a grid that adds
    columns as the card gets wider, so no field gets long: each at least 280px, up to 4 across (2 in an 800px card, 3 at

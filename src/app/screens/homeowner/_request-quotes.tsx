@@ -5,6 +5,7 @@ import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { listJoin, plural } from '../../format';
 import { useAgentPaused } from '../../prototype/agentPaused';
 import { getUsualTimes } from '../../prototype/availability';
@@ -106,14 +107,14 @@ const hasMedia = (m: Media) => m.photos.length > 0 || !!m.video || !!m.sound;
 /* ---------- who it goes to ---------- */
 
 /** Your favorites in these kinds of work */
-function favoritesFor(v: V, fresh: boolean): string[] {
+function favoritesFor(v: V): string[] {
   const kinds = kindsIn(v);
-  return (fresh ? [] : favorites()).map((id) => PROS[id]).filter((p) => p && kinds.includes(categoryOf(p.trade))).map((p) => p.name);
+  return favorites().map((id) => PROS[id]).filter((p) => p && kinds.includes(categoryOf(p.trade))).map((p) => p.name);
 }
 /** The vendors ticked: favorites unless you took them off, and any others you picked. Editing: only the ones you add */
-function tickedIn(v: V, fresh: boolean): string[] {
+function tickedIn(v: V): string[] {
   const off = readNames(v.off);
-  return [...new Set([...(v.asked ? [] : favoritesFor(v, fresh).filter((n) => !off.includes(n))), ...readNames(v.picked)])];
+  return [...new Set([...(v.asked ? [] : favoritesFor(v).filter((n) => !off.includes(n))), ...readNames(v.picked)])];
 }
 /** How many are asked now: as many as you want (less the ones already asked), or everyone you ticked when that's more */
 const askedCount = (v: V, ticked: string[]) => (byAgent(v) ? Math.max((Number(v.count) || 1) - readNames(v.asked).length, ticked.length) : ticked.length);
@@ -121,8 +122,8 @@ const askedCount = (v: V, ticked: string[]) => (byAgent(v) ? Math.max((Number(v.
 /** Your favorites as chips, the others you picked, and Search Vendors for anyone else (_vendor-picker.tsx) */
 function VendorsField({ v, set, error, fresh, already }: { v: V; set: (k: string, x: string) => void; error?: string; fresh: boolean; /** Editing: who has it, and where their quote is */ already: { name: string; note: string }[] }) {
   const editing = already.length > 0;
-  const favs = favoritesFor(v, fresh).filter((n) => !already.some((a) => a.name === n));
-  const ticked = tickedIn(v, fresh);
+  const favs = favoritesFor(v).filter((n) => !already.some((a) => a.name === n));
+  const ticked = tickedIn(v);
   const agent = byAgent(v);
   const others = ticked.filter((n) => !favs.includes(n));
   const toggle = (name: string) => {
@@ -371,8 +372,8 @@ function AgentPreloader({ asked, onDone }: { asked: number; onDone: () => void }
 }
 
 /** What it will send, by its buttons, and what would help most if it's still empty */
-function summary(v: V, fresh: boolean, editing: boolean, /** Editing: how many vendors hear about it, once something they see has changed */ tell = 0) {
-  const n = askedCount(v, tickedIn(v, fresh));
+function summary(v: V, editing: boolean, /** Editing: how many vendors hear about it, once something they see has changed */ tell = 0) {
+  const n = askedCount(v, tickedIn(v));
   const items = [
     listJoin(kindsIn(v)) || 'Kind of work not picked',
     !editing && (byAgent(v) ? `${plural(n, 'quote')} · agent handles it` : `${plural(n, 'vendor')} · you handle it`),
@@ -537,7 +538,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     const own = found.filter((k) => !CATEGORIES.includes(k));
     const kinds = [...found.filter((k) => CATEGORIES.includes(k)), ...(own.length && !found.includes(OTHER) ? [OTHER] : [])];
     const autoKind = saved ? (saved.suggestedKinds ?? []) : params.get('category') || trade || vendor ? [] : kinds;
-    const favs = favoritesFor({ category: kinds.join(',') }, fresh);
+    const favs = favoritesFor({ category: kinds.join(',') });
     const asked = saved?.howMany ? (saved.askPros ?? []) : undefined;
     const media: Media = {
       photos: saved?.photos?.map((p, i) => ({ id: `saved-${i}`, name: p.name })) ?? [],
@@ -582,7 +583,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     const media = readMedia(v.media);
     const links = readLinks(v.links).map((k) => options.find((l) => linkKey(l) === k)).filter((l): l is TaskLink => !!l);
     const item = links.find((l) => l.kind === 'Appliance')?.title ?? '';
-    const ticked = tickedIn(v, fresh);
+    const ticked = tickedIn(v);
     const shown = (k: Detail) => shownIn(v, k);
     const from = params.get('from');
     const homeTimes = sentHomeTimes(readHomeTimes(v.home));
@@ -638,7 +639,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     const lines = changeLines(start, v);
     const kinds = kindsIn(v);
     const has = already.map((a) => a.name);
-    const picked = already.length ? tickedIn(v, fresh).filter((n) => !has.includes(n)) : [];
+    const picked = already.length ? tickedIn(v).filter((n) => !has.includes(n)) : [];
     const more = already.length ? askedCount(v, picked) - picked.length : 0;
     const pros = more > 0 ? prosForKinds(v.title, null, kinds) : undefined;
     const found = pros ? [...pros.outreach, ...pros.morePros].map((o) => o.name).filter((n, i, all) => all.indexOf(n) === i && !has.includes(n) && !picked.includes(n)).slice(0, more) : [];
@@ -754,7 +755,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       label: 'Vendors',
       section: 'who',
       showIf: sent,
-      optional: (v) => editing || byAgent(v) || tickedIn(v, fresh).length > 0,
+      optional: (v) => editing || byAgent(v) || tickedIn(v).length > 0,
       missingText: 'Pick at least one vendor to ask.',
       field: { kind: 'custom', render: (_value, _onChange, v, error, set) => <VendorsField v={v} set={set!} error={error} fresh={fresh} already={already} /> },
     },
@@ -776,6 +777,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
   return (
     <FormDialog
       title={editing ? 'Edit Request' : 'Request Quotes'}
+      titleAside={!editing && saved?.stage === 'draft' ? <StatusPill label="Draft" tone="neutral" /> : undefined}
       description={task && !editing ? `For your task ${task.ref} · ${task.title}` : undefined}
       submitLabel={editing ? 'Save Changes' : 'Request Quotes'}
       width="wide"
@@ -783,14 +785,14 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       sectionsLayout="cards"
       fields={fields}
       values={start}
-      summary={(v) => summary(v, fresh, editing, project && changeLines(start, v).length ? vendorsToTell(project).length : 0)}
+      summary={(v) => summary(v, editing, project && changeLines(start, v).length ? vendorsToTell(project).length : 0)}
       extraAction={editing ? undefined : { label: 'Save Draft', variant: 'secondary', onClick: (v) => (persist(v, 'draft'), onDraft?.()) }}
       onSave={(v) => {
         // Booking isn't open where this home is yet (?state=not-open): the waitlist
         if (params.get('state') === 'not-open') return (onClose(), navigate(screenPath('C55')));
         if (editing) return saveChanges(v);
         const j = persist(v, 'finding');
-        if (byAgent(v)) setSending({ id: j.id, asked: askedCount(v, tickedIn(v, fresh)) });
+        if (byAgent(v)) setSending({ id: j.id, asked: askedCount(v, tickedIn(v)) });
         else onSent?.(j.id, params);
       }}
       onCancel={onClose}

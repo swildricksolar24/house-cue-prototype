@@ -20,10 +20,11 @@ All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has s
 - **ConsentRow** `{ children, required?=true, checked?/defaultChecked?, onChange?, error?, linkLabel?='Read', linkHref?, onLinkClick? }`
 - **NumberStepper** `{ title, helper?, value?/defaultValue?, onValueChange?, min?, max?, step? }`
 - **Upload** `{ state?: 'idle'|'dragging'|'uploading'|'done'|'error', onFiles?, accept?, hint?, fileName?, progress?, meta?, onCancel?, onReplace?, errorTitle?, errorMessage?, onRetry? }`
-- **Chip** `{ selected?, size?: 'medium'|'small' }` + button attrs; **ChipGroup** `{ scroll? }` + div attrs — pill buttons for filters, time slots, tags and small tab rows (no Figma component yet). Set the semantics yourself: `role="radio"` + `aria-checked` in a radiogroup, `role="tab"` + `aria-selected`, or `aria-pressed` for toggles (the default when `selected` is set and there is no role). `scroll` keeps one row that scrolls sideways.
+- **Chip** `{ selected?, size?: 'medium'|'small' }` + button attrs; **ChipGroup** `{ scroll? }` + div attrs — pill buttons for filters, time slots, tags and small tab rows (no Figma component yet). Set the semantics yourself: `role="radio"` + `aria-checked` in a radiogroup, `role="tab"` + `aria-selected`, or `aria-pressed` for toggles (the default when `selected` is set and there is no role). Its words show in Title Case (`chipCase.ts`, below). `scroll` keeps one row that scrolls sideways.
 
 ## Feedback
-- **StatusPill** `{ label, tone?: 'neutral'|'info'|'success'|'warning'|'danger' }` — tone defaults from the label via `toneForLabel(label)`.
+- **StatusPill** `{ label, tone?: 'neutral'|'info'|'success'|'warning'|'danger' }` — tone defaults from the label via `toneForLabel(label)`. The label shows in Title Case.
+- **Chips read in Title Case** (`src/components/chipCase.ts`): Chip, StatusPill and the tags on ActionCard, ChangeOrderCard, QuoteStandingPanel and TaskRow capitalize each main word as they're drawn ("Ready to Compare", "Veteran-Owned"), so labels, filters and comparisons in the code keep the words they had. Short joining words, units, addresses and full sentences are left alone. A tag drawn some other way uses `chipCase(text)`, or is written in Title Case.
 - **Banner** `{ tone?: 'info'|'success'|'warning'|'error', title?, children, onClose?, closeLabel? }` (onClose adds a × at the top right; not in Figma yet)
 - **StateBlock** `{ kind?: 'empty'|'error', title, body?, actionLabel?, onAction?, icon? }` — empty/error state frames.
 - **SkeletonCard** `{ avatar?=true, label? }` — loading state frames (stack 3–4).

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, type IconName } from '../Icon/Icon';
+import { chipChildren } from '../chipCase';
 import './TaskRow.css';
 
 export type TaskRowTagTone = 'info' | 'success' | 'warning' | 'danger';
@@ -35,7 +36,7 @@ export function TaskRow({ title, meta, icon = 'tasks', customIcon, tag, tagTone 
         <span className="hc-task-row__title">{title}</span>
         {meta && <span className="hc-task-row__meta">{meta}</span>}
       </span>
-      {tag && <span className={`hc-task-row__tag hc-task-row__tag--${tagTone}`}>{tag}</span>}
+      {tag && <span className={`hc-task-row__tag hc-task-row__tag--${tagTone}`}>{chipChildren(tag)}</span>}
     </>
   );
 

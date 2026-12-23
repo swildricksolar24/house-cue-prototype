@@ -20,7 +20,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { plural } from '../../format';
 import { PageTabs, type PageTab } from './_page-tabs';
-import { ageText, projectMoney as money, QUOTE_PHASES, setProjectState, type Project, type ProjectQuote } from './_project-data';
+import { projectMoney as money, QUOTE_PHASES, setProjectState, type Project, type ProjectQuote } from './_project-data';
 import { saveProjectEdit, useProjectEdits } from './_project-edits';
 import {
   ActionsCard,
@@ -41,6 +41,9 @@ import {
 import { withLog } from './_project-state';
 import { adviceFor } from './_quote-advice';
 import { NotesPopup, RecordNotes } from './_record-notes';
+import { proPath } from './_find-pro-views';
+import { RecordSteps } from './_record-steps';
+import { useQuoteRows } from './_quotes';
 import { CompareQuotes } from './_compare-quotes';
 import { MoreQuotesDialog, RecommendProDialog } from './_more-quotes';
 import { ProFlyout, QuoteFlyout, type QuoteActions } from './_pro-flyout';
@@ -78,8 +81,26 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [picked, setPicked] = useState<ProjectQuote | null>(null);
   /** A pro's profile, or a quote in full, over the page */
-  const [fly, setFly] = useState<{ kind: 'pro' | 'quote'; name: string; order?: string[] } | null>(null);
+  const [fly, setFly] = useState<{ kind: 'pro' | 'quote'; name: string; order?: string[] } | null>(() => {
+    // Back from a pro's full profile (?see=), or its Review Quote (&open=quote)
+    const name = params.get('see');
+    return name ? { kind: params.get('open') === 'quote' ? 'quote' : 'pro', name } : null;
+  });
   const [toast, say] = useState('');
+  const closeFly = () => {
+    setFly(null);
+    if (params.has('see'))
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        (next.delete('see'), next.delete('open'));
+        return next;
+      }, { replace: true });
+  };
+  const fullProfile = (name: string) => {
+    const next = new URLSearchParams(params);
+    (next.delete('see'), next.delete('open'), next.delete('pro'));
+    navigate(proPath(name, `&${next}`));
+  };
   const goTab = (tab: string) =>
     setParams(
       (prev) => {
@@ -192,7 +213,6 @@ export function QuotePage({ project: raw }: { project: Project }) {
 
   /* ---- Top ---- */
   const status = chosen ? { label: 'Vendor Chosen', tone: 'success' as const } : { label: p.status, tone: p.tone };
-  const age = open ? ageText(p.reported) : '';
   const pill = <StatusPill label={status.label} tone={status.tone} />;
   const pencil = open && <Button variant="tertiary" size="small" icon="edit" aria-label="Edit request" title="Edit request" className="hc-proj-pencil" onClick={editRequest} />;
   const strip = (
@@ -262,7 +282,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
     open,
     onChoose: startChoose,
     // The conversation docks on the page, so the flyout makes way for it
-    onAsk: (q) => (setFly(null), messagePro(p, q.pro, q.trade, 'question')),
+    onAsk: (q) => (closeFly(), messagePro(p, q.pro, q.trade, 'question')),
     onDecline: declineQuote,
     onUndo: undoDecline,
     onEstimate: (q) => (setPicked(q), setDialog('estimate')),
@@ -514,10 +534,26 @@ export function QuotePage({ project: raw }: { project: Project }) {
       <PageTabs tabs={tabs} label="Quote sections" />
     </>
   );
+  // The Quotes list's order; a draft isn't a page. Not when it was opened from a task: that's one quote, not the list
+  const quoteRows = useQuoteRows().filter((r) => !r.href);
+  const switcher = params.get('from') !== 'plan' && (
+    <RecordSteps
+      noun="quote"
+      current={p.id}
+      records={quoteRows.map((r) => ({ id: r.id, name: `${r.title}, ${r.ref}` }))}
+      onGo={(id) => {
+        const search = new URLSearchParams(params);
+        (search.set('job', id), search.set('via', 'quotes'), search.set('view', 'quote'));
+        (search.delete('see'), search.delete('open'));
+        navigate({ search: search.toString() }, { replace: true });
+        window.scrollTo(0, 0);
+      }}
+    />
+  );
   const flyNames = [...inOrder(p.quotes).map((q) => q.pro), ...joining.map((r) => r.name)];
   const popups = (
     <>
-      {fly?.kind === 'pro' && <ProFlyout p={p} names={flyNames} name={fly.name} actions={quoteActions} onName={(name) => setFly({ kind: 'pro', name })} onReview={(name) => setFly({ kind: 'quote', name })} onNudge={nudge} onClose={() => setFly(null)} />}
+      {fly?.kind === 'pro' && <ProFlyout p={p} names={flyNames} name={fly.name} actions={quoteActions} onName={(name) => setFly({ kind: 'pro', name })} onReview={(name) => setFly({ kind: 'quote', name })} onFull={fullProfile} onNudge={nudge} onClose={closeFly} />}
       {fly?.kind === 'quote' && (
         <QuoteFlyout
           p={p}
@@ -529,7 +565,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
           onName={(name) => setFly({ ...fly, name })}
           onProfile={(name) => setFly({ kind: 'pro', name })}
           onSeen={(name) => !p.mine.reviewed?.includes(name) && set((s) => (s.reviewed?.includes(name) ? s : { ...s, reviewed: [...(s.reviewed ?? []), name] }))}
-          onClose={() => setFly(null)}
+          onClose={closeFly}
         />
       )}
       <Fragment key={dialog ?? 'none'}>{dialogEl}</Fragment>
@@ -542,7 +578,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
         <h1 className="hc-h3">{p.title}</h1>
         <div className="hc-proj-row">
           {pill}
-          <span className="hc-small hc-muted">{[ref, age].filter(Boolean).join(' · ')}</span>
+          <span className="hc-small hc-muted">{ref}</span>
+          {switcher}
         </div>
         {top}
         {popups}
@@ -556,7 +593,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
           <h1 className="hc-h2">{p.title}</h1>
           {pencil}
           {pill}
-          {age && <span className="hc-small hc-muted">{age}</span>}
+          {switcher}
         </div>
         {top}
       </div>
