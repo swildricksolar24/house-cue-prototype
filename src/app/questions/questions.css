@@ -1,0 +1,74 @@
+/* Review change (Your Questions): an answer, the answer control, the vendor's list and the homeowner's picker */
+.hc-qa-answer { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.hc-qa-answer__main { display: inline-flex; align-items: flex-start; gap: var(--hc-space-1); font: var(--hc-type-medium); overflow-wrap: anywhere; }
+.hc-qa-answer__main .hc-icon { flex: none; margin-top: 2px; color: var(--hc-text-muted); }
+.hc-qa-answer--yes .hc-icon { color: var(--hc-success); }
+.hc-qa-answer--extra .hc-icon { color: var(--hc-warning); }
+.hc-qa-answer--yes, .hc-qa-answer--no, .hc-qa-answer--extra { font-weight: 600; }
+.hc-cq-table .hc-qa-answer__main { font-size: 12px; line-height: 18px; }
+
+.hc-qa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-qa-list > li { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-qa-list > li + li { padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-qa-list p { margin: 0; }
+.hc-qa-given { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-qa-given > .hc-qa-answer { flex: 1 1 160px; }
+.hc-qa-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1); }
+.hc-qa-form { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-qa-send, .hc-qa-cancel { align-self: flex-start; }
+.hc-qa-field { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-qa-field__more { display: flex; flex-wrap: wrap; gap: var(--hc-space-3); }
+.hc-qa-field__more > * { flex: 1 1 180px; min-width: 0; }
+.hc-qa-field__more > :first-child:not(:last-child) { flex: 0 1 120px; }
+.hc-qa-error { margin: 0; color: var(--hc-danger); }
+
+/* In a conversation, under its message */
+.hc-qa-card { margin-top: var(--hc-space-1); padding: var(--hc-space-4); border: var(--hc-hairline); border-radius: var(--hc-radius-md); background: var(--hc-card); color: var(--hc-text); text-align: left; }
+
+.hc-qa-picker { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+/* One of your agent's: the question, and under it why */
+.hc-qa-idea { display: flex; flex-direction: column; gap: 2px; }
+.hc-qa-more { align-self: flex-start; }
+.hc-qa-end { margin: var(--hc-space-1) 0 0; }
+.hc-qa-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-qa-head h2 { margin: 0; }
+
+/* Ask a Question: who comes up with them, then the questions */
+.hc-qa-ask { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-qa-who { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-3); }
+.hc-mobile-shell .hc-qa-who, .hc-edit-dialog--mobile .hc-qa-who { grid-template-columns: minmax(0, 1fr); }
+.hc-qa-offer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-qa-offer p { flex: 1 1 160px; margin: 0; }
+.hc-qa-known { display: flex; align-items: flex-start; gap: var(--hc-space-1); margin: calc(-1 * var(--hc-space-2)) 0 0; }
+
+/* In a vendor's chat: your agent's next question, over the message box */
+.hc-qa-chat { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-dock > .hc-qa-chat { padding: var(--hc-space-2) var(--hc-space-4) 0; border-top: var(--hc-hairline); }
+.hc-dock > .hc-qa-chat + .hc-dock__compose { padding-top: var(--hc-space-1); border-top: 0; }
+.hc-qa-next { align-self: stretch; display: flex; align-items: flex-start; gap: var(--hc-space-2); padding: var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+/* The messages give up its height, so the message box stays in view */
+.hc-msgs__pane:not(.hc-msgs__pane--mobile):has(.hc-qa-next) .hc-msgs__thread { max-height: max(220px, calc(52vh - 190px)); }
+.hc-qa-next > .hc-icon { flex: none; }
+.hc-qa-next > div { flex: 1 1 auto; min-width: 0; }
+.hc-qa-next p { margin: 0; }
+.hc-qa-next__actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-1); margin-top: var(--hc-space-2); }
+
+.hc-qa-own { display: flex; align-items: flex-end; gap: var(--hc-space-2); margin-top: var(--hc-space-2); }
+.hc-qa-own > :first-child { flex: 1 1 auto; min-width: 0; }
+.hc-qa-own > .hc-button { flex: none; }
+
+/* What's been asked (Agent's Advice): the question, how many have answered, take it back */
+.hc-qa-asked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-qa-asked li { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--hc-space-2); padding: var(--hc-space-2) 0; border-top: var(--hc-hairline); }
+.hc-qa-asked li:first-child { border-top: 0; padding-top: 0; }
+.hc-qa-asked p { margin: 0; }
+
+/* Compare: the section's button, and a vendor who hasn't answered */
+.hc-cq-table .hc-cq-group th > .hc-cq-group__in { display: inline-flex; align-items: center; gap: var(--hc-space-3); }
+.hc-qa-wait { display: flex; flex-wrap: wrap; column-gap: var(--hc-space-2); }
+.hc-qa-in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1) var(--hc-space-3); }
+.hc-qa-inrow { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-qa-add { padding: 0; border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-link); cursor: pointer; }
+.hc-qa-add:hover { text-decoration: underline; }
+/* Touch: a finger's height, without moving the row */
+.hc-mobile-shell .hc-qa-add { padding-block: var(--hc-space-2); margin-block: calc(-1 * var(--hc-space-2)); }

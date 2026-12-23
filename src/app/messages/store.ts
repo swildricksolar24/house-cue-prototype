@@ -113,12 +113,14 @@ export type Message = {
   notice?: boolean;
   /** A logged call (the pro's Call) */
   call?: boolean;
+  /** Your Questions (questions/store.ts): the ones it asks, on the conversation's quote; the answers show with it */
+  questions?: string[];
 };
 
 type State = { v: number; chats: Chat[]; convos: Conversation[]; messages: Message[]; /** Pros met this visit (Finding pros) */ parties?: Record<string, Party> };
 
 const KEY = 'hc-messages';
-const VERSION = 3;
+const VERSION = 4;
 const signal = createSignal();
 export const useMessagesChanged = () => signal.useChanges();
 
@@ -207,6 +209,7 @@ function sample(): State {
     msg('copperwick', 'cw-flush', 'copperwick', 'Thanks for the request! My quote is $149 for a full flush and an anode check. I can come Thu, Nov 20.', at('2026-11-12', '9:40')),
     msg('copperwick', 'cw-flush', OWNER, 'Does that include checking the anode rod?', at('2026-11-12', '10:05')),
     msg('copperwick', 'cw-flush', 'copperwick', 'Yes, and I’ll tell you if it needs replacing before doing anything.', at('2026-11-12', '10:12')),
+    msg('copperwick', 'cw-flush', OWNER, 'One more question before I choose:', at('2026-11-17', '19:20'), { questions: ['wf-valve'], notice: true }),
     msg('copperwick', 'cw-disposal', 'system', 'Marty McFly hired Copperwick Pipe Co. · $125', at('2026-11-16', '17:00')),
     msg('copperwick', 'cw-disposal', 'copperwick', 'Booked for today, 2–4 PM. Dee Romero is your technician; I’ve added Dee to this chat.', at('2026-11-17', '8:30')),
     msg('copperwick', 'cw-disposal', 'system', 'Copperwick Pipe Co. added Dee Romero. They see this conversation, from its start.', at('2026-11-17', '8:31')),
@@ -215,6 +218,7 @@ function sample(): State {
   // Valley 24/7: the other flush quote
   convos.push({ id: 'valley-flush', chatId: 'valley', title: 'Water heater flush', quote: 'Q-3109', property: 'palm', links: { customer: [item('water-heater', 'Water Heater')], pro: [] }, status: 'quoted', price: 175, validUntil: '2026-11-19' });
   messages.push(msg('valley', 'valley-flush', 'valley', 'My quote is $175 for the flush. I can come Wed, Nov 19, 7–9 AM.', at('2026-11-13', '8:15')));
+  messages.push(msg('valley', 'valley-flush', OWNER, '2 questions about your quote:', at('2026-11-17', '19:20'), { questions: ['wf-anode', 'wf-valve'] }), msg('valley', 'valley-flush', 'system', 'Valley 24/7 Plumbing answered 2 questions. They’re on the quote.', at('2026-11-17', '20:05')));
 
   // The pro's other customers (from the pro's Messages, V15): Pat L. (water heater repair), Dana (a faucet under
   // warranty and a repipe estimate) and Corinne V. (the rental's sink); and the pro's team chat

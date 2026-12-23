@@ -176,7 +176,6 @@
 .hc-proj-checks--warn svg { color: var(--hc-warning); }
 .hc-proj-checks--bad svg { color: var(--hc-danger); }
 .hc-proj-cmp .hc-proj-trust { flex-direction: column; }
-.hc-proj-cmp__btns { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-2); }
 .hc-proj-waitlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .hc-proj-waitlist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--hc-space-3); align-items: center; padding: var(--hc-space-2) 0; border-top: var(--hc-hairline); }
 .hc-proj-waitlist li:first-child { border-top: 0; }

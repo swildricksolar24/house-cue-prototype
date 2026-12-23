@@ -70,7 +70,12 @@
 .hc-cq-facts .hc-icon { flex: none; margin-top: 1px; color: var(--hc-text-muted); }
 .hc-cq-facts__warn .hc-icon { color: var(--hc-warning); }
 .hc-cq-card__end { display: flex; flex-direction: column; gap: var(--hc-space-2); margin-top: auto; }
-.hc-cq-card__end .hc-button { flex: 1 1 auto; }
+/* Review Quote and Choose, always side by side; at the end of a phone's narrow column, one over the other */
+.hc-cq-btns { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-cq-btns .hc-button { flex: 1 1 auto; white-space: nowrap; }
+.hc-proj-cmp .hc-cq-btns { gap: var(--hc-space-1); }
+.hc-proj-cmp .hc-cq-btns .hc-button { padding-inline: var(--hc-space-2); }
+.hc-mobile-shell .hc-proj-cmp .hc-cq-btns { flex-direction: column; align-items: stretch; gap: var(--hc-space-2); }
 .hc-cq-waiting { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-2) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
 .hc-cq-waiting p { flex: 1 1 auto; }
 .hc-cq-waiting > .hc-icon { flex: none; }
@@ -81,6 +86,8 @@
 .hc-cq-table thead th { border-right: 0; }
 .hc-cq-table tbody td:first-child { position: sticky; left: 0; background: var(--hc-card); border-right: var(--hc-hairline); }
 .hc-cq-table .hc-cq-group th { background: var(--hc-tint); color: var(--hc-text); padding-block: var(--hc-space-2); border-right: 0; }
+/* Phone: a whole quote fits beside the row names, the next one a swipe away */
+.hc-mobile-shell .hc-cq-table thead th, .hc-mobile-shell .hc-cq-table tbody td:not(:first-child) { min-width: 132px; padding-inline: var(--hc-space-2); }
 /* The section's name stays in view while the quotes scroll sideways */
 .hc-cq-group th > span { position: sticky; left: var(--hc-space-3); }
 .hc-cq-yn { display: inline-flex; align-items: flex-start; gap: var(--hc-space-1); }
@@ -89,7 +96,7 @@
 .hc-cq-yn--no .hc-icon { color: var(--hc-warning); }
 .hc-cq-yn--off { color: var(--hc-text-muted); }
 .hc-cq-table thead th .hc-qv-name, .hc-cq-table thead th .hc-proj-cmp__picktag { display: flex; }
-.hc-mobile-shell .hc-cq-table thead td, .hc-mobile-shell .hc-cq-table tbody th[scope='row'] { width: 112px; min-width: 112px; overflow-wrap: anywhere; }
+.hc-mobile-shell .hc-cq-table thead td, .hc-mobile-shell .hc-cq-table tbody td:first-child, .hc-mobile-shell .hc-cq-table tbody th[scope='row'] { width: 112px; min-width: 112px; overflow-wrap: anywhere; }
 
 /* What homeowners say (_pro-reputation.tsx), in the flyout and on the full profile */
 .hc-rep-place { margin: 0; padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }

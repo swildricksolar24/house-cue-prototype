@@ -14,6 +14,8 @@ import { draftOf, projectReviewId, readReviews, saveReview } from '../../feedbac
 import { ReviewDialog } from '../../feedback/ReviewForm';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { convosForProject, reopenQuote, useMessagesChanged } from '../../messages/store';
+import { useQuestionsChanged } from '../../questions/store';
+import { AgreedAnswers } from './_quote-questions';
 import { useNewUser } from '../../prototype/newUser';
 import { getOwnerJob, saveBookedJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -80,6 +82,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const origin = recordOrigin(params, taskTitle, false);
   const fresh = useNewUser() === 'homeowner';
   useMessagesChanged();
+  useQuestionsChanged();
   const edit = useProjectEdits()[raw.id];
   const p = withEdit(raw, edit);
   const myReview = readReviews(fresh).find((r) => r.id === projectReviewId(p.id));
@@ -443,6 +446,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     <div className="hc-proj-stack">
       {detailsCard}
       {vendorCard}
+      <AgreedAnswers p={p} padding="medium" />
       {workSummary}
       {moneySummary}
       {notesCard}
@@ -454,6 +458,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       <div className="hc-proj-stack">
         {detailsCard}
         {vendorCard}
+        <AgreedAnswers p={p} padding="large" />
         {workSummary}
         {moneySummary}
         {notesCard}

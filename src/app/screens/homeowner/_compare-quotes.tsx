@@ -6,10 +6,12 @@ import { Icon } from '../../../components/Icon/Icon';
 import { Select } from '../../../components/Select/Select';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { plural } from '../../format';
+import { answeredText, questionsOn, useQuestionsChanged } from '../../questions/store';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { allChecked, badgesFor, factorText, liveQuotes, priceNote, type QuoteActions } from './_pro-flyout';
 import { proDetails, projectMoney as money, type Project, type ProjectQuote } from './_project-data';
 import { checksFor, whenRank } from './_project-parts';
+import { AnswerCell, answerOn, AnswersIn, ideasFor, unanswered } from './_quote-questions';
 import { quoteWord } from './_quote-vendors';
 import './_quote-page.css';
 
@@ -33,6 +35,9 @@ type Row = { id: string; label: string; /** Your #1… */ rank?: number; /** Wha
 
 export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, onProfile, onReview: review, onMore, onNudgeAll }: { p: Project; mobile: boolean; asked: boolean; pickName?: string; estimates: Record<string, string>; actions: QuoteActions; onProfile: (name: string) => void; onReview: (name: string, /** To go through them as they're shown */ order: string[]) => void; onMore: () => void; onNudgeAll: (names: string[]) => void }) {
   const { open } = actions;
+  useQuestionsChanged();
+  const questions = questionsOn(p.quoteRef);
+  const followUps = open && !p.selfRun ? ideasFor(p).filter((x) => x.followUp).length : 0;
   const all = p.quotes.filter((q) => q.price && q.status !== 'waiting');
   const live = liveQuotes(p);
   const waiting = p.quotes.filter((q) => q.status === 'waiting');
@@ -74,6 +79,16 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
       );
     return <StatusPill label={word.label} tone={word.tone} />;
   };
+
+  /** Review Quote and Choose, on each card and again at the end of its column */
+  const buttons = (q: ProjectQuote) => (
+    <div className="hc-cq-btns">
+      <Button variant="secondary" size="small" aria-label={`Review ${q.pro}’s quote`} onClick={() => onReview(q.pro)}>
+        Review Quote
+      </Button>
+      {q.status !== 'declined' || open ? decide(q) : null}
+    </div>
+  );
 
   /* ---- a card each ---- */
   const card = (q: ProjectQuote) => {
@@ -123,12 +138,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
         </ul>
         <div className="hc-cq-card__end">
           {all.length > 1 && <Checkbox label="Compare" aria-label={`Compare ${q.pro}`} checked={isOn} disabled={!isOn && on.length >= MAX} onChange={() => toggle(q.id)} />}
-          <div className="hc-proj-row">
-            <Button variant="secondary" size="small" aria-label={`Review ${q.pro}’s quote`} onClick={() => onReview(q.pro)}>
-              Review Quote
-            </Button>
-            {q.status !== 'declined' || open ? decide(q) : null}
-          </div>
+          {buttons(q)}
         </div>
       </li>
     );
@@ -153,8 +163,25 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
   const factor = (...fs: string[]): Row[] => fs.filter((f) => !mattered.includes(f)).map((f) => FACTOR_ROWS[f]);
   const uniq = (xs: string[]) => [...new Set(xs)];
   const scope = uniq(compared.flatMap((q) => [...q.includes, ...q.excludes]));
+  const YOURS = 'Your Questions';
   const groups: { title: string; rows: Row[] }[] = [
     { title: 'What Matters Most to You', rows: mattered.map((f, i) => ({ ...FACTOR_ROWS[f], rank: i + 1 })) },
+    {
+      title: YOURS,
+      rows: [
+        ...(compared.some((q) => unanswered(p, q).length) ? [{ id: 'ask-in', label: 'Answers In', text: (q: ProjectQuote) => q.id, show: (q: ProjectQuote) => <AnswersIn p={p} q={q} actions={actions} /> }] : []),
+        ...questions.map((x): Row => ({
+        id: `ask-${x.id}`,
+        label: x.text,
+        // One still waiting is never "the same"
+        text: (q) => {
+          const a = answerOn(p, q, x);
+          return a ? answeredText(a) : `Waiting on ${q.pro}`;
+        },
+        show: (q) => <AnswerCell p={p} q={q} x={x} actions={actions} />,
+        })),
+      ],
+    },
     {
       title: 'Price',
       rows: [
@@ -198,7 +225,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
   ];
   const same = (r: Row) => new Set(compared.map(r.text)).size < 2;
   const sameCount = groups.flatMap((g) => g.rows).filter(same).length;
-  const shown = groups.map((g) => ({ ...g, rows: hideSame ? g.rows.filter((r) => !same(r)) : g.rows })).filter((g) => g.rows.length);
+  const shown = groups.map((g) => ({ ...g, rows: hideSame ? g.rows.filter((r) => !same(r)) : g.rows })).filter((g) => g.rows.length || (g.title === YOURS && open && asked && !questions.length));
   const best = (r: Row, q: ProjectQuote) => !!r.rate && !same(r) && compared.length > 1 && r.rate(q) === Math.max(...compared.map(r.rate)) && compared.filter((x) => r.rate!(x) === r.rate!(q)).length <= compared.length / 2;
 
   const table = compared.length > 1 && (
@@ -240,9 +267,28 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
               <Fragment key={g.title}>
                 <tr className="hc-cq-group">
                   <th scope="colgroup" colSpan={compared.length + 1}>
-                    <span>{g.title}</span>
+                    <span className={g.title === YOURS ? 'hc-cq-group__in' : undefined}>
+                      {g.title}
+                      {g.title === YOURS && open && asked && (
+                        <Button variant="tertiary" size="small" leadingIcon="plus" onClick={() => actions.onAskAll()}>
+                          Ask All Vendors
+                        </Button>
+                      )}
+                      {g.title === YOURS && asked && followUps > 0 && (
+                        <Button variant="tertiary" size="small" leadingIcon="agent" onClick={() => actions.onAskAll(true)}>
+                          {plural(followUps, 'Follow-Up')} From Your Agent
+                        </Button>
+                      )}
+                    </span>
                   </th>
                 </tr>
+                {g.title === YOURS && !questions.length && (
+                  <tr>
+                    <td colSpan={compared.length + 1} className="hc-cq-none">
+                      <span className="hc-small hc-muted">Nothing asked yet. Ask every vendor the same thing, and their answers line up here.</span>
+                    </td>
+                  </tr>
+                )}
                 {g.rows.map((r) => (
                   <tr key={r.id}>
                     <th scope="row">
@@ -263,16 +309,11 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
                 ))}
               </Fragment>
             ))}
-            <tr>
+            <tr className="hc-cq-end">
               <td />
               {compared.map((q) => (
                 <td key={q.id}>
-                  <div className="hc-proj-cmp__btns">
-                    {decide(q)}
-                    <Button variant="tertiary" size="small" aria-label={`Review ${q.pro}’s quote`} onClick={() => onReview(q.pro)}>
-                      Review Quote
-                    </Button>
-                  </div>
+                  {buttons(q)}
                 </td>
               ))}
             </tr>

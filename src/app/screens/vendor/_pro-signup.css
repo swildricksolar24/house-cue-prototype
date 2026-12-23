@@ -225,6 +225,8 @@
   flex-direction: column;
   gap: var(--hc-space-5);
 }
+/* The page-width cap centres what's in here (shells.css), and in a column that shrank every card to its content */
+:where(.hc-pro-app__main > :not(.hc-title-back)) { width: 100%; }
 /* The header keeps its height in this column (short pages like V17); title and buttons centre on one row (Figma V16) */
 .hc-pro-app__main > .hc-pro-web__head { flex: none; align-items: center; }
 

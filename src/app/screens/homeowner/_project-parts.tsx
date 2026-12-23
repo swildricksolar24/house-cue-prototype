@@ -9,6 +9,7 @@ import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlac
 import type { ExplainerKey } from '../../explainers';
 import { openConvoDock } from '../../messages/dockStore';
 import { ensureQuoteConvo, PARTIES, registerParty } from '../../messages/store';
+import { vendorId } from '../../questions/store';
 import { propertyAddressNow } from '../../prototype/homeNickname';
 import { screenPath } from '../../prototype/journeys';
 import { ExplainedTitle } from '../../shells/Explainer';
@@ -115,10 +116,8 @@ export const whenRank = (s?: string) => {
 
 /** The pro's id in Messages (registered the first time you message a pro not in the sample) */
 export function partyFor(name: string, trade: string): string {
-  const found = Object.entries(PARTIES).find(([, p]) => p.role === 'pro' && (p.name === name || p.name.startsWith(name) || name.startsWith(p.name)));
-  if (found) return found[0];
-  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
-  registerParty(id, { name, role: 'pro', sub: `${trade} · Phoenix` });
+  const id = vendorId(name);
+  if (!PARTIES[id]) registerParty(id, { name, role: 'pro', sub: `${trade} · Phoenix` });
   return id;
 }
 /** Opens the pro's one conversation about this: started on the quote, it carries on in the project */

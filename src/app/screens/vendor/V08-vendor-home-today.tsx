@@ -5,6 +5,8 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { FOLLOW_UPS } from '../../data/quotes';
+import { useMessagesChanged } from '../../messages/store';
+import { useQuestionsChanged, waitingOnPro } from '../../questions/store';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
@@ -73,8 +75,12 @@ export default function VendorHomeToday(_: ScreenProps) {
     return `${screenPath(code, 'pro')}${q ? `?${q}` : ''}`;
   };
   const expiring = FOLLOW_UPS.filter((f) => f.reason === 'Expires tomorrow').length;
-  const questions = FOLLOW_UPS.filter((f) => f.reason === 'Question waiting').length;
-  const quiet = FOLLOW_UPS.length - expiring - questions;
+  // With what homeowners asked on your quotes (questions/store.ts)
+  useMessagesChanged();
+  useQuestionsChanged();
+  const asked = waitingOnPro().length;
+  const questions = FOLLOW_UPS.filter((f) => f.reason === 'Question waiting').length + asked;
+  const quiet = FOLLOW_UPS.length + asked - expiring - questions;
   const needs: { icon: IconName; label: string; count: number; detail: string; to: string }[] = noJobs
     ? [{ icon: 'edit', label: 'To Quote', count: 1, detail: 'Slow kitchen drain · 2 days left', to: to('V09') }]
     : [
@@ -82,8 +88,8 @@ export default function VendorHomeToday(_: ScreenProps) {
         {
           icon: 'notification',
           label: 'Follow Up',
-          count: FOLLOW_UPS.length,
-          detail: [expiring && `${expiring} expires tomorrow`, questions && `${questions} question waiting`, quiet && `${quiet} with no answer`].filter(Boolean).join(' · '),
+          count: FOLLOW_UPS.length + asked,
+          detail: [expiring && `${expiring} expires tomorrow`, questions && `${questions} ${questions === 1 ? 'question' : 'questions'} waiting`, quiet && `${quiet} with no answer`].filter(Boolean).join(' · '),
           to: to('V09', 'tab=followup'),
         },
         { icon: 'calendar', label: 'To Schedule', count: 1, detail: 'Shower valve replacement · you won it, pick a visit time', to: to('V32') },

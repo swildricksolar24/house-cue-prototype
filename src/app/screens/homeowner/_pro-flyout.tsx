@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { listJoin } from '../../format';
 import { useNewUser } from '../../prototype/newUser';
+import type { Question } from '../../questions/store';
 import { Flyout } from '../../shells/Flyout';
 import { FavoriteButton } from './_find-pro-views';
 import { GoogleLine, HomeownerScore, ProReviews, ReviewThemes } from './_pro-reputation';
@@ -12,6 +13,7 @@ import { jobsDoneBy, proDetails, projectMoney as money, type Project, type Proje
 import { checksFor, ContactFields, Field, initials, TrustRow, whenRank } from './_project-parts';
 import type { RecommendedPro } from './_project-state';
 import { adviceFor } from './_quote-advice';
+import { VendorAnswers } from './_quote-questions';
 import { factsLine, ProTags, quoteWord } from './_quote-vendors';
 import { vendorFacts, type VendorInfo } from './_vendor-picker';
 import './_quote-page.css';
@@ -109,6 +111,10 @@ export type QuoteActions = {
   onDecline: (q: ProjectQuote) => void;
   onUndo: (q: ProjectQuote) => void;
   onEstimate: (q: ProjectQuote) => void;
+  /** Your Questions: ask everyone, add what this one told you, remind it */
+  onAskAll: (/** Start with your agent’s */ agent?: boolean) => void;
+  onAnswer: (q: ProjectQuote, question: Question) => void;
+  onNudgeAnswers: (q: ProjectQuote) => void;
 };
 
 /** The profile of a pro who was asked, or one you recommended who hasn't joined yet */
@@ -359,6 +365,9 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
           </ol>
         </Section>
       )}
+      <Section id="questions" title="Your Questions">
+        <VendorAnswers p={p} q={q} actions={actions} />
+      </Section>
       <Section id="scope" title="What’s In It">
         <Bullets icon="check" tone="good" items={q.includes} />
         <h4 className="hc-medium-semibold">Not Included</h4>

@@ -165,4 +165,6 @@ const DEFAULT: QuoteAdvice = {
   raises: ['Parts that aren’t in stock', 'Damage found once they start', 'An evening or weekend visit'],
 };
 
+/** Nothing of its own for this kind of work */
+export const isGeneral = (a: QuoteAdvice) => a === DEFAULT;
 export const adviceFor = (title: string, description = ''): QuoteAdvice => (ADVICE.find(([re]) => re.test(title)) ?? ADVICE.find(([re]) => re.test(description)))?.[1] ?? DEFAULT;

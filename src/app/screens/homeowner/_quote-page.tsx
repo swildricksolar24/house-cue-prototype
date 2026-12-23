@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -8,6 +8,7 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { nudgeForAnswers, openFor, sampleAnswers, toConfirm, useQuestionsChanged, vendorId, type Question } from '../../questions/store';
 import { choosePro, convosForProject, ensureQuoteConvo, useMessagesChanged } from '../../messages/store';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { useDemoActions } from '../../prototype/DemoTools';
@@ -47,6 +48,7 @@ import { useQuoteRows } from './_quotes';
 import { CompareQuotes } from './_compare-quotes';
 import { MoreQuotesDialog, RecommendProDialog } from './_more-quotes';
 import { ProFlyout, QuoteFlyout, type QuoteActions } from './_pro-flyout';
+import { AddAnswerDialog, answerSoon, AskCard, AskDialog, ChooseNotes } from './_quote-questions';
 import { inOrder, VendorsCard } from './_quote-vendors';
 import { DeadlineDialog, nudgeVendors, shortDay } from './_request-changes';
 import { RequestDetails } from './_request-details';
@@ -64,7 +66,7 @@ import './C79-portfolio-dashboard.css';
  */
 
 const CARD = 'Visa ending 4242';
-type Dialog = null | 'edit' | 'deadline' | 'decline' | 'choose' | 'estimate' | 'more' | 'recommend' | 'cancel';
+type Dialog = null | 'edit' | 'deadline' | 'decline' | 'choose' | 'estimate' | 'more' | 'recommend' | 'cancel' | 'ask' | 'ask-agent' | 'ask-one' | 'answer';
 
 export function QuotePage({ project: raw }: { project: Project }) {
   const mobile = usePrototype().device === 'mobile';
@@ -74,12 +76,15 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const origin = recordOrigin(params, taskTitle, true);
   const fresh = useNewUser() === 'homeowner';
   useMessagesChanged();
+  useQuestionsChanged();
   const edit = useProjectEdits()[raw.id];
   const p = withEdit(raw, edit);
   const ref = p.quoteRef!;
   const set = (change: Parameters<typeof setProjectState>[1]) => setProjectState(p.id, change);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [picked, setPicked] = useState<ProjectQuote | null>(null);
+  /** The one whose answer you're adding */
+  const [question, setQuestion] = useState<Question | null>(null);
   /** A pro's profile, or a quote in full, over the page */
   const [fly, setFly] = useState<{ kind: 'pro' | 'quote'; name: string; order?: string[] } | null>(() => {
     // Back from a pro's full profile (?see=), or its Review Quote (&open=quote)
@@ -126,11 +131,21 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const asked = p.phase >= 1 || !p.isQuote;
   const lowest = inQuotes.length ? Math.min(...inQuotes.map((q) => q.price!)) : 0;
   const highest = inQuotes.length ? Math.max(...inQuotes.map((q) => q.price!)) : 0;
+  /** Side by side, or on the quote when there's only one */
+  const seeAnswers = () => (inQuotes.length === 1 ? setFly({ kind: 'quote', name: inQuotes[0].pro }) : goTab('compare'));
   const openProject = () => navigate(switchTo(params, 'project'));
 
   const joining = (p.mine.recommended ?? []).filter((r) => !r.joined);
+  // Prototype: the sample vendors answer what they've been asked, those still to quote along with their price
+  const toAnswer = inQuotes.map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).length || toConfirm(ref, v).length);
+  // Prototype: what went out with the request comes back answered with each quote
+  const cameIn = inQuotes.map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).some((x) => x.first));
+  useEffect(() => {
+    if (open && cameIn.length) sampleAnswers(ref, cameIn);
+  }, [ref, open, cameIn.join()]);
   useDemoActions([
-    ...(open && waiting.length ? [{ label: 'Quotes Arrive', onClick: () => (set((s) => ({ ...s, came: [...(s.came ?? []), ...waiting.map((q) => q.pro)] })), say(`${plural(waiting.length, 'more quote')} came in.`)) }] : []),
+    ...(open && toAnswer.length ? [{ label: 'Vendors Answer', onClick: () => say(`${plural(sampleAnswers(ref, toAnswer), 'vendor')} answered your questions.`) }] : []),
+    ...(open && waiting.length ? [{ label: 'Quotes Arrive', onClick: () => (sampleAnswers(ref, waiting.map((q) => vendorId(q.pro))), set((s) => ({ ...s, came: [...(s.came ?? []), ...waiting.map((q) => q.pro)] })), say(`${plural(waiting.length, 'more quote')} came in.`)) }] : []),
     ...(open && joining.length ? [{ label: 'Recommended Pro Joins', onClick: () => (set((s) => ({ ...s, recommended: s.recommended?.map((r) => ({ ...r, joined: true })) })), say(joining.length > 1 ? `${joining.length} pros joined HouseCue and have your request.` : `${joining[0].name} joined HouseCue and has your request.`)) }] : []),
   ]);
 
@@ -248,6 +263,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const actionRows: ActionRow[] = open
     ? [
         ...(asked ? [{ label: 'Get More Quotes', icon: 'plus' as IconName, onClick: getMore }] : []),
+        ...(asked ? [{ label: 'Ask All Vendors a Question', icon: 'help' as IconName, onClick: () => setDialog('ask') }] : []),
         ...(asked ? [{ label: 'Recommend a Pro', icon: 'megaphone' as IconName, onClick: () => setDialog('recommend') }] : []),
         // Who handles it can change while it's open
         ...(asked ? [{ label: self ? 'Let My Agent Handle It' : 'Handle It Myself', icon: (self ? 'agent' : 'account') as IconName, onClick: () => (setAgent(self), say(self ? 'Your agent has it from here: it answers vendors, follows up and compares the quotes.' : 'It’s yours now. You answer the vendors and follow up; your agent stays out.')) }] : []),
@@ -260,6 +276,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
     <div className="hc-proj-stack">
       {requestCard}
       {vendorsCard}
+      <AskCard p={p} open={open} padding={mobile ? 'medium' : 'large'} onSay={say} onCompare={seeAnswers} />
       <RecordNotes target={noteTarget} explainer="record-notes" className="" />
       {/* The phone has the actions last (the main one is the bottom button) */}
       {mobile && actionRows.length > 0 && <ActionsCard rows={actionRows} />}
@@ -281,11 +298,14 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const quoteActions: QuoteActions = {
     open,
     onChoose: startChoose,
-    // The conversation docks on the page, so the flyout makes way for it
-    onAsk: (q) => (closeFly(), messagePro(p, q.pro, q.trade, 'question')),
+    // Who comes up with the questions first; then the conversation docks on the page, and the flyout makes way for it
+    onAsk: (q) => (open && q.status === 'in' ? (setPicked(q), setDialog('ask-one')) : (closeFly(), messagePro(p, q.pro, q.trade, 'question'))),
     onDecline: declineQuote,
     onUndo: undoDecline,
     onEstimate: (q) => (setPicked(q), setDialog('estimate')),
+    onAskAll: (agent) => setDialog(agent ? 'ask-agent' : 'ask'),
+    onAnswer: (q, x) => (setPicked(q), setQuestion(x), setDialog('answer')),
+    onNudgeAnswers: (q) => (nudgeForAnswers(ref, p.title, partyFor(q.pro, q.trade)), say(`Nudged ${q.pro} for answers.`)),
   };
   const compareTab = <CompareQuotes p={p} mobile={mobile} asked={asked} pickName={open || chosen ? pick?.pick.pro : undefined} estimates={estimates} actions={quoteActions} onProfile={(name) => setFly({ kind: 'pro', name })} onReview={(name, order) => setFly({ kind: 'quote', name, order })} onMore={getMore} onNudgeAll={nudge} />;
 
@@ -321,7 +341,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
             <Button size="small" disabled={pick.pick.trust.background === 'running'} onClick={() => startChoose(pick.pick)}>
               Choose {pick.pick.pro}
             </Button>
-            <Button variant="secondary" size="small" leadingIcon="chat" onClick={() => messagePro(p, pick.pick.pro, pick.pick.trade, 'question')}>
+            <Button variant="secondary" size="small" leadingIcon="chat" onClick={() => (setPicked(pick.pick), setDialog('ask-one'))}>
               Ask a Question
             </Button>
           </div>
@@ -359,12 +379,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
         </ul>
       </Card>
       <div className="hc-quote-pair">
-        <Card padding={pad} gap={3} aria-labelledby="hc-quote-ask">
-          <h2 id="hc-quote-ask" className="hc-large-bold">
-            Ask Before You Choose
-          </h2>
-          {list(advice.ask, 'help')}
-        </Card>
+        <AskCard p={p} open={open} padding={pad} onSay={say} onCompare={seeAnswers} />
         <Card padding={pad} gap={3} aria-labelledby="hc-quote-raise">
           <h2 id="hc-quote-raise" className="hc-large-bold">
             What Could Raise the Price
@@ -428,7 +443,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
   ];
 
   /* ---- Pop-ups ---- */
-  const close = () => (setDialog(null), setPicked(null));
+  const close = () => (setDialog(null), setPicked(null), setQuestion(null));
   const others = picked ? inQuotes.filter((q) => q.pro !== picked.pro).length : 0;
   const dialogEl = (() => {
     switch (dialog) {
@@ -438,6 +453,13 @@ export function QuotePage({ project: raw }: { project: Project }) {
         );
       case 'deadline':
         return <DeadlineDialog p={p} onDone={(m) => (close(), say(m))} onCancel={close} />;
+      case 'ask':
+      case 'ask-agent':
+        return <AskDialog p={p} start={dialog === 'ask-agent' ? 'agent' : undefined} onDone={(m) => (close(), say(m))} onCancel={close} />;
+      case 'ask-one':
+        return picked && <AskDialog p={p} q={picked} onDone={(m) => (close(), closeFly(), say(m), messagePro(p, picked.pro, picked.trade, 'question'), answerSoon(ref, vendorId(picked.pro)))} onCancel={close} />;
+      case 'answer':
+        return picked && question && <AddAnswerDialog p={p} q={picked} question={question} onDone={(m) => (close(), say(m))} onCancel={close} />;
       case 'choose':
         return (
           picked && (
@@ -457,6 +479,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
                 <DetailRow label="Warranty" value={picked.warranty} />
               </div>
               <ul className="hc-proj-dialog-list">
+                <ChooseNotes p={p} q={picked} />
                 <li className="hc-medium">
                   <Icon name="credit-card" size={20} /> {picked.inNetwork ? `${money(picked.price!)} is held on your ${CARD}, not charged. It’s paid after you check the work and sign off.` : `${picked.deposit}.`}
                 </li>

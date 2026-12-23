@@ -15,9 +15,13 @@ import { useNewUser } from '../../prototype/newUser';
 import { getOwnerJob, getOwnerJobs, saveOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
 import { getQuoteDefaults, MAX_QUOTES } from '../../prototype/quoteDefaults';
 import { closeRequestQuotes, openRequestQuotes, useRequestQuotes } from '../../prototype/requestQuotes';
+import { agentQuestions, type AgentQuestion } from '../../questions/agent';
+import { picked, QuestionPicker, type Picks } from '../../questions/Questions';
+import { askVendors } from '../../questions/store';
 import { requestTitle } from '../../prototype/tenantRequests';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
 import { categoryForWords, prosForKinds } from './_finding-pros';
+import { quoteRefOf } from './_record-refs';
 import { favorites, PROS } from './_find-pro-views';
 import { makeDetails } from './_form-details';
 import { homeItemsFor } from './_items';
@@ -338,8 +342,8 @@ function LinksField({ value, onChange, options, words }: { value: string; onChan
 
 const PRELOAD_MS = 3000;
 /** Your agent is on it: three steps tick off, then the quote's page opens */
-function AgentPreloader({ asked, onDone }: { asked: number; onDone: () => void }) {
-  const steps = ['Reading what you wrote', 'Matching vendors to what you need', `Asking ${plural(asked, 'vendor')} for quotes`];
+function AgentPreloader({ asked, questions, onDone }: { asked: number; questions: number; onDone: () => void }) {
+  const steps = ['Reading what you wrote', 'Matching vendors to what you need', `Asking ${plural(asked, 'vendor')} for quotes${questions ? ` and ${plural(questions, 'answer')}` : ''}`];
   const [at, setAt] = useState(0);
   useEffect(() => {
     const ticks = steps.slice(1).map((_, i) => window.setTimeout(() => setAt(i + 1), ((i + 1) * PRELOAD_MS) / steps.length));
@@ -506,7 +510,9 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
   const editing = !!project;
   // Who has it already (no one, while it waits on your OK)
   const already = project && project.phase >= 1 ? project.quotes.map((q) => ({ name: q.pro, note: q.status === 'declined' ? 'Declined' : q.price && q.status !== 'waiting' ? `Quoted $${q.price.toLocaleString('en-US')}` : 'Waiting for their quote' })) : [];
-  const [sending, setSending] = useState<{ id: string; asked: number } | null>(null);
+  const [sending, setSending] = useState<{ id: string; asked: number; questions: number } | null>(null);
+  /** Filled in and about to go out: what your agent would ask comes first */
+  const [ready, setReady] = useState<V | null>(null);
 
   const taskId = params.get('task') ?? saved?.task;
   const { all, fresh: tasksFresh } = useTasks();
@@ -579,7 +585,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
   });
 
   /** Saves what's in the form: a draft, or on its way to vendors */
-  const persist = (v: V, stage: 'draft' | 'finding') => {
+  const persist = (v: V, stage: 'draft' | 'finding', questions?: string[]) => {
     const media = readMedia(v.media);
     const links = readLinks(v.links).map((k) => options.find((l) => linkKey(l) === k)).filter((l): l is TaskLink => !!l);
     const item = links.find((l) => l.kind === 'Appliance')?.title ?? '';
@@ -613,6 +619,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       priorities: readTop(v.top),
       links,
       budget: shown('budget') || undefined,
+      questions: questions ?? saved?.questions,
       visitNotes: shown('visit') || undefined,
       extras: shown('extras') || undefined,
       photos: media.photos.map((p) => ({ name: p.name, file: !!p.url })),
@@ -629,6 +636,8 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     media.photos.forEach((p, i) => p.url && (files[`photo-${i}`] = p.url));
     if (media.video?.url) files.video = media.video.url;
     void saveJobMedia(j.id, files, getOwnerJobs().map((x) => x.id));
+    // They go out with the request, and come back with each quote
+    if (!editing && questions?.length) askVendors(quoteRefOf(j.id), j.title, questions.map((text) => ({ text })), []);
     return j;
   };
 
@@ -685,7 +694,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       if (added.length) next = withLog({ ...next, invited: [...(next.invited ?? []), ...invites] }, `You shared your request with ${listJoin(added)}`);
       return next;
     });
-    onSaved?.(['Changes saved.', toldText(told), added.length > 0 && `Asked ${listJoin(added)} for a quote.`].filter(Boolean).join(' '));
+    onSaved?.([Object.values(c).some(Boolean) || added.length ? 'Changes saved.' : '', toldText(told), added.length > 0 && `Asked ${listJoin(added)} for a quote.`].filter(Boolean).join(' '));
   };
 
   const open = (k: Detail) => (v: V) => isOpen(v, k);
@@ -773,8 +782,23 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     { key: 'more', label: 'Add Details', section: 'more', optional: true, field: { kind: 'custom', render: (_value, onChange, v) => <details.Chips values={v} onChange={onChange} /> } },
   ];
 
-  if (sending) return <AgentPreloader asked={sending.asked} onDone={() => onSent?.(sending.id, params)} />;
+  if (sending) return <AgentPreloader asked={sending.asked} questions={sending.questions} onDone={() => onSent?.(sending.id, params)} />;
+  /** What your agent would ask, from the form: the appliance linked or named, the deadline and what matters most count too */
+  const ideasIn = (v: V) => {
+    const title = options.find((l) => l.kind === 'Appliance' && readLinks(v.links).includes(linkKey(l)))?.title;
+    const items = homeItemsFor(fresh);
+    // Not linked, but named
+    const item = items.find((i) => i.name === title) ?? items.find((i) => (v.title ?? '').toLowerCase().includes(i.name.toLowerCase()));
+    return agentQuestions({ title: v.title ?? '', description: v.description, item, needBy: v.needBy || undefined, priorities: readTop(v.top), visitNotes: shownIn(v, 'visit') });
+  };
+  const send = (v: V, questions: string[]) => {
+    const j = persist(v, 'finding', questions);
+    setReady(null);
+    if (byAgent(v)) setSending({ id: j.id, asked: askedCount(v, tickedIn(v)), questions: questions.length });
+    else onSent?.(j.id, params);
+  };
   return (
+    <>
     <FormDialog
       title={editing ? 'Edit Request' : 'Request Quotes'}
       titleAside={!editing && saved?.stage === 'draft' ? <StatusPill label="Draft" tone="neutral" /> : undefined}
@@ -791,11 +815,34 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
         // Booking isn't open where this home is yet (?state=not-open): the waitlist
         if (params.get('state') === 'not-open') return (onClose(), navigate(screenPath('C55')));
         if (editing) return saveChanges(v);
-        const j = persist(v, 'finding');
-        if (byAgent(v)) setSending({ id: j.id, asked: askedCount(v, tickedIn(v)) });
-        else onSent?.(j.id, params);
+        setReady(v);
       }}
       onCancel={onClose}
+    />
+    {ready && <QuestionsStep byYou={!byAgent(ready)} ideas={ideasIn(ready)} asked={askedCount(ready, tickedIn(ready))} onSend={(questions) => send(ready, questions)} onBack={() => setReady(null)} />}
+    </>
+  );
+}
+
+/**
+ * The last step before a request goes out: what your agent would have every vendor answer with their price, its best three
+ * ticked, more when you want them, and yours. Skip sends it with none; Back is the form, as you left it.
+ */
+function QuestionsStep({ byYou, ideas, asked, onSend, onBack }: { /** You handle the request yourself */ byYou: boolean; ideas: AgentQuestion[]; asked: number; onSend: (questions: string[]) => void; onBack: () => void }) {
+  const [picks, setPicks] = useState<Picks>({ list: ideas.slice(0, 3).map((x) => x.text), draft: '' });
+  const texts = picked(picks);
+  return (
+    <FormDialog
+      title="Before It Goes Out"
+      description={`${byYou ? 'From what you wrote, these are worth asking' : 'Your agent read your request and would ask'} ${asked === 1 ? 'the vendor' : `all ${asked} vendors`}${byYou ? '' : ' these'}. They answer with their price${asked === 1 ? '' : ', and you compare the answers side by side'}.`}
+      width="wide"
+      fields={[{ key: 'ask', label: 'Questions', optional: true, field: { kind: 'custom', render: () => <QuestionPicker ideas={ideas} value={picks} onChange={setPicks} /> } }]}
+      values={{ ask: '' }}
+      cancelLabel="Back"
+      extraAction={texts.length ? { label: 'Skip Questions', variant: 'secondary', onClick: () => onSend([]) } : undefined}
+      submitLabel={texts.length ? `Send With ${plural(texts.length, 'Question')}` : 'Request Quotes'}
+      onSave={() => onSend(texts)}
+      onCancel={onBack}
     />
   );
 }
@@ -816,7 +863,8 @@ export function RequestQuotesHost() {
     closeRequestQuotes();
   }, [pathname]);
   // A link to the old page lands here with what it asked for
-  const asked = query.get('request');
+  // (not on the pro's pages, where ?request= is the request they were sent)
+  const asked = pathname.startsWith('/pro/') ? null : query.get('request');
   useEffect(() => {
     if (asked == null) return;
     // One that's been sent has its own page

@@ -66,6 +66,8 @@ export type OwnerJob = {
   priorities?: string[];
   links?: { kind: string; id: string; ref?: string; title: string; detail?: string; to: string; type?: string }[];
   budget?: string;
+  /** Your Questions (questions/store.ts): what every vendor is asked, answered with their quote */
+  questions?: string[];
   visitNotes?: string;
   extras?: string;
   /** Who looks after the request: your agent (unless false: you do, and the agent stays out of it) */

@@ -27,6 +27,8 @@ import {
   useProFrom,
 } from './_pro-signup';
 import { FOLLOW_TONE, FOLLOW_UPS } from '../../data/quotes';
+import { useMessagesChanged } from '../../messages/store';
+import { useQuestionsChanged, waitingOnPro } from '../../questions/store';
 import './V09-agent-outreach-inbox.css';
 
 /** Review change: Follow Up (?tab=followup): quotes that need a nudge (data/quotes.ts) */
@@ -45,6 +47,8 @@ type Request = {
   photos?: number;
   /** Phone card lines */
   lines?: string[];
+  /** Follow Up, a homeowner's questions: where they're answered */
+  to?: string;
 };
 
 /**
@@ -67,6 +71,7 @@ const NEW: Request[] = [
       { key: 'Room', value: 'Garage · concrete floor' },
       { key: 'Availability', value: 'Thu or Fri mornings' },
       { key: 'Matters most', value: '1 Quality of Work · 2 Warranty · 3 Timeline' },
+      { key: 'Questions', value: '3 to answer with your quote' },
     ],
     photos: 3,
     lines: ['Water heaters · Phoenix 85016 · quality first', 'Rheem 50 gal · 9 yrs · error F28', 'Why you: you serviced this home in 2025'],
@@ -162,7 +167,9 @@ function AgentOutreachInbox(_: ScreenProps) {
   // Review change: Quoted rows open where the quote stands (V59 on Pro, the locked preview V60 on Free) or, once
   // decided, the post-decision standing (V61); Expired rows open V61's "No winner"
   const rowTo = (r: Request) =>
-    tab === 'followup'
+    r.to
+      ? r.to
+      : tab === 'followup'
       ? r.window === 'Question waiting'
         ? link('V31', `request=${r.id}`)
         : link(standingViewForPlan() === 'locked' ? 'V60' : 'V59', `request=${r.id}`)
@@ -176,7 +183,20 @@ function AgentOutreachInbox(_: ScreenProps) {
   const [tab, setTab] = useState<Tab>(params.get('tab') === 'followup' ? 'followup' : 'new');
   // Review change: follow-ups done here (extended, reminded) leave the list, with a note
   const [handled, setHandled] = useState<{ id: string; title: string; what: string }[]>([]);
-  const followRows: Request[] = FOLLOW_UPS.filter((x) => !handled.some((h) => h.id === x.request)).map((x) => ({
+  // Review change (Your Questions): what homeowners asked on your quotes, answered on the quote (the flush, V10) or in Messages
+  useMessagesChanged();
+  useQuestionsChanged();
+  const asked: Request[] = waitingOnPro().map(({ ref, convo, questions }) => ({
+    id: `ask-${ref}`,
+    title: convo.title,
+    area: 'Phoenix 85015',
+    window: 'Question waiting',
+    tone: FOLLOW_TONE['Question waiting'],
+    match: `${ref}${convo.price ? ` · $${convo.price.toLocaleString('en-US')}` : ''}`,
+    lines: [`“${questions[0].text}”${questions.length > 1 ? ` and ${questions.length - 1} more` : ''}`],
+    to: ref === 'Q-3109' ? link('V10', 'request=water-heater-flush') : link('V15', `chat=${convo.chatId}&c=${convo.id}`),
+  }));
+  const followRows: Request[] = [...asked, ...FOLLOW_UPS.filter((x) => !handled.some((h) => h.id === x.request)).map((x) => ({
     id: x.request,
     title: x.title,
     area: x.area,
@@ -184,10 +204,12 @@ function AgentOutreachInbox(_: ScreenProps) {
     tone: FOLLOW_TONE[x.reason],
     match: `${x.quote} · $${x.price}`,
     lines: [x.detail],
-  }));
+  }))];
   // The next step for a follow-up: extend an expiring quote, remind a quiet homeowner, or answer their question
   const followAction = (r: Request) =>
-    r.window === 'Expires tomorrow'
+    r.to
+      ? { label: 'Answer', to: r.to }
+      : r.window === 'Expires tomorrow'
       ? { label: 'Extend 7 Days', done: 'Quote extended to Nov 26' }
       : r.window === 'Question waiting'
         ? { label: 'Reply', to: link('V31', `request=${r.id}`) }

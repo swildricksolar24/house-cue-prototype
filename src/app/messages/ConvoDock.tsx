@@ -10,6 +10,7 @@ import { useNewUser } from '../prototype/newUser';
 import { closeConvoDock, openConvoDock, openDock, useConvoDockChanged, type DockState } from './dockStore';
 import { ConvoPill, LinkPaths, ReopenDialog } from './dialogs';
 import { MessageRow } from './MessagesView';
+import { ConvoQuestions } from '../screens/homeowner/_convo-questions';
 import {
   canUndoNotSelected,
   chatTitle,
@@ -49,7 +50,9 @@ export function ConvoDock({ mobile = false }: { mobile?: boolean }) {
   const state = openDock();
   // Not over Messages itself, which shows every chat
   const onMessages = [screenPath('C19', 'homeowner'), screenPath('V15', 'pro')].some((p) => p.split('?')[0] === pathname);
-  if (onMessages || !state || !getChat(state.chatId) || !getConvo(state.convoId)) return null;
+  // Yours as a homeowner isn't there on the pro's pages, or the other way round
+  const theirs = state && (state.side === 'pro') !== pathname.startsWith('/pro/');
+  if (onMessages || !state || theirs || !getChat(state.chatId) || !getConvo(state.convoId)) return null;
   return <DockPanel key={state.convoId} state={state} mobile={mobile} />;
 }
 
@@ -80,6 +83,7 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
   const [note, setNote] = useState<string>();
   const end = useRef<HTMLDivElement>(null);
 
+  const vendor = chat.members.find((m) => PARTIES[m.id]?.role === 'pro')?.id;
   const messages = messagesOf(chat.id, viewer).filter((m) => m.convoId === convo.id);
   const q = query.trim().toLowerCase();
   const shown = q ? messages.filter((m) => m.from !== 'system' && `${m.text} ${m.photo ?? ''} ${partyName(m.from)}`.toLowerCase().includes(q)) : messages;
@@ -301,6 +305,7 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
           {note}
         </p>
       )}
+      {view === 'chat' && side === 'customer' && !readOnly && vendor && <ConvoQuestions key={convo.id} convo={convo} vendor={vendor} />}
       {view === 'chat' &&
         (readOnly || (
           <form className="hc-dock__compose" onSubmit={send}>

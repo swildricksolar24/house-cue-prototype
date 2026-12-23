@@ -8,6 +8,8 @@ import { ImagePlaceholder } from '../../components/ImagePlaceholder/ImagePlaceho
 import { Input } from '../../components/Input/Input';
 import { StatusPill } from '../../components/StatusPill/StatusPill';
 import type { LinkGroup } from '../screens/homeowner/_linked-docs';
+import { MessageQuestions } from '../questions/Questions';
+import { ConvoQuestions } from '../screens/homeowner/_convo-questions';
 import {
   addMember,
   asSeenBy,
@@ -18,6 +20,7 @@ import {
   convoState,
   convosOf,
   fullTime,
+  getChat,
   getConvo,
   messagesOf,
   moveMessage,
@@ -293,8 +296,10 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
     </div>
   );
 
+  const vendor = chat.members.find((m) => PARTIES[m.id]?.role === 'pro')?.id;
   const composer = !readOnly && (
     <div className="hc-msgs__compose">
+      {side === 'customer' && writingIn && vendor && <ConvoQuestions key={writingIn.id} convo={writingIn} vendor={vendor} />}
       <button type="button" className="hc-msgs__in" onClick={() => setLayer({ kind: 'choose' })}>
         <span className="hc-small hc-muted">Writing in</span>
         <span className="hc-small hc-msgs-strong">{writingIn ? writingIn.title : 'Choose a conversation'}</span>
@@ -443,6 +448,9 @@ export function MessageRow({ m, viewer, spanish, moving, others, onMoveOpen, onM
       {m.photo && <ImagePlaceholder label={m.photo} height={140} />}
     </>
   );
+  // Your Questions: the list itself, with each answer once it's in (and, for the vendor, a way to answer)
+  const convo = m.questions && getConvo(m.convoId);
+  const vendor = m.questions && getChat(m.chatId)?.members.find((x) => PARTIES[x.id]?.role === 'pro')?.id;
   const move = others.length > 0 && (
     <div className="hc-msgs__move">
       <button type="button" className="hc-msgs__move-btn" aria-label="Move this message to another conversation" aria-expanded={moving} onClick={onMoveOpen}>
@@ -480,6 +488,7 @@ export function MessageRow({ m, viewer, spanish, moving, others, onMoveOpen, onM
           {m.call && ' · call'}
         </span>
         <div className={`hc-msgs__bubble${mine ? ' hc-msgs__bubble--mine' : ''}`}>{body}</div>
+        {m.questions && convo?.quote && vendor && <MessageQuestions quote={convo.quote} ids={m.questions} vendor={vendor} viewer={viewer} active={convoState(convo).active} />}
       </div>
       {move}
     </div>
