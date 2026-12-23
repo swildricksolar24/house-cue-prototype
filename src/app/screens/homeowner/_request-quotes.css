@@ -44,3 +44,46 @@
 .hc-rq-preload__steps li.is-done .hc-rq-preload__mark { border-color: var(--hc-success); background: var(--hc-success); color: var(--hc-on-primary); }
 @keyframes hc-rq-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .hc-rq-preload__spinner { animation-duration: 3s; } }
+
+/* Kind of work: one HouseCue suggested (a sparkle, dashed, green) next to the ones you picked (a tick, solid, blue) */
+.hc-rq-suggested.hc-chip--selected { border: 1px dashed var(--hc-success); background: var(--hc-success-bg); color: var(--hc-success); }
+.hc-rq-suggested-key { display: inline-flex; align-items: center; gap: 2px; color: var(--hc-success); font-weight: 600; vertical-align: bottom; }
+
+/* When You're Home: a row per set of days or date, with what's on your calendar under it */
+.hc-rq-slots { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-rq-slot { display: grid; grid-template-columns: minmax(0, 1fr) 112px 112px; align-items: start; gap: var(--hc-space-2) var(--hc-space-3); padding: var(--hc-space-3); border: var(--hc-hairline); border-radius: var(--hc-radius-md); }
+/* Remove shares the check's line, at its end */
+.hc-rq-slot__foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-rq-slot__foot > p { margin: 0; }
+.hc-rq-slot__check { display: flex; align-items: center; gap: var(--hc-space-1); color: var(--hc-success); }
+.hc-rq-slot__check > svg { flex: none; }
+.hc-rq-slot__check--clash { color: var(--hc-warning); }
+.hc-edit-dialog--mobile .hc-rq-slot { grid-template-columns: 1fr 1fr; }
+.hc-edit-dialog--mobile .hc-rq-slot__day { grid-column: 1 / -1; }
+.hc-rq-units { align-self: flex-start; padding-top: 32px; }
+/* On a phone the units go under the number */
+.hc-edit-dialog--mobile .hc-rq-units { padding-top: 0; }
+
+/* When You're Home: days of the week with hours, dates, or your calendar (_home-times.tsx) */
+.hc-ht p { margin: 0; }
+.hc-ht-days { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--hc-space-1); }
+.hc-ht-days .hc-chip { min-height: 32px; padding-inline: 0; text-align: center; }
+/* On a phone there's no room for a pill: squarer, and taller to tap */
+.hc-edit-dialog--mobile .hc-ht-days .hc-chip { min-height: 40px; border-radius: var(--hc-radius-sm); }
+.hc-edit-dialog--mobile .hc-ht .hc-rq-slot__foot { flex-wrap: wrap; }
+.hc-edit-dialog--mobile .hc-ht-booked { flex: 1 1 100%; }
+.hc-edit-dialog--mobile .hc-ht-remove { margin-left: auto; }
+.hc-rq-slot.hc-ht-week { grid-template-columns: 1fr 1fr; }
+.hc-ht-full { grid-column: 1 / -1; }
+.hc-ht-booked { display: flex; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-ht-booked > svg { flex: none; margin-top: 1px; }
+.hc-ht-remove { flex: none; }
+.hc-ht-add { display: flex; flex-wrap: wrap; gap: var(--hc-space-2) var(--hc-space-4); }
+.hc-rq-slot.hc-ht-connect { grid-template-columns: 1fr; }
+.hc-ht-open { margin: 0; display: flex; flex-direction: column; }
+.hc-ht-open > div { display: flex; align-items: baseline; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; border-top: var(--hc-hairline); }
+.hc-ht-open > div:first-child { border-top: 0; }
+.hc-ht-open dt { flex: none; width: 92px; font: var(--hc-type-small-semibold); }
+.hc-ht-open dd { margin: 0; }
+/* On the quote's and the project's page: a line for each */
+.hc-rq-home { display: block; }

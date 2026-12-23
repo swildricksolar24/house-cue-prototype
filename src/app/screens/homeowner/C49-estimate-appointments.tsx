@@ -16,6 +16,9 @@ import { MobileShell } from '../../shells/MobileShell';
 import { FormDialog } from '../../shells/EditDialog';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { useCalendarLink, type HomeTimes } from '../../prototype/availability';
+import { visitStarts } from './_home-times';
+import { hourText } from './_owner-jobs';
 import { findPro, homeTimesParam, isNewJob, jobTrail, prosForTask } from './_finding-pros';
 import { getOwnerJob, saveOwnerJob } from '../../prototype/ownerJobs';
 import { getProjectState, setProjectState, withLog } from './_project-state';
@@ -78,6 +81,16 @@ function homeSlots(earliest: string | undefined, home: string[]) {
   return picked.sort((a, b) => a.d - b.d || found.indexOf(a) - found.indexOf(b)).slice(0, 3);
 }
 
+/** Review change: the same, from the days and hours (or calendar) on the request: the first three that fit */
+function requestSlots(earliest: string | undefined, t: HomeTimes, connected: boolean) {
+  const found: { id: string; mobile: string; web: string }[] = [];
+  for (let d = earliest ? Number(earliest.split(' ').pop()) : 17; d <= 30; d++) {
+    const dow = new Date(2025, 10, d).getDay();
+    for (const h of visitStarts(t, dow || 7, connected)) found.push({ id: `${d}-${h}`, mobile: `${DOW[dow]} ${d} · ${hourText(h)}`, web: `${DOW[dow]}, Nov ${d} · ${hourText(h)}` });
+  }
+  return found.slice(0, 3);
+}
+
 const WHO = ['You', 'Someone in your household'];
 /** Review change: how the pro gets in, picked from a dropdown (was a fixed row with a disabled Edit) */
 // Short choices so they fit on the phone; when codes are shared is said once, under the dropdown
@@ -115,8 +128,11 @@ export default function EstimateAppointments(_: ScreenProps) {
   // Review change: the visit that needs your answer is with this pro, for the AC repair (was Fernhollow Pool Care's pool
   // pump visit, whatever pro you chose)
   const home = homeTimesParam(params);
-  const proSlots = home.length ? homeSlots(pro.quote?.earliest, home) : slotsFor(pro.quote?.earliest);
-  const timesNote = home.length ? `Times when you’re home (${listJoin(home)}):` : 'Times that fit your calendar:';
+  const times = getOwnerJob(params.get('job'))?.homeTimes;
+  const connected = !!useCalendarLink();
+  const asked = times ? requestSlots(pro.quote?.earliest, times, connected) : [];
+  const proSlots = asked.length ? asked : home.length ? homeSlots(pro.quote?.earliest, home) : slotsFor(pro.quote?.earliest);
+  const timesNote = asked.length && times?.mode === 'times' ? 'Times when you’re home:' : asked.length ? 'Times that fit your calendar:' : home.length ? `Times when you’re home (${listJoin(home)}):` : 'Times that fit your calendar:';
   const [slot, setSlot] = useState(proSlots[0].id);
 
   const slots = (

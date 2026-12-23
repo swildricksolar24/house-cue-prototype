@@ -7,7 +7,9 @@ import { OWNER_DIY_JOBS, OWNER_PAST_JOBS, ownerWording, type TenantJob } from '.
 import { PRO_INFO } from './_property-alerts-vendors';
 import { getProjectState, setProjectState, useProjectStates, type ProjectState } from './_project-state';
 import { projectRefOf, quoteRefOf } from './_record-refs';
-import { prosForWork, type Outreach } from './_finding-pros';
+import { listJoin } from '../../format';
+import { prosForKinds, prosForWork, type Outreach } from './_finding-pros';
+import { quotesDueText, requestHomeTimes } from './_owner-jobs';
 import { PROS } from './_find-pro-views';
 import { adviceFor } from './_quote-advice';
 import type { TaskLink } from './_tasks';
@@ -393,9 +395,6 @@ type Base = {
   /** The saved request itself (what was put in the form) */
   request?: OwnerJob;
 };
-/** When the quotes are due, from Get Quotes Within (quoteWindow: 24 hours, 12, 48) */
-const QUOTES_DUE = ['Thu, Nov 19', 'tonight', 'Fri, Nov 20'];
-
 /** A sample job from My projects (the shared sample jobs, the homeowner's DIY and past jobs) */
 function fromSample(j: TenantJob): Base {
   const job = ownerWording(j);
@@ -463,14 +462,17 @@ function fromQuote(r: QuoteRequest): Base {
   };
 }
 
+/** The kinds of work picked on the request (not Other) */
+const kindsOf = (j?: OwnerJob) => (j?.kinds ?? (j?.category ? [j.category] : [])).filter((k) => k !== 'Other');
+
 /** Saved from Request Quotes: finding pros (the Agent's outreach) or booked */
 function fromSaved(j: OwnerJob): Base {
   // Chosen on the quote's page: buildProject books it from that quote, so its price and the other quotes stay
   const booked = j.stage === 'booked' && !getProjectState(j.id).chosen;
   // Who's asked: the vendors you ticked, then (your agent handling it) new ones in this kind of work for the rest of the
   // quotes you wanted; about half have answered. A request with no number asks the agent's usual list
-  const category = j.category === 'Other' ? undefined : j.category;
-  const usual = prosForWork(`${j.title} ${j.item}`, j.task ?? null, category).outreach;
+  const kinds = kindsOf(j);
+  const usual = prosForKinds(`${j.title} ${j.item}`, j.task ?? null, kinds).outreach;
   const picked = j.askPros ?? [];
   const more = usual.filter((o) => !picked.includes(o.name)).slice(0, !j.howMany ? 0 : Math.max(0, j.howMany - picked.length));
   const total = picked.length + more.length;
@@ -493,13 +495,13 @@ function fromSaved(j: OwnerJob): Base {
     title: j.title,
     stage: booked ? 'scheduled' : fromOutreach.some((q) => q.status === 'in') ? 'quotes-ready' : 'quoting',
     source: 'saved',
-    details: { description: j.description || j.title, room: [j.room === 'not-sure' ? '' : j.room, j.item].filter(Boolean).join(' · ') || '—', category: category ?? fromOutreach[0]?.trade ?? 'General', attachments: attached || 'None', reported: 'Today' },
+    details: { description: j.description || j.title, room: [j.room === 'not-sure' ? '' : j.room, j.item].filter(Boolean).join(' · ') || '—', category: (kinds.length ? listJoin(kinds) : fromOutreach[0]?.trade) ?? 'General', attachments: attached || 'None', reported: 'Today' },
     vendor: booked ? j.proName : undefined,
     when: booked ? (j.visit ?? (j.added ? undefined : 'Visit booked')) : undefined,
     next: booked ? `${j.proName ?? 'Your pro'} · ${j.visit ?? (j.added ? 'visit not set yet' : 'visit booked')}` : selfRun ? 'Sent to the vendors you picked' : 'Your agent is asking pros near you',
     request: j,
     budget: j.budget,
-    quotesDue: j.howMany && !booked ? QUOTES_DUE[j.quoteWindow] : undefined,
+    quotesDue: j.howMany && !booked ? quotesDueText(j) : undefined,
     direct: j.direct,
     added: j.added,
     outside: j.outside,
@@ -552,11 +554,11 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   }
   // Get More Quotes asks pros in the work's own trade
   if (mine.moreQuotes) {
-    const { outreach, morePros } = prosForWork(b.title, null, b.request?.category);
+    const { outreach, morePros } = prosForKinds(b.title, null, kindsOf(b.request));
     const extra = [...(b.request?.howMany ? outreach : []), ...morePros, ...outreach].map((o) => o.name).filter((n) => !quotes.some((q) => q.pro === n));
-    quotes = [...quotes, ...extra.slice(0, mine.moreQuotes).map((p) => makeQuote(b.id, p, 'waiting', undefined, { trade: b.details.category }))];
+    quotes = [...quotes, ...extra.slice(0, mine.moreQuotes).map((p) => makeQuote(b.id, p, 'waiting', undefined, { trade: kindsOf(b.request)[0] ?? b.details.category }))];
   }
-  if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined, { trade: b.details.category }))];
+  if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined, { trade: kindsOf(b.request)[0] ?? b.details.category }))];
   if (mine.arrived) {
     const mid = adviceFor(b.title, b.details.description).range;
     quotes = quotes.map((q) => (q.status === 'waiting' ? { ...makeQuote(b.id, q.pro, 'in', mid[0] + (hash(q.pro) % (mid[1] - mid[0])), { earliest: 'Fri, Nov 21', validUntil: 'Nov 30', trade: q.trade }) } : q));
@@ -743,7 +745,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     attachments: b.details.attachments,
     priorities: b.request?.priorities ?? [],
     links: (b.request?.links ?? []) as TaskLink[],
-    homeTimes: b.request?.home ?? [],
+    homeTimes: b.request ? requestHomeTimes(b.request) : [],
     visitNotes: b.request?.visitNotes,
     extras: b.request?.extras,
     selfRun: b.request?.agent === false,

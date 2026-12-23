@@ -232,7 +232,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         ['account', 'Pro', p.pro?.name ?? (p.diy ? 'You' : 'Not chosen yet'), p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
         ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
         ['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.outside ? 'You pay them directly' : p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined],
-        ['clock', p.needBy ? 'Needed By' : p.added ? 'Added' : 'Reported', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
+        ['clock', p.needBy ? 'Finish By' : p.added ? 'Added' : 'Reported', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
       ]}
     />
   );
@@ -802,7 +802,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <EditProjectDialog
             id={p.id}
             fresh={fresh}
-            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, description: p.description, home: edit?.home ?? [], extras: edit?.extras ?? p.extras ?? '' }}
+            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, description: p.description, homeTimes: (edit?.homeTimes !== undefined ? edit.homeTimes : getOwnerJob(p.id)?.homeTimes) ?? undefined, extras: edit?.extras ?? p.extras ?? '' }}
             price={p.added ? { value: p.price ? String(p.price) : '', onChange: (n) => updateOwnerJob(p.id, { price: n }) } : undefined}
             onDone={(m) => (close(), say(m))}
             onCancel={close}

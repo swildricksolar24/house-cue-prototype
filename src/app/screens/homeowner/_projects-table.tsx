@@ -1,0 +1,133 @@
+import type { ReactNode } from 'react';
+import { DataTable, TableActionsRow, type DataTableColumn } from '../../../components/DataTable/DataTable';
+import { StatusPill } from '../../../components/StatusPill/StatusPill';
+import { useTenantInvite } from '../../prototype/tenantInvite';
+import { buildProject, findProjectBase, useProjectStates } from './_project-data';
+import { useProjectEdits } from './_project-edits';
+import { withEdit } from './_project-parts';
+import { RecordCell, RecordRow, recordTable, TwoLines } from './_record-table';
+import { jobIconKind } from './_task-icon';
+import { PRIORITY_RANK, TODAY, useTasks, type TaskPriority } from './_tasks';
+import { endedOn, groupTone, tenantGroup, tenantJobList, type TenantJob } from './_tenant-jobs';
+import { useAllProjects, useOpenJob, vendorLine } from './_tenant-jobs-list';
+
+/**
+ * Review change (one projects table): the homeowner's Projects, current and past in one table laid out like Tasks:
+ * Project · Vendor · When · Status, the search line pinned. Current ones come first, then past ones, newest first and
+ * faded; Filter has Progress (Current, Past). It was a card of current projects and a paged card of past ones.
+ * The tenant's Projects and the Dashboard card keep TenantJobsList.
+ */
+
+type Row = TenantJob & { ref: string; about: string; priority?: TaskPriority };
+
+const DAY = 86_400_000;
+const today = Date.parse(TODAY);
+
+/** When as a day, so it sorts by date; none sorts last */
+function whenDay(j: TenantJob): number | null {
+  const text = `${j.when ?? ''} ${j.next}`;
+  if (j.ended) return Date.parse(j.ended);
+  if (/yesterday/i.test(text)) return today - DAY;
+  if (/tomorrow/i.test(text)) return today + DAY;
+  if (/today|just now|on site|\bago\b/i.test(text)) return today;
+  return endedOn(j) || null;
+}
+
+const upper = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** The day first, the rest under it: "Due Nov 28" → Nov 28 / Due; "Thu Nov 20, 8–10 AM" → Thu Nov 20 / 8–10 AM */
+function whenLines(text: string): [string, string?] {
+  if (/^On site since /.test(text)) return ['Today', text];
+  const word = text.match(/^(Due|Fixed|Done|Declined|Paid|Reported|Finish by) (.+)$/);
+  if (word) return [upper(word[2]), word[1]];
+  const visit = text.match(/^((?:\w{3},? )?[A-Z][a-z]{2} \d{1,2}|Today|Tomorrow), (?!\d{4})(.+)$/);
+  return visit ? [visit[1], upper(visit[2])] : [text];
+}
+
+/** `only`: just these projects, in this order (a summary box picked) */
+export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobile'; only?: string[]; actions: ReactNode }) {
+  const listed = useAllProjects();
+  const { persona } = useTenantInvite();
+  const states = useProjectStates();
+  const edits = useProjectEdits();
+  const { all: tasks } = useTasks();
+  const openJob = useOpenJob('jobs');
+  const samples = tenantJobList(persona);
+  const all = listed.map((j): Row => {
+    // A DIY one still to do is a task (it opens its task page), so it has the task's number
+    const task = j.diy?.task ? tasks.find((t) => t.id === j.diy!.task) : undefined;
+    if (task) return { ...j, ref: task.ref, about: task.system || 'Task', priority: task.priority };
+    const base = findProjectBase(j.id, samples);
+    const p = base && withEdit(buildProject(base, states[j.id] ?? {}), edits[j.id]);
+    return { ...j, ref: p?.ref ?? '', about: p?.category ?? (j.id === 'emergency' ? 'Emergency' : ''), priority: p?.priority };
+  });
+  const rows = only ? only.flatMap((id) => all.find((r) => r.id === id) ?? []) : all;
+  const when = (r: Row) => r.when ?? r.next;
+  const past = (r: Row) => tenantGroup(r) === 'past';
+  const vendor = (r: Row) => r.vendor ?? 'Not booked yet';
+  const icon = (r: Row) => r.icon ?? jobIconKind(r.title);
+  const pill = (r: Row) => <StatusPill label={r.status} tone={groupTone(r)} />;
+
+  const columns: DataTableColumn<Row>[] = [
+    {
+      key: 'project',
+      label: 'Project',
+      className: 'hc-c11-col--task',
+      rowHeader: true,
+      value: (r) => r.title,
+      render: (r) => <RecordCell icon={icon(r)} title={r.title} priority={r.priority} line={[r.ref, r.about].filter(Boolean).join(' · ')} />,
+    },
+    { key: 'progress', label: 'Progress', hidden: true, filter: true, sortable: false, value: (r) => (past(r) ? 'Past' : 'Current'), render: () => null },
+    { key: 'priority', label: 'Priority', hidden: true, filter: true, value: (r) => r.priority, sortValue: (r) => (r.priority ? PRIORITY_RANK[r.priority] : null), render: () => null },
+    {
+      key: 'vendor',
+      label: 'Vendor',
+      className: 'hc-c11-col--vendor',
+      filter: true,
+      value: vendor,
+      render: (r) => (r.vendor ? <TwoLines first={r.vendor} second={vendorLine(r.vendor)} /> : <span className="hc-muted">Not booked yet</span>),
+    },
+    {
+      key: 'when',
+      label: 'When',
+      className: 'hc-c11-col--due',
+      value: whenDay,
+      orderLabels: ['Oldest first', 'Newest first'],
+      sortFirst: -1,
+      render: (r) => {
+        const [first, second] = whenLines(when(r));
+        return <TwoLines first={first} second={second} />;
+      },
+    },
+    { key: 'status', label: 'Status', filter: true, value: (r) => r.status, render: pill },
+  ];
+
+  if (!rows.length)
+    return (
+      <>
+        <TableActionsRow>{actions}</TableActionsRow>
+        <p className="hc-medium hc-muted">Nothing here right now.</p>
+      </>
+    );
+  return (
+    <DataTable<Row>
+      {...recordTable}
+      id="projects-all"
+      label="projects"
+      layout={device === 'mobile' ? 'list' : 'table'}
+      renderList={(found) => (
+        <div className="hc-c40-tenant-list">
+          {found.map((r) => (
+            <RecordRow key={r.id} icon={icon(r)} title={r.title} priority={r.priority} line={[when(r), r.vendor].filter(Boolean).join(' · ')} pill={pill(r)} done={past(r)} onOpen={() => openJob(r)} />
+          ))}
+        </div>
+      )}
+      rows={rows}
+      rowKey={(r) => r.id}
+      onRowClick={openJob}
+      rowClassName={(r) => (past(r) ? 'hc-c40-row--done' : undefined)}
+      searchText={(r) => [r.ref, r.about, when(r), vendorLine(r.vendor) ?? ''].join(' ')}
+      columns={columns}
+      actions={actions}
+    />
+  );
+}

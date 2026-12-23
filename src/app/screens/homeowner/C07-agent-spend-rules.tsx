@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
-import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { useFlow } from '../../prototype/flow';
@@ -14,6 +13,7 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { WebCard } from './_onboarding';
+import { QuoteCountStepper } from './_quote-choices';
 import { SpendCard } from './_spend-limit';
 import { Card } from '../../../components/Card/Card';
 import './C07-agent-spend-rules.css';
@@ -39,7 +39,6 @@ export default function AgentSpendRules(_: ScreenProps) {
 
   const [limit, setLimit] = useState(mobile ? 0 : 300);
   const [autoBook, setAutoBook] = useState(!mobile);
-  const [quotes, setQuotes] = useState(5);
   const [negotiate, setNegotiate] = useState(true);
   const [autoAccept, setAutoAccept] = useState(false);
   const [onCancel, setOnCancel] = useState<'ask' | 'rebook'>('ask');
@@ -49,14 +48,7 @@ export default function AgentSpendRules(_: ScreenProps) {
 
   const rules = (
     <>
-      <NumberStepper
-        title="Quotes per request"
-        helper="3–10 · default 5. Your agent contacts twice this many pros."
-        value={quotes}
-        onValueChange={setQuotes}
-        min={3}
-        max={10}
-      />
+      <QuoteCountStepper />
       <SettingRow
         title="Price negotiation"
         description="Asks for a better price when a quote is more than 20% above the median. You approve."

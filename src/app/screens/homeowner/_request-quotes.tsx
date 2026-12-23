@@ -5,40 +5,52 @@ import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
-import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { listJoin, plural } from '../../format';
 import { useAgentPaused } from '../../prototype/agentPaused';
+import { getUsualTimes } from '../../prototype/availability';
 import { loadJobMedia, saveJobMedia } from '../../prototype/jobMedia';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
-import { getOwnerJob, getOwnerJobs, QUOTE_FACTORS, saveOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJob, getOwnerJobs, saveOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
+import { getQuoteDefaults, MAX_QUOTES } from '../../prototype/quoteDefaults';
 import { closeRequestQuotes, openRequestQuotes, useRequestQuotes } from '../../prototype/requestQuotes';
 import { requestTitle } from '../../prototype/tenantRequests';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
-import { categoryForWords, prosForWork } from './_finding-pros';
+import { categoryForWords } from './_finding-pros';
 import { favorites, PROS } from './_find-pro-views';
 import { makeDetails } from './_form-details';
 import { homeItemsFor } from './_items';
 import { categoryOf, knownVendors } from './_known-vendors';
 import { MediaAttachments, PhotoDialog, SoundDialog, VideoDialog, type MediaKind, type MediaPhoto, type MediaSound, type MediaVideo } from './_media-dialogs';
-import { CategoryChips, HomeChips, PROJECT_CATEGORIES } from './_project-dialog';
+import { useKindChips } from './_kind-chips';
+import { HomeTimesField, homeTimesFromWords, readHomeTimes, sentHomeTimes, writeHomeTimes } from './_home-times';
+import { homeWords } from './_owner-jobs';
 import { quotePath } from './_project-parts';
+import { byAgent, COUNTS, MIN_TOP, readTop, topError, topMissing, UsualChoices, WhatMatters, WhoHandles, windowFields, windowIn, windowValues } from './_quote-choices';
+import { VendorPicker } from './_vendor-picker';
 import { findPlanTask } from './_saved-tasks';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
 import { ChoiceChips, DueChips, TitleField } from './_task-fields';
 import { LinkPicker, LinkRows } from './_task-link-picker';
 import { readLinks, writeLinks } from './_task-smart';
+import { OTHER_KIND as OTHER, ownKinds, WORK_KINDS } from './_work-kinds';
 import { dayLabel, iconForSystem, linkKey, taskSteps, TODAY, useLinkables, useTasks, WEEKDAYS_SHORT, type LinkKind, type TaskLink } from './_tasks';
 import './_request-quotes.css';
 
 /**
  * Review change (simpler Request Quotes): one pop-up, laid out like Add Task: what you need (name, kind of work, details,
- * photos, video, sound), what it's linked to, what matters most (your top 3, which vendors see), who gets it, when, and
- * anything more. No room or item: an appliance is linked when it's about one. Only the name and the kind of work are
- * needed, and the kind of work is worked out from the words. Save Draft keeps it under Quotes.
+ * photos, video, sound), what it's linked to, what matters most (your top 3 or more, which vendors see), who gets it, when, and
+ * anything more. No room or item: an appliance is linked when it's about one. Only the name, the kind of work
+ * and your top 3 are needed. Save Draft keeps it under Quotes.
  *
- * Who gets it: your agent handles it (your favorites in this kind of work start ticked and it finds new vendors for the
+ * Kind of work: one or more. HouseCue suggests one from the words, marked with a sparkle in its own colour; it follows
+ * the words as they change and goes when they're erased. The ones you pick yourself (a tick) are never changed by typing.
+ *
+ * Who gets it: your agent handles it (your favorites in these kinds of work start ticked and it finds new vendors for the
  * rest of the quotes you want), or you do (it goes only to the vendors you tick, and the agent stays out of it).
+ *
+ * What matters most, who handles it, how many quotes and how soon start with your usual choices (Settings, Quotes:
+ * prototype/quoteDefaults.ts), and when you're home with your usual times (Settings, Availability).
  *
  * It opens over any page (prototype/requestQuotes.ts); a request already sent opens here too, from Edit Request.
  */
@@ -54,13 +66,17 @@ const details = makeDetails<Detail>([
 ]);
 const { isOpen, Block } = details;
 
-const OTHER = 'Other';
-const CATEGORIES = [...PROJECT_CATEGORIES, OTHER];
+const CATEGORIES = [...WORK_KINDS, OTHER];
 /** What a vendor can be shown (not other quotes or your budget) */
 const LINKS: LinkKind[] = ['Appliance', 'Document', 'Project', 'Service plan', 'Task'];
-/** The saved quoteWindow: 0 = 24 hours, 1 = 12, 2 = 48 */
-const WINDOWS = ['24 Hours', '12 Hours', '48 Hours'];
-const COUNTS = ['1', '2', '3', '4', '5'];
+/** A comma list in the form's values */
+const readList = (v?: string) => (v ? v.split(',') : []);
+
+/** The kinds of work picked, with Other's in your own words */
+const kindsIn = (v: V) => {
+  const on = readList(v.category);
+  return [...new Set([...on.filter((k) => k !== OTHER), ...(on.includes(OTHER) ? ownKinds(v.ownKind) : [])])];
+};
 
 const readNames = (v?: string): string[] => {
   try {
@@ -78,67 +94,48 @@ const readMedia = (v?: string): Media => {
   }
 };
 const hasMedia = (m: Media) => m.photos.length > 0 || !!m.video || !!m.sound;
-const readTop = (v?: string) => (v ? v.split('|').filter((x) => QUOTE_FACTORS.includes(x)) : []);
-const byAgent = (v: V) => v.agent !== 'me';
 
 /* ---------- who it goes to ---------- */
 
-type Pick = { name: string; favorite: boolean; note: string };
-/** Your favorites in this kind of work, and others who do it: ones you've worked with, then more on HouseCue */
-function vendorsFor(v: V, fresh: boolean, taskId?: string): { favs: Pick[]; others: Pick[] } {
-  if (!v.category) return { favs: [], others: [] };
-  const inTrade = (trade: string) => (categoryOf(trade) || OTHER) === v.category;
-  const favs = (fresh ? [] : favorites())
-    .map((id) => PROS[id])
-    .filter((p) => p && inTrade(p.trade))
-    .map((p) => ({ name: p.name, favorite: true, note: `★ ${p.rating}` }));
-  const names = new Set(favs.map((f) => f.name));
-  const others: Pick[] = [];
-  const add = (name: string, note: string) => {
-    if (names.has(name)) return;
-    names.add(name);
-    others.push({ name, favorite: false, note });
-  };
-  for (const k of knownVendors(fresh)) if (inTrade(k.trade)) add(k.name, k.note);
-  for (const o of prosForWork(v.title ?? '', taskId ?? null, v.category).outreach) add(o.name, `★ ${o.rating.stars}`);
-  // One you came here to ask (Ask for a Quote on a vendor) is always in the list
-  for (const name of readNames(v.picked)) add(name, 'Your pick');
-  return { favs, others: [...others.filter((o) => readNames(v.picked).includes(o.name)), ...others.filter((o) => !readNames(v.picked).includes(o.name))].slice(0, 8) };
+/** Your favorites in these kinds of work */
+function favoritesFor(v: V, fresh: boolean): string[] {
+  const kinds = kindsIn(v);
+  return (fresh ? [] : favorites()).map((id) => PROS[id]).filter((p) => p && kinds.includes(categoryOf(p.trade))).map((p) => p.name);
 }
 /** The vendors ticked: favorites unless you took them off, and any others you picked */
 function tickedIn(v: V, fresh: boolean): string[] {
-  const { favs } = vendorsFor(v, fresh);
   const off = readNames(v.off);
-  return [...new Set([...favs.map((f) => f.name).filter((n) => !off.includes(n)), ...readNames(v.picked)])];
+  return [...new Set([...favoritesFor(v, fresh).filter((n) => !off.includes(n)), ...readNames(v.picked)])];
 }
 /** How many are asked: as many as you want, or everyone you ticked when that's more */
-const askedCount = (v: V, ticked: string[]) => (byAgent(v) ? Math.max(Number(v.count) || 3, ticked.length) : ticked.length);
+const askedCount = (v: V, ticked: string[]) => (byAgent(v) ? Math.max(Number(v.count) || 1, ticked.length) : ticked.length);
 
-function VendorsField({ v, set, error, fresh, taskId }: { v: V; set: (k: string, x: string) => void; error?: string; fresh: boolean; taskId?: string }) {
-  const { favs, others } = vendorsFor(v, fresh, taskId);
+/** Your favorites as chips, the others you picked, and Search Vendors for anyone else (_vendor-picker.tsx) */
+function VendorsField({ v, set, error, fresh }: { v: V; set: (k: string, x: string) => void; error?: string; fresh: boolean }) {
+  const favs = favoritesFor(v, fresh);
   const ticked = tickedIn(v, fresh);
   const agent = byAgent(v);
-  const showOthers = !agent || v.all === '1' || readNames(v.picked).length > 0;
-  const toggle = (p: Pick) => {
-    const on = ticked.includes(p.name);
-    const key = p.favorite ? 'off' : 'picked';
-    const list = readNames(v[key]);
-    const add = p.favorite ? on : !on;
-    set(key, JSON.stringify(add ? [...list, p.name] : list.filter((x) => x !== p.name)));
+  const others = ticked.filter((n) => !favs.includes(n));
+  const toggle = (name: string) => {
+    const on = ticked.includes(name);
+    const without = (k: string) => readNames(v[k]).filter((x) => x !== name);
+    // A favorite starts ticked, so taking it off is what's kept
+    if (favs.includes(name)) set('off', JSON.stringify(on ? [...without('off'), name] : without('off')));
+    if (on || !favs.includes(name)) set('picked', JSON.stringify(on ? without('picked') : [...without('picked'), name]));
     set('vendors', '');
   };
-  const chips = (list: Pick[], label: string) => (
+  const chips = (list: string[], label: string) => (
     <ChipGroup role="group" aria-label={label} className="hc-task-chips">
-      {list.map((p) => (
-        <Chip key={p.name} size="small" aria-pressed={ticked.includes(p.name)} selected={ticked.includes(p.name)} title={p.note} className="hc-task-chip-lead" onClick={() => toggle(p)}>
-          {ticked.includes(p.name) && <Icon name="check" size={16} />}
-          {p.name}
+      {list.map((n) => (
+        <Chip key={n} size="small" aria-pressed={ticked.includes(n)} selected={ticked.includes(n)} className="hc-task-chip-lead" onClick={() => toggle(n)}>
+          {ticked.includes(n) && <Icon name="check" size={16} />}
+          {n}
         </Chip>
       ))}
     </ChipGroup>
   );
-  if (!v.category) return <p className="hc-small hc-muted hc-rq-note">Pick the kind of work above to see your favorites for it.</p>;
-  const kind = v.category === OTHER ? 'this work' : v.category === 'HVAC' ? 'HVAC' : v.category.toLowerCase();
+  const kinds = kindsIn(v);
+  const kind = kinds.length ? listJoin(kinds.map((k) => (k === 'HVAC' ? k : k.toLowerCase()))) : 'this work';
   const more = askedCount(v, ticked) - ticked.length;
   const summary = agent
     ? ticked.length
@@ -146,32 +143,29 @@ function VendorsField({ v, set, error, fresh, taskId }: { v: V; set: (k: string,
       : `Your agent finds ${plural(more, 'new vendor')} near you.`
     : ticked.length
       ? `Goes to ${listJoin(ticked)}, and no one else.`
-      : 'Tick the vendors you want quotes from.';
+      : 'Pick the vendors you want quotes from.';
   return (
     <div className="hc-rq-vendors" tabIndex={-1} aria-invalid={!!error || undefined}>
       {favs.length > 0 && (
         <div className="hc-task-field">
-          <span className="hc-input__label">Your Favorites for {v.category === OTHER ? 'This' : v.category}</span>
+          <span className="hc-input__label">Your Favorites for {kinds.length ? listJoin(kinds) : 'This'}</span>
           {chips(favs, 'Your favorites')}
         </div>
       )}
-      {showOthers ? (
+      {others.length > 0 && (
         <div className="hc-task-field">
-          <span className="hc-input__label">{favs.length ? 'More Vendors' : 'Vendors'}</span>
-          {chips(others, 'More vendors')}
+          <span className="hc-input__label">Vendors You Picked</span>
+          {chips(others, 'Vendors you picked')}
         </div>
-      ) : (
-        <Button variant="link" size="small" className="hc-rq-more" onClick={() => set('all', '1')}>
-          {favs.length ? 'Pick Other Vendors' : 'Pick Vendors Yourself'}
-        </Button>
       )}
+      <VendorPicker fresh={fresh} kinds={kinds.filter((k) => WORK_KINDS.includes(k))} top={readTop(v.top)} ticked={ticked} onToggle={toggle} />
       {error ? (
         <p className="hc-small hc-task-field__error" role="alert">
           {error}
         </p>
       ) : (
         <p className="hc-small hc-muted" aria-live="polite">
-          {!favs.length && !fresh && agent && !ticked.length ? `No favorites for ${kind} yet. ` : ''}
+          {v.category && !favs.length && !fresh && agent && !ticked.length ? `No favorites for ${kind} yet. ` : ''}
           {summary} {!agent && 'Someone not listed? Add them once it’s sent.'}
         </p>
       )}
@@ -179,32 +173,57 @@ function VendorsField({ v, set, error, fresh, taskId }: { v: V; set: (k: string,
   );
 }
 
-/* ---------- what matters most ---------- */
+/* ---------- the kind of work ---------- */
 
-/** Up to three, numbered in the order you tap them; tap one again to take it off */
-function TopThree({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const top = readTop(value);
-  const toggle = (f: string) => onChange((top.includes(f) ? top.filter((x) => x !== f) : [...top, f]).join('|'));
+/**
+ * As many as it needs. A suggested one has a sparkle and its own colour; yours have a tick. Tapping a suggested one takes it
+ * off, and it stays off while you type
+ */
+function KindChips({ v, value, onChange, set, error }: { v: V; value: string; onChange: (x: string) => void; set: (k: string, x: string) => void; error?: string }) {
+  const on = readList(value);
+  const auto = readList(v.autoKind);
+  const { shown, keep, more } = useKindChips(WORK_KINDS, on);
+  const toggle = (k: string) => {
+    keep(k);
+    onChange((on.includes(k) ? on.filter((x) => x !== k) : [...on, k]).join(','));
+    if (auto.includes(k)) (set('autoKind', auto.filter((x) => x !== k).join(',')), set('kindOff', [...readList(v.kindOff), k].join(',')));
+    set('vendors', '');
+  };
   return (
     <div className="hc-task-field">
-      <ChipGroup role="group" aria-label="What matters most, up to three in order" className="hc-task-chips">
-        {QUOTE_FACTORS.map((f) => {
-          const at = top.indexOf(f);
+      <span className="hc-input__label">Kind of Work</span>
+      <ChipGroup role="group" aria-label="Kind of work, one or more" aria-invalid={!!error || undefined} tabIndex={error ? -1 : undefined} className="hc-task-chips">
+        {shown.map((c) => {
+          const suggested = auto.includes(c);
           return (
-            <Chip key={f} size="small" aria-pressed={at >= 0} selected={at >= 0} disabled={at < 0 && top.length === 3} aria-label={at >= 0 ? `${f}, number ${at + 1}` : f} className="hc-task-chip-lead" onClick={() => toggle(f)}>
-              {at >= 0 && (
-                <span className="hc-rq-rank" aria-hidden>
-                  {at + 1}
-                </span>
-              )}
-              {f}
+            <Chip key={c} size="small" aria-pressed={on.includes(c)} selected={on.includes(c)} aria-label={suggested ? `${c}, suggested` : c} className={`hc-task-chip-lead${suggested ? ' hc-rq-suggested' : ''}`} onClick={() => toggle(c)}>
+              {on.includes(c) && <Icon name={suggested ? 'sparkle' : 'check'} size={16} />}
+              {c}
             </Chip>
           );
         })}
+        {more}
       </ChipGroup>
-      <p className="hc-small hc-muted" aria-live="polite">
-        {top.length === 0 ? 'Tap the most important first.' : top.length < 3 ? `Pick ${3 - top.length} more, or leave it there.` : 'That’s your top 3. Tap one to change it.'}
-      </p>
+      {error ? (
+        <p className="hc-small hc-task-field__error" role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className="hc-small hc-muted" aria-live="polite">
+          {auto.length ? (
+            <>
+              <span className="hc-rq-suggested-key">
+                <Icon name="sparkle" size={16} /> Suggested
+              </span>{' '}
+              from what you wrote. Add any others it needs, or tap it to take it off.
+            </>
+          ) : on.length ? (
+            'Pick as many as it needs.'
+          ) : (
+            'Suggested as you type. Pick as many as it needs.'
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -329,11 +348,11 @@ function AgentPreloader({ asked, onDone }: { asked: number; onDone: () => void }
 function summary(v: V, fresh: boolean, editing: boolean) {
   const n = askedCount(v, tickedIn(v, fresh));
   const items = [
-    v.category || 'Kind of work not picked',
+    listJoin(kindsIn(v)) || 'Kind of work not picked',
     !editing && (byAgent(v) ? `${plural(n, 'quote')} · agent handles it` : `${plural(n, 'vendor')} · you handle it`),
-    v.needBy && `Needed by ${WEEKDAYS_SHORT[new Date(`${v.needBy}T12:00`).getDay()]}, ${dayLabel(v.needBy)}`,
+    v.needBy && `Completed by ${WEEKDAYS_SHORT[new Date(`${v.needBy}T12:00`).getDay()]}, ${dayLabel(v.needBy)}`,
   ].filter(Boolean);
-  const missing = [!v.description?.trim() && 'details', !hasMedia(readMedia(v.media)) && 'a photo', readTop(v.top).length === 0 && 'your top 3'].filter((x): x is string => !!x);
+  const missing = [!v.description?.trim() && 'details', !hasMedia(readMedia(v.media)) && 'a photo', readTop(v.top).length < MIN_TOP && 'your top 3'].filter((x): x is string => !!x);
   return (
     <>
       {items.map((item, i) => (
@@ -354,9 +373,9 @@ function summary(v: V, fresh: boolean, editing: boolean) {
 const SECTIONS = [
   { id: 'what', title: 'What You Need', hint: 'Name it and tell vendors what’s going on. Photos get you closer prices.' },
   { id: 'links', title: 'Linked To', hint: 'The appliance it’s about, or a document, project or task that helps. Vendors see its details.' },
-  { id: 'top', title: 'What Matters Most', hint: 'Pick your top 3, in order. Vendors see them, so they can quote with that in mind.' },
+  { id: 'top', title: 'What Matters Most', hint: 'Pick at least your top 3, in order, and more if you like. Vendors see them, so they can quote with that in mind.' },
   { id: 'who', title: 'Who Gets It', hint: 'Who looks after this request, and which vendors are asked.' },
-  { id: 'when', title: 'When', hint: 'When you need it done, and when someone’s home.' },
+  { id: 'when', title: 'When', hint: 'When you want it finished, when someone’s home, and how soon you want quotes.' },
   { id: 'more', title: 'More', hint: 'Optional: a budget, what to know before a visit, notes and files.' },
 ];
 const carrier = (key: string): FormDialogField => ({ key, label: key, optional: true, field: { kind: 'custom', render: () => null } });
@@ -391,10 +410,16 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
     const description = saved?.description ?? (describe || brief);
     // Ask for a Quote on a vendor: they're ticked, and their trade is the kind of work
     const vendor = params.get('vendor') ?? '';
-    const trade = vendor ? categoryOf(Object.values(PROS).find((p) => p.name === vendor)?.trade ?? knownVendors(fresh).find((k) => k.name === vendor)?.trade) : '';
+    const theirs = vendor ? (Object.values(PROS).find((p) => p.name === vendor)?.trade ?? knownVendors(fresh).find((k) => k.name === vendor)?.trade ?? '') : '';
+    const trade = categoryOf(theirs) || theirs;
     const words = `${title} ${named?.title ?? ''} ${description}`;
     const category = saved?.category ?? params.get('category') ?? (trade || (vendor ? OTHER : categoryForWords(words)));
-    const favs = vendorsFor({ category }, fresh).favs.map((f) => f.name);
+    // What was picked: from the words it's a suggestion; saved, from a vendor's trade or a link's, it's yours
+    const found = saved?.kinds ?? readList(category);
+    const own = found.filter((k) => !CATEGORIES.includes(k));
+    const kinds = [...found.filter((k) => CATEGORIES.includes(k)), ...(own.length && !found.includes(OTHER) ? [OTHER] : [])];
+    const autoKind = saved ? (saved.suggestedKinds ?? []) : params.get('category') || trade || vendor ? [] : kinds;
+    const favs = favoritesFor({ category: kinds.join(',') }, fresh);
     const asked = saved?.howMany ? (saved.askPros ?? []) : undefined;
     const media: Media = {
       photos: saved?.photos?.map((p, i) => ({ id: `saved-${i}`, name: p.name })) ?? [],
@@ -402,24 +427,28 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
       sound: saved?.sound,
     };
     const due = saved ? saved.needBy : (task?.due ?? '');
+    // Your usual choices, until it's been through this form (a draft made from a task hasn't)
+    const usual = getQuoteDefaults();
+    const asIs = saved?.howMany ? saved : undefined;
     const values: V = {
       title,
-      category,
-      // A kind of work already chosen isn't changed by what you type
-      categoryPicked: saved?.category || trade || vendor ? '1' : '',
+      category: kinds.join(','),
+      autoKind: autoKind.join(','),
+      kindOff: '',
+      ownKind: own.join(', '),
       description,
       media: JSON.stringify(media),
       links: writeLinks([...new Set([...(named && !saved ? [linkKey(named)] : []), ...already.map(linkKey)])]),
-      top: (saved?.priorities ?? []).join('|'),
-      agent: (saved ? saved.agent === false : paused) ? 'me' : 'agent',
-      count: String(saved?.howMany ?? 3),
+      top: (saved?.priorities ?? (asIs ? [] : usual.top)).join('|'),
+      agent: (asIs ? asIs.agent === false : paused || !usual.agent) ? 'me' : 'agent',
+      count: String(Math.min(MAX_QUOTES, asIs && asIs.agent !== false ? asIs.howMany! : usual.count)),
       vendors: '',
       off: asked ? JSON.stringify(favs.filter((f) => !asked.includes(f))) : '',
       picked: JSON.stringify(asked ? asked.filter((a) => !favs.includes(a)) : vendor && !favs.includes(vendor) ? [vendor] : []),
-      all: '',
       needBy: due && due < TODAY ? TODAY : due,
-      home: (saved?.home ?? []).map((h) => h.charAt(0).toUpperCase() + h.slice(1)).join(','),
-      window: WINDOWS[saved?.quoteWindow ?? 0],
+      // A new request starts with your usual times (Settings, Availability); a saved one keeps its own
+      home: writeHomeTimes(saved ? (saved.homeTimes ?? homeTimesFromWords(saved.home)) : getUsualTimes()),
+      ...windowValues(asIs ? { window: asIs.quoteWindow, within: asIs.quoteWithin } : usual),
       budget: saved?.budget ?? (task?.amount != null && !saved ? `About $${task.amount}` : ''),
       visit: saved?.visitNotes ?? '',
       extras: saved?.extras ?? (task?.attachments.length ? JSON.stringify({ notes: '', attachments: task.attachments }) : ''),
@@ -436,6 +465,9 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
     const ticked = tickedIn(v, fresh);
     const shown = (k: Detail) => (isOpen(v, k) ? (v[k] ?? '').trim() : '');
     const from = params.get('from');
+    const homeTimes = sentHomeTimes(readHomeTimes(v.home));
+    // Other with nothing typed yet stays picked on a draft
+    const kinds = kindsIn(v).length ? kindsIn(v) : readList(v.category);
     const job: Omit<OwnerJob, 'id' | 'updated'> & { id?: string } = {
       ...saved,
       id: saved?.id,
@@ -448,11 +480,14 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
       task: taskId,
       base: saved?.base ?? (taskId ? `task=${taskId}` : from === 'plan' ? 'from=plan' : 'from=jobs'),
       needBy: v.needBy ?? '',
-      home: v.home ? v.home.toLowerCase().split(',') : [],
+      home: homeWords(homeTimes),
+      homeTimes,
       urgency: saved?.urgency ?? 0,
       quoteWindow: saved?.quoteWindow ?? 0,
       stage: editing ? saved.stage : stage,
-      category: v.category || undefined,
+      category: kinds[0],
+      kinds,
+      suggestedKinds: readList(v.autoKind),
       priorities: readTop(v.top),
       links,
       budget: shown('budget') || undefined,
@@ -462,7 +497,7 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
       video: media.video && { name: media.video.name, seconds: media.video.seconds, size: media.video.size, file: !!media.video.url },
       sound: media.sound,
       // Who was asked stays as it was once it's sent; the quote's page adds more
-      ...(editing ? {} : { agent: byAgent(v), howMany: byAgent(v) ? Number(v.count) || 3 : Math.max(1, ticked.length), askPros: ticked, quoteWindow: Math.max(0, WINDOWS.indexOf(v.window)) }),
+      ...(editing ? {} : { agent: byAgent(v), howMany: byAgent(v) ? Number(v.count) || 1 : Math.max(1, ticked.length), askPros: ticked, quoteWindow: windowIn(v).window, quoteWithin: windowIn(v).within }),
     };
     const j = saveOwnerJob(job);
     const files: Record<string, string> = {};
@@ -474,9 +509,16 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
 
   const open = (k: Detail) => (v: V) => isOpen(v, k);
   const sent = () => !editing;
-  /** The kind of work follows the words until you pick one */
+  /** The suggested kind of work follows the words, and goes with them; yours stay as they are */
   const suggest = (v: V, set: ((k: string, x: string) => void) | undefined, words: string) => {
-    if (!v.categoryPicked) set?.('category', categoryForWords(words));
+    const mine = readList(v.category).filter((k) => !readList(v.autoKind).includes(k));
+    // Erased and started again: one you took off can be suggested again
+    const off = words.trim() ? readList(v.kindOff) : [];
+    const found = categoryForWords(words);
+    const auto = found && !mine.includes(found) && !off.includes(found) ? [found] : [];
+    set?.('category', [...auto, ...mine].join(','));
+    set?.('autoKind', auto.join(','));
+    set?.('kindOff', off.join(','));
   };
   const fields: FormDialogField[] = [
     {
@@ -490,9 +532,19 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
       label: 'Kind of Work',
       section: 'what',
       missingText: 'Pick the kind of work, so the right vendors are asked.',
-      field: { kind: 'custom', render: (value, onChange, _v, error, set) => <CategoryChips label="Kind of Work" value={value} error={error} options={CATEGORIES} onChange={(x) => (onChange(x), set?.('categoryPicked', '1'), set?.('vendors', ''))} /> },
+      field: { kind: 'custom', render: (value, onChange, v, error, set) => <KindChips v={v} value={value} error={error} onChange={onChange} set={set!} /> },
     },
-    carrier('categoryPicked'),
+    {
+      key: 'ownKind',
+      label: 'What Kind of Work',
+      section: 'what',
+      showIf: (v) => readList(v.category).includes(OTHER),
+      missingText: 'Say what kind of work it is, or take Other off.',
+      validate: (x) => (ownKinds(x).length ? undefined : 'Say what kind of work it is, or take Other off.'),
+      field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="What Kind of Work" required autoFocus={!start.ownKind} placeholder="e.g. Chimney sweep" helper="More than one? Put a comma between them." value={value} error={error} onValueChange={onChange} /> },
+    },
+    carrier('autoKind'),
+    carrier('kindOff'),
     {
       key: 'description',
       label: 'Details',
@@ -502,7 +554,7 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
     },
     { key: 'media', label: 'Photos, Video and Sound', section: 'what', optional: true, field: { kind: 'custom', render: (value, onChange) => <MediaField value={value} onChange={onChange} jobId={saved?.id} /> } },
     { key: 'links', label: 'Links', section: 'links', optional: true, field: { kind: 'custom', render: (value, onChange, v) => <LinksField value={value} onChange={onChange} options={options} words={`${v.title} ${v.description}`} /> } },
-    { key: 'top', label: 'What Matters Most', section: 'top', optional: true, field: { kind: 'custom', render: (value, onChange) => <TopThree value={value} onChange={onChange} /> } },
+    { key: 'top', label: 'What Matters Most', section: 'top', missingText: topMissing, validate: topError, field: { kind: 'custom', render: (value, onChange, _v, error) => <WhatMatters value={value} onChange={onChange} error={error} /> } },
     {
       key: 'agent',
       label: 'Who Handles It',
@@ -511,10 +563,7 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
       field: {
         kind: 'custom',
         render: (value, onChange, _v, _e, set) => (
-          <div role="radiogroup" aria-label="Who handles it" className="hc-rq-who">
-            <OptionCard icon="agent" title="My Agent Handles It" description={paused ? 'Your agent is paused right now.' : 'It finds vendors, answers their questions, follows up and compares the quotes. Uses 10 AI credits, only if a quote arrives.'} disabled={paused} selected={value !== 'me'} onClick={() => (onChange('agent'), set?.('vendors', ''))} />
-            <OptionCard icon="account" title="I’ll Handle It" description="It goes straight to the vendors you pick. You answer their questions and follow up." selected={value === 'me'} onClick={() => (onChange('me'), set?.('vendors', ''))} />
-          </div>
+          <WhoHandles value={value} paused={paused} onChange={(x) => (onChange(x), set?.('vendors', ''))} />
         ),
       },
     },
@@ -524,16 +573,16 @@ export function RequestQuotesDialog({ search, onSent, onDraft, onClose }: { sear
       label: 'Vendors',
       section: 'who',
       showIf: sent,
-      optional: (v) => byAgent(v) || !v.category || tickedIn(v, fresh).length > 0,
-      missingText: 'Tick at least one vendor to ask.',
-      field: { kind: 'custom', render: (_value, _onChange, v, error, set) => <VendorsField v={v} set={set!} error={error} fresh={fresh} taskId={taskId} /> },
+      optional: (v) => byAgent(v) || tickedIn(v, fresh).length > 0,
+      missingText: 'Pick at least one vendor to ask.',
+      field: { kind: 'custom', render: (_value, _onChange, v, error, set) => <VendorsField v={v} set={set!} error={error} fresh={fresh} /> },
     },
     carrier('off'),
     carrier('picked'),
-    carrier('all'),
-    { key: 'needBy', label: 'Needed By', section: 'when', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Needed By" /> } },
-    { key: 'home', label: 'When You’re Home', section: 'when', optional: true, field: { kind: 'custom', render: (value, onChange) => <HomeChips value={value} onChange={onChange} /> } },
-    { key: 'window', label: 'Get Quotes Within', section: 'when', showIf: sent, field: { kind: 'custom', render: (value, onChange) => <ChoiceChips label="Get Quotes Within" options={[WINDOWS[1], WINDOWS[0], WINDOWS[2]]} value={value} onChange={onChange} other={false} keep /> } },
+    { key: 'needBy', label: 'Want Project Completed By', section: 'when', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Want Project Completed By" /> } },
+    { key: 'home', label: 'When You’re Home', section: 'when', optional: true, field: { kind: 'custom', render: (value, onChange) => <HomeTimesField value={value} onChange={onChange} /> } },
+    ...windowFields({ section: 'when', showIf: sent }),
+    { key: 'usual', label: 'Usual Choices', section: 'when', optional: true, showIf: sent, field: { kind: 'custom', render: (_value, _onChange, v) => <UsualChoices v={v} /> } },
     { key: 'budget', label: 'Budget', section: 'more', optional: true, showIf: open('budget'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="budget" values={v} set={set}><Input label="Budget" placeholder="e.g. Up to $300" value={value} onValueChange={onChange} /></Block> } },
     { key: 'visit', label: 'Before They Visit', section: 'more', optional: true, showIf: open('visit'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="visit" values={v} set={set}><Input label="Before They Visit" type="multiline" rows={2} placeholder="Parking, pets, stairs, tight spaces. Leave out gate codes: you share those once you’ve booked." value={value} onValueChange={onChange} /></Block> } },
     { key: 'extras', label: 'Notes & Files', section: 'more', optional: true, showIf: open('extras'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="extras" label="Notes & Files" values={v} set={set}><NotesAndAttachments value={value} onChange={onChange} /></Block> } },

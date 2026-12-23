@@ -1,4 +1,5 @@
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
+import type { HomeTimes } from '../../prototype/availability';
 import type { TaskPriority } from './_tasks';
 
 /**
@@ -16,8 +17,8 @@ export type ProjectEdit = {
   /** The room or appliance it's about */
   room?: string;
   description?: string;
-  /** When you're usually home: Mornings, Afternoons, Evenings, Weekends */
-  home?: string[];
+  /** When you're home (prototype/availability.ts) */
+  homeTimes?: HomeTimes | null;
   /** Notes and attachments, as the task form keeps them (readExtras) */
   extras?: string;
 };

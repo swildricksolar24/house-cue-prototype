@@ -12,7 +12,7 @@ import type { OwnerJob } from '../../prototype/ownerJobs';
 import { FormDialog } from '../../shells/EditDialog';
 import { Section } from './_add-warranty-dialog';
 import { itemDetails, type HistoryKind, type ItemHistory } from './_item-details';
-import { OWNER_STAGE_LABEL, ownerJobHref, shortIso } from './_owner-jobs';
+import { OWNER_STAGE_LABEL, ownerJobHref, quotesDueText, requestHomeTimes, shortIso } from './_owner-jobs';
 import { findPlanTask } from './_saved-tasks';
 import './_add-warranty-dialog.css';
 
@@ -51,7 +51,6 @@ const notAdded = (v?: string) => v || <span className="hc-muted">Not added</span
 
 /** How soon and when quotes are due, as New project asks them (C13: the urgency and quoteWindow indexes) */
 const URGENCY = ['This week', 'Today', 'Within 2 weeks'];
-const QUOTES_BY = ['By 9 AM tomorrow', 'By 9 PM today', 'By 9 AM in 2 days'];
 const shortDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -73,7 +72,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
   const fromTask = j.task ? findPlanTask(j.task) : undefined;
   const stageIndex = { draft: 0, finding: 1, booked: 3 }[j.stage];
   const step = (i: number): TimelineStepState => (i < stageIndex ? 'done' : i === stageIndex ? 'current' : 'upcoming');
-  const when = j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : 'No date yet';
+  const when = j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'No date yet';
   const attachments = [
     ...(j.photos ?? []).map((p) => ({ key: p.name, label: `Photo · ${p.name}` })),
     ...(j.video ? [{ key: 'video', label: `Video${j.video.seconds ? ` · ${j.video.seconds}s` : ''}` }] : []),
@@ -97,9 +96,9 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
         <Section id="hc-record-progress" title="Where It Stands">
           <ol className="hc-record-timeline">
             <TimelineStep state={step(0)} title={j.stage === 'draft' ? 'Draft saved' : 'Quotes requested'} meta={j.stage === 'draft' ? 'Not sent to pros yet' : `Updated ${shortDay(j.updated)}`} />
-            <TimelineStep state={step(1)} title="Your agent finds pros" meta={j.stage === 'booked' ? 'Quotes in' : `Quotes ${QUOTES_BY[j.quoteWindow]?.replace(/^By/, 'by') ?? 'soon'}`} />
+            <TimelineStep state={step(1)} title="Your agent finds pros" meta={j.stage === 'booked' ? 'Quotes in' : `Quotes due ${quotesDueText(j) ?? 'soon'}`} />
             <TimelineStep state={step(2)} title="Choose a vendor" meta={pro ? `Booked ${pro.name}` : 'Compare price, rating and timing'} />
-            <TimelineStep state={step(3)} title="Visit" meta={j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : 'Once booked'} />
+            <TimelineStep state={step(3)} title="Visit" meta={j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'Once booked'} />
             <TimelineStep state="upcoming" title="Work done and signed off" meta="Payment is released when you sign off" />
           </ol>
         </Section>
@@ -119,8 +118,8 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
             ...(j.room ? ([['Room', j.room]] as [string, ReactNode][]) : []),
             [j.stage === 'booked' ? 'Visit' : 'When', when],
             ['How Soon', URGENCY[j.urgency] ?? 'This week'],
-            ...(j.stage !== 'booked' ? ([['Quotes Due', QUOTES_BY[j.quoteWindow] ?? 'Soon']] as [string, ReactNode][]) : []),
-            ['You’re Usually Home', j.home.length ? j.home.map(cap).join(', ') : notAdded()],
+            ...(j.stage !== 'booked' ? ([['Quotes Due', cap(quotesDueText(j) ?? 'soon')]] as [string, ReactNode][]) : []),
+            ['When You’re Home', requestHomeTimes(j).join(' · ') || notAdded()],
             ...(fromTask ? ([['From Your Plan', fromTask.title]] as [string, ReactNode][]) : []),
           ])}
         </Section>

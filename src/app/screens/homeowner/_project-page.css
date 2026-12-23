@@ -153,7 +153,7 @@
 .hc-proj-cmp .hc-proj-trust { flex-direction: column; }
 .hc-proj-cmp__btns { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-2); }
 .hc-proj-waitlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.hc-proj-waitlist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--hc-space-3); align-items: center; padding: var(--hc-space-2) 0; border-top: var(--hc-hairline); }
+.hc-proj-waitlist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--hc-space-3); align-items: center; padding: var(--hc-space-2) 0; border-top: var(--hc-hairline); }
 .hc-proj-waitlist li:first-child { border-top: 0; }
 .hc-proj-waitlist__text { display: flex; flex-direction: column; min-width: 0; }
 .hc-proj-tips { margin: 0; padding-left: var(--hc-space-5); display: flex; flex-direction: column; gap: var(--hc-space-2); }

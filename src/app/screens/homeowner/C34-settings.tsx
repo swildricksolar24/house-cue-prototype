@@ -20,6 +20,9 @@ import { setSignedInAs } from '../../prototype/accounts';
 import { SIDE_NAV_MODES, setSideNavMode, useSideNavMode, type SideNavMode } from '../../prototype/sideNavMode';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
+import { UsualTimesRow } from './_home-times';
+import { QuoteChoiceRows } from './_quote-choices';
+import { setCalendarLink, useCalendarLink } from '../../prototype/availability';
 import { EditableRow, isEmail, isPhone, showPhone } from './_editable-row';
 import { EXPIRY_OPTIONS, setExpiryDays, useExpiryDays } from './_task-suggestions';
 import { defaultSignIn, signInSummary, SignInDialog } from './_sign-in-dialog';
@@ -50,6 +53,7 @@ function SettingsPage(_: ScreenProps) {
   const { device, setTheme } = usePrototype();
   const flow = useFlow();
   const isLandlord = getActiveUser() === 'landlord';
+  const calendarLink = useCalendarLink();
   // Review change: the landlord's business name, saved for the visit and shown everywhere the business is named
   const company = useCompanyName();
   // Review change: the tenant's Account (tenant journey): the tenant who accepted the landlord's invite, their rental and
@@ -277,6 +281,30 @@ function SettingsPage(_: ScreenProps) {
     </>
   );
 
+  // Review change: Availability: when you're home and your calendar. Every new quote starts with these (prototype/availability.ts)
+  const calendarRow = (
+    <DetailRow
+      label="Calendar"
+      value={calendarLink ? `${calendarLink.calendar} · ${calendarLink.account}` : 'Not connected'}
+      actionLabel={calendarLink ? 'Disconnect' : 'Connect'}
+      onAction={() => (calendarLink ? setCalendarLink(null) : flow.go('C43', `?from=settings${isOwner ? '&section=availability' : ''}`))}
+    />
+  );
+  const availabilityRows = (
+    <>
+      <UsualTimesRow />
+      {calendarRow}
+      <p className="hc-small hc-muted">Every new quote starts with these times. A change you make on one quote stays on that quote.</p>
+    </>
+  );
+  // Review change: Quotes: your usual quote choices, which every new quote starts with (prototype/quoteDefaults.ts)
+  const quoteRows = (
+    <>
+      <QuoteChoiceRows />
+      <p className="hc-small hc-muted">Every new quote starts with these choices. A change you make on one quote stays on that quote.</p>
+    </>
+  );
+
   if (device === 'mobile') {
     const mobileSettings = (
       <>
@@ -290,6 +318,10 @@ function SettingsPage(_: ScreenProps) {
         {isTenant ? tenantPrivacy : privacyRows}
         {isOwner && (
           <>
+            <h2 className="hc-large-bold">Quotes</h2>
+            {quoteRows}
+            <h2 className="hc-large-bold">Availability</h2>
+            {availabilityRows}
             <h2 className="hc-large-bold">Suggestions</h2>
             {expiryRow}
             {expiryNote}
@@ -390,7 +422,7 @@ function SettingsPage(_: ScreenProps) {
       <h2 className="hc-large-bold">Connected accounts</h2>
       {/* Review change: a new user has nothing connected yet */}
       <DetailRow label="Email import" value={newUser ? 'Not connected' : 'Gmail · syncing'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C44', '?from=settings')} />
-      <DetailRow label="Calendar" value="Not connected" actionLabel="Connect" onAction={() => flow.go('C43', '?from=settings')} />
+      {calendarRow}
       {!isLandlord && (
         <DetailRow label="Smart home" value={newUser ? 'Not connected' : 'Google Home'} actionLabel={newUser ? 'Connect' : 'Disconnect'} onAction={() => flow.go('C46', '?from=settings')} />
       )}
@@ -471,6 +503,20 @@ function SettingsPage(_: ScreenProps) {
         <div className="hc-web__cols">
           <div className="hc-c34-web__col hc-web__col">{sec('billing', billingCard)}</div>
           <div className="hc-c34-web__col hc-web__col">
+            {sec(
+              'quotes',
+              <Card padding="large" gap={1}>
+                <h2 className="hc-large-bold">Quotes</h2>
+                {quoteRows}
+              </Card>,
+            )}
+            {sec(
+              'availability',
+              <Card padding="large" gap={1}>
+                <h2 className="hc-large-bold">Availability</h2>
+                {availabilityRows}
+              </Card>,
+            )}
             {sec(
               'home',
               <Card padding="large" gap={1}>

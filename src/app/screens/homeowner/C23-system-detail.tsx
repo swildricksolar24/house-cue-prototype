@@ -522,8 +522,8 @@ function ItemPage(_: ScreenProps) {
     key: j.id,
     icon: <TaskIcon kind="wrench" />,
     title: j.title,
-    cells: [j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : 'Open'],
-    mobileSub: j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Needed by ${shortIso(j.needBy)}` : j.stage === 'booked' ? 'Open project' : 'Open quote',
+    cells: [j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'Open'],
+    mobileSub: j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : j.stage === 'booked' ? 'Open project' : 'Open quote',
     pill: <StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone="info" />,
     onClick: () => setRecord({ kind: 'project', job: j, for: typeName }),
   }));

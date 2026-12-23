@@ -11,13 +11,17 @@ import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { useTenantInvite } from '../../prototype/tenantInvite';
-import { ownerJobHref, shortIso } from './_owner-jobs';
+import { kindsText, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
 import { buildProject, findProjectBase, useProjectStates, type Project } from './_project-data';
 import { useProjectEdits } from './_project-edits';
 import { quoteAppliance, quotePath, withEdit } from './_project-parts';
 import { quoteRefOf } from './_record-refs';
 import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
-import { quoteSummaryGroups, useSummaryPick } from './_list-summary';
+import { daysLeft, quoteSummaryGroups, useSummaryPick } from './_list-summary';
+import { dateRanges } from '../../dateRanges';
+import { RecordCell, RecordRow, recordTable, TwoLines } from './_record-table';
+import { jobIconKind, type TaskIconKind } from './_task-icon';
+import { addDays, PRIORITY_RANK, toDate, TODAY, type TaskPriority } from './_tasks';
 import { OWNER_DIY_JOBS, tenantJobList } from './_tenant-jobs';
 import './_quotes.css';
 
@@ -35,6 +39,9 @@ export type QuoteRow = {
   id: string;
   ref: string;
   title: string;
+  icon: TaskIconKind;
+  /** None on a draft */
+  priority?: TaskPriority;
   about: string;
   received: number;
   asked: number;
@@ -69,6 +76,8 @@ function rowOf(p: Project): QuoteRow {
     id: p.id,
     ref: p.quoteRef!,
     title: p.title,
+    icon: jobIconKind(p.title),
+    priority: p.priority,
     about: p.isQuote ? quoteAppliance(p) || p.category : `${p.pro?.name ?? 'Vendor'} · now project ${p.ref}`,
     received: received.length,
     asked: Math.max(p.quotes.length, p.quotesAsked),
@@ -100,7 +109,7 @@ export function useQuoteRows(): QuoteRow[] {
   const drafts = saved
     .filter((j) => j.stage === 'draft')
     .map(
-      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, about: [j.item || j.category, j.needBy && `needed by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
+      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, icon: ownerJobIcon(j), about: [j.item || kindsText(j), j.needBy && `finish by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
     );
   const rank = (r: QuoteRow) => (r.review ? 0 : r.open ? 1 : 2);
   return [...drafts, ...rows].sort((a, b) => rank(a) - rank(b));
@@ -139,45 +148,61 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
     if (linked) navigate(quotePath(linked.id, from, 'compare'), { replace: true });
   }, [linked?.id]);
 
-  const title = (r: QuoteRow) => (
-    <span className="hc-quotes__open">
-      <span className="hc-medium-semibold">{r.title}</span>
-      <span className="hc-small hc-muted">
-        {r.ref} · {r.about}
-      </span>
-    </span>
-  );
+  // Review change (one look for Tasks, Quotes and Projects): laid out like the Tasks table (_record-table.tsx), its search
+  // line pinned; Priority is a dot in the first cell, in Filter and Sort
+  const none = <span className="hc-muted">—</span>;
+  const pill = (r: QuoteRow) => <StatusPill label={r.status} tone={r.tone} />;
+  const expiry = (r: QuoteRow) => {
+    const n = daysLeft(r);
+    return n === null ? null : addDays(TODAY, n);
+  };
   const columns: DataTableColumn<QuoteRow>[] = [
-    { key: 'request', label: 'Request', rowHeader: true, value: (r) => r.title, render: title },
-    { key: 'quotes', label: 'Quotes', value: (r) => r.received, render: (r) => (r.asked ? `${r.received} of ${r.asked}` : '—') },
-    { key: 'lowest', label: 'Lowest', value: (r) => r.low ?? 0, render: (r) => (r.low == null ? '—' : money(r.low)) },
-    { key: 'expires', label: 'Expires', value: (r) => r.expires ?? '', render: (r) => r.expires ?? '—' },
-    { key: 'status', label: 'Status', filter: true, value: (r) => r.status, render: (r) => <StatusPill label={r.status} tone={r.tone} /> },
+    {
+      key: 'request',
+      label: 'Quote',
+      className: 'hc-c11-col--task',
+      rowHeader: true,
+      value: (r) => r.title,
+      render: (r) => <RecordCell icon={r.icon} title={r.title} priority={r.priority} line={`${r.ref} · ${r.about}`} />,
+    },
+    { key: 'priority', label: 'Priority', hidden: true, filter: true, value: (r) => r.priority, sortValue: (r) => (r.priority ? PRIORITY_RANK[r.priority] : null), render: () => null },
+    {
+      key: 'quotes',
+      label: 'Received',
+      className: 'hc-c11-col--received',
+      value: (r) => r.received,
+      render: (r) => (r.asked ? <TwoLines first={`${r.received} of ${r.asked}`} second={r.open && r.asked > r.received && r.status !== 'Needs Your OK' ? `${r.asked - r.received} to come` : undefined} /> : none),
+    },
+    { key: 'lowest', label: 'Lowest', className: 'hc-c11-col--lowest', value: (r) => r.low, render: (r) => (r.low == null ? none : money(r.low)) },
+    {
+      key: 'expires',
+      label: 'Expires',
+      className: 'hc-c11-col--due',
+      filter: true,
+      ranges: dateRanges<QuoteRow>((r) => (expiry(r) ? toDate(expiry(r)!) : null), toDate(TODAY)),
+      value: expiry,
+      orderLabels: ['Soonest first', 'Latest first'],
+      render: (r) => {
+        const n = daysLeft(r);
+        return r.expires ? <TwoLines first={r.expires} second={n === null || n < 0 ? undefined : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`} /> : none;
+      },
+    },
+    { key: 'status', label: 'Status', filter: true, value: (r) => r.status, render: pill },
   ];
   const list = (found: QuoteRow[]): ReactNode => (
-    <ul className="hc-quotes__list hc-quotes__list--boxed">
+    <div className="hc-c40-tenant-list">
       {found.map((r) => (
-        <li key={r.id}>
-          <button type="button" className="hc-quotes__row hc-focus-ring" onClick={() => open(r)}>
-            <span className="hc-quotes__row-text">
-              <span className="hc-medium-semibold">{r.title}</span>
-              <span className="hc-small hc-muted">
-                {r.open ? `${quoteSummary(r)}${r.expires ? ` · expires ${r.expires}` : ''}` : r.about}
-              </span>
-            </span>
-            <StatusPill label={r.status} tone={r.tone} />
-          </button>
-        </li>
+        <RecordRow key={r.id} icon={r.icon} title={r.title} priority={r.priority} line={r.open ? `${quoteSummary(r)}${r.expires ? ` · expires ${r.expires}` : ''}` : r.about} pill={pill(r)} onOpen={() => open(r)} />
       ))}
-    </ul>
+    </div>
   );
 
   const body = rows.length ? (
     <DataTable<QuoteRow>
-      id="owner-quotes"
+      {...recordTable}
+      id="quotes-all"
       label="quotes"
       actions={actions}
-      compactTools={!!actions}
       layout={device === 'mobile' ? 'list' : 'table'}
       renderList={device === 'mobile' ? list : undefined}
       rows={picked?.rows ?? rows}
@@ -186,22 +211,21 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
       onRowClick={open}
       searchText={(r) => [r.ref, r.about].join(' ')}
       columns={columns}
-      wrapClassName="hc-quotes__table"
     />
   ) : (
     <StateBlock title="No quotes yet" body="Say what needs doing and who to ask. Their prices show up here to compare." actionLabel="Request Quotes" onAction={() => flow.go('C13', from === 'property' ? '?from=jobs&prop=jobs' : '?from=jobs')} />
   );
-  return device === 'mobile' ? (
+  // Only the empty state sits in a card on the web
+  return (
     <>
       {summary}
-      {body}
-    </>
-  ) : (
-    <>
-      {summary}
-      <Card padding="large" gap={3} aria-label="Quotes">
-        {body}
-      </Card>
+      {device === 'mobile' || rows.length ? (
+        body
+      ) : (
+        <Card padding="large" gap={3} aria-label="Quotes">
+          {body}
+        </Card>
+      )}
     </>
   );
 }

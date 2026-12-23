@@ -223,6 +223,20 @@ button.hc-c11-cal__num:focus-visible { outline: none; box-shadow: var(--hc-focus
 @container (max-width: 560px) {
   .hc-c11-plan-table .hc-c11-col--linked { display: none; }
 }
+/* Review change (one look for Tasks, Quotes and Projects): their own columns (_quotes.tsx, _projects-table.tsx); in a narrow
+   space the least needed one goes first */
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--vendor { width: 28%; min-width: 160px; }
+/* the vendor's trade, rating and phone give way (…) before the status is cut off */
+.hc-c11-plan-table td.hc-c11-col--vendor { max-width: 0; }
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--received,
+.hc-c40-table.hc-c11-plan-table thead th.hc-c11-col--lowest { width: 14%; white-space: nowrap; }
+@container (max-width: 700px) {
+  .hc-c11-plan-table .hc-c11-col--received { display: none; }
+}
+@container (max-width: 560px) {
+  .hc-c11-plan-table .hc-c11-col--vendor,
+  .hc-c11-plan-table .hc-c11-col--lowest { display: none; }
+}
 /* Review change: the status, with how soon it's due under it */
 .hc-c11-status { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
 .hc-c11-status > .hc-small { white-space: nowrap; }

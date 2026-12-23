@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
-import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { deviceRooms, homeDevices } from '../../data/sample';
@@ -12,11 +11,10 @@ import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { DeviceIcon } from './_c46-device-icon';
-import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { UsualTimesRow } from './_home-times';
+import { QuoteChoiceRows } from './_quote-choices';
 import { Card } from '../../../components/Card/Card';
 import './C42-agent-preferences.css';
-
-const PRIORITIES = ['Lowest price', 'Balanced', 'Best quality'];
 
 /**
  * Review change: urgency rules are per device, for every known device (data/sample.ts homeDevices), grouped by room
@@ -34,7 +32,6 @@ const URGENCY_TONE: Record<string, StatusTone> = { Emergency: 'danger', 'Same da
 
 /** Choices in the edit dialogs (review change) */
 const URGENCY_LEVELS = ['Emergency', 'Same day', 'This week', 'Flexible'];
-const ESTIMATE_TIMES = ['Weekdays 8–11 AM', 'Weekdays 12–5 PM', 'Weekday evenings 5–8 PM', 'Saturdays 9 AM–1 PM', 'Any time'];
 
 type Editing = Omit<EditDialogProps, 'onCancel'>;
 
@@ -46,9 +43,6 @@ type Editing = Omit<EditDialogProps, 'onCancel'>;
  */
 export default function AgentPreferences(_: ScreenProps) {
   const { device } = usePrototype();
-  const [quotes, setQuotes] = useState(5);
-  const [priority, setPriority] = useState('Balanced');
-  const [estimateTimes, setEstimateTimes] = useState(ESTIMATE_TIMES[0]);
   // Review change: the new homeowner (prototype/newUser.ts) has no budget or devices yet
   const fresh = useNewUser() === 'homeowner';
   const [budget, setBudget] = useState(fresh ? '' : '150');
@@ -67,15 +61,6 @@ export default function AgentPreferences(_: ScreenProps) {
     });
   const dialog = editing && <EditDialog {...editing} onCancel={() => setEditing(null)} />;
 
-  const editEstimateTimes = () =>
-    edit({
-      title: 'Edit estimate times',
-      description: 'When pros can come by for estimates.',
-      label: 'Estimate times',
-      field: { kind: 'select', options: ESTIMATE_TIMES },
-      value: estimateTimes,
-      onSave: setEstimateTimes,
-    });
   const editBudget = () =>
     edit({
       title: 'Edit monthly budget',
@@ -102,29 +87,10 @@ export default function AgentPreferences(_: ScreenProps) {
   const general = (
     <>
       <h2 className="hc-large-bold">For all categories</h2>
-      <NumberStepper
-        title="Quotes per request"
-        helper="3–10 · default 5. Your agent contacts twice this many pros."
-        value={quotes}
-        onValueChange={setQuotes}
-        min={3}
-        max={10}
-      />
-      <h3 className="hc-medium-semibold">Price vs quality</h3>
-      <ChipGroup scroll role="radiogroup" aria-label="Price vs quality">
-        {PRIORITIES.map((p) => (
-          <Chip
-            key={p}
-            role="radio"
-            aria-checked={priority === p}
-            selected={priority === p}
-            onClick={() => setPriority(p)}
-          >
-            {p}
-          </Chip>
-        ))}
-      </ChipGroup>
-      <DetailRow label="Estimate times" value={estimateTimes} actionLabel="Edit" onAction={editEstimateTimes} />
+      {/* Review change: the same usual quote choices as Settings, Quotes, and the same usual times as Settings,
+          Availability: every quote starts with them. What matters most (your top 3) replaces Price vs quality */}
+      <QuoteChoiceRows />
+      <UsualTimesRow label="Estimate times" />
       <SettingRow title="Include pros I’ve used" description={web ? 'Ask them for quotes too' : 'Ask them too'} defaultChecked />
       <SettingRow
         title="Price negotiation"

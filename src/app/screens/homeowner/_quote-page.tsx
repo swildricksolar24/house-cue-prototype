@@ -194,7 +194,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
         ['quote', 'Quotes', asked ? `${received.length} of ${Math.max(p.quotes.length, p.quotesAsked)} in` : 'Not asked yet', waiting.length && open && asked ? `Waiting on ${waiting.length}` : undefined],
         ['dollar-sign', chosen ? 'Price' : 'Prices', chosen ? money(chosen.price ?? 0) : inQuotes.length ? (lowest === highest ? money(lowest) : `${money(lowest)}–${money(highest)}`) : '—', p.budget ? `Budget: ${p.budget.charAt(0).toLowerCase()}${p.budget.slice(1)}` : undefined],
         chosen ? ['account', 'Vendor', chosen.pro, [chosen.rating && `★ ${chosen.rating}`, chosen.trade].filter(Boolean).join(' · ')] : self ? ['account', 'Handled By', 'You', 'You answer and follow up'] : ['agent', 'Agent’s Pick', pick?.pick.pro ?? 'When quotes are in', pick ? money(pick.pick.price!) : undefined],
-        ['clock', p.needBy ? 'Needed By' : 'Requested', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
+        ['clock', p.needBy ? 'Finish By' : 'Requested', p.needBy ? dayLabel(p.needBy, true) : p.reported, p.priority === 'High' ? 'High priority' : undefined],
       ]}
     />
   );
@@ -223,7 +223,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
   };
   const requestCard = (
     <AboutCard p={p} quote title="Your Request" explainer="quote-about" number={ref} extras={edit?.extras} mobile={mobile}>
-      <Field label="Needed By" value={p.needBy ? dayLabel(p.needBy, true) : 'No date set'} />
+      <Field label="Want Project Completed By" value={p.needBy ? dayLabel(p.needBy, true) : 'No date set'} />
       <Field label="Budget" value={p.budget ?? 'Not set'} />
       {job && <Field label="Handled By" value={self ? 'You' : 'Your agent'} />}
     </AboutCard>
@@ -590,7 +590,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
             <h2 id="hc-proj-pick-title" className="hc-large-bold">
               {pick ? `${chosen ? 'Your agent recommended' : 'Your agent recommends'} ${pick.pick.pro}, ${money(pick.pick.price!)}` : 'Your agent will pick one when quotes are in'}
             </h2>
-            <p className="hc-medium">{pick ? `Because they’re ${pick.why.join(', ')}.` : 'It weighs price, checks, warranty, reviews and how soon they can come.'}{p.priorities.length > 0 && ` It put what you said matters most first: ${p.priorities.join(', ')}.`}</p>
+            <p className="hc-medium">{pick ? `Because they’re ${pick.why.join(', ')}.` : 'It weighs price, checks, warranty, reviews and how soon they can come.'}{p.priorities.length > 0 && ` It put what you said matters most first: ${p.priorities.slice(0, 3).join(', ')}.`}</p>
             {p.agentNote && open && <p className="hc-small hc-muted">{p.agentNote}</p>}
           </div>
         </div>
@@ -716,7 +716,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
             id={p.id}
             quote
             fresh={fresh}
-            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', budget: p.budget ?? '', room: '', description: p.description, home: edit?.home ?? [], extras: edit?.extras ?? '' }}
+            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', budget: p.budget ?? '', room: '', description: p.description, homeTimes: (edit?.homeTimes !== undefined ? edit.homeTimes : getOwnerJob(p.id)?.homeTimes) ?? undefined, extras: edit?.extras ?? '' }}
             onDone={(m) => (close(), say(m))}
             onCancel={close}
           />

@@ -217,8 +217,6 @@ export type UpkeepMode = 'remind' | 'suggest' | 'book';
 
 export type AgentSettings = {
   upkeep: UpkeepMode;
-  /** Quotes to gather before a repair or improvement */
-  quotes: string;
   suggestImprovements: boolean;
   rebates: boolean;
   endOfLife: boolean;
@@ -231,7 +229,6 @@ export type AgentSettings = {
 
 export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   upkeep: 'suggest',
-  quotes: '3',
   suggestImprovements: true,
   rebates: true,
   endOfLife: true,

@@ -29,6 +29,7 @@ import './Icon.css';
 // Review change: + megaphone (Material campaign, not in Figma), for Recommend a Pro.
 // Review change: + cart (a shopping cart, Material shopping_cart outlined, not in Figma), for Order Part on a task.
 // Review change: + quote (a page with a dollar sign, not in Figma), for Quotes; Projects keeps tasks, orders is for receipts.
+// Review change: + minus (plus's circle with a minus, not in Figma), for Show Less where plus is More.
 const raw = import.meta.glob<string>('./svg/*.svg', { query: '?raw', import: 'default', eager: true });
 
 const icons: Record<string, string> = {};
@@ -44,7 +45,7 @@ export type IconName =
   | 'account' | 'agent' | 'arrow-back' | 'calendar' | 'cart' | 'caution' | 'clock' | 'chat' | 'check' | 'checkbox' | 'checkbox-checked' | 'close'
   | 'close-small' | 'credit-card' | 'dark-mode' | 'dashboard' | 'data' | 'delete' | 'devices' | 'download' | 'document' | 'dollar-sign' | 'edit'
   | 'email' | 'error' | 'filter' | 'help' | 'home' | 'house' | 'in-process' | 'information' | 'light-mode' | 'link' | 'location' | 'lock' | 'logout' | 'megaphone' | 'more' | 'warning' | 'notification'
-  | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'read' | 'plus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'share' | 'shield' | 'sort' | 'star'
+  | 'orders' | 'panel-collapse' | 'panel-expand' | 'phone' | 'read' | 'plus' | 'minus' | 'rating-hollow' | 'review' | 'schedule' | 'search' | 'service' | 'settings' | 'share' | 'shield' | 'sort' | 'star'
   | 'success' | 'tasks' | 'users' | 'visibility' | 'tour' | 'checklist' | 'sparkle' | 'bug' | 'lightbulb' | 'keyboard' | 'play' | 'school' | 'print' | 'quote';
 
 export type IconProps = {

@@ -1,22 +1,7 @@
-/* Review change: the homeowner's quotes (_quotes.tsx): Projects' Quotes view, its pop-up and the Dashboard card */
+/* Review change: the homeowner's quotes (_quotes.tsx): Projects' Quotes view and the Dashboard card */
 .hc-c40-views { align-self: flex-start; }
 
-/* A request's name, with its number and item under it (opens the pop-up) */
-.hc-quotes__open {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--hc-text);
-  text-align: left;
-  cursor: pointer;
-}
-.hc-dt__row--link:hover .hc-quotes__open .hc-medium-semibold { text-decoration: underline; text-underline-offset: 2px; }
-
-/* Rows: the phone list and the Dashboard card */
+/* The Dashboard card's rows */
 .hc-quotes__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .hc-quotes__list > li + li { border-top: 1px solid var(--hc-border); }
 .hc-quotes__row {
@@ -35,57 +20,7 @@
 .hc-quotes__row:hover .hc-medium-semibold { text-decoration: underline; text-underline-offset: 2px; }
 .hc-quotes__row-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
 .hc-quotes__row .hc-status-pill { flex-shrink: 0; }
-.hc-quotes__list--boxed {
-  padding: 0 var(--hc-space-4);
-  border: var(--hc-hairline);
-  border-radius: var(--hc-radius-lg);
-  background: var(--hc-card);
-}
-
-/* The pop-up */
-.hc-quotes__facts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--hc-space-3);
-  margin: 0;
-  padding: var(--hc-space-3) var(--hc-space-4);
-  border-radius: var(--hc-radius-md);
-  background: var(--hc-tint);
-}
-.hc-quotes__facts div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hc-quotes__facts dd { margin: 0; }
-.hc-edit-dialog--mobile .hc-quotes__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hc-quotes__agent { display: flex; align-items: flex-start; gap: var(--hc-space-2); margin: 0; }
-.hc-quotes__agent > svg { flex-shrink: 0; margin-top: 1px; color: var(--hc-info); }
-.hc-quotes__quotes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.hc-quotes__quotes > li {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-3);
-  padding: var(--hc-space-3) 0;
-  border-top: 1px solid var(--hc-border);
-}
-.hc-quotes__quotes > li:first-child { border-top: 0; }
-.hc-quotes__pro { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
-.hc-quotes__pro-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
-.hc-quotes__quotes .hc-large-bold { flex-shrink: 0; }
-
 /* The Dashboard card */
 .hc-quotes-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--hc-space-2); }
 .hc-quotes-card__head h2 { margin: 0; }
 .hc-quotes-card__all { padding: 0; border: 0; background: none; cursor: pointer; }
-.hc-quotes__quotes > li { flex-wrap: wrap; }
-/* Choose → Book or Cancel, under the quote */
-.hc-quotes__confirm {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hc-space-2);
-  padding: var(--hc-space-2) var(--hc-space-3);
-  border-radius: var(--hc-radius-md);
-  background: var(--hc-tint);
-}
-.hc-quotes__confirm p { flex: 1 1 240px; margin: 0; }
-.hc-quotes__confirm-buttons { display: flex; gap: var(--hc-space-2); }

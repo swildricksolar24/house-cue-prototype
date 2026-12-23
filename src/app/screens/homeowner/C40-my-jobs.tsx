@@ -7,6 +7,7 @@ import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
 import { getActiveUser } from '../../prototype/journeys';
+import { ProjectsTable } from './_projects-table';
 import { TenantJobsList, useNoJobsYet } from './_tenant-jobs-list';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -23,7 +24,7 @@ import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
 import './C40-my-jobs.css';
 
-/** Review change: Past jobs list 5 a page, with a page tracker under them (homeowner and tenant, web and phone) */
+/** Review change: Past jobs list 5 a page, with a page tracker under them (the tenant's, web and phone) */
 const PAST_PAGE_SIZE = 5;
 
 /** C40 My jobs — Figma mobile 211:11348, web 211:11349 (J1 Review & book step 5, Job in progress step 1).
@@ -93,7 +94,7 @@ function ProjectsScreen(_: ScreenProps) {
   );
 
   // Review change (summary boxes): what needs you, the next visit, who's on site and what's held, over the list; picking
-  // one shows only those projects (and not the past ones)
+  // one shows only those projects
   const groups = useProjectSummary();
   const { picked, pick } = useSummaryPick(groups);
   const only = picked?.rows.map((r) => r.id);
@@ -217,10 +218,8 @@ function ProjectsScreen(_: ScreenProps) {
   }
 
   /* ---------------- Homeowner ---------------- */
-  // Review change: the homeowner's Jobs page looks like the tenant's, with the same data (_tenant-jobs-list.tsx): current
-  // jobs (All / Upcoming / Active filters, then Job · Vendor · Status, the When under the job) in one card, Past jobs in a card of their
-  // own. No status-only note (it's written for tenants). The title, New job and the empty / loading / error states stay.
-  // It was one card per status (Quotes, In progress, Estimate, Booked, Done, Complete) of task rows.
+  // Review change (one projects table): current and past projects in one table laid out like Tasks, its search line pinned
+  // (_projects-table.tsx); it was a card of current ones and a card of past ones
   if (device === 'mobile') {
     return (
       <MobileShell tab="jobs" header={{ title: quotesView ? 'My quotes' : 'My projects', showBack: false }} background={stateContent && !quotesView ? 'card' : 'page'}>
@@ -235,13 +234,7 @@ function ProjectsScreen(_: ScreenProps) {
         ) : (
           <>
             {summary}
-            <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['upcoming', 'active']} filters={false} showNote={false} actions={projectActions(true)} only={only} />
-            {!only && (
-              <>
-                <h2 className="hc-large-bold">Past projects</h2>
-                <TenantJobsList owner jobIcons device="mobile" from="jobs" groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
-              </>
-            )}
+            <ProjectsTable device="mobile" only={only} actions={projectActions(true)} />
           </>
         )}
         {addDialog}
@@ -279,15 +272,7 @@ function ProjectsScreen(_: ScreenProps) {
         ) : (
           <>
             {summary}
-            <Card padding="large" gap={3} aria-label="Current projects">
-              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['upcoming', 'active']} filters={false} showNote={false} actions={projectActions(false)} only={only} />
-            </Card>
-            {!only && <Card padding="large" gap={3} aria-labelledby="hc-c40-past-title">
-              <h2 id="hc-c40-past-title" className="hc-large-bold">
-                Past projects
-              </h2>
-              <TenantJobsList owner jobIcons whenInJob device="web" from="jobs" newRequest={false} groups={['past']} filters={false} showNote={false} pageSize={PAST_PAGE_SIZE} />
-            </Card>}
+            <ProjectsTable device="web" only={only} actions={projectActions(false)} />
           </>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Input } from '../../../components/Input/Input';
 import { itemPlaces } from '../../data/sample';
@@ -8,14 +8,17 @@ import { saveProjectEdit, type ProjectEdit } from './_project-edits';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
 import { DueChips, PriorityButtons, PriorityMark, TitleField } from './_task-fields';
 import { dayLabel, SYSTEM_NAMES, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
+import { HomeTimesField, readHomeTimes, sentHomeTimes, writeHomeTimes } from './_home-times';
+import type { HomeTimes } from '../../prototype/availability';
+import { useKindChips } from './_kind-chips';
+import { OTHER_KIND, WORK_KINDS } from './_work-kinds';
 
 /**
  * Review change (Edit Project): the project page's Edit, laid out like Add Task: the name as a headline, then Category,
  * Priority and Needed By as small chips (always showing), then "Add Details (optional)": Room or Appliance (a search box
  * over the list), Details, When You're Home and Notes & Files, each opening in place with Remove.
  */
-export const PROJECT_CATEGORIES = ['Plumbing', 'HVAC', 'Electrical', 'Appliances', 'Roofing', 'Pest control', 'Landscaping', 'Handyman'];
-const HOME_TIMES = ['Mornings', 'Afternoons', 'Evenings', 'Weekends'];
+export const PROJECT_CATEGORIES = WORK_KINDS;
 
 /** "$1,250" as a number */
 const toNumber = (s: string) => Number(s.replace(/[$,\s]/g, ''));
@@ -35,40 +38,31 @@ const quoteDetails = makeDetails<Exclude<Detail, 'room'>>([
 ]);
 const { isOpen, Block } = details;
 
+/** One kind of work. Other asks for it in your own words */
 export function CategoryChips({ value, onChange, options, label = 'Category', error }: { value: string; onChange: (v: string) => void; options: string[]; label?: string; error?: string }) {
+  const [own, setOwn] = useState(value === OTHER_KIND);
+  const { shown, keep, more } = useKindChips(options, [own ? OTHER_KIND : value]);
   return (
     <div className="hc-task-field">
       <span className="hc-input__label">{label}</span>
       <ChipGroup role="radiogroup" aria-label={label} aria-invalid={!!error || undefined} tabIndex={error ? -1 : undefined} className="hc-task-chips">
-        {options.map((c) => (
-          <Chip key={c} size="small" role="radio" aria-checked={value === c} selected={value === c} onClick={() => onChange(c)}>
-            {c}
-          </Chip>
-        ))}
+        {shown.map((c) => {
+          const other = c === OTHER_KIND;
+          const picked = other ? own : !own && value === c;
+          return (
+            <Chip key={c} size="small" role="radio" aria-checked={picked} selected={picked} onClick={() => (keep(c), (!other || !own) && (setOwn(other), onChange(c)))}>
+              {c}
+            </Chip>
+          );
+        })}
+        {more}
       </ChipGroup>
+      {own && <Input label="Kind of Work" placeholder="e.g. Chimney sweep" autoFocus value={value === OTHER_KIND ? '' : value} onValueChange={(x) => onChange(x.trimStart() || OTHER_KIND)} />}
       {error && (
         <p className="hc-small hc-task-field__error" role="alert">
           {error}
         </p>
       )}
-    </div>
-  );
-}
-
-/** When you're usually home: any of four (a comma list) */
-export function HomeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const on = value ? value.split(',') : [];
-  const toggle = (t: string) => onChange(HOME_TIMES.filter((x) => (x === t ? !on.includes(t) : on.includes(x))).join(','));
-  return (
-    <div className="hc-task-field">
-      <span className="hc-input__label">When You’re Home</span>
-      <ChipGroup aria-label="When you're home" className="hc-task-chips">
-        {HOME_TIMES.map((t) => (
-          <Chip key={t} size="small" selected={on.includes(t)} onClick={() => toggle(t)}>
-            {t}
-          </Chip>
-        ))}
-      </ChipGroup>
     </div>
   );
 }
@@ -79,7 +73,7 @@ function summary(v: Record<string, string>) {
   const n = x.attachments.length;
   const items = [
     v.category,
-    v.needBy ? `Needed by ${WEEKDAYS_SHORT[new Date(`${v.needBy}T12:00`).getDay()]}, ${dayLabel(v.needBy)}` : 'No date',
+    v.needBy ? `Completed by ${WEEKDAYS_SHORT[new Date(`${v.needBy}T12:00`).getDay()]}, ${dayLabel(v.needBy)}` : 'No date',
     <span className="hc-edit-dialog__summary-pri">
       <PriorityMark priority={p} decorative /> {p}
     </span>,
@@ -94,7 +88,7 @@ function summary(v: Record<string, string>) {
   ));
 }
 
-export type ProjectStart = { title: string; category: string; priority: TaskPriority; needBy: string; budget?: string; room: string; description: string; home: string[]; extras: string };
+export type ProjectStart = { title: string; category: string; priority: TaskPriority; needBy: string; budget?: string; room: string; description: string; homeTimes?: HomeTimes; extras: string };
 
 export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCancel }: { id: string; /** It's still a quote request: named so, with its budget */ quote?: boolean; start: ProjectStart; fresh: boolean; /** Added with a vendor you'd picked (Add Project): its agreed price can be set or changed */ price?: { value: string; onChange: (n: number | undefined) => void }; onDone: (message: string) => void; onCancel: () => void }) {
   const categories = PROJECT_CATEGORIES.includes(start.category) || !start.category ? PROJECT_CATEGORIES : [...PROJECT_CATEGORIES, start.category];
@@ -109,7 +103,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
     price: price?.value ?? '',
     room: quote ? '' : start.room,
     description: start.description,
-    home: start.home.join(','),
+    home: writeHomeTimes(start.homeTimes),
     extras: start.extras,
   };
   const x = readExtras(values.extras);
@@ -119,7 +113,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
     { key: 'title', label: quote ? 'Request Name' : 'Project Name', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
     { key: 'category', label: 'Category', field: { kind: 'custom', render: (value, onChange) => <CategoryChips value={value} onChange={onChange} options={categories} /> } },
     { key: 'priority', label: 'Priority', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} chips /> } },
-    { key: 'needBy', label: 'Needed By', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Needed By" /> } },
+    { key: 'needBy', label: 'Want Project Completed By', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Want Project Completed By" /> } },
     ...(quote ? [{ key: 'budget', label: 'Budget', optional: true, field: { kind: 'text', placeholder: 'e.g. Up to $300' } } as FormDialogField] : []),
     ...(price ? [{ key: 'price', label: 'Agreed Price', optional: true, validate: (s: string) => (toNumber(s) > 0 ? undefined : 'Enter an amount, like 250.'), field: { kind: 'text', placeholder: 'e.g. $250' } } as FormDialogField] : []),
     {
@@ -150,7 +144,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
         ),
       },
     },
-    { key: 'home', label: 'When You’re Home', optional: true, showIf: open('home'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="home" values={v} set={set}><HomeChips value={value} onChange={onChange} /></Block> } },
+    { key: 'home', label: 'When You’re Home', optional: true, showIf: open('home'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="home" values={v} set={set}><HomeTimesField value={value} onChange={onChange} /></Block> } },
     { key: 'extras', label: 'Notes & Files', optional: true, showIf: open('extras'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="extras" label="Notes & Files" values={v} set={set}><NotesAndAttachments value={value} onChange={onChange} /></Block> } },
     { key: 'more', label: 'Add Details', optional: true, field: { kind: 'custom', render: (_value, onChange, v) => (quote ? <quoteDetails.Chips values={v} onChange={onChange} /> : <details.Chips values={v} onChange={onChange} />) } },
   ];
@@ -171,7 +165,7 @@ export function EditProjectDialog({ id, start, fresh, quote, price, onDone, onCa
           budget: (v.budget ?? '').trim() || undefined,
           room: quote ? undefined : !v.room || v.room === 'None' ? '' : v.room,
           description: (v.description ?? '').trim(),
-          home: v.home ? v.home.split(',') : [],
+          homeTimes: v.home ? (sentHomeTimes(readHomeTimes(v.home)) ?? null) : null,
           extras: v.extras ?? '',
         };
         saveProjectEdit(id, edit);

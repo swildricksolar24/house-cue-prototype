@@ -7,6 +7,7 @@ import { DataTable, type DataTableColumn } from '../../../components/DataTable/D
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { Switch } from '../../../components/Switch/Switch';
+import { toIsoDate } from '../../../components/DatePicker/DatePicker';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -53,6 +54,16 @@ function projectHours(j: TenantJob): { hour?: number; endHour?: number } {
   if (range) return { hour: to24(Number(range[1]), range[2] ?? range[4]), endHour: to24(Number(range[3]), range[4]) };
   const one = text.match(/\b(\d{1,2})(?::\d\d)?\s*(AM|PM)\b/i);
   return one ? { hour: to24(Number(one[1]), one[2]) } : {};
+}
+
+export type BookedVisit = { title: string; vendor?: string; day: string; from: number; to: number };
+/** The visits on your HouseCue calendar that have hours, still to come: what When You're Home checks your times against */
+export function useBookedVisits(): BookedVisit[] {
+  return useListedJobs(true, 'jobs', ['upcoming', 'active']).flatMap((j) => {
+    const date = projectDate(j);
+    const { hour, endHour } = projectHours(j);
+    return date && hour !== undefined ? [{ title: j.title, vendor: j.vendor, day: toIsoDate(date), from: hour, to: endHour ?? hour + 1 }] : [];
+  });
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { onActivateKey } from '../../shells/DialogClose';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Pagination } from '../../../components/Pagination/Pagination';
@@ -6,7 +6,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { DataTable, TableActionsRow } from '../../../components/DataTable/DataTable';
+import { DataTable } from '../../../components/DataTable/DataTable';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { useRepairAnswers } from '../../prototype/tenantConfirmations';
@@ -95,11 +95,39 @@ export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: Ten
   return sorted;
 }
 
-/** Review change: how many projects the homeowner's Projects page lists: the current ones and every past one */
-export function useProjectCount(): number {
+/** Review change (one projects table): the homeowner's projects, the current ones, then every past one, newest first */
+export function useAllProjects(): TenantJob[] {
   const current = useListedJobs(true, 'jobs', ['upcoming', 'active']);
   const past = useListedJobs(true, 'jobs', ['past'], 1);
-  return current.length + past.length;
+  return [...current, ...past];
+}
+
+/** Review change: how many projects the homeowner's Projects page lists */
+export const useProjectCount = (): number => useAllProjects().length;
+
+/** "HVAC · ★ 4.8 · 602-555-0152" */
+export const vendorLine = (name?: string) => {
+  const info = name ? PRO_INFO[name] : undefined;
+  return info ? [info.trade, info.rating ? `★ ${info.rating}` : null, info.phone].filter(Boolean).join(' · ') : null;
+};
+
+/** Opens a job from a list: its project page, its task, or the emergency. `extra` goes on the project page's address */
+export function useOpenJob(from: 'jobs' | 'home', extra = '') {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const inProperty = params.get('tab') === 'jobs';
+  return (j: TenantJob) =>
+    j.href
+      ? // A saved project opens the project page; on a property's Projects tab it stays in that property
+        navigate(inProperty && j.href.startsWith(screenPath('C18')) ? j.href.replace(/([?&])from=jobs\b/, '$1from=property') : j.href)
+      : j.id === 'emergency'
+      ? navigate(utilityPaths.emergency)
+      : // Review change: a DIY job still to do opens its Plan task page (C12), with Mark done and the DIY coach
+        j.diy?.task
+        ? navigate(`${screenPath('C12')}?task=${j.diy.task}&from=${from}`)
+        : // Review change (project page): on a property's Projects tab the project stays in that property (its menu and
+          // breadcrumb)
+          navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${inProperty ? 'property' : from}${extra}`);
 }
 
 /**
@@ -113,7 +141,8 @@ export function useProjectCount(): number {
  * - phone: the same filters (no counts) and rows with the date, vendor and status.
  * `from` sets where the job page's breadcrumb and Report an issue lead back to. `newRequest={false}` leaves New request
  * out (the Jobs page shows it above its card). `groups` limits the list to some groups (the Jobs page lists Past jobs in
- * a card of their own); `filters={false}` hides the filter buttons (the homeowner's Projects: its summary boxes filter instead). `whenInJob` (web, Home's Requests and visits) puts the
+ * a card of their own); `filters={false}` hides the filter buttons (Past jobs). The homeowner's Projects has a table of its
+ * own (_projects-table.tsx). `whenInJob` (web, Home's Requests and visits) puts the
  * When under the job's name instead of in a column of its own. `jobIcons` shows an icon for each job, to the left of its
  * name (_task-icon.tsx jobIconKind). `owner` (the homeowner's Home and Jobs) words the statuses for someone with no
  * landlord (ownerWording). `pageSize` (My jobs' Past jobs) lists every job in the groups, not two per status, newest
@@ -131,14 +160,8 @@ export function TenantJobsList({
   jobIcons = false,
   owner = false,
   pageSize,
-  actions,
-  only,
 }: {
-  /** Review change (summary boxes): just these projects, in this order (a box picked at the top of Projects) */
-  only?: string[];
   device: 'mobile' | 'web';
-  /** Review change: at the end of the search line (New Project), with the search, Filter and Sort on one line */
-  actions?: ReactNode;
   from: 'jobs' | 'home';
   newRequest?: boolean;
   /** The status-only note under the list (Home leaves it out) */
@@ -156,7 +179,6 @@ export function TenantJobsList({
   /** Every job in the groups, newest first, this many a page with a page tracker (My jobs' Past jobs) */
   pageSize?: number;
 }) {
-  const navigate = useNavigate();
   const flow = useFlow();
   const { persona } = useTenantInvite();
   // Re-render when a request is sent, an answer to "Is it fixed?" changes, or an emergency is raised
@@ -166,7 +188,7 @@ export function TenantJobsList({
   const sorted = useListedJobs(owner, from, groups, pageSize);
   const [filter, setFilter] = useState<'all' | TenantGroup>('all');
   const [params, setParams] = useSearchParams();
-  const filtered = only ? only.flatMap((id) => sorted.find((j) => j.id === id) ?? []) : filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
+  const filtered = filter === 'all' ? sorted : sorted.filter((j) => tenantGroup(j) === filter);
   // Review change: the page tracker (paged lists only); the page is kept in ?past=
   const pageCount = pageSize ? Math.max(1, Math.ceil(filtered.length / pageSize)) : 1;
   const page = Math.min(pageCount, Math.max(1, Number(params.get('past')) || 1));
@@ -179,26 +201,10 @@ export function TenantJobsList({
       },
       { replace: true },
     );
-  const pastParam = pageSize && page > 1 ? `&past=${page}` : '';
-  const inProperty = params.get('tab') === 'jobs';
   const count = (f: 'all' | TenantGroup) => (f === 'all' ? sorted.length : sorted.filter((j) => tenantGroup(j) === f).length);
   const when = (j: TenantJob) => j.when ?? j.next;
-  const vendorLine = (name?: string) => {
-    const info = name ? PRO_INFO[name] : undefined;
-    return info ? [info.trade, info.rating ? `★ ${info.rating}` : null, info.phone].filter(Boolean).join(' · ') : null;
-  };
-  const open = (j: TenantJob) => () =>
-    j.href
-      ? // A saved project opens the project page; on a property's Projects tab it stays in that property
-        navigate(inProperty && j.href.startsWith(screenPath('C18')) ? j.href.replace(/([?&])from=jobs\b/, '$1from=property') : j.href)
-      : j.id === 'emergency'
-      ? navigate(utilityPaths.emergency)
-      : // Review change: a DIY job still to do opens its Plan task page (C12), with Mark done and the DIY coach
-        j.diy?.task
-        ? navigate(`${screenPath('C12')}?task=${j.diy.task}&from=${from}`)
-        : // Review change (project page): on a property's Projects tab the project stays in that property (its menu and
-          // breadcrumb)
-          navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${inProperty ? 'property' : from}${pastParam}`);
+  const openJob = useOpenJob(from, pageSize && page > 1 ? `&past=${page}` : '');
+  const open = (j: TenantJob) => () => openJob(j);
   // Review change: the job's icon in a tile, left of its name
   const jobIcon = (j: TenantJob) =>
     jobIcons ? (
@@ -256,13 +262,11 @@ export function TenantJobsList({
     };
     return (
       <>
-        {filters && !only && chips(false)}
+        {filters && chips(false)}
         {filtered.length ? (
           <DataTable<TenantJob>
             id={tableId}
             label={tableLabel}
-            actions={actions}
-            compactTools={!!actions}
             layout="list"
             rows={filtered}
             rowKey={(j) => j.id}
@@ -299,10 +303,7 @@ export function TenantJobsList({
             }}
           />
         ) : (
-          <>
-            {actions && <TableActionsRow>{actions}</TableActionsRow>}
-            <div className="hc-c40-tenant-list">{empty}</div>
-          </>
+          <div className="hc-c40-tenant-list">{empty}</div>
         )}
         {note}
       </>
@@ -312,9 +313,9 @@ export function TenantJobsList({
   return (
     <>
       {/* The filters, with New request on the same line at the right (opens <from> / Report an issue) */}
-      {((filters && !only) || newRequest) && (
+      {(filters || newRequest) && (
       <div className="hc-c40-tenant-bar">
-        {filters && !only && chips(true)}
+        {filters && chips(true)}
         {newRequest && <Button onClick={() => flow.go('C13', `?from=${from}`)}>New project</Button>}
       </div>
       )}
@@ -323,8 +324,6 @@ export function TenantJobsList({
         <DataTable<TenantJob>
           id={tableId}
           label={tableLabel}
-          actions={actions}
-          compactTools={!!actions}
           rows={filtered}
           page={(found) => {
             if (!pageSize) return { rows: found };
@@ -387,10 +386,7 @@ export function TenantJobsList({
           ]}
         />
       ) : (
-        <>
-          {actions && <TableActionsRow>{actions}</TableActionsRow>}
-          {empty}
-        </>
+        empty
       )}
       {note}
     </>

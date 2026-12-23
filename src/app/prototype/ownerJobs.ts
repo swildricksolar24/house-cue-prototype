@@ -1,3 +1,4 @@
+import type { HomeTimes } from './availability';
 import { createSignal, loadJson, saveJson } from './store';
 
 /**
@@ -8,6 +9,7 @@ import { createSignal, loadJson, saveJson } from './store';
  * id rides along its pages as ?job=<id>. Also here: the Plan tasks marked done (C12 Mark done), so they stay off Plan.
  */
 export type OwnerJobStage = 'draft' | 'finding' | 'booked';
+export type QuoteUnit = 'hours' | 'days' | 'weeks';
 export type OwnerJob = {
   id: string;
   title: string;
@@ -27,12 +29,16 @@ export type OwnerJob = {
   task?: string;
   /** The search the job's pages share, without the job id or home times: "task=flush-wh" or "from=plan" / "from=jobs" */
   base: string;
-  /** Needed by, YYYY-MM-DD ('' when none was asked for) */
+  /** The day you want it completed by, YYYY-MM-DD ('' when none was asked for) */
   needBy: string;
-  /** When you're usually home, lower case: "mornings", "weekends" … */
+  /** When you're usually home, lower case: "mornings", "weekends" … (Estimate visits, C49, still reads these) */
   home: string[];
+  /** Review change: When You're Home: days and hours, dates, or your calendar */
+  homeTimes?: HomeTimes;
   urgency: number;
   quoteWindow: number;
+  /** Review change: Other under Get Quotes Within: a number and a unit; it wins over quoteWindow */
+  quoteWithin?: { n: number; unit: QuoteUnit };
   stage: OwnerJobStage;
   /** Once a visit is booked */
   proId?: string;
@@ -47,9 +53,12 @@ export type OwnerJob = {
   /** Its vendor isn't on HouseCue: you typed their name (and how to reach them), and pay them directly */
   outside?: boolean;
   contact?: string;
-  /** Review change (simpler Request Quotes): the kind of work, what matters most (your top 3 of QUOTE_FACTORS, in order;
+  /** Review change (simpler Request Quotes): the kind of work, what matters most (at least 3 of QUOTE_FACTORS, in order;
    *  vendors see them), what it's linked to, a budget, what to know before a visit, and notes and files (readExtras) */
   category?: string;
+  /** Review change: every kind of work it needs (`category` is the first), and which of them HouseCue suggested from the words */
+  kinds?: string[];
+  suggestedKinds?: string[];
   priorities?: string[];
   links?: { kind: string; id: string; ref?: string; title: string; detail?: string; to: string; type?: string }[];
   budget?: string;
@@ -65,7 +74,7 @@ export type OwnerJob = {
   updated: number;
 };
 
-/** What Request Quotes asks you to put in order (pick up to three) */
+/** What Request Quotes asks you to put in order (pick at least three) */
 export const QUOTE_FACTORS = ['Price', 'Quality of Work', 'Warranty', 'Timeline', 'Responsiveness', 'Reviews and Experience', 'Licensed and Insured'];
 
 const KEY = 'hc-owner-jobs';

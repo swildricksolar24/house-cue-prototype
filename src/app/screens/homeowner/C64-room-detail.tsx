@@ -423,7 +423,7 @@ export default function RoomDetail(_: ScreenProps) {
         ['Upcoming', 'For', 'When', 'Status'],
         withOwn(upcoming.map<Row>((u) => {
           if (u.kind === 'project') {
-            const when = u.job.stage === 'booked' && u.job.visit ? u.job.visit : u.job.needBy ? `Needed by ${shortIso(u.job.needBy)}` : 'Open';
+            const when = u.job.stage === 'booked' && u.job.visit ? u.job.visit : u.job.needBy ? `Finish by ${shortIso(u.job.needBy)}` : 'Open';
             return {
               key: u.key,
               icon: <TaskIcon kind="wrench" />,

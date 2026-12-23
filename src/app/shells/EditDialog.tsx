@@ -290,7 +290,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
                     return (
                       <section key={sec.id} className="hc-edit-dialog__card" aria-labelledby={`hc-edit-dialog-card-${sec.id}`}>
                         <div className="hc-edit-dialog__card-head">
-                          <h3 id={`hc-edit-dialog-card-${sec.id}`} className="hc-medium-semibold">
+                          <h3 id={`hc-edit-dialog-card-${sec.id}`} className="hc-h3">
                             {sec.title}
                           </h3>
                           {hint && <p className="hc-small hc-muted">{hint}</p>}

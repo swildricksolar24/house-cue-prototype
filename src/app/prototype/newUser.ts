@@ -202,6 +202,11 @@ export function clearNewUser() {
   // Review change: and the property details and agent settings saved on the Home page (screens/homeowner/_home-record.ts)
   saveText('session', 'hc-new-owner-property', null);
   saveText('session', 'hc-new-owner-agent-settings', null);
+  // Review change: and their usual times at home and connected calendar (prototype/availability.ts)
+  saveText('session', 'hc-new-owner-usual-times', null);
+  saveText('session', 'hc-new-owner-calendar-link', null);
+  // Review change: and their usual quote choices (prototype/quoteDefaults.ts)
+  saveText('session', 'hc-new-owner-quote-defaults', null);
   // Review change: and their home's nickname (prototype/homeNickname.ts)
   saveText('session', 'hc-new-owner-nickname', null);
   // Review change: and the properties they added, with their kinds and nicknames (prototype/properties.ts)

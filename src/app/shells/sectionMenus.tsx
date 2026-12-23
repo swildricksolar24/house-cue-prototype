@@ -67,6 +67,8 @@ export function settingsSections(role: AppRole): SettingsSection[] {
     { id: 'privacy', label: 'Privacy', icon: 'shield', group: 'You' },
     { id: 'data', label: 'Your Data', icon: 'data', group: 'You' },
     { id: 'billing', label: 'Billing', icon: 'credit-card', group: 'This account' },
+    { id: 'quotes', label: 'Quotes', icon: 'quote', group: 'This account' },
+    { id: 'availability', label: 'Availability', icon: 'calendar', group: 'This account' },
     { id: 'home', label: 'Your Home', icon: 'house', group: 'This account' },
     { id: 'suggestions', label: 'Suggestions', icon: 'sparkle', group: 'This account' },
   ];

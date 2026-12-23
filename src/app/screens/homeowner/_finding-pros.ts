@@ -144,8 +144,35 @@ export const morePros: Outreach[] = [
  * Each trade has its own invented pros (not real companies); their quotes, ranking and status follow the AC list, with
  * prices scaled to the task (so the lowest, median and highest stay in the same places). AC tasks keep the AC pros.
  */
-type TradeKey = 'dryer-vent' | 'appliance' | 'pool' | 'electrical' | 'plumbing' | 'roof' | 'irrigation' | 'garage' | 'handyman' | 'pest' | 'landscaping';
+type CoreTrade = 'dryer-vent' | 'appliance' | 'pool' | 'electrical' | 'plumbing' | 'roof' | 'irrigation' | 'garage' | 'handyman' | 'pest' | 'landscaping';
+/** Review change: the kinds of work added to the list (_work-kinds.ts), each with its usual price, what's included and how its vendors are named */
+const MORE_TRADES = {
+  gutters: { kind: 'Gutters', price: 160, included: 'downspout flush included', words: ['Gutter Co.', 'Gutters', 'Seamless Gutter'] },
+  painting: { kind: 'Painting', price: 420, included: 'two coats and prep included', words: ['Painting', 'Paint Co.', 'Painters'] },
+  drywall: { kind: 'Drywall', price: 230, included: 'texture match included', words: ['Drywall', 'Drywall Repair', 'Wall & Texture'] },
+  flooring: { kind: 'Flooring', price: 540, included: 'old floor haul-away included', words: ['Flooring', 'Tile & Floor', 'Floor Co.'] },
+  carpentry: { kind: 'Carpentry', price: 310, included: 'hardware included', words: ['Carpentry', 'Woodworks', 'Trim & Cabinet'] },
+  'windows-doors': { kind: 'Windows and doors', price: 240, included: 'track cleaning included', words: ['Window & Door', 'Glass & Screen', 'Door Co.'] },
+  locksmith: { kind: 'Locksmith', price: 130, included: 'two new keys included', words: ['Lock & Key', 'Locksmith', 'Lock Co.'] },
+  cleaning: { kind: 'Cleaning', price: 180, included: 'supplies included', words: ['Home Cleaning', 'Cleaning Co.', 'Clean Team'] },
+  tree: { kind: 'Tree service', price: 380, included: 'haul-away included', words: ['Tree Care', 'Tree Service', 'Arbor Co.'] },
+  fencing: { kind: 'Fencing', price: 350, included: 'post check included', words: ['Fence Co.', 'Fence & Gate', 'Fencing'] },
+  concrete: { kind: 'Concrete and masonry', price: 620, included: 'cleanup included', words: ['Concrete', 'Masonry', 'Block & Paver'] },
+  insulation: { kind: 'Insulation', price: 690, included: 'draft check included', words: ['Insulation', 'Attic & Insulation', 'Insulating Co.'] },
+  remodeling: { kind: 'Remodeling', price: 4800, included: 'design visit included', words: ['Remodeling', 'Kitchen & Bath', 'Design Build'] },
+  solar: { kind: 'Solar', price: 290, included: 'output test included', words: ['Solar', 'Solar Service', 'Solar & Battery'] },
+  security: { kind: 'Security and smart home', price: 210, included: 'app setup included', words: ['Security', 'Smart Home', 'Alarm & Camera'] },
+  junk: { kind: 'Junk removal', price: 170, included: 'dump fees included', words: ['Junk Removal', 'Hauling', 'Haul-Away'] },
+  moving: { kind: 'Moving', price: 460, included: 'blankets and straps included', words: ['Moving', 'Movers', 'Moving Co.'] },
+};
+type MoreTrade = keyof typeof MORE_TRADES;
+type TradeKey = CoreTrade | MoreTrade;
+const FIRST_NAMES = ['Two Quail', 'Dusty Boot', 'Prickly Pear', 'Long Shadow', 'Quiet Canyon', 'Red Wren', 'Little Arroyo', 'Silver Sage', 'Blue Javelina', 'Tall Yucca', 'Lazy Lizard'];
+const moreTrades = Object.fromEntries(
+  Object.entries(MORE_TRADES).map(([key, t], k) => [key, { label: t.kind, included: t.included, names: Array.from({ length: 7 }, (_, i) => `${FIRST_NAMES[(k * 4 + i) % FIRST_NAMES.length]} ${t.words[i % t.words.length]}`) }]),
+) as Record<MoreTrade, { label: string; included: string; names: string[] }>;
 const TRADES: Record<TradeKey, { label: string; included: string; names: string[] }> = {
+  ...moreTrades,
   'dryer-vent': {
     label: 'Dryer vents',
     included: 'outside vent flap included',
@@ -255,22 +282,43 @@ const WORK_TRADES: [RegExp, TradeKey | 'hvac', number][] = [
   [/\b(dishwasher|washer|dryer|fridge|refrigerator|freezer|oven|range|stove|microwave|disposal|appliance)s?\b/i, 'appliance', 139],
   [/\b(ac|a\/c|cooling|hvac|furnace|heat pump|thermostat)\b/i, 'hvac', 189],
   [/\b(sprinklers?|irrigation|drip line)\b/i, 'irrigation', 109],
-  [/\b(shower|faucet|leaks?|leaking|drip|dripping|drains?|toilet|pipes?|water heater|sink|softener)\b/i, 'plumbing', 165],
-  [/\b(outlets?|gfci|lights?|switch|breaker|wiring|electrical)\b/i, 'electrical', 145],
-  [/\b(roof|gutters?|shingles?)\b/i, 'roof', 225],
+  // Where it is goes before "leaking", so a leaking gutter, roof or pool pump isn't a plumber's
+  [/\b(gutters?|downspouts?)\b/i, 'gutters', 160],
+  [/\b(roof|shingles?)\b/i, 'roof', 225],
   [/\bgarage\b/i, 'garage', 189],
-  [/\b(pool|spa)\b/i, 'pool', 99],
+  [/\b(pool|spa|hot tub)\b/i, 'pool', 99],
+  [/\b(shower|faucet|leaks?|leaking|drip|dripping|drains?|toilet|pipes?|water heater|sink|softener)\b/i, 'plumbing', 165],
+  [/\bsolar\b/i, 'solar', 290],
+  [/\b(outlets?|gfci|lights?|lighting|switch|breaker|wiring|electrical|fans?|ev charger|smoke (alarm|detector)s?)\b/i, 'electrical', 145],
   [/\b(pests?|ants|roach(es)?|termites?|scorpions?|rodents?|mice|rats|bees|wasps)\b/i, 'pest', 115],
-  [/\b(landscap\w*|lawn|yard|trees?|hedges?|gravel)\b/i, 'landscaping', 180],
+  [/\b(trees?|stumps?|branch(es)?)\b/i, 'tree', 380],
+  [/\b(security|cameras?|doorbell|alarms?|smart (home|locks?))\b/i, 'security', 210],
+  [/\b(locks?|deadbolts?|rekey\w*|locksmith|locked out)\b/i, 'locksmith', 130],
+  [/\b(movers?|moving (house|home|out|in|day|boxes|furniture))\b/i, 'moving', 460],
+  [/\b(junk|haul\w*|cleanout)\b/i, 'junk', 170],
+  [/\b(remodel\w*|renovat\w*)\b/i, 'remodeling', 4800],
+  [/\b(drywall|plaster|sheetrock|hole in the (wall|ceiling))\b/i, 'drywall', 230],
+  [/\b(re)?paint\w*\b/i, 'painting', 420],
+  [/\b(insulat\w*|attic|drafty?)\b/i, 'insulation', 690],
+  [/\b(fences?|fencing|gates?)\b/i, 'fencing', 350],
+  [/\b(concrete|driveway|bricks?|masonry|pavers?|block wall|stucco)\b/i, 'concrete', 620],
+  [/\b(clean\w*|pressure wash\w*)\b/i, 'cleaning', 180],
+  [/\b(floors?|flooring|carpets?|hardwood|laminate|tiles?|grout)\b/i, 'flooring', 540],
+  [/\b(cabinets?|trim|baseboards?|deck|carpent\w*)\b/i, 'carpentry', 310],
+  [/\b(windows?|doors?|sliders?|glass|screens?)\b/i, 'windows-doors', 240],
+  [/\b(landscap\w*|lawn|yard|hedges?|gravel|weeds?)\b/i, 'landscaping', 180],
+  [/\b(handyman|shelf|shelves|hinges?|mount|hang)\b/i, 'handyman', 140],
 ];
-/** The kind of work (Request Quotes' categories) each trade is */
-const TRADE_CATEGORY: Record<TradeKey | 'hvac', string> = { hvac: 'HVAC', plumbing: 'Plumbing', electrical: 'Electrical', appliance: 'Appliances', roof: 'Roofing', pest: 'Pest control', landscaping: 'Landscaping', irrigation: 'Landscaping', handyman: 'Handyman', garage: 'Handyman', 'dryer-vent': 'Appliances', pool: 'Other' };
-const CATEGORY_TRADE: Record<string, TradeKey | 'hvac'> = { HVAC: 'hvac', Plumbing: 'plumbing', Electrical: 'electrical', Appliances: 'appliance', Roofing: 'roof', 'Pest control': 'pest', Landscaping: 'landscaping', Handyman: 'handyman' };
+const MORE_KINDS = Object.fromEntries(Object.entries(MORE_TRADES).map(([key, t]) => [key, t.kind])) as Record<MoreTrade, string>;
+/** The kind of work (_work-kinds.ts) each trade is */
+const TRADE_CATEGORY: Record<TradeKey | 'hvac', string> = { ...MORE_KINDS, hvac: 'HVAC', plumbing: 'Plumbing', electrical: 'Electrical', appliance: 'Appliances', roof: 'Roofing', pest: 'Pest control', landscaping: 'Landscaping', irrigation: 'Irrigation', handyman: 'Handyman', garage: 'Garage doors', 'dryer-vent': 'Appliances', pool: 'Pool and spa' };
+const CATEGORY_TRADE: Record<string, TradeKey | 'hvac'> = Object.fromEntries(Object.entries(TRADE_CATEGORY).filter(([k]) => k !== 'dryer-vent').map(([k, c]) => [c, k as TradeKey | 'hvac']));
+const usualPrice = (t: TradeKey | 'hvac') => WORK_TRADES.find(([, k]) => k === t)?.[2] ?? 140;
 const tradeInWords = (words: string) => WORK_TRADES.find(([re]) => re.test(words));
 /** Review change (simpler Request Quotes): the kind of work the words point to ('' when they don't say) */
 export function categoryForWords(words: string) {
   const found = tradeInWords(words);
-  return found ? TRADE_CATEGORY[found[1]] : /\b(doors?|shelf|shelves|drywall|fence|hinge|handyman|mount|paint\w*)\b/i.test(words) ? 'Handyman' : '';
+  return found ? TRADE_CATEGORY[found[1]] : '';
 }
 /** `category`: the kind of work picked on the request, which wins over the words when they don't agree */
 export function prosForWork(title: string, taskId: string | null, category?: string) {
@@ -278,9 +326,20 @@ export function prosForWork(title: string, taskId: string | null, category?: str
   const agrees = (t: TradeKey | 'hvac') => !picked || TRADE_CATEGORY[t] === category;
   if (taskId && TASK_JOBS[taskId] && agrees(TASK_JOBS[taskId].trade)) return prosForTask(taskId);
   const found = tradeInWords(title);
-  const [trade, price] = found && agrees(found[1]) ? [found[1], found[2]] : [picked ?? ('handyman' as const), 140];
+  const [trade, price] = found && agrees(found[1]) ? [found[1], found[2]] : [picked ?? ('handyman' as const), picked ? usualPrice(picked) : 140];
   if (trade === 'hvac') return { outreach, morePros, job: title };
   return { ...tradePros(trade, title, price), job: title };
+}
+
+/** Review change (several kinds of work): the pros for each kind picked, taking turns, each pro once */
+export function prosForKinds(title: string, taskId: string | null, kinds: string[]) {
+  if (kinds.length < 2) return prosForWork(title, taskId, kinds[0]);
+  const each = kinds.map((k) => prosForWork(title, taskId, k));
+  const turns = <T extends { name: string }>(lists: T[][]) => {
+    const all = Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat();
+    return all.filter((o, i) => all.findIndex((x) => x.name === o.name) === i);
+  };
+  return { ...each[0], outreach: turns(each.map((e) => e.outreach)), morePros: turns(each.map((e) => e.morePros)) };
 }
 
 /** The pro with this id, from the task's pros (or the AC pros), including Get more quotes */

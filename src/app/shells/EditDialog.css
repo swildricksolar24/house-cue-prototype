@@ -139,6 +139,15 @@
 .hc-edit-dialog__card-head { display: flex; flex-direction: column; gap: 2px; }
 .hc-edit-dialog__card-head > * { margin: 0; }
 .hc-edit-dialog--mobile .hc-edit-dialog__card { padding: var(--hc-space-4); }
+/* Review change (clear headers): three levels, so a long form can be scanned: the section's header (24px, extra bold), each
+   question in it (16px, bold), and the small labels inside a box or beside another field (14px, as everywhere else) */
+.hc-edit-dialog__panel--cards > .hc-edit-dialog__head h2 { font: var(--hc-type-h3); }
+.hc-edit-dialog__card { row-gap: var(--hc-space-6); }
+.hc-edit-dialog__card .hc-input__label, .hc-edit-dialog__card .hc-repeat__box--switch .hc-switch__label { font: var(--hc-type-large-bold); }
+.hc-edit-dialog__card .hc-task-pair { row-gap: var(--hc-space-6); }
+/* The name you type sits under its section's header, so it's a step smaller */
+.hc-edit-dialog__card .hc-task-title__input { font: var(--hc-type-h4); }
+.hc-edit-dialog__card :is(.hc-rq-slot, .hc-alert-other, .hc-repeat__box, .hc-tlink-picker__panel) .hc-input__label { font: var(--hc-type-medium-semibold); }
 /* Phone: a form with sections opens full height */
 .hc-edit-dialog--mobile .hc-edit-dialog__panel--sections { height: 92%; }
 /* Review change: the buttons stay at the bottom while a long form scrolls (a line above them once it does) */

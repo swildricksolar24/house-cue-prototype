@@ -44,7 +44,7 @@ type DirPro = {
   price: '$' | '$$' | '$$$';
   years: number;
 };
-const DIRECTORY: DirPro[] = [
+export const DIRECTORY: DirPro[] = [
   { id: 'saguaro', name: 'Saguaro Air Pros', trade: 'HVAC', services: 'AC repair, heat pumps, duct cleaning', area: 'Glendale', rating: 4.9, reviews: 212, licensed: true, network: 'In network', emergency: true, languages: 'English, Spanish', warranty: '1-year labor', price: '$$', years: 14 },
   { id: 'zephyrline', name: 'Zephyrline HVAC', trade: 'HVAC', services: 'AC repair, furnace tune-ups, installs', area: 'Phoenix', rating: 4.8, reviews: 301, licensed: true, network: 'In network', emergency: true, languages: 'English', warranty: '90-day labor', price: '$$', years: 21 },
   { id: 'copperwick', name: 'Copperwick Pipe Co.', trade: 'Plumbing', services: 'Water heaters, leaks, disposals, softeners', area: 'Phoenix', rating: 4.8, reviews: 164, licensed: true, network: 'In network', emergency: true, languages: 'English, Spanish', warranty: '1-year labor', price: '$$', years: 9 },

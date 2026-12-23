@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listJoin } from '../../format';
+import { homeTimesText } from './_owner-jobs';
 import { homeItemsFor } from './_items';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
@@ -77,6 +77,7 @@ export const withEdit = (raw: Project, edit?: ProjectEdit): Project =>
         priority: edit.priority ?? raw.priority,
         needBy: edit.needBy || raw.needBy,
         budget: edit.budget || raw.budget,
+        homeTimes: edit.homeTimes !== undefined ? homeTimesText(edit.homeTimes) : raw.homeTimes,
       }
     : raw;
 
@@ -138,8 +139,10 @@ export function checksFor(q: ProjectQuote, median: number): Check[] {
   if (q.jobsWithYou) out.push({ text: `Has done ${q.jobsWithYou} job${q.jobsWithYou === 1 ? '' : 's'} for you`, tone: 'good' });
   return out;
 }
-/** The Agent's pick: checked and trusted first, then rating, warranty, price and how soon. Review change: your top 3
- *  (Request Quotes, What Matters Most) count for more, the first the most, and come first in why */
+/** The Agent's pick: checked and trusted first, then rating, warranty, price and how soon. Review change: what
+ *  you put in order (Request Quotes, What Matters Most) counts for more, the first the most and any after your top 3 a
+ *  little, and comes first in why */
+const FACTOR_WEIGHTS = [45, 30, 15, 8, 6, 4, 2];
 export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { pick: ProjectQuote; why: string[] } | null {
   const ready = quotes.filter((q) => q.price && (q.status === 'in' || q.status === 'chosen'));
   if (!ready.length) return null;
@@ -161,7 +164,7 @@ export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { 
     'Licensed and Insured': (q) => (checked(q) ? 1 : 0),
   };
   const score = (q: ProjectQuote) =>
-    priorities.reduce((sum, f, i) => sum + (fit[f]?.(q) ?? 0) * [45, 30, 15][i], 0) +
+    priorities.reduce((sum, f, i) => sum + (fit[f]?.(q) ?? 0) * (FACTOR_WEIGHTS[i] ?? 0), 0) +
     (q.rating ?? 4) * 20 +
     (q.trust.license && q.trust.insurance && q.trust.background === 'clear' && q.trust.complaints ? 25 : -20) +
     (q.inNetwork ? 10 : -25) +
@@ -309,9 +312,9 @@ export function AboutCard({ p, title, explainer, number, extras, mobile, childre
           }
         />
         <Field label="Reported" value={p.reported} />
-        {children ?? (p.needBy && <Field label="Needed By" value={dayLabel(p.needBy, true)} />)}
+        {children ?? (p.needBy && <Field label="Want Project Completed By" value={dayLabel(p.needBy, true)} />)}
         <Field label="Property" value={propertyAddressNow()} />
-        {p.homeTimes.length > 0 && <Field label="When You’re Home" value={listJoin(p.homeTimes.map((h) => h.charAt(0).toUpperCase() + h.slice(1)))} />}
+        {p.homeTimes.length > 0 && <Field label="When You’re Home" value={p.homeTimes.map((h) => <span key={h} className="hc-rq-home">{h}</span>)} />}
         {p.priorities.length > 0 && (
           <Field
             wide

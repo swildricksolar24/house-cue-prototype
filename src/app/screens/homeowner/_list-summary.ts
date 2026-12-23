@@ -73,7 +73,7 @@ export function taskSummary(open: Task[], all: Task[]): SummaryGroup<Task>[] {
 /* ---------------- Quotes ---------------- */
 
 /** Days until a quote's "Nov 21" runs out (sample dates are this year unless they say) */
-const daysLeft = (r: QuoteRow) => {
+export const daysLeft = (r: QuoteRow) => {
   const at = r.expires ? Date.parse(/\d{4}/.test(r.expires) ? r.expires : `${r.expires}, ${TODAY.slice(0, 4)}`) : NaN;
   return Number.isNaN(at) ? null : Math.round((at - Date.parse(`${TODAY}T00:00`)) / 86_400_000);
 };

@@ -1,0 +1,13 @@
+/* Review change: Search Vendors on Request Quotes (_vendor-picker.tsx); the list is the Add Link drop-down's */
+.hc-vpick__open { align-self: flex-start; }
+.hc-vpick__filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hc-space-2); }
+.hc-edit-dialog--mobile .hc-vpick__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hc-vpick__count { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1); margin: 0; }
+.hc-vpick__list { max-height: 360px; gap: var(--hc-space-1); }
+.hc-vpick__name, .hc-vpick__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--hc-space-2); }
+.hc-vpick__facts { gap: 4px; }
+.hc-vpick__facts > svg { color: var(--hc-warning); }
+.hc-vpick__tag { color: var(--hc-link); }
+/* Phone: the must-haves on one line that scrolls, so the list starts higher */
+.hc-edit-dialog--mobile .hc-vpick__musts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.hc-edit-dialog--mobile .hc-vpick__musts > * { flex: none; }

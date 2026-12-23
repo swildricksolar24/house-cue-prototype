@@ -10,6 +10,9 @@ import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
+import { setQuoteDefaults, useQuoteDefaults } from '../../prototype/quoteDefaults';
+import { plural } from '../../format';
+import { COUNTS } from './_quote-choices';
 import { SettingRow } from '../../../components/SettingRow/SettingRow';
 import { useFlow } from '../../prototype/flow';
 import { useCurrentHome, useSingleProperty } from '../../prototype/HomeContext';
@@ -99,12 +102,7 @@ const UPKEEP: { id: UpkeepMode; title: string }[] = [
   { id: 'book', title: 'Book routine upkeep for me' },
 ];
 
-const QUOTES = [
-  { value: '1', label: '1 quote' },
-  { value: '2', label: '2 quotes' },
-  { value: '3', label: '3 quotes' },
-  { value: '5', label: '5 quotes' },
-];
+const QUOTES = COUNTS.map((n) => ({ value: n, label: plural(Number(n), 'quote') }));
 
 /** A titled group of fields on the Property tab (review change: titles only, no explanation lines) */
 function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -530,6 +528,7 @@ function SettingsTab({ fresh }: { fresh: boolean }) {
   const off = !!inactive[home.id];
   const flow = useFlow();
   const [s, setS] = useState<AgentSettings>(() => loadAgentSettings(fresh, home.id));
+  const usual = useQuoteDefaults();
   // Settings save as they change, like the app's other switches
   const update = (patch: Partial<AgentSettings>, label: string) => {
     logActivity({ category: 'agent', title: `Changed agent setting: ${label}`, detail: `My Home · ${home.address}` });
@@ -560,7 +559,8 @@ function SettingsTab({ fresh }: { fresh: boolean }) {
       </Card>
       <Card padding="large" gap={3}>
         <h3 className="hc-large-bold">Repairs and improvements</h3>
-        <Select label="Quotes to get before you choose" options={QUOTES} value={s.quotes} onValueChange={(v) => update({ quotes: v }, 'Quotes to get')} />
+        {/* Review change: your usual number (Settings, Quotes), the same for every property */}
+        <Select label="Quotes to get before you choose" options={QUOTES} value={String(usual.count)} onValueChange={(v) => (setQuoteDefaults({ count: Number(v) }), update({}, 'Quotes to get'))} />
         {toggle('suggestImprovements', 'Suggest improvements')}
         {toggle('rebates', 'Look for rebates')}
         {toggle('endOfLife', 'Flag items near the end of their life')}
@@ -986,8 +986,8 @@ function PropertyPage(_: ScreenProps) {
   // Review change: on the Appliances tab the sticky area runs from the tabs to the search bar: the tabs stick as on every
   // page (shells.css), and the list's own head (title, switch, search) sticks right under them (--hc-dt-sticky-top, from
   // where the tabs stick and their height). The property's header scrolls away.
-  // Review change: the Plan tab's list too (its Calendar switch, search, Filter and Sort)
-  const stick = params.get('tab') === 'appliances' || params.get('tab') === 'plan';
+  // Review change: the Plan tab's list too (its Calendar switch, search, Filter and Sort), and Quotes' and Projects'
+  const stick = ['appliances', 'plan', 'jobs'].includes(params.get('tab') ?? '');
   const topRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const top = topRef.current;

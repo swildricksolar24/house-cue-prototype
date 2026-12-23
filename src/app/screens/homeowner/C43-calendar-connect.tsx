@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
@@ -6,6 +7,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useFlow } from '../../prototype/flow';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useConnectFlow } from '../../prototype/connectFail';
+import { CALENDAR_PROVIDER as PROVIDER, CALENDARS, setCalendarLink, useCalendarLink } from '../../prototype/availability';
 import { AccountConfirmDialog } from '../../shells/AccountConfirmDialog';
 import { ConnectFailed } from '../../shells/ConnectFailed';
 import { MobileShell } from '../../shells/MobileShell';
@@ -13,15 +15,11 @@ import { useSetupFlow } from '../../shells/SetupFlow';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { Card } from '../../../components/Card/Card';
-import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { UsualTimesRow } from './_home-times';
 import './C43-calendar-connect.css';
 
-const CALENDARS = ['Google Calendar', 'Microsoft Outlook', 'Apple Calendar'];
 // Review change: a way to skip linking a calendar (same as C44's "Don't link my email")
 const NO_CALENDAR = 'Don’t link my calendar';
-const WINDOWS = ['Weekday mornings', 'Weekday afternoons', 'Saturdays'];
-/** Who you sign in with for each calendar (Confirm your account dialog) */
-const PROVIDER: Record<string, string> = { 'Google Calendar': 'Google', 'Microsoft Outlook': 'Microsoft', 'Apple Calendar': 'Apple' };
 
 /**
  * C43 Calendar connect — Figma mobile 215:13305 (batch 211:38858), web 215:16607 (batch 211:38859). J1 Onboarding step 19.
@@ -37,18 +35,27 @@ const PROVIDER: Record<string, string> = { 'Google Calendar': 'Google', 'Microso
  * panel shows which account.
  * Review change: if connecting fails (prototype: "Connections fail" in the shortcuts panel), the ConnectFailed panel
  * shows instead: why, Try again, Use another account, and Enter times by hand (picks "Don't link my calendar").
+ * Review change: the connection is saved (prototype/availability.ts), so Settings and Request Quotes (Use My Calendar) know
+ * it; from Settings, connecting goes back there. The times by hand are your usual times, the ones every quote starts with.
  */
 export default function CalendarConnect(_: ScreenProps) {
   const { device } = usePrototype();
   const flow = useFlow();
-  const [calendar, setCalendar] = useState(CALENDARS[0]);
-  const [windows, setWindows] = useState<string[]>([WINDOWS[0]]);
+  const link = useCalendarLink();
+  const [calendar, setCalendar] = useState(link?.calendar ?? CALENDARS[0]);
+  const [params] = useSearchParams();
+  const fromSettings = params.get('from') === 'settings';
   const { fromSetup } = useSetupFlow();
   const { connected, setConnected, connecting, setConnecting, failedFor, setFailedFor } = useConnectFlow(calendar);
 
   // Connect → confirm the account first; then connect here (setup flow) or go on to the next journey step
   const [signingIn, setSigningIn] = useState<'mine' | 'other' | null>(null);
-  const [account, setAccount] = useState('');
+  const [account, setAccount] = useState(link?.account ?? '');
+  useEffect(() => {
+    if (!connected) return;
+    setCalendarLink({ calendar: connected, account });
+    setConnected(null);
+  }, [connected, account, setConnected]);
   const connectNow = () => setSigningIn('mine');
   const provider = PROVIDER[calendar] ?? 'calendar';
   const signInDialog = signingIn && (
@@ -62,13 +69,15 @@ export default function CalendarConnect(_: ScreenProps) {
         setSigningIn(null);
         setAccount(email);
         setFailedFor(null);
-        if (fromSetup) setConnecting(true);
+        if (fromSetup) return setConnecting(true);
+        setCalendarLink({ calendar, account: email });
+        if (fromSettings) flow.go('C34', `?section=${params.get('section') ?? 'connected'}`);
         else flow.goNext();
       }}
       onCancel={() => setSigningIn(null)}
     />
   );
-  const isConnected = connected === calendar;
+  const isConnected = link?.calendar === calendar;
   const skip = calendar === NO_CALENDAR;
   const connectBlock = skip ? (
     // Don't link my calendar: nothing to connect; picking it counts as an edit, so the step can be saved as is
@@ -86,10 +95,9 @@ export default function CalendarConnect(_: ScreenProps) {
     <div className="hc-c43-connected" role="status">
       <StatusPill label="Connected" tone="success" />
       <p className="hc-medium">
-        Your agent can see busy and free times in <strong>{connected}</strong>
-        {account && <> ({account})</>}.
+        Your agent can see busy and free times in <strong>{calendar}</strong> ({link?.account}).
       </p>
-      <Button variant="tertiary" size="small" onClick={() => setConnected(null)} data-setup-edit>
+      <Button variant="tertiary" size="small" onClick={() => setCalendarLink(null)} data-setup-edit>
         Disconnect
       </Button>
     </div>
@@ -143,15 +151,14 @@ export default function CalendarConnect(_: ScreenProps) {
           <h1 className="hc-h3">Let your agent see when you’re free</h1>
           <p className="hc-medium">Your agent proposes estimate and project times that fit your calendar.</p>
           {options}
-          {fromSetup && connectBlock}
+          {(fromSetup || (isConnected && !skip)) && connectBlock}
+          {skip && <UsualTimesRow />}
           <p className="hc-small hc-muted">We read busy and free times only, never event details (assumption).</p>
         </div>
         {signInDialog}
       </MobileShell>
     );
   }
-
-  const toggleWindow = (w: string) => setWindows((ws) => (ws.includes(w) ? ws.filter((x) => x !== w) : [...ws, w]));
 
   return (
     <WebShell nav="agent">
@@ -184,18 +191,7 @@ export default function CalendarConnect(_: ScreenProps) {
             </Card>
             <Card>
               <h2 className="hc-large-bold">Or enter times by hand</h2>
-              <ChipGroup role="group" aria-label="Times that work">
-                {WINDOWS.map((w) => (
-                  <Chip
-                    key={w}
-                    aria-pressed={windows.includes(w)}
-                    selected={windows.includes(w)}
-                    onClick={() => toggleWindow(w)}
-                  >
-                    {w}
-                  </Chip>
-                ))}
-              </ChipGroup>
+              <UsualTimesRow />
             </Card>
           </div>
         </div>

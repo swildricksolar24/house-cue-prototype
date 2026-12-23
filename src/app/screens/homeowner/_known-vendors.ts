@@ -1,6 +1,7 @@
 import { HIRED, PROS, favorites } from './_find-pro-views';
 import { OWNER_PAST_JOBS } from './_tenant-jobs';
 import { proDetails } from './_project-data';
+import { kindOfTrade } from './_work-kinds';
 
 /**
  * Review change (Add Project): the vendors to choose from by name: the ones you've worked with or starred first, then the
@@ -27,4 +28,4 @@ export function knownVendors(fresh: boolean): KnownVendor[] {
 export const vendorOptions = (fresh: boolean) => knownVendors(fresh).map((v) => ({ value: v.name, label: v.name, detail: `${v.trade} · ${v.note}` }));
 
 /** The project category a vendor's trade belongs to ('' when there's none for it) */
-export const categoryOf = (trade?: string) => (!trade ? '' : /hvac|heating/i.test(trade) ? 'HVAC' : /pool|garage|lock|home services/i.test(trade) ? '' : trade);
+export const categoryOf = kindOfTrade;

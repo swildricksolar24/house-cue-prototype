@@ -112,7 +112,7 @@ export function usePlanTasks() {
       const [y, m, d] = j.needBy.split('-').map(Number);
       const month = MONTHS.find((x) => MONTH_INDEX[x] === m - 1 && yearOf(x) === y);
       if (!month) return [];
-      const meta = `${j.item || 'New project'} · Needed by ${shortIso(j.needBy)}`;
+      const meta = `${j.item || 'New project'} · Finish by ${shortIso(j.needBy)}`;
       return [{ id: j.id, icon: ownerJobIcon(j), title: j.title, meta, tag: OWNER_STAGE_LABEL[j.stage], month, day: d, opens: 'C13', href: ownerJobHref(j, 'plan') }];
     });
   // Review change: every task shows on both phone and web (some were web only or phone only)

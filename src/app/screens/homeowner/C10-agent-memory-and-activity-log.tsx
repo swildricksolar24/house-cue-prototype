@@ -10,6 +10,7 @@ import { currentHome } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { getNewHome, useNewUser, useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
+import { useQuoteDefaults } from '../../prototype/quoteDefaults';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
@@ -24,7 +25,7 @@ const labels: Record<FactKey, string> = {
   size: 'Size',
   pool: 'Pool',
   quotes: 'Quotes per request',
-  price: 'Price vs quality',
+  price: 'What matters most',
   hvac: 'Preferred for HVAC',
   household: 'Household',
 };
@@ -33,8 +34,8 @@ const initialFacts: Record<FactKey, string> = {
   year: '1998',
   size: '1,850 sq ft',
   pool: 'Yes, in-ground',
-  quotes: '5 (default)',
-  price: 'Balanced',
+  quotes: '',
+  price: '',
   hvac: 'Zephyrline HVAC',
   household: '2 members',
 };
@@ -58,7 +59,7 @@ const activity: { title: string; meta: string; group: ActivityGroup; job?: strin
   { title: 'Booking approved: $189 AC tune-up', meta: 'Yesterday · Zephyrline HVAC · You approved', group: 'Bookings', job: 'C18' },
   { title: 'Booked Fernhollow Pool Care for Nov 14', meta: 'Nov 3 · $95 · within your $300 cap', group: 'Bookings', job: 'C40' },
   { title: 'Called Fernhollow Pool Care to confirm a visit', meta: 'Nov 3 · Call, 2 min · Transcript', group: 'Calls', job: 'C40' },
-  { title: 'Changed HVAC quote count from 5 to 7', meta: 'Nov 2 · You asked in chat', group: 'Changes' },
+  { title: 'Changed quotes per request from 3 to 5', meta: 'Nov 2 · You asked in chat', group: 'Changes' },
 ];
 
 type Tab = 'Memory' | 'Activity';
@@ -80,7 +81,11 @@ export default function AgentMemory(_: ScreenProps) {
 
   // Review change: Edit opens the field with Cancel / Save right under it, inside the card. Nothing changes until Save
   // (Enter saves, Esc cancels); Save is off while the field is empty or unchanged.
+  // Review change: your usual quote choices are the ones in Settings, so Edit opens them there (prototype/quoteDefaults.ts)
+  const usual = useQuoteDefaults();
+  const shown = (key: FactKey) => (key === 'quotes' ? String(usual.count) : key === 'price' ? usual.top.join(', ') || 'Not set' : facts[key]);
   const startEdit = (key: FactKey) => {
+    if (key === 'quotes' || key === 'price') return flow.go('C34', '?section=quotes');
     setEditing(key);
     setDraft(facts[key]);
   };
@@ -114,7 +119,7 @@ export default function AgentMemory(_: ScreenProps) {
         </div>
       </div>
     ) : (
-      <DetailRow key={key} label={labels[key]} value={facts[key]} onAction={() => startEdit(key)} />
+      <DetailRow key={key} label={labels[key]} value={shown(key)} onAction={() => startEdit(key)} />
     );
 
   /** First block of "what I know", replaced by the Empty / Loading / Error frame (later rows are hidden in those frames) */

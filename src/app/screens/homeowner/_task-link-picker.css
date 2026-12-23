@@ -8,7 +8,7 @@
   border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); box-shadow: 0 8px 24px var(--hc-fill-20);
 }
 .hc-tlink-picker--inline { align-self: stretch; }
-.hc-tlink-picker--inline .hc-tlink-picker__panel { position: static; width: 100%; box-shadow: none; }
+.hc-tlink-picker--inline .hc-tlink-picker__panel { position: static; z-index: auto; width: 100%; box-shadow: none; }
 .hc-tlink-picker__list { display: flex; flex-direction: column; gap: var(--hc-space-2); max-height: 280px; overflow: auto; }
 .hc-tlink-picker__group { margin: 0; padding: 0 var(--hc-space-2) 2px; text-transform: uppercase; letter-spacing: 0.04em; }
 .hc-tlink-picker__option {
