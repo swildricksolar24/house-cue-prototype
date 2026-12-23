@@ -1,5 +1,6 @@
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { QUOTE_REQUESTS, type QuoteRequest, type QuoteTier } from '../../data/quotes';
+import type { Fact } from '../../questions/homeowner';
 import { getOwnerJob, type OwnerJob, useOwnerJobs } from '../../prototype/ownerJobs';
 import { OTHER_JOBS, reports, type Stage } from './_jobs';
 import { TENANT_JOB_DETAILS, type TenantJobDetails } from './_tenant-job-details';
@@ -146,6 +147,8 @@ export type Project = {
   links: TaskLink[];
   homeTimes: string[];
   visitNotes?: string;
+  /** What you told your agent about the job */
+  facts: Fact[];
   extras?: string;
   /** You handle the request yourself: no agent picks, advice or follow-ups */
   selfRun: boolean;
@@ -772,6 +775,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     links: (b.request?.links ?? []) as TaskLink[],
     homeTimes: b.request ? requestHomeTimes(b.request) : [],
     visitNotes: b.request?.visitNotes,
+    facts: b.request?.facts ?? [],
     extras: b.request?.extras,
     selfRun: b.request?.agent === false,
     declineReason: b.details.reason,

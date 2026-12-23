@@ -191,3 +191,22 @@
 .hc-edit-dialog__actions:has(> .hc-edit-dialog__extra):has(> .hc-edit-dialog__summary) { flex-wrap: wrap; }
 .hc-edit-dialog__actions:has(> .hc-edit-dialog__extra) > .hc-edit-dialog__summary { flex-basis: 100%; }
 .hc-edit-dialog__summary-pri { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+
+/* Review change: a form in steps (steps), named under its title; finished ones are buttons back */
+.hc-edit-dialog__steps { list-style: none; display: flex; gap: var(--hc-space-3); padding: var(--hc-space-3) 0 0; }
+.hc-edit-dialog__steps > li { flex: 1 1 0; min-width: 0; border-top: 3px solid var(--hc-border); }
+.hc-edit-dialog__steps > li.is-done { border-color: var(--hc-success); }
+.hc-edit-dialog__steps > li.is-current { border-color: var(--hc-link); }
+.hc-edit-dialog__step { display: flex; align-items: center; gap: var(--hc-space-2); width: 100%; min-height: 40px; padding: var(--hc-space-2) 0; border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text-muted); font: var(--hc-type-small-semibold); text-align: left; outline: none; }
+button.hc-edit-dialog__step { color: var(--hc-text); cursor: pointer; }
+button.hc-edit-dialog__step:hover .hc-edit-dialog__step-name { text-decoration: underline; }
+.is-current > .hc-edit-dialog__step { color: var(--hc-text); }
+.hc-edit-dialog__step-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--hc-border-strong); border-radius: 50%; font-size: 12px; line-height: 1; }
+.is-current .hc-edit-dialog__step-mark { border-color: var(--hc-primary); background: var(--hc-primary); color: var(--hc-on-primary); }
+.is-done .hc-edit-dialog__step-mark { border-color: var(--hc-success); background: var(--hc-success); color: var(--hc-on-primary); }
+.hc-edit-dialog__panel:has(.hc-edit-dialog__steps) { scroll-padding-top: 148px; }
+/* Phone: room for one name, the current step's */
+.hc-edit-dialog--mobile .hc-edit-dialog__steps > li { flex: 0 1 44px; }
+.hc-edit-dialog--mobile .hc-edit-dialog__steps > li.is-current { flex: 1 1 auto; }
+.hc-edit-dialog--mobile .hc-edit-dialog__steps > li:not(.is-current) .hc-edit-dialog__step-name { display: none; }
+.hc-edit-dialog--mobile .hc-edit-dialog__step { min-height: 44px; }

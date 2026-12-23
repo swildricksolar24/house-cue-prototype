@@ -9,6 +9,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { PRO } from '../../messages/store';
 import { isNewUser } from '../../prototype/newUser';
 import { agentQuestions, type AgentQuestion } from '../../questions/agent';
+import { factWords } from '../../questions/homeowner';
 import { listJoin, plural } from '../../format';
 import { AnswerField, AnswerView, NO_DRAFT, NO_PICKS, picked, QuestionPicker, readDraft, type Draft, type Picks } from '../../questions/Questions';
 import { addAnswerYourself, answerTo, askVendors, canTakeBack, fromQuote, isFor, isNudged, isYesNo, questionsOn, sampleAnswers, takeBack, vendorId, type Answer, type AskedVendor, type Question } from '../../questions/store';
@@ -43,7 +44,7 @@ export function ideasFor(p: Project, only?: string): AgentQuestion[] {
   const quoted = p.quotes.filter((q) => q.price && (q.status === 'in' || q.status === 'chosen'));
   return agentQuestions({
     title: p.title,
-    description: p.description,
+    description: [p.description, factWords(p.facts)].filter(Boolean).join(' '),
     item,
     needBy: p.needBy,
     priorities: p.priorities,

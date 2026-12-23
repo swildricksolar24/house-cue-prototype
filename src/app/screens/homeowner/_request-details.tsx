@@ -59,6 +59,9 @@ export function RequestDetails({ p, edit, mobile, onEdit }: { p: Project; edit?:
           <Field label="Name" value={p.title} />
           <Field label="Kind of Work" value={p.category} />
           <Field label="Details" value={p.description && p.description !== p.title ? p.description : <None>None added</None>} wide />
+          {p.facts.map((f) => (
+            <Field key={f.id} label={f.q} value={f.a} />
+          ))}
           <Field
             wide
             label="Photos, Video and Sound"

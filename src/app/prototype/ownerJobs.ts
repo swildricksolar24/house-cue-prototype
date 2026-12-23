@@ -1,3 +1,4 @@
+import type { Fact } from '../questions/homeowner';
 import type { HomeTimes } from './availability';
 import { createSignal, loadJson, saveJson } from './store';
 
@@ -69,6 +70,8 @@ export type OwnerJob = {
   /** Your Questions (questions/store.ts): what every vendor is asked, answered with their quote */
   questions?: string[];
   visitNotes?: string;
+  /** Your answers to your agent's questions about the job (questions/homeowner.ts); vendors see them */
+  facts?: Fact[];
   extras?: string;
   /** Who looks after the request: your agent (unless false: you do, and the agent stays out of it) */
   agent?: boolean;

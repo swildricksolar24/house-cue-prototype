@@ -15,8 +15,9 @@ import { useNewUser } from '../../prototype/newUser';
 import { getOwnerJob, getOwnerJobs, saveOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
 import { getQuoteDefaults, MAX_QUOTES } from '../../prototype/quoteDefaults';
 import { closeRequestQuotes, openRequestQuotes, useRequestQuotes } from '../../prototype/requestQuotes';
-import { agentQuestions, type AgentQuestion } from '../../questions/agent';
-import { picked, QuestionPicker, type Picks } from '../../questions/Questions';
+import { agentQuestions } from '../../questions/agent';
+import { factWords, homeFacts, homeQuestions, urgentFact, type AskContext, type Fact } from '../../questions/homeowner';
+import { NO_PICKS, picked, QuestionPicker, type Picks } from '../../questions/Questions';
 import { askVendors } from '../../questions/store';
 import { requestTitle } from '../../prototype/tenantRequests';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
@@ -29,13 +30,14 @@ import { categoryOf, knownVendors } from './_known-vendors';
 import { MediaAttachments, PhotoDialog, SoundDialog, VideoDialog, type MediaKind, type MediaPhoto, type MediaSound, type MediaVideo } from './_media-dialogs';
 import { useKindChips } from './_kind-chips';
 import { HomeTimesField, homeTimesFromWords, readHomeTimes, sentHomeTimes, writeHomeTimes } from './_home-times';
-import { homeWords, quotesDueText } from './_owner-jobs';
+import { homeTimesText, homeWords, quotesDueText } from './_owner-jobs';
 import { setProjectState, type Project } from './_project-data';
 import { getProjectEdit, saveProjectEdit, type ProjectEdit } from './_project-edits';
 import { quoteAppliance, quotePath } from './_project-parts';
 import { withLog } from './_project-state';
-import { deadlineLine, tellVendors, toldText, vendorsToTell } from './_request-changes';
-import { byAgent, COUNTS, MIN_TOP, readTop, topError, topMissing, UsualChoices, WhatMatters, WhoHandles, windowFields, windowIn, windowValues } from './_quote-choices';
+import { AgentAsks, ReviewPart } from './_request-steps';
+import { deadlineLine, shortDay, tellVendors, toldText, vendorsToTell } from './_request-changes';
+import { byAgent, COUNTS, MIN_TOP, readTop, topError, topMissing, UsualChoices, WhatMatters, WhoHandles, windowFields, windowIn, windowText, windowValues } from './_quote-choices';
 import { VendorPicker } from './_vendor-picker';
 import { findPlanTask } from './_saved-tasks';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
@@ -43,14 +45,18 @@ import { ChoiceChips, DueChips, PriorityButtons, TitleField } from './_task-fiel
 import { LinkPicker, LinkRows } from './_task-link-picker';
 import { readLinks, writeLinks } from './_task-smart';
 import { OTHER_KIND as OTHER, ownKinds, WORK_KINDS } from './_work-kinds';
-import { dayLabel, iconForSystem, linkKey, taskSteps, TODAY, useLinkables, useTasks, WEEKDAYS_SHORT, type LinkKind, type TaskLink, type TaskPriority } from './_tasks';
+import { addDays, dayLabel, iconForSystem, linkKey, taskSteps, TODAY, useLinkables, useTasks, WEEKDAYS_SHORT, type LinkKind, type TaskLink, type TaskPriority } from './_tasks';
 import './_request-quotes.css';
 
 /**
- * Review change (simpler Request Quotes): one pop-up, laid out like Add Task: what you need (name, kind of work, details,
- * photos, video, sound), what it's linked to, what matters most (your top 3 or more, which vendors see), who gets it, when, and
- * anything more. No room or item: an appliance is linked when it's about one. Only the name, the kind of work
- * and your top 3 are needed. Save Draft keeps it under Quotes.
+ * Review change (simpler Request Quotes): one pop-up, laid out like Add Task, in three steps:
+ * 1. The Job: what you need (name, kind of work, details, photos, video, sound), what it's linked to, and up to three quick
+ *    questions from your agent about it (questions/homeowner.ts). Vendors see your answers.
+ * 2. Vendors and Timing: what matters most (your top 3 or more, which vendors see), who gets it, when, and anything more. It
+ *    starts filled in with your usual choices; an answer that can't wait sets High priority, and says why.
+ * 3. Review and Send: your request at a glance, and the questions vendors answer with their price (questions/agent.ts).
+ * No room or item: an appliance is linked when it's about one. Only the name, the kind of work and your top 3 are needed.
+ * Save Draft, on every step, keeps it under Quotes.
  *
  * Kind of work: one or more. HouseCue suggests one from the words, marked with a sparkle in its own colour; it follows
  * the words as they change and goes when they're erased. The ones you pick yourself (a tick) are never changed by typing.
@@ -63,7 +69,7 @@ import './_request-quotes.css';
  *
  * It opens over any page (prototype/requestQuotes.ts).
  *
- * Edit Request on a quote's page is this same form (`project`), for one you made or a sample one. The vendors already asked
+ * Edit Request on a quote's page is this same form on one page (`project`), for one you made or a sample one. The vendors already asked
  * are listed and stay asked; you can add more, change who handles it, and when quotes are due. Saving tells every vendor
  * asked what changed (_request-changes.tsx); your budget is only for you and your agent, so a new one isn't sent.
  */
@@ -376,15 +382,21 @@ function AgentPreloader({ asked, questions, onDone }: { asked: number; questions
 }
 
 /** What it will send, by its buttons, and what would help most if it's still empty */
-function summary(v: V, editing: boolean, /** Editing: how many vendors hear about it, once something they see has changed */ tell = 0) {
+function summary(v: V, editing: boolean, /** Editing: how many vendors hear about it, once something they see has changed */ tell = 0, /** Which step it's on */ step = 0, /** Your agent's questions for you, not answered yet */ left = 0) {
+  if (!editing && step === 2) {
+    const asks = picked(readAsks(v.asks)).length;
+    return <span>{asks ? `${plural(asks, 'question')} for vendors included` : 'No questions for vendors'}</span>;
+  }
   const n = askedCount(v, tickedIn(v));
-  const items = [
+  // The first step is only about the job
+  const items = !editing && step === 0 ? [] : [
     listJoin(kindsIn(v)) || 'Kind of work not picked',
     !editing && (byAgent(v) ? `${plural(n, 'quote')} · agent handles it` : `${plural(n, 'vendor')} · you handle it`),
     v.priority !== 'Normal' && `${v.priority} priority`,
     v.needBy && `Completed by ${WEEKDAYS_SHORT[new Date(`${v.needBy}T12:00`).getDay()]}, ${dayLabel(v.needBy)}`,
   ].filter(Boolean);
-  const missing = [!v.description?.trim() && 'details', !hasMedia(readMedia(v.media)) && 'a photo', !editing && readTop(v.top).length < MIN_TOP && 'your top 3'].filter((x): x is string => !!x);
+  const job = editing || step === 0;
+  const missing = [job && !v.description?.trim() && 'details', job && !hasMedia(readMedia(v.media)) && 'a photo', !editing && step === 1 && readTop(v.top).length < MIN_TOP && 'your top 3'].filter((x): x is string => !!x);
   return (
     <>
       {items.map((item, i) => (
@@ -396,6 +408,10 @@ function summary(v: V, editing: boolean, /** Editing: how many vendors hear abou
       {tell > 0 ? (
         <span className="hc-rq-tip">
           <Icon name="notification" size={16} /> {tell === 1 ? '1 vendor' : `${tell} vendors`} will be told what changed.
+        </span>
+      ) : !editing && step === 0 && left > 0 ? (
+        <span className="hc-rq-tip">
+          <Icon name="agent" size={16} /> Your agent has {plural(left, 'quick question')} for you at the end of this step.
         </span>
       ) : missing.length > 0 && (
         <span className="hc-rq-tip">
@@ -409,11 +425,43 @@ function summary(v: V, editing: boolean, /** Editing: how many vendors hear abou
 const SECTIONS = [
   { id: 'what', title: 'What You Need', hint: 'Name it and tell vendors what’s going on. Photos get you closer prices.' },
   { id: 'links', title: 'Linked To', hint: 'The appliance it’s about, or a document, project or task that helps. Vendors see its details.' },
+  {
+    id: 'ask',
+    title: 'A Few Questions From Your Agent',
+    hint: (v: V) => (byAgent(v) || v.agentIdeas || v.answers ? 'Tap an answer, or skip any. Vendors see your answers, so they can price it closer.' : 'You handle this one yourself. Your agent can still ask what vendors usually want to know.'),
+  },
   { id: 'top', title: 'What Matters Most', hint: 'Pick at least your top 3, in order, and more if you like. Vendors see them, so they can quote with that in mind.' },
   { id: 'who', title: 'Who Gets It', hint: 'Who looks after this request, and which vendors are asked.' },
   { id: 'when', title: 'When', hint: 'How urgent it is, when you want it finished, when someone’s home, and how soon you want quotes.' },
   { id: 'more', title: 'More', hint: 'Optional: a budget, what to know before a visit, notes and files.' },
+  { id: 'review', title: 'Your Request', hint: 'What goes to vendors. Your budget stays with you.' },
+  { id: 'asks', title: 'Questions for Vendors', hint: 'They answer with their price, and you compare the answers side by side. Untick any you don’t want.' },
 ];
+const STEPS = [
+  { title: 'The Job', sections: ['what', 'links', 'ask'] },
+  { title: 'Vendors and Timing', sections: ['top', 'who', 'when', 'more'] },
+  { title: 'Review and Send', sections: ['review', 'asks'] },
+];
+
+/* ---------- questions, both ways ---------- */
+
+/** Your answers to your agent, by question */
+const readAnswers = (v?: string): Record<string, string> => {
+  try {
+    return v ? (JSON.parse(v) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+};
+/** What vendors are asked. `from`: what your agent offered when they were picked; `mine`: you've changed the picks */
+type Asks = Picks & { from: string[]; mine: boolean };
+const readAsks = (v?: string): Asks => {
+  try {
+    return { ...NO_PICKS, from: [], mine: false, ...(v ? (JSON.parse(v) as Partial<Asks>) : {}) };
+  } catch {
+    return { ...NO_PICKS, from: [], mine: false };
+  }
+};
 
 /* ---------- editing one that's out ---------- */
 
@@ -472,6 +520,7 @@ function changedIn(a: V, b: V) {
     description: differs((v) => (v.description ?? '').trim()),
     media: differs((v) => mediaNames(v.media)),
     links: differs((v) => v.links ?? ''),
+    answers: differs((v) => v.answers ?? ''),
     top: differs((v) => v.top ?? ''),
     priority: differs((v) => v.priority),
     needBy: differs((v) => v.needBy ?? ''),
@@ -487,7 +536,7 @@ function changedIn(a: V, b: V) {
 /** What vendors are told, a short sentence each (never the budget, or who handles it) */
 function changeLines(a: V, b: V): string[] {
   const c = changedIn(a, b);
-  const rest = [c.kinds && 'kind of work', c.description && 'details', c.media && 'photos, video or sound', c.links && 'links', c.top && 'what matters most', c.home && 'when someone’s home', c.visit && 'what to know before a visit', c.extras && 'notes and files'].filter((x): x is string => !!x);
+  const rest = [c.kinds && 'kind of work', c.description && 'details', c.media && 'photos, video or sound', c.links && 'links', c.answers && 'answers about the job', c.top && 'what matters most', c.home && 'when someone’s home', c.visit && 'what to know before a visit', c.extras && 'notes and files'].filter((x): x is string => !!x);
   return [
     c.title && `It’s now called “${b.title.trim()}”.`,
     c.priority && `${b.priority} priority.`,
@@ -511,8 +560,6 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
   // Who has it already (no one, while it waits on your OK)
   const already = project && project.phase >= 1 ? project.quotes.map((q) => ({ name: q.pro, note: q.status === 'declined' ? 'Declined' : q.price && q.status !== 'waiting' ? `Quoted $${q.price.toLocaleString('en-US')}` : 'Waiting for their quote' })) : [];
   const [sending, setSending] = useState<{ id: string; asked: number; questions: number } | null>(null);
-  /** Filled in and about to go out: what your agent would ask comes first */
-  const [ready, setReady] = useState<V | null>(null);
 
   const taskId = params.get('task') ?? saved?.task;
   const { all, fresh: tasksFresh } = useTasks();
@@ -566,6 +613,12 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       links: writeLinks([...new Set([...(named && (editing || !saved) ? [linkKey(named)] : []), ...linked.map(linkKey)])]),
       top: (saved?.priorities ?? (asIs ? [] : usual.top)).join('|'),
       priority: saved?.priority ?? task?.priority ?? 'Normal',
+      // Yours: an answer to your agent doesn't change it
+      ownPriority: saved?.priority && saved.priority !== 'Normal' ? '1' : '',
+      priorityWhy: '',
+      answers: saved?.facts?.length ? JSON.stringify(Object.fromEntries(saved.facts.map((f) => [f.id, f.a]))) : '',
+      agentIdeas: '',
+      asks: saved?.questions && !editing ? JSON.stringify({ list: saved.questions, draft: '', from: [], mine: true }) : '',
       agent: (asIs ? asIs.agent === false : paused || !usual.agent) ? 'me' : 'agent',
       count: String(Math.min(MAX_QUOTES, editing ? Math.max(1, already.length) : asIs && asIs.agent !== false ? asIs.howMany! : usual.count)),
       vendors: '',
@@ -583,6 +636,33 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     const x = readExtras(values.extras);
     return { ...values, more: details.used({ budget: !!values.budget, visit: !!values.visit, extras: !!x.notes.trim() || x.attachments.length > 0 }) };
   });
+
+  /** The appliance it's about: linked, or named */
+  const aboutIn = (v: V): AskContext => {
+    const linkedTo = options.find((l) => l.kind === 'Appliance' && readLinks(v.links).includes(linkKey(l)))?.title;
+    const items = homeItemsFor(fresh);
+    const item = items.find((i) => i.name === linkedTo) ?? items.find((i) => (v.title ?? '').toLowerCase().includes(i.name.toLowerCase()));
+    return { title: v.title ?? '', description: v.description, kinds: kindsIn(v), item };
+  };
+  /** What you told your agent about it */
+  const factsIn = (v: V): Fact[] => homeFacts(aboutIn(v), readAnswers(v.answers));
+  /** What your agent would ask vendors, from the form: your answers, the deadline and what matters most count too */
+  const ideasIn = (v: V) => agentQuestions({ ...aboutIn(v), item: homeItemsFor(fresh).find((i) => i.name === aboutIn(v).item?.name), description: [v.description, factWords(factsIn(v))].filter(Boolean).join(' '), needBy: v.needBy || undefined, priorities: readTop(v.top), visitNotes: shownIn(v, 'visit') });
+  /** Your agent's questions are open (when you handle it, once you ask for them) */
+  const asksYou = (v: V) => (byAgent(v) && !paused) || !!v.agentIdeas || !!v.answers;
+  /** On the way to a step: what your answers and choices so far mean for it */
+  const onStep = (step: number, v: V): V => {
+    if (step === 1) {
+      if (v.ownPriority) return {};
+      const why = urgentFact(factsIn(v));
+      return why && start.priority !== 'High' ? { priority: 'High', priorityWhy: why } : { priority: start.priority, priorityWhy: '' };
+    }
+    const ideas = ideasIn(v).map((x) => x.text);
+    const was = readAsks(v.asks);
+    // Yours stay; your agent's go when they don't fit any more. Until you change them, its best three are ticked
+    const list = was.mine ? was.list.filter((t) => !was.from.includes(t) || ideas.includes(t)) : byAgent(v) ? ideas.slice(0, 3) : [];
+    return { asks: JSON.stringify({ ...was, list, from: ideas }) };
+  };
 
   /** Saves what's in the form: a draft, or on its way to vendors */
   const persist = (v: V, stage: 'draft' | 'finding', questions?: string[]) => {
@@ -619,7 +699,8 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       priorities: readTop(v.top),
       links,
       budget: shown('budget') || undefined,
-      questions: questions ?? saved?.questions,
+      questions: questions ?? (!editing && readAsks(v.asks).mine ? picked(readAsks(v.asks)) : saved?.questions),
+      facts: factsIn(v),
       visitNotes: shown('visit') || undefined,
       extras: shown('extras') || undefined,
       photos: media.photos.map((p) => ({ name: p.name, file: !!p.url })),
@@ -711,6 +792,48 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     set?.('autoKind', auto.join(','));
     set?.('kindOff', off.join(','));
   };
+  /** Step 3: your request at a glance */
+  const review = (v: V, go: (step: number) => void) => {
+    const m = readMedia(v.media);
+    const added = [m.photos.length > 0 && plural(m.photos.length, 'photo'), m.video && 'a video', m.sound && 'a sound'].filter((x): x is string => !!x);
+    const to = tickedIn(v);
+    const found = askedCount(v, to) - to.length;
+    const home = sentHomeTimes(readHomeTimes(v.home));
+    const x = readExtras(shownIn(v, 'extras'));
+    const links = readLinks(v.links).flatMap((k) => options.find((l) => linkKey(l) === k)?.title ?? []);
+    return (
+      <div className="hc-rq-reviews">
+        <ReviewPart
+          title="The Job"
+          onEdit={() => go(0)}
+          rows={[
+            { label: 'Name', value: v.title },
+            { label: 'Kind of Work', value: listJoin(kindsIn(v)) },
+            links.length > 0 && { label: 'Linked To', value: listJoin(links) },
+            !!v.description?.trim() && { label: 'Details', value: v.description, wide: true },
+            added.length > 0 && { label: 'Added', value: listJoin(added) },
+            ...factsIn(v).map((f) => ({ label: f.q, value: f.a })),
+          ]}
+        />
+        <ReviewPart
+          title="Vendors and Timing"
+          onEdit={() => go(1)}
+          rows={[
+            { label: 'Handled By', value: byAgent(v) ? 'Your agent' : 'You' },
+            { label: 'Goes To', value: listJoin([...to, ...(found > 0 ? [`${plural(found, 'new vendor')} your agent finds`] : [])]) },
+            { label: 'What Matters Most', value: readTop(v.top).map((t, i) => `${i + 1}. ${t}`).join(', ') },
+            { label: 'Priority', value: v.priority },
+            { label: 'Want Project Completed By', value: v.needBy ? shortDay(v.needBy) : 'No date set' },
+            { label: 'Get Quotes Within', value: windowText(windowIn(v)) },
+            !!home && { label: 'When You’re Home', value: homeTimesText(home).map((h) => <span key={h} className="hc-rq-home">{h}</span>) },
+            !!shownIn(v, 'budget') && { label: 'Budget · Only You See This', value: shownIn(v, 'budget') },
+            !!shownIn(v, 'visit') && { label: 'Before They Visit', value: shownIn(v, 'visit') },
+            (!!x.notes.trim() || x.attachments.length > 0) && { label: 'Notes and Files', value: [x.notes.trim(), x.attachments.length > 0 && plural(x.attachments.length, 'file')].filter(Boolean).join(' · ') },
+          ]}
+        />
+      </div>
+    );
+  };
   const fields: FormDialogField[] = [
     {
       key: 'title',
@@ -745,6 +868,30 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     },
     { key: 'media', label: 'Photos, Video and Sound', section: 'what', optional: true, field: { kind: 'custom', render: (value, onChange) => <MediaField value={value} onChange={onChange} jobId={saved?.id} /> } },
     { key: 'links', label: 'Links', section: 'links', optional: true, field: { kind: 'custom', render: (value, onChange, v) => <LinksField value={value} onChange={onChange} options={options} words={`${v.title} ${v.description}`} /> } },
+    {
+      key: 'ask',
+      label: 'Questions From Your Agent',
+      section: 'ask',
+      optional: true,
+      showIf: (v) => (editing ? !!start.answers : !paused || !!v.answers) && homeQuestions(aboutIn(v), readAnswers(v.answers)).length > 0,
+      field: {
+        kind: 'custom',
+        render: (_value, _onChange, v, _e, set) => (
+          <AgentAsks
+            about={aboutIn(v)}
+            answers={readAnswers(v.answers)}
+            wanted={asksYou(v)}
+            onWant={() => set?.('agentIdeas', '1')}
+            onAnswer={(id, a) => {
+              const { [id]: _was, ...rest } = readAnswers(v.answers);
+              const next = a ? { ...rest, [id]: a } : rest;
+              set?.('answers', Object.keys(next).length ? JSON.stringify(next) : '');
+            }}
+          />
+        ),
+      },
+    },
+    ...['answers', 'agentIdeas', 'ownPriority', 'priorityWhy', 'asks'].map(carrier),
     { key: 'top', label: 'What Matters Most', section: 'top', optional: editing && !start.top, missingText: topMissing, validate: topError, field: { kind: 'custom', render: (value, onChange, _v, error) => <WhatMatters value={value} onChange={onChange} error={error} /> } },
     {
       key: 'agent',
@@ -771,8 +918,17 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     carrier('asked'),
     carrier('off'),
     carrier('picked'),
-    { key: 'priority', label: 'Priority', section: 'when', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} chips /> } },
-    { key: 'needBy', label: 'Want Project Completed By', section: 'when', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Want Project Completed By" /> } },
+    { key: 'priority', label: 'Priority', section: 'when', field: { kind: 'custom', render: (value, onChange, v, _e, set) => <PriorityButtons value={value} onChange={(x) => (onChange(x), set?.('ownPriority', '1'), set?.('priorityWhy', ''))} help={v.priorityWhy && `Your agent set this to High because ${v.priorityWhy}. Change it if that’s not right.`} chips /> } },
+    { key: 'needBy', label: 'Want Project Completed By', section: 'when', optional: true, field: { kind: 'custom', render: (value, onChange, v) => (
+      <div className="hc-rq-due">
+        <DueChips value={value} onChange={onChange} short label="Want Project Completed By" />
+        {!editing && !value && urgentFact(factsIn(v)) && (
+          <Button variant="link" size="small" className="hc-rq-more" onClick={() => onChange(addDays(TODAY, 2))}>
+            {`It can’t wait long: ask for ${shortDay(addDays(TODAY, 2))}`}
+          </Button>
+        )}
+      </div>
+    ) } },
     { key: 'home', label: 'When You’re Home', section: 'when', optional: true, field: { kind: 'custom', render: (value, onChange) => <HomeTimesField value={value} onChange={onChange} /> } },
     ...windowFields({ section: 'when', showIf: sent }),
     { key: 'usual', label: 'Usual Choices', section: 'when', optional: true, showIf: () => !editing, field: { kind: 'custom', render: (_value, _onChange, v) => <UsualChoices v={v} /> } },
@@ -780,20 +936,39 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     { key: 'visit', label: 'Before They Visit', section: 'more', optional: true, showIf: open('visit'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="visit" values={v} set={set}><Input label="Before They Visit" type="multiline" rows={2} placeholder="Parking, pets, stairs, tight spaces. Leave out gate codes: you share those once you’ve booked." value={value} onValueChange={onChange} /></Block> } },
     { key: 'extras', label: 'Notes & Files', section: 'more', optional: true, showIf: open('extras'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="extras" label="Notes & Files" values={v} set={set}><NotesAndAttachments value={value} onChange={onChange} /></Block> } },
     { key: 'more', label: 'Add Details', section: 'more', optional: true, field: { kind: 'custom', render: (_value, onChange, v) => <details.Chips values={v} onChange={onChange} /> } },
+    ...(editing
+      ? []
+      : ([
+          { key: 'review', label: 'Your Request', section: 'review', optional: true, field: { kind: 'custom', render: (_value, _onChange, v, _e, _set, go) => review(v, go!) } },
+          {
+            key: 'askThem',
+            label: 'Questions for Vendors',
+            section: 'asks',
+            optional: true,
+            field: {
+              kind: 'custom',
+              render: (_value, _onChange, v, _e, set) => {
+                const asks = readAsks(v.asks);
+                const wanted = byAgent(v) || !!v.agentIdeas;
+                return (
+                  <div className="hc-rq-asks">
+                    <QuestionPicker ideas={wanted ? ideasIn(v) : []} value={asks} onChange={(p) => set?.('asks', JSON.stringify({ ...asks, ...p, mine: true }))} />
+                    {!wanted && !paused && (
+                      <Button variant="tertiary" size="small" leadingIcon="agent" className="hc-rq-more" onClick={() => set?.('agentIdeas', '1')}>
+                        Get Ideas From My Agent
+                      </Button>
+                    )}
+                  </div>
+                );
+              },
+            },
+          },
+        ] satisfies FormDialogField[])),
   ];
 
   if (sending) return <AgentPreloader asked={sending.asked} questions={sending.questions} onDone={() => onSent?.(sending.id, params)} />;
-  /** What your agent would ask, from the form: the appliance linked or named, the deadline and what matters most count too */
-  const ideasIn = (v: V) => {
-    const title = options.find((l) => l.kind === 'Appliance' && readLinks(v.links).includes(linkKey(l)))?.title;
-    const items = homeItemsFor(fresh);
-    // Not linked, but named
-    const item = items.find((i) => i.name === title) ?? items.find((i) => (v.title ?? '').toLowerCase().includes(i.name.toLowerCase()));
-    return agentQuestions({ title: v.title ?? '', description: v.description, item, needBy: v.needBy || undefined, priorities: readTop(v.top), visitNotes: shownIn(v, 'visit') });
-  };
   const send = (v: V, questions: string[]) => {
     const j = persist(v, 'finding', questions);
-    setReady(null);
     if (byAgent(v)) setSending({ id: j.id, asked: askedCount(v, tickedIn(v)), questions: questions.length });
     else onSent?.(j.id, params);
   };
@@ -807,43 +982,21 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       width="wide"
       sections={SECTIONS}
       sectionsLayout="cards"
+      steps={editing ? undefined : STEPS}
+      onStep={onStep}
       fields={fields}
       values={start}
-      summary={(v) => summary(v, editing, project && changeLines(start, v).length ? vendorsToTell(project).length : 0)}
+      summary={(v, step) => summary(v, editing, project && changeLines(start, v).length ? vendorsToTell(project).length : 0, step, asksYou(v) ? homeQuestions(aboutIn(v), readAnswers(v.answers)).filter((x) => !readAnswers(v.answers)[x.id]).length : 0)}
       extraAction={editing ? undefined : { label: 'Save Draft', variant: 'secondary', onClick: (v) => (persist(v, 'draft'), onDraft?.()) }}
       onSave={(v) => {
         // Booking isn't open where this home is yet (?state=not-open): the waitlist
         if (params.get('state') === 'not-open') return (onClose(), navigate(screenPath('C55')));
         if (editing) return saveChanges(v);
-        setReady(v);
+        send(v, picked(readAsks(v.asks)));
       }}
       onCancel={onClose}
     />
-    {ready && <QuestionsStep byYou={!byAgent(ready)} ideas={ideasIn(ready)} asked={askedCount(ready, tickedIn(ready))} onSend={(questions) => send(ready, questions)} onBack={() => setReady(null)} />}
     </>
-  );
-}
-
-/**
- * The last step before a request goes out: what your agent would have every vendor answer with their price, its best three
- * ticked, more when you want them, and yours. Skip sends it with none; Back is the form, as you left it.
- */
-function QuestionsStep({ byYou, ideas, asked, onSend, onBack }: { /** You handle the request yourself */ byYou: boolean; ideas: AgentQuestion[]; asked: number; onSend: (questions: string[]) => void; onBack: () => void }) {
-  const [picks, setPicks] = useState<Picks>({ list: ideas.slice(0, 3).map((x) => x.text), draft: '' });
-  const texts = picked(picks);
-  return (
-    <FormDialog
-      title="Before It Goes Out"
-      description={`${byYou ? 'From what you wrote, these are worth asking' : 'Your agent read your request and would ask'} ${asked === 1 ? 'the vendor' : `all ${asked} vendors`}${byYou ? '' : ' these'}. They answer with their price${asked === 1 ? '' : ', and you compare the answers side by side'}.`}
-      width="wide"
-      fields={[{ key: 'ask', label: 'Questions', optional: true, field: { kind: 'custom', render: () => <QuestionPicker ideas={ideas} value={picks} onChange={setPicks} /> } }]}
-      values={{ ask: '' }}
-      cancelLabel="Back"
-      extraAction={texts.length ? { label: 'Skip Questions', variant: 'secondary', onClick: () => onSend([]) } : undefined}
-      submitLabel={texts.length ? `Send With ${plural(texts.length, 'Question')}` : 'Request Quotes'}
-      onSave={() => onSend(texts)}
-      onCancel={onBack}
-    />
   );
 }
 

@@ -205,8 +205,9 @@ function fromRequest(c: AgentContext): Found[] {
   const replacing = /replac|install|new /i.test(c.title);
   // What can't wait
   if (LEAK.test(words)) {
-    if (/water heater|tank/i.test(words)) add('Is the tank itself leaking, or a part you can replace?', 'A leaking tank usually has to be replaced. A leaking part doesn’t.', /tank itself/i);
-    add('What should I shut off until you come?', 'It limits the damage while you wait.', /until you come/i);
+    // Not what you've told your agent already (homeowner.ts)
+    if (/water heater|tank/i.test(words) && !/tank is leaking/i.test(words)) add('Is the tank itself leaking, or a part you can replace?', 'A leaking tank usually has to be replaced. A leaking part doesn’t.', /tank itself/i);
+    if (!/water is shut off/i.test(words)) add('What should I shut off until you come?', 'It limits the damage while you wait.', /until you come/i);
   }
   if (c.needBy) add(`Can you have this finished by ${day(c.needBy)}?`, 'It’s the deadline on your request.', /finished by/i);
   const { item } = c;
@@ -216,6 +217,8 @@ function fromRequest(c: AgentContext): Found[] {
     if (years && age >= years - 2) add(`My ${/^[A-Z]{2}/.test(item.name) ? item.name : item.name.toLowerCase()} is ${age} years old. ${UPKEEP.test(c.title) ? 'Is it worth keeping up, or close to needing a new one?' : 'Would you still repair it, or put the money toward a new one?'}`, `Yours went in in ${item.installed}, and they usually last ${item.life}.`, /years old/i);
     else if (years && age > 0 && age <= 5) add('Will this work keep the maker’s warranty valid?', `Yours is only ${age === 1 ? 'a year' : `${age} years`} old, so the maker may still cover it.`, /maker.s warranty/i);
   }
+  // No record of it: your answer to your agent (homeowner.ts)
+  if (!item?.installed && !replacing && /over 10 years old/i.test(words)) add('It’s over 10 years old. Would you still repair it, or put the money toward a new one?', 'At that age, a repair isn’t always worth it.', /years old/i);
   if (/again|keeps|still|third time|second time|every (time|few)|on and off/i.test(c.description ?? '')) add('Will you find out why it keeps happening, not only fix it this time?', 'You said it isn’t the first time.', /keeps happening/i);
   if (LEAK.test(words)) add('Will you check for hidden water damage while you’re here?', 'A slow leak often spreads before you see it.', /water damage/i);
   if (/smell|spark|burning|gas\b|shock|smok/i.test(c.description ?? '')) add('Is it safe to keep using it until you come?', 'What you described could be a safety problem.', /safe to keep/i);

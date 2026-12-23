@@ -91,3 +91,16 @@
 .hc-ht-open dd { margin: 0; }
 /* On the quote's and the project's page: a line for each */
 .hc-rq-home { display: block; }
+
+/* Three steps: your agent's questions (step 1), and your request at a glance (step 3) */
+.hc-rq-asks { display: flex; flex-direction: column; gap: var(--hc-space-5); }
+.hc-rq-asks > p { margin: 0; }
+.hc-rq-asks > p:empty { display: none; }
+.hc-rq-due { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-rq-reviews { display: flex; flex-direction: column; gap: var(--hc-space-5); }
+.hc-rq-review { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-rq-review + .hc-rq-review { padding-top: var(--hc-space-5); border-top: var(--hc-hairline); }
+.hc-rq-review__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-rq-review__head > h4 { margin: 0; }
+.hc-rq-review dd { white-space: pre-line; }
+.hc-rq-review .hc-proj-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

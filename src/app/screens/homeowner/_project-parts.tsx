@@ -387,6 +387,9 @@ export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: 
             }
           />
         )}
+        {p.facts.map((f) => (
+          <Field key={f.id} label={f.q} value={f.a} />
+        ))}
         {p.visitNotes && <Field label="Before They Visit" value={p.visitNotes} wide />}
         {mine.notes.trim() && <Field label="Notes" value={mine.notes} wide />}
       </dl>

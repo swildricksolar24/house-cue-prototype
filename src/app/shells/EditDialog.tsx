@@ -19,7 +19,7 @@ type EditField =
   | { kind: 'date'; placeholder?: string }
   | { kind: 'text' | 'number' | 'email' | 'password'; placeholder?: string }
   /** Review change: a control the screen draws itself (e.g. the repeat picker), given its value, a setter and the form so far */
-  | { kind: 'custom'; render: (value: string, onChange: (v: string) => void, values: Record<string, string>, error?: string, set?: (key: string, v: string) => void) => ReactNode };
+  | { kind: 'custom'; render: (value: string, onChange: (v: string) => void, values: Record<string, string>, error?: string, set?: (key: string, v: string) => void, /** To one of the form's steps (0 first) */ go?: (step: number) => void) => ReactNode };
 
 export type FormDialogField = {
   key: string;
@@ -90,11 +90,16 @@ type FormDialogProps = {
   /** Review change: "cards": each section in its own card, one under another, each with its title and hint; a section
    *  with nothing showing is left out (e.g. Add Task: What, Who and Where, Linked To, When, More) */
   sectionsLayout?: 'columns' | 'cards';
+  /** Review change (Request Quotes): a long form in steps, named at the top: each shows its own `sections`. Continue checks
+   *  the step and goes on, Back (or a finished step's name) goes back with everything kept, and the last step saves.
+   *  `onStep`: changes to the values on the way forward to a step (e.g. what an answer suggests) */
+  steps?: { title: string; sections: string[] }[];
+  onStep?: (step: number, values: Record<string, string>) => Record<string, string>;
   /** An extra button at the start of the button row, e.g. a red "Remove Lorraine" (review change) */
   extraAction?: { label: string; /** Given what's in the form now (Save Draft) */ onClick: (values: Record<string, string>) => void; variant?: 'destructive' | 'secondary' };
   /** Review change: a line at the start of the button row saying what will be saved, from the current values (e.g. Add
    *  Task's "Task · Due Mon, Nov 23 · Every month · High priority") */
-  summary?: (values: Record<string, string>) => ReactNode;
+  summary?: (values: Record<string, string>, step: number) => ReactNode;
   /** Review change: round Previous and Next arrows on either side of the dialog, halfway down (e.g. moving through
    *  documents); ← and → do the same when focus isn't in a field */
   sides?: { onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string };
@@ -119,7 +124,7 @@ const DialogHost = createContext<HTMLElement | null>(null);
 /** Review change: a field can be optional depending on the others (a follow-up needs its project) */
 const isOptional = (f: FormDialogField, values: Record<string, string>) => (typeof f.optional === 'function' ? f.optional(values) : !!f.optional);
 
-export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, sectionsLayout = 'columns', extraAction, summary, sides, onSave, onCancel }: FormDialogProps) {
+export function FormDialog({ title, description, titleAside, fields, values, submitLabel = 'Save', submitVariant = 'primary', children, after, countsAsEdit = true, cancelLabel = 'Cancel', busy = false, beforeSave, width = 'default', sections, sectionsLayout = 'columns', steps, onStep, extraAction, summary, sides, onSave, onCancel }: FormDialogProps) {
   const root = useRef<HTMLDivElement>(null);
   const { device } = usePrototype();
   const [draft, setDraft] = useState<Record<string, string>>(() => withOther(fields, values));
@@ -135,6 +140,23 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
   }, []);
 
   const shown = fields.filter((f) => !f.showIf || f.showIf(draft));
+
+  // Steps: which one shows, and where a field is
+  const [step, setStep] = useState(0);
+  const lastStep = !steps || step === steps.length - 1;
+  const stepOf = (f?: FormDialogField) => Math.max(0, steps?.findIndex((s) => !!f?.section && s.sections.includes(f.section)) ?? 0);
+  const inStep = steps ? sections?.filter((s) => steps[step].sections.includes(s.id)) : sections;
+  const focusError = () => panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  const landed = useRef(step);
+  const failed = useRef(false);
+  useEffect(() => {
+    if (landed.current === step) return;
+    landed.current = step;
+    if (failed.current) return void ((failed.current = false), focusError());
+    // A new step starts at its top, and says which it is
+    panel.current?.scrollTo({ top: 0 });
+    panel.current?.querySelector<HTMLElement>('[aria-current="step"]')?.focus({ preventScroll: true });
+  }, [step]);
   const outerHost = useContext(DialogHost);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
 
@@ -152,21 +174,28 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
         if (typed) clean[f.key] = typed;
         else missing[otherKey(f.key)] = 'Enter what it is.';
       }
-    for (const f of shown) {
+    for (const f of lastStep ? shown : shown.filter((x) => x.section && stepOf(x) === step)) {
       if (!isOptional(f, clean) && !clean[f.key]) missing[f.key] = f.missingText ?? (f.field.kind === 'select' ? 'Choose an option.' : f.field.kind === 'date' ? 'Choose a date.' : 'Enter a value.');
       else if (clean[f.key] && f.validate) {
         const err = f.validate(clean[f.key]);
         if (err) missing[f.key] = err;
       }
     }
-    const extraOk = beforeSave ? beforeSave() : true;
+    const extraOk = beforeSave && lastStep ? beforeSave() : true;
     if (Object.keys(missing).length) {
       setErrors(missing);
       // The first field with an error, once they're marked
-      requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      const at = stepOf(shown.find((f) => missing[f.key]));
+      if (steps && at !== step) (failed.current = true), setStep(at);
+      else requestAnimationFrame(focusError);
       return;
     }
     if (!extraOk) return;
+    if (!lastStep) {
+      if (onStep) setDraft({ ...draft, ...onStep(step + 1, draft) });
+      setStep(step + 1);
+      return;
+    }
     onSave(clean);
   };
 
@@ -205,7 +234,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
   // One field (a section's fields go in its column when there are sections)
   const renderField = (f: FormDialogField) =>
           f.field.kind === 'custom' ? (
-            <Fragment key={f.key}>{f.field.render(draft[f.key] ?? '', change(f.key), draft, errors[f.key], (k, v) => change(k)(v))}</Fragment>
+            <Fragment key={f.key}>{f.field.render(draft[f.key] ?? '', change(f.key), draft, errors[f.key], (k, v) => change(k)(v), setStep)}</Fragment>
           ) : f.field.kind === 'date' ? (
             <DatePicker
               key={f.key}
@@ -276,6 +305,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             </h2>
           )}
           {description && <p className="hc-medium hc-muted">{description}</p>}
+          {steps && <Steps steps={steps.map((s) => s.title)} at={step} onGo={setStep} />}
         </div>
         {children}
         {sections ? (
@@ -283,7 +313,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             {shown.filter((f) => !f.section).map(renderField)}
             {sectionsLayout === 'cards' ? (
               <div className="hc-edit-dialog__cards">
-                {sections
+                {inStep!
                   .filter((sec) => shown.some((f) => f.section === sec.id))
                   .map((sec) => {
                     const hint = typeof sec.hint === 'function' ? sec.hint(draft) : sec.hint;
@@ -318,7 +348,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
         <div className="hc-edit-dialog__actions">
           {summary && (
             <p className="hc-small hc-edit-dialog__summary" aria-live="polite">
-              {summary(draft)}
+              {summary(draft, step)}
             </p>
           )}
           {extraAction && (
@@ -331,9 +361,9 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
               {titleCase(extraAction.label)}
             </Button>
           )}
-          {cancelLabel !== null && (
-            <Button variant="secondary" fullWidth={device === 'mobile'} onClick={onCancel}>
-              {titleCase(cancelLabel)}
+          {(cancelLabel !== null || step > 0) && (
+            <Button variant="secondary" fullWidth={device === 'mobile'} onClick={step > 0 ? () => setStep(step - 1) : onCancel}>
+              {step > 0 ? 'Back' : titleCase(cancelLabel!)}
             </Button>
           )}
           <Button
@@ -341,9 +371,9 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             variant={submitVariant}
             fullWidth={device === 'mobile'}
             loading={busy}
-            data-setup-edit={countsAsEdit || undefined}
+            data-setup-edit={(countsAsEdit && lastStep) || undefined}
           >
-            {titleCase(submitLabel)}
+            {lastStep ? titleCase(submitLabel) : 'Continue'}
           </Button>
         </div>
       </form>
@@ -357,6 +387,38 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
     </DialogHost.Provider>
   );
   return outerHost ? createPortal(withHost, outerHost) : withHost;
+}
+
+/** The steps at the top: a finished one goes back to it; on a phone only the current one shows its name */
+function Steps({ steps, at, onGo }: { steps: string[]; at: number; onGo: (step: number) => void }) {
+  return (
+    <ol className="hc-edit-dialog__steps" aria-label="Steps">
+      {steps.map((name, i) => {
+        const inside = (
+          <>
+            <span className="hc-edit-dialog__step-mark" aria-hidden>
+              {i < at ? <Icon name="check" size={16} /> : i + 1}
+            </span>
+            <span className="hc-visually-hidden">{`Step ${i + 1} of ${steps.length}${i < at ? ', done' : ''}: `}</span>
+            <span className="hc-edit-dialog__step-name">{name}</span>
+          </>
+        );
+        return (
+          <li key={name} className={i < at ? 'is-done' : i === at ? 'is-current' : undefined}>
+            {i < at ? (
+              <button type="button" className="hc-edit-dialog__step hc-focus-ring" onClick={() => onGo(i)}>
+                {inside}
+              </button>
+            ) : (
+              <span className="hc-edit-dialog__step" {...(i === at && { 'aria-current': 'step' as const, tabIndex: -1 })}>
+                {inside}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 /** With side arrows, the dialog and its two round arrows share a frame (the arrows sit halfway down its sides) */
