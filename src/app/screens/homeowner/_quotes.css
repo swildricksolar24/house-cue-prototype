@@ -14,7 +14,7 @@
   text-align: left;
   cursor: pointer;
 }
-.hc-quotes__open:hover .hc-medium-semibold { text-decoration: underline; text-underline-offset: 2px; }
+.hc-dt__row--link:hover .hc-quotes__open .hc-medium-semibold { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Rows: the phone list and the Dashboard card */
 .hc-quotes__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }

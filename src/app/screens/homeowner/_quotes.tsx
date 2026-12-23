@@ -140,12 +140,12 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
   }, [linked?.id]);
 
   const title = (r: QuoteRow) => (
-    <button type="button" className="hc-quotes__open hc-focus-ring" onClick={() => open(r)}>
+    <span className="hc-quotes__open">
       <span className="hc-medium-semibold">{r.title}</span>
       <span className="hc-small hc-muted">
         {r.ref} · {r.about}
       </span>
-    </button>
+    </span>
   );
   const columns: DataTableColumn<QuoteRow>[] = [
     { key: 'request', label: 'Request', rowHeader: true, value: (r) => r.title, render: title },
@@ -182,6 +182,8 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
       renderList={device === 'mobile' ? list : undefined}
       rows={picked?.rows ?? rows}
       rowKey={(r) => r.id}
+      // Review change: a click anywhere on the row opens the quote (was its name only)
+      onRowClick={open}
       searchText={(r) => [r.ref, r.about].join(' ')}
       columns={columns}
       wrapClassName="hc-quotes__table"
