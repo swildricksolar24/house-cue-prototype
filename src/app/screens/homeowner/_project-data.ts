@@ -14,6 +14,7 @@ import { quotesDueText, requestHomeTimes } from './_owner-jobs';
 import { HIRED, isStarred, PROS } from './_find-pro-views';
 import { isNewUser } from '../../prototype/newUser';
 import { adviceFor } from './_quote-advice';
+import { PRO_NAME, sentQuote } from '../../standing/store';
 import type { TaskLink } from './_tasks';
 
 /*
@@ -421,6 +422,9 @@ type Base = {
   diy?: TenantJob['diy'];
   upkeep: boolean;
   needBy?: string;
+  /** On a sample request; a saved one has its own */
+  priorities?: string[];
+  facts?: Fact[];
   /** The saved request itself (what was put in the form) */
   request?: OwnerJob;
 };
@@ -487,6 +491,8 @@ function fromQuote(r: QuoteRequest): Base {
     quotesAsked: r.asked,
     quotesDue: r.status === 'Waiting for Quotes' ? 'Fri, Nov 20' : undefined,
     agentNote: r.agent,
+    priorities: r.priorities,
+    facts: r.facts,
     upkeep: /upkeep/i.test(r.item),
   };
 }
@@ -513,7 +519,8 @@ function fromSaved(j: OwnerJob): Base {
     ? usual
     : [...picked.map((name) => ({ name, o: usual.find((x) => x.name === name) })), ...more.map((o) => ({ name: o.name, o }))].map(({ name, o }, i) => {
         const from = o ?? usual[i % usual.length];
-        const quote = i < Math.min(3, Math.ceil(total / 2)) ? priced[i % priced.length].quote : undefined;
+        // The sample pro answers from their own side (V10); Quotes Arrive answers for them
+        const quote = name !== PRO_NAME && i < Math.min(3, Math.ceil(total / 2)) ? priced[i % priced.length].quote : undefined;
         const trade = proDetails(name).trade;
         return { ...from, id: name, name, trade: trade === 'Home services' ? from.trade : trade, status: quote ? 'Quoted' : 'No reply', quote, why: undefined };
       });
@@ -587,13 +594,22 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   if (mine.invited?.length) quotes = [...quotes, ...mine.invited.map((p) => makeQuote(b.id, p.name, 'waiting', undefined, { trade: [proDetails(p.name).trade].find((t) => t !== 'Home services') ?? kindsOf(b.request)[0] ?? b.details.category, askedBy: p.by ?? 'you', asked: 'Today' }))];
   // One you recommended is asked once they've joined
   quotes = [...quotes, ...(mine.recommended ?? []).filter((r) => r.joined).map((r) => makeQuote(b.id, r.name, 'waiting', undefined, { trade: r.trade, askedBy: 'recommended', asked: 'Today' }))];
+  if (mine.passed?.length) quotes = quotes.filter((q) => !mine.passed!.includes(q.pro));
   if (mine.came?.length) {
     const mid = adviceFor(b.title, b.details.description).range;
     quotes = quotes.map((q) => (q.status === 'waiting' && mine.came!.includes(q.pro) ? { ...makeQuote(b.id, q.pro, 'in', mid[0] + (hash(q.pro) % (mid[1] - mid[0])), { earliest: 'Fri, Nov 21', validUntil: 'Nov 30', trade: q.trade, askedBy: q.askedBy, asked: q.asked }) } : q));
   }
+  // What the sample pro sent from their side (V10)
+  const own = sentQuote(b.id);
+  if (own)
+    quotes = quotes.map((q) =>
+      q.pro === PRO_NAME
+        ? { ...q, status: q.status === 'waiting' ? ('in' as const) : q.status, price: own.price, revisedFrom: own.from, lines: own.lines, includes: own.includes, excludes: own.excludes, earliest: own.earliest, warranty: own.warranty, warrantyMonths: own.warrantyMonths, note: own.note, validUntil: q.validUntil ?? 'Nov 30' }
+        : q,
+    );
   quotes = quotes.map((q) => (mine.declinedQuotes?.includes(q.pro) && q.status === 'in' ? { ...q, status: 'declined' as const } : q));
   // Ready once every pro asked has answered, or the sample says so; back to waiting when no quote is left
-  if (stage === 'quoting' && mine.came?.length) stage = 'quotes-ready';
+  if (stage === 'quoting' && (mine.came?.length || own)) stage = 'quotes-ready';
   if (stage === 'quotes-ready' && !quotes.some((q) => q.status === 'in' || q.status === 'chosen') && !mine.chosen) stage = 'quoting';
   if (QUOTE_STAGES.includes(stage) && !mine.chosen) vendor = undefined;
   if (mine.chosen) {
@@ -771,11 +787,11 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     needBy: b.needBy,
     triage: b.triage,
     attachments: b.details.attachments,
-    priorities: b.request?.priorities ?? [],
+    priorities: b.request?.priorities ?? b.priorities ?? [],
     links: (b.request?.links ?? []) as TaskLink[],
     homeTimes: b.request ? requestHomeTimes(b.request) : [],
     visitNotes: b.request?.visitNotes,
-    facts: b.request?.facts ?? [],
+    facts: b.request?.facts ?? b.facts ?? [],
     extras: b.request?.extras,
     selfRun: b.request?.agent === false,
     declineReason: b.details.reason,

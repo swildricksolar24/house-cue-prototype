@@ -250,6 +250,19 @@ A **quote** (Q-####) is for deciding; a **project** (PR-####) is for the work. A
 - **Shared code:** numbers in `_record-refs.ts`, what was done this visit in `_project-state.ts` (`hc-project-state`), cards both pages use in `_project-parts.tsx`. C18 opens the quote or the project for `?job=<id>` (`&view=quote` shows the quote behind a project).
 - **Getting there:** Quotes has its own icon (`quote`) and its own place in the side menus (in a property's menu, after Tasks and above Projects, with one property too); on the phone, Projects has a Projects / Quotes switch. A tenant's list is unchanged: status only.
 
+## Where a quote stands, for both sides (December 23, 2026)
+
+Shared code in `src/app/standing/`: `rank.ts` (places), `interest.ts` (homeowner interest), `feedback.ts` (reasons and tips), `store.ts` (what the pro sent, how often a quote was opened), `parts.tsx` (the place tag, the interest bars).
+
+- **One request, two sides:** `screens/vendor/_pro-live.ts` reads the homeowner's own records for the signed-in pro (Copperwick Pipe Co.): Q-3109, Q-3098 and any request sent this visit with them on it. Requests (V09) lists them first; V10 `?request=<id>` is one page from the request to the decision (`_pro-live-pages.tsx`). A request sent this visit waits for the pro to quote from their side; the Quotes Arrive helper still answers for them. The other rows on V09 are drawn samples.
+- **What the pro sees of a request:** the details, the homeowner's answers to their agent, what matters most in order, the finish-by date, when they're home, photos, and the questions to answer. Never the budget or, before booking, the street address; notes for the visit show once it's booked.
+- **Places:** each quote's place (1st of 4, ties share one) on what the homeowner put in order, plus Overall in the agent's order, so the agent's pick is 1st. With nothing in order: Price, Warranty, Timeline. Shown in Compare (cards and table) and Review Quote. Declined quotes aren't ranked.
+- **Where You Rank (pro):** their own places, how they compare (price near the average or the lowest, warranty, visit day) and what could move them up. Never another vendor's name or price. The average and exact gaps need 3 other quotes; with fewer, only the place and whether the price is within 10% of the lowest. Free shows the price only; Pro shows all of it.
+- **Homeowner Interest (pro, every plan):** Not Opened Yet, Just Looking, Interested or Very Interested, with why: opened, wrote, asked to visit, others turned down. Told it's behind: Interested at most. Homeowners are told in Compare that vendors see this.
+- **Decline (homeowner):** on the quote card and in Review Quote. Decline it, or say it's behind and leave it open to improve. Both need a reason; a note is optional. The pro sees the reason with a tip on the quote, in Messages and in Notifications. Undo tells them it's open again. Changing a quote that's behind clears that and marks it not reviewed.
+- **Choosing someone:** the others hear which of the things that matter most decided it, not who or how much.
+- **Projects:** the pro's job (V12 `?job=<id>`) carries over what the homeowner told them, what matters most, what the pro agreed to, the work, warranty and visit notes; the homeowner's project already had its side.
+
 ## Summary boxes (December 22, 2026)
 
 Four boxes over each list say what might need doing. Picking one filters the list (kept in `?show=`), with Show All to clear it. The ones waiting on you come first and are highlighted when they aren't zero; a zero can't be picked. A list with nothing in it has no boxes. Worked out in `_list-summary.ts`, drawn by SummaryTiles.

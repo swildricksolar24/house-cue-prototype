@@ -93,6 +93,8 @@ export type Conversation = {
   closedOn?: string;
   /** Not selected: why, as the homeowner confirmed it (the pro sees it) */
   reason?: string;
+  /** The homeowner declined this quote; no other was chosen */
+  declined?: boolean;
   reopened?: { why: ReopenWhy; on: string; by: string; claim?: string };
 };
 
@@ -332,7 +334,7 @@ export function convoState(c: Conversation): { label: string; tone: 'info' | 'su
     case 'hired':
       return { label: 'Hired', tone: 'success', active: true, note: c.warranty ? `${c.warranty.label} warranty once it’s done` : undefined };
     case 'not-selected':
-      return { label: 'Not selected', tone: 'neutral', active: false };
+      return { label: c.declined ? 'Declined' : 'Not selected', tone: 'neutral', active: false };
     case 'open':
       return { label: 'Open', tone: 'info', active: true };
     case 'closed':
@@ -342,7 +344,7 @@ export function convoState(c: Conversation): { label: string; tone: 'info' | 'su
   }
 }
 /** Not selected can be undone while the quote is still good */
-export const canUndoNotSelected = (c: Conversation) => c.status === 'not-selected' && !!c.validUntil && c.validUntil >= TODAY;
+export const canUndoNotSelected = (c: Conversation) => c.status === 'not-selected' && !c.declined && !!c.validUntil && c.validUntil >= TODAY;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dayShort = (day: string, withYear = false) => {
@@ -610,7 +612,7 @@ export function reopenQuote(quote: string) {
         c.reason = 'The visit was cancelled.';
         delete c.project;
         sys(s, c.chatId, c.id, `${partyName(OWNER)} cancelled the visit and reopened the quote.`);
-      } else if (c.status === 'not-selected') {
+      } else if (c.status === 'not-selected' && !c.declined) {
         c.status = 'quoted';
         delete c.reason;
         sys(s, c.chatId, c.id, `${partyName(OWNER)} reopened the quote. This one is open again.`);
@@ -618,6 +620,29 @@ export function reopenQuote(quote: string) {
     }
     return s;
   });
+}
+
+/** The homeowner's word on one quote, with why: it's behind (still open), declined, or back in after all. The pro is notified */
+export function tellAboutQuote(convoId: string, what: 'behind' | 'declined' | 'undo', why = '') {
+  put((s) => {
+    const c = s.convos.find((x) => x.id === convoId);
+    if (!c) return s;
+    if (what === 'declined') (c.status = 'not-selected'), (c.declined = true), (c.reason = why);
+    else (c.status = 'quoted'), delete c.declined, delete c.reason;
+    const text = { behind: `${partyName(OWNER)} said this quote is behind the others. Why: “${why}” It’s still open, so it can be changed.`, declined: `${partyName(OWNER)} declined this quote. Why: “${why}”`, undo: `${partyName(OWNER)} took back declining this quote. It’s open again.` }[what];
+    s.messages.push(msg(c.chatId, c.id, 'system', text, Date.now(), { id: newId('m'), notice: true }));
+    return s;
+  });
+}
+
+/** The pro sent a quote, or changed it: the price is on the conversation, with a line from them */
+export function quoteSent(chatId: string, convoId: string, from: string, price: number, text: string) {
+  put((s) => {
+    const c = s.convos.find((x) => x.id === convoId);
+    if (c) c.price = price;
+    return s;
+  });
+  sendMessage(chatId, convoId, from, text);
 }
 
 /** Undoes Not selected while the quote is still good (e.g. the chosen pro cancels) */

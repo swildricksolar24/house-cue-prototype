@@ -22,6 +22,7 @@ import {
 } from './_pro-signup';
 import './V11-job-list.css';
 import { ProPeoplePage } from './_pro-people';
+import { useLiveRequests } from './_pro-live';
 
 type Tab = 'upcoming' | 'active' | 'completed';
 
@@ -86,7 +87,16 @@ function JobList(_: ScreenProps) {
   const keep = from ? `?from=${from}` : '';
   const [tab, setTab] = useState<Tab>('upcoming');
   const mobile = device === 'mobile';
-  const jobs = JOBS[tab];
+  // Review change: the requests this pro won from the homeowner's side come first
+  const won = useLiveRequests()
+    .filter((r) => r.state === 'won')
+    .map((r): Job & { tab: Tab } => {
+      const done = r.p.stage === 'done';
+      const when = r.p.visit?.when ?? 'Visit not set';
+      return { tab: done ? 'completed' : 'upcoming', when, job: r.p.title, area: 'Phoenix', status: done ? 'Signed off' : 'Confirmed', tone: 'success', payment: done ? 'Released' : 'Held', meta: `${when} · ${done ? 'signed off' : 'payment held'}`, code: 'V12', query: `job=${r.id}` };
+    });
+  const jobs = [...won.filter((j) => j.tab === tab), ...JOBS[tab]];
+  const upcoming = JOBS.upcoming.length + won.filter((j) => j.tab === 'upcoming').length;
   const jobTo = (j: Job) => {
     if (!j.code) return undefined;
     const q = [from ? `from=${from}` : '', j.query ?? ''].filter(Boolean).join('&');
@@ -95,7 +105,7 @@ function JobList(_: ScreenProps) {
 
   const chips = (
     <div className="hc-pro-chips" role="group" aria-label="Show jobs">
-      <ProChip label="Upcoming · 3" selected={tab === 'upcoming'} onClick={() => setTab('upcoming')} />
+      <ProChip label={`Upcoming · ${upcoming}`} selected={tab === 'upcoming'} onClick={() => setTab('upcoming')} />
       <ProChip label="Active · 1" selected={tab === 'active'} onClick={() => setTab('active')} />
       <ProChip label={mobile ? 'Completed' : 'Completed · 42'} selected={tab === 'completed'} onClick={() => setTab('completed')} />
     </div>

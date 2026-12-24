@@ -1,3 +1,4 @@
+import { useLiveRequests } from './_pro-live';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -5,8 +6,7 @@ import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/Console
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { FOLLOW_UPS } from '../../data/quotes';
-import { useMessagesChanged } from '../../messages/store';
-import { useQuestionsChanged, waitingOnPro } from '../../questions/store';
+import { waitingOnPro } from '../../questions/store';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { TaskRow } from '../../../components/TaskRow/TaskRow';
@@ -76,20 +76,23 @@ export default function VendorHomeToday(_: ScreenProps) {
   };
   const expiring = FOLLOW_UPS.filter((f) => f.reason === 'Expires tomorrow').length;
   // With what homeowners asked on your quotes (questions/store.ts)
-  useMessagesChanged();
-  useQuestionsChanged();
-  const asked = waitingOnPro().length;
+  // Review change: and the requests homeowners sent this visit, and quotes they said are behind (_pro-live.ts)
+  const live = useLiveRequests();
+  const fresh = live.filter((r) => r.state === 'new');
+  const behind = live.filter((r) => r.behind).length;
+  const asked = waitingOnPro().filter((w) => !fresh.some((r) => r.ref === w.ref)).length;
   const questions = FOLLOW_UPS.filter((f) => f.reason === 'Question waiting').length + asked;
   const quiet = FOLLOW_UPS.length + asked - expiring - questions;
+  const toQuote = [...fresh.map((r) => r.p.title), 'Burst pipe (emergency)', 'water heater', 'slow kitchen drain'];
   const needs: { icon: IconName; label: string; count: number; detail: string; to: string }[] = noJobs
     ? [{ icon: 'edit', label: 'To Quote', count: 1, detail: 'Slow kitchen drain · 2 days left', to: to('V09') }]
     : [
-        { icon: 'edit', label: 'To Quote', count: 3, detail: 'Burst pipe (emergency), water heater and 1 more', to: to('V09') },
+        { icon: 'edit', label: 'To Quote', count: toQuote.length, detail: `${toQuote.slice(0, 2).join(', ')} and ${toQuote.length - 2} more`, to: to('V09') },
         {
           icon: 'notification',
           label: 'Follow Up',
-          count: FOLLOW_UPS.length + asked,
-          detail: [expiring && `${expiring} expires tomorrow`, questions && `${questions} ${questions === 1 ? 'question' : 'questions'} waiting`, quiet && `${quiet} with no answer`].filter(Boolean).join(' · '),
+          count: FOLLOW_UPS.length + asked + behind,
+          detail: [behind && `${behind} asked to improve`, expiring && `${expiring} expires tomorrow`, questions && `${questions} ${questions === 1 ? 'question' : 'questions'} waiting`, quiet && `${quiet} with no answer`].filter(Boolean).join(' · '),
           to: to('V09', 'tab=followup'),
         },
         { icon: 'calendar', label: 'To Schedule', count: 1, detail: 'Shower valve replacement · you won it, pick a visit time', to: to('V32') },
@@ -210,7 +213,7 @@ export default function VendorHomeToday(_: ScreenProps) {
         </Link>
         {betaRow}
         <div className="hc-v08-stats">
-          <StatTile label="New requests" value={state === 'frozen' ? '0' : noJobs ? '1' : '3'} />
+          <StatTile label="New requests" value={state === 'frozen' ? '0' : noJobs ? '1' : String(toQuote.length)} />
           <StatTile label="Released this week" value="$1,240" />
         </div>
         {emergency}
@@ -258,7 +261,7 @@ export default function VendorHomeToday(_: ScreenProps) {
     >
       {branch}
       <div className="hc-v08-stats hc-v08-stats--web">
-        <StatTile label="New requests" value={state === 'frozen' ? '0' : noJobs ? '1' : '3'} meta={state === 'frozen' || noJobs ? 'No emergencies' : '1 emergency'} />
+        <StatTile label="New requests" value={state === 'frozen' ? '0' : noJobs ? '1' : String(toQuote.length)} meta={state === 'frozen' || noJobs ? 'No emergencies' : '1 emergency'} />
         <StatTile label="Jobs today" value={noJobs ? '0' : '2'} meta={noJobs ? 'Nothing booked' : 'First at 9:00 AM'} />
         <StatTile label="Released this week" value="$1,240" meta={earnings} />
         <StatTile label="Held (10%, 30 days)" value="$310" meta="Releases from Dec 4" />
@@ -294,7 +297,7 @@ export default function VendorHomeToday(_: ScreenProps) {
       {betaRow}
       {state !== 'frozen' && (
         <ProCard title="New requests">
-          {(noJobs ? REQUESTS.slice(1) : REQUESTS).map((r) => (
+          {[...fresh.map((r) => ({ id: r.id, title: r.p.title, description: `${r.area} · quote due ${r.p.quotesDue ?? 'soon'}` })), ...(noJobs ? REQUESTS.slice(1) : REQUESTS)].map((r) => (
             <Link key={r.id} className="hc-pro-row-link" to={`${screenPath('V09', 'pro')}?${from ? `from=${from}&` : ''}request=${r.id}`}>
               <ListRow title={r.title} description={r.description} />
             </Link>

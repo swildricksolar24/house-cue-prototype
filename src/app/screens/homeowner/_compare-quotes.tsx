@@ -10,9 +10,11 @@ import { answeredText, questionsOn, useQuestionsChanged } from '../../questions/
 import { ExplainedTitle } from '../../shells/Explainer';
 import { allChecked, badgesFor, factorText, liveQuotes, priceNote, type QuoteActions } from './_pro-flyout';
 import { proDetails, projectMoney as money, type Project, type ProjectQuote } from './_project-data';
-import { checksFor, whenRank } from './_project-parts';
+import { agentPick, checksFor, whenRank } from './_project-parts';
 import { AnswerCell, answerOn, AnswersIn, ideasFor, unanswered } from './_quote-questions';
 import { quoteWord } from './_quote-vendors';
+import { PlaceTag } from '../../standing/parts';
+import { factorsOf, placeOn, type Place } from '../../standing/rank';
 import './_quote-page.css';
 
 /**
@@ -31,7 +33,7 @@ const SORTS: { value: Sort; label: string }[] = [
 ];
 const MAX = 4;
 
-type Row = { id: string; label: string; /** Your #1… */ rank?: number; /** What each says, to tell if they're the same */ text: (q: ProjectQuote) => string; show?: (q: ProjectQuote) => ReactNode; /** Higher is better */ rate?: (q: ProjectQuote) => number };
+type Row = { id: string; label: string; /** Your #1… */ rank?: number; /** What each says, to tell if they're the same */ text: (q: ProjectQuote) => string; show?: (q: ProjectQuote) => ReactNode; /** Higher is better */ rate?: (q: ProjectQuote) => number; /** Its place among every quote that's in, instead of Best */ place?: (q: ProjectQuote) => Place | undefined };
 
 export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, onProfile, onReview: review, onMore, onNudgeAll }: { p: Project; mobile: boolean; asked: boolean; pickName?: string; estimates: Record<string, string>; actions: QuoteActions; onProfile: (name: string) => void; onReview: (name: string, /** To go through them as they're shown */ order: string[]) => void; onMore: () => void; onNudgeAll: (names: string[]) => void }) {
   const { open } = actions;
@@ -62,6 +64,14 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
   const prices = live.map((q) => q.price!).sort((a, b) => a - b);
   const median = prices[Math.floor(prices.length / 2)] ?? 0;
   const toNudge = waiting.map((q) => q.pro).filter((n) => !p.mine.nudged?.includes(n));
+
+  // Each quote's place: on each thing that matters most, and overall, in your agent's order (its pick is 1st)
+  const factors = factorsOf(p.priorities);
+  const order = pickName ? (agentPick(p.quotes, p.priorities)?.order ?? []) : [];
+  const overall = (q: ProjectQuote): Place | undefined => {
+    const at = order.findIndex((x) => x.id === q.id);
+    return at < 0 || order.length < 2 ? undefined : { factor: 'Overall', at: at + 1, of: order.length, tied: false, same: false };
+  };
 
   const decide = (q: ProjectQuote) => {
     const word = quoteWord(q, !open);
@@ -104,6 +114,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
           ))}
           {open && q.status === 'in' && !reviewed.includes(q.pro) && <StatusPill label="Not reviewed" tone="neutral" />}
           {q.status === 'declined' && <StatusPill label="Declined" tone="neutral" />}
+          {q.status === 'in' && p.mine.feedback?.[q.pro] && <StatusPill label="Asked to improve" tone="warning" />}
         </span>
         <div>
           <button type="button" className="hc-medium-semibold hc-qv-name hc-focus-ring" title={`See ${q.pro}’s profile`} onClick={() => onProfile(q.pro)}>
@@ -136,9 +147,36 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
             </li>
           )}
         </ul>
+        {placeOn(factors[0], q, live) && (
+          <div>
+            <p className="hc-small hc-muted">{p.priorities.length ? 'On what matters most to you' : 'Against the other quotes'}</p>
+            <ol className="hc-places">
+              {factors.slice(0, 3).map((f, i) => (
+                <li key={f} className="hc-small">
+                  <span className="hc-rq-rank" aria-hidden>
+                    {i + 1}
+                  </span>
+                  {f}
+                  <PlaceTag place={placeOn(f, q, live)!} />
+                </li>
+              ))}
+              {overall(q) && (
+                <li className="hc-small-bold">
+                  Overall
+                  <PlaceTag place={overall(q)!} />
+                </li>
+              )}
+            </ol>
+          </div>
+        )}
         <div className="hc-cq-card__end">
           {all.length > 1 && <Checkbox label="Compare" aria-label={`Compare ${q.pro}`} checked={isOn} disabled={!isOn && on.length >= MAX} onChange={() => toggle(q.id)} />}
           {buttons(q)}
+          {open && q.status === 'in' && (
+            <Button variant="tertiary" size="small" aria-label={`Decline ${q.pro}’s quote, or tell them it’s behind`} onClick={() => actions.onDecline(q)}>
+              Decline
+            </Button>
+          )}
         </div>
       </li>
     );
@@ -159,13 +197,19 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
     'Reviews and Experience': { id: 'reviews', label: 'Reviews', text: (q) => (q.rating ? `★ ${q.rating} from ${q.reviews} reviews` : 'No reviews yet'), rate: (q) => q.rating ?? 0 },
     'Licensed and Insured': { id: 'checked', label: 'Licensed and Insured', text: (q) => (allChecked(q) ? 'All checked' : 'Not everything checked'), show: (q) => yesNo(allChecked(q), 'All checked', 'Not everything checked'), rate: (q) => Number(allChecked(q)) },
   };
-  const mattered = p.priorities.filter((f) => FACTOR_ROWS[f]);
+  const mattered = factors.filter((f) => FACTOR_ROWS[f]);
   const factor = (...fs: string[]): Row[] => fs.filter((f) => !mattered.includes(f)).map((f) => FACTOR_ROWS[f]);
   const uniq = (xs: string[]) => [...new Set(xs)];
   const scope = uniq(compared.flatMap((q) => [...q.includes, ...q.excludes]));
   const YOURS = 'Your Questions';
   const groups: { title: string; rows: Row[] }[] = [
-    { title: 'What Matters Most to You', rows: mattered.map((f, i) => ({ ...FACTOR_ROWS[f], rank: i + 1 })) },
+    {
+      title: p.priorities.length ? 'What Matters Most to You' : 'What Usually Decides It',
+      rows: [
+        ...mattered.map((f, i): Row => ({ ...FACTOR_ROWS[f], rank: i + 1, place: (q) => placeOn(f, q, live) })),
+        ...(order.length > 1 ? [{ id: 'overall', label: 'Overall', text: (q: ProjectQuote) => String(overall(q)?.at ?? '—'), show: (q: ProjectQuote) => (overall(q) ? null : <span className="hc-small hc-muted">Not ranked</span>), place: overall }] : []),
+      ],
+    },
     {
       title: YOURS,
       rows: [
@@ -302,7 +346,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
                     {compared.map((q) => (
                       <td key={q.id} className={best(r, q) ? 'hc-proj-cmp__best' : undefined}>
                         {r.show ? r.show(q) : <span className="hc-small">{r.text(q)}</span>}
-                        {best(r, q) && <span className="hc-proj-cmp__tag hc-small-bold">Best</span>}
+                        {r.place ? r.place(q) && <span className="hc-cq-place"><PlaceTag place={r.place(q)!} /></span> : best(r, q) && <span className="hc-proj-cmp__tag hc-small-bold">Best</span>}
                       </td>
                     ))}
                   </tr>
@@ -320,7 +364,9 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
           </tbody>
         </table>
       </div>
-      <p className="hc-small hc-muted">Best marks the strongest on a row, unless most of them tie.</p>
+      <p className="hc-small hc-muted">
+        Places count every quote that’s still in. Best marks the strongest on the other rows, unless most of them tie. Vendors see their own places and how interested you look (opened, messaged, others declined), never another vendor’s name or price.
+      </p>
     </Card>
   );
 

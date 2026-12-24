@@ -38,8 +38,13 @@ const SAMPLE: Record<string, Sheet> = {
       'wf-anode': {
         copperwick: { kind: 'yes', note: 'I’ll tell you if it needs replacing before doing anything.', from: 'vendor', on: 'Nov 12' },
         valley: { kind: 'extra', amount: 25, from: 'vendor', on: 'Nov 17' },
+        'roadrunner-rooter': { kind: 'no', note: 'We can check it for $30.', from: 'vendor', on: 'Nov 13' },
+        'sonoran-plumbing-co': { kind: 'yes', from: 'vendor', on: 'Nov 13' },
       },
-      'wf-valve': { valley: { kind: 'note', note: '$60, with the part.', from: 'vendor', on: 'Nov 17' } },
+      'wf-valve': {
+        valley: { kind: 'note', note: '$60, with the part.', from: 'vendor', on: 'Nov 17' },
+        'sonoran-plumbing-co': { kind: 'note', note: '$75, with the part.', from: 'vendor', on: 'Nov 17' },
+      },
       'wf-warranty': {
         copperwick: { kind: 'note', note: '6 months labor', from: 'quote', on: 'Nov 17' },
         valley: { kind: 'note', note: '1 year parts and labor', from: 'quote', on: 'Nov 17' },

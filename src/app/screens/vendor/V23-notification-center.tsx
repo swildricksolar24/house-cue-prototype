@@ -8,12 +8,13 @@ import { PushCard } from '../../../components/PushCard/PushCard';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
-import { getConvo, noticesFor, PRO, useMessagesChanged } from '../../messages/store';
+import { getConvo, noticesFor, PRO } from '../../messages/store';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUserState } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
 import { ProAppMobilePage, ProAppWebPage, ProChip, useProFrom } from './_pro-signup';
+import { liveRequests, useLiveRequests } from './_pro-live';
 import './V23-notification-center.css';
 
 type Kind = 'Emergency' | 'Request' | 'Payout' | 'Compliance';
@@ -44,8 +45,19 @@ const ALERTS: Alert[] = [
 const requestUpdates = (): Alert[] =>
   noticesFor(PRO).map((m) => {
     const what = getConvo(m.convoId)?.title ?? 'request';
-    return { id: m.id, when: 'Now', kind: 'Request', web: `${what} · ${m.text}`, title: `${m.text.startsWith('Reminder:') ? 'Reminder' : 'Updated'}: ${what}`, body: m.text, code: 'V15', query: `chat=${m.chatId}&c=${m.convoId}`, ago: 0 };
+    const live = liveRequests().find((r) => r.id && r.ref === getConvo(m.convoId)?.quote);
+    const head = m.text.startsWith('Reminder:') ? 'Reminder' : / declined this quote/.test(m.text) ? 'Quote declined' : /behind the others/.test(m.text) ? 'Asked to improve' : 'Updated';
+    return { id: m.id, when: 'Now', kind: 'Request', web: `${what} · ${m.text}`, title: `${head}: ${what}`, body: m.text, ...(live ? { code: 'V10', query: `request=${live.id}` } : { code: 'V15', query: `chat=${m.chatId}&c=${m.convoId}` }), ago: 0 };
   });
+/** Review change: requests a homeowner sent this visit, still to quote, and quotes they chose */
+const liveAlerts = (): Alert[] =>
+  liveRequests().flatMap((r): Alert[] =>
+    r.state === 'new'
+      ? [{ id: `new-${r.id}`, when: 'Now', kind: 'Request', web: `New request: ${r.p.title} · ${r.area}`, title: `New request: ${r.p.title}`, body: r.area, code: 'V09', query: `request=${r.id}`, ago: 0 }]
+      : r.state === 'won'
+        ? [{ id: `won-${r.id}`, when: 'Now', kind: 'Request', web: `They chose you: ${r.p.title}`, title: `They chose you: ${r.p.title}`, body: 'The visit, what they told you and what you agreed to are on the job.', code: 'V12', query: `job=${r.id}`, ago: 0 }]
+        : [],
+  );
 
 const TONE: Record<Kind, StatusTone> = { Emergency: 'danger', Request: 'info', Payout: 'success', Compliance: 'warning' };
 const IN_FILTER: Record<Exclude<Filter, 'all' | 'unread'>, Kind[]> = {
@@ -78,11 +90,11 @@ export default function NotificationCenter(_: ScreenProps) {
   const state = screenState as string;
   const viaSettings = params.get('via') === 'settings';
 
-  useMessagesChanged();
-  const alerts = [...requestUpdates(), ...ALERTS];
+  useLiveRequests();
+  const alerts = [...liveAlerts(), ...requestUpdates(), ...ALERTS];
   const [filter, setFilter] = useState<Filter>('all');
   // Review change: nothing unread in the empty state (a new pro's)
-  const [unread, setUnread] = useState<string[]>(state === 'empty' ? [] : [...requestUpdates().map((a) => a.id), 'burst', 'water-heater']);
+  const [unread, setUnread] = useState<string[]>(state === 'empty' ? [] : [...[...liveAlerts(), ...requestUpdates()].map((a) => a.id), 'burst', 'water-heater']);
   const [pushOn, setPushOn] = useState(state !== 'push-off');
 
   const parent = viaSettings ? `${screenPath('V24', 'pro')}${keep}` : `${screenPath('V08', 'pro')}${keep}`;

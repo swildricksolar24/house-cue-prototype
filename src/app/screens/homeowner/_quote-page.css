@@ -76,6 +76,8 @@
 .hc-proj-cmp .hc-cq-btns { gap: var(--hc-space-1); }
 .hc-proj-cmp .hc-cq-btns .hc-button { padding-inline: var(--hc-space-2); }
 .hc-mobile-shell .hc-proj-cmp .hc-cq-btns { flex-direction: column; align-items: stretch; gap: var(--hc-space-2); }
+.hc-cq-place { display: block; margin-top: var(--hc-space-1); }
+.hc-cq-card .hc-places { margin-top: var(--hc-space-1); }
 .hc-cq-waiting { display: flex; align-items: center; gap: var(--hc-space-2); padding: var(--hc-space-2) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
 .hc-cq-waiting p { flex: 1 1 auto; }
 .hc-cq-waiting > .hc-icon { flex: none; }

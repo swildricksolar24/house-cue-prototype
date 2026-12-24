@@ -38,6 +38,8 @@ const STANDING: Record<Outcome, Standing> = {
       { key: 'Start date', value: '1 day after the winner' },
       { key: 'Warranty', value: 'Same as the winner' },
       { key: 'Deciding factor', value: 'Price' },
+      // Review change: what the homeowner told them
+      { key: 'What the homeowner said', value: '“The price is too high. We liked your answers.”' },
     ],
     activity: [
       { key: 'Homeowner views of your quote', value: '4' },

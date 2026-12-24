@@ -54,6 +54,9 @@ import { DeadlineDialog, nudgeVendors, shortDay } from './_request-changes';
 import { RequestDetails } from './_request-details';
 import { RequestQuotesDialog } from './_request-quotes';
 import { useTasks } from './_tasks';
+import { FeedbackDialog, undoDeclined } from './_vendor-feedback';
+import { factorsOf, inTheRunning, placeOn } from '../../standing/rank';
+import { PRO_NAME, recordView, sentQuote } from '../../standing/store';
 import './C79-portfolio-dashboard.css';
 
 /*
@@ -66,7 +69,7 @@ import './C79-portfolio-dashboard.css';
  */
 
 const CARD = 'Visa ending 4242';
-type Dialog = null | 'edit' | 'deadline' | 'decline' | 'choose' | 'estimate' | 'more' | 'recommend' | 'cancel' | 'ask' | 'ask-agent' | 'ask-one' | 'answer';
+type Dialog = null | 'edit' | 'deadline' | 'decline' | 'choose' | 'estimate' | 'more' | 'recommend' | 'cancel' | 'ask' | 'ask-agent' | 'ask-one' | 'answer' | 'feedback';
 
 export function QuotePage({ project: raw }: { project: Project }) {
   const mobile = usePrototype().device === 'mobile';
@@ -139,7 +142,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
   // Prototype: the sample vendors answer what they've been asked, those still to quote along with their price
   const toAnswer = inQuotes.map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).length || toConfirm(ref, v).length);
   // Prototype: what went out with the request comes back answered with each quote
-  const cameIn = inQuotes.map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).some((x) => x.first));
+  // (not the sample pro's own quote, sent from their side: they answer for themselves)
+  const cameIn = inQuotes.filter((q) => q.pro !== PRO_NAME || !sentQuote(p.id)).map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).some((x) => x.first));
   useEffect(() => {
     if (open && cameIn.length) sampleAnswers(ref, cameIn);
   }, [ref, open, cameIn.join()]);
@@ -156,8 +160,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const startChoose = (q: ProjectQuote) => (setPicked(q), setDialog('choose'));
   const getMore = () => setDialog('more');
   const nudge = (names: string[]) => say(nudgeVendors(p, names));
-  const declineQuote = (q: ProjectQuote) => (set((s) => withLog({ ...s, declinedQuotes: [...(s.declinedQuotes ?? []), q.pro] }, `You declined ${q.pro}’s quote`, money(q.price!))), say(`Declined ${q.pro}’s quote. We’ll let them know.`));
-  const undoDecline = (q: ProjectQuote) => (set((s) => withLog({ ...s, declinedQuotes: (s.declinedQuotes ?? []).filter((n) => n !== q.pro) }, `You took back declining ${q.pro}’s quote`)), say(`${q.pro}’s quote is open again.`));
+  const declineQuote = (q: ProjectQuote) => (setPicked(q), setDialog('feedback'));
+  const undoDecline = (q: ProjectQuote) => say(undoDeclined(p, q));
   const approve = () => (
     set((s) => withLog({ ...s, approved: true, declined: false }, 'You approved getting quotes', 'Your request goes to 3 pros: what’s wrong, your photos and when you’re home. Not your phone number, gate code or full address.')),
     say('Approved. Your agent is asking 3 pros for quotes.')
@@ -168,7 +172,17 @@ export function QuotePage({ project: raw }: { project: Project }) {
     if (getOwnerJob(p.id)) updateOwnerJob(p.id, { stage: 'booked', proName: q.pro, visit: when });
     const party = partyFor(q.pro, q.trade);
     ensureQuoteConvo(party, ref, p.title, []);
-    choosePro(ref, party, {}, p.ref);
+    // The others hear what decided it, by what you said matters most; never who or how much
+    const running = inTheRunning(p.quotes);
+    const reasons = Object.fromEntries(
+      running
+        .filter((x) => x.pro !== q.pro)
+        .map((x) => {
+          const beat = factorsOf(p.priorities).find((f) => (placeOn(f, q, running)?.at ?? 0) < (placeOn(f, x, running)?.at ?? 0));
+          return [vendorId(x.pro), beat ? `We went with a pro who did better on ${beat.toLowerCase()}.` : 'It was close. We went with another pro this time.'];
+        }),
+    );
+    choosePro(ref, party, reasons, p.ref);
     navigate(switchTo(params, 'project', { booked: '1' }));
   };
 
@@ -460,6 +474,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
         return picked && <AskDialog p={p} q={picked} onDone={(m) => (close(), closeFly(), say(m), messagePro(p, picked.pro, picked.trade, 'question'), answerSoon(ref, vendorId(picked.pro)))} onCancel={close} />;
       case 'answer':
         return picked && question && <AddAnswerDialog p={p} q={picked} question={question} onDone={(m) => (close(), say(m))} onCancel={close} />;
+      case 'feedback':
+        return picked && <FeedbackDialog p={p} q={picked} onDone={(m) => (close(), say(m))} onCancel={close} />;
       case 'choose':
         return (
           picked && (
@@ -485,7 +501,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
                 </li>
                 {others > 0 && (
                   <li className="hc-medium">
-                    <Icon name="chat" size={20} /> The other {others === 1 ? 'pro is' : `${others} pros are`} told you went with someone else.
+                    <Icon name="chat" size={20} /> The other {others === 1 ? 'pro is' : `${others} pros are`} told you went with someone else, and what decided it. Not who, or their price.
                   </li>
                 )}
                 <li className="hc-medium">
@@ -587,7 +603,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
           actions={quoteActions}
           onName={(name) => setFly({ ...fly, name })}
           onProfile={(name) => setFly({ kind: 'pro', name })}
-          onSeen={(name) => !p.mine.reviewed?.includes(name) && set((s) => (s.reviewed?.includes(name) ? s : { ...s, reviewed: [...(s.reviewed ?? []), name] }))}
+          onSeen={(name) => {
+            recordView(ref, vendorId(name));
+            if (!p.mine.reviewed?.includes(name)) set((s) => (s.reviewed?.includes(name) ? s : { ...s, reviewed: [...(s.reviewed ?? []), name] }));
+          }}
           onClose={closeFly}
         />
       )}

@@ -217,9 +217,7 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
     <div className="hc-msgs__closed hc-dock__closed" role="status">
       <p className="hc-small">
         {convo.status === 'not-selected'
-          ? side === 'customer'
-            ? 'You chose another pro, so this conversation is read-only.'
-            : 'The customer chose another pro, so this conversation is read-only.'
+          ? `${side === 'customer' ? 'You' : 'The customer'} ${convo.declined ? 'declined this quote' : 'chose another pro'}, so this conversation is read-only.${convo.declined && side === 'customer' ? ' Undo it on the quote.' : ''}`
           : `${st.note ?? 'This conversation is inactive'}. It’s read-only until it’s reopened.`}
       </p>
       {convo.status === 'not-selected' ? (

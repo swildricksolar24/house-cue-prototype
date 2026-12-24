@@ -1,0 +1,31 @@
+/* Where a quote stands: a place ("1st of 4"), how interested a homeowner looks, and the lists they're in */
+.hc-place { font: var(--hc-type-small-bold); display: inline-block; padding: 0 var(--hc-space-2); border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text-muted); white-space: nowrap; }
+.hc-place--top { background: var(--hc-success-bg); color: var(--hc-success); }
+
+.hc-interest > :last-child { font: var(--hc-type-small-bold); }
+.hc-interest { display: inline-flex; align-items: center; gap: var(--hc-space-2); white-space: nowrap; color: var(--hc-text); }
+.hc-interest__bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; }
+.hc-interest__bars > span { width: 5px; border-radius: 1px; background: var(--hc-border); }
+.hc-interest__bars > :nth-child(1) { height: 6px; }
+.hc-interest__bars > :nth-child(2) { height: 11px; }
+.hc-interest__bars > :nth-child(3) { height: 16px; }
+.hc-interest__bars > .is-on { background: var(--hc-warning); }
+.hc-interest--2 .is-on { background: var(--hc-info); }
+.hc-interest--3 .is-on { background: var(--hc-success); }
+
+/* What matters most, with the place on each: the homeowner's quote card and the vendor's ranking */
+.hc-places { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-places li { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-places li.hc-small-bold { font: var(--hc-type-small-bold); }
+.hc-places li > .hc-place { margin-left: auto; }
+.hc-places--own { gap: 0; }
+.hc-places--own li { align-items: flex-start; padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-places--own li > div { display: flex; flex-direction: column; min-width: 0; }
+.hc-places--own .hc-rq-rank { flex: none; margin-top: 2px; }
+
+/* Turning a vendor down: the two ways, why, and how it reads to them */
+.hc-feedback { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-feedback p { margin: 0; }
+.hc-feedback__preview { padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-feedback__preview .hc-button { margin-top: var(--hc-space-2); }
+.hc-tips { margin: 0; padding-left: var(--hc-space-5); display: flex; flex-direction: column; gap: var(--hc-space-1); }

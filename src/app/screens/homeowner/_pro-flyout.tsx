@@ -15,6 +15,9 @@ import type { RecommendedPro } from './_project-state';
 import { adviceFor } from './_quote-advice';
 import { VendorAnswers } from './_quote-questions';
 import { factsLine, ProTags, quoteWord } from './_quote-vendors';
+import { factorsOf, placeOn } from '../../standing/rank';
+import { PlaceTag } from '../../standing/parts';
+import { ToldThem } from './_vendor-feedback';
 import { vendorFacts, type VendorInfo } from './_vendor-picker';
 import './_quote-page.css';
 
@@ -293,6 +296,11 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
           <Button variant="secondary" leadingIcon="chat" onClick={() => actions.onAsk(q)}>
             Ask a Question
           </Button>
+          {canDecide && (
+            <Button variant="tertiary" onClick={() => actions.onDecline(q)}>
+              Decline
+            </Button>
+          )}
         </>
       }
       onClose={onClose}
@@ -312,6 +320,7 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
           </Button>
         </div>
       </div>
+      <ToldThem p={p} q={q} />
       <Card gap={2} aria-label="Price">
         <div className="hc-pf-price">
           <span className="hc-h2">{money(q.price)}</span>
@@ -348,10 +357,10 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
           </tbody>
         </table>
       </Card>
-      {p.priorities.length > 0 && (
-        <Section id="matters" title="On What Matters Most to You">
+      {(p.priorities.length > 0 || live.length > 1) && (
+        <Section id="matters" title={p.priorities.length ? 'On What Matters Most to You' : 'Against the Other Quotes'}>
           <ol className="hc-pf-matters">
-            {p.priorities.map((x, i) => (
+            {factorsOf(p.priorities).map((x, i) => (
               <li key={x}>
                 <span className="hc-rq-rank" aria-hidden>
                   {i + 1}
@@ -359,6 +368,11 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
                 <span>
                   <span className="hc-small hc-muted">{x}</span>
                   <span className="hc-medium">{factorText(x, q, live)}</span>
+                  {placeOn(x, q, live) && (
+                    <span>
+                      <PlaceTag place={placeOn(x, q, live)!} />
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
@@ -401,9 +415,6 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
           <div className="hc-proj-row">
             <Button variant="tertiary" size="small" leadingIcon="calendar" onClick={() => actions.onEstimate(q)}>
               {estimate ? 'Change Estimate Visit' : 'Ask for an Estimate Visit'}
-            </Button>
-            <Button variant="tertiary" size="small" onClick={() => actions.onDecline(q)}>
-              Decline
             </Button>
           </div>
         )}

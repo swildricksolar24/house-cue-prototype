@@ -152,7 +152,7 @@ export function checksFor(q: ProjectQuote, median: number): Check[] {
  *  you put in order (Request Quotes, What Matters Most) counts for more, the first the most and any after your top 3 a
  *  little, and comes first in why */
 const FACTOR_WEIGHTS = [45, 30, 15, 8, 6, 4, 2];
-export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { pick: ProjectQuote; why: string[] } | null {
+export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { pick: ProjectQuote; why: string[]; /** Every quote, the best first */ order: ProjectQuote[] } | null {
   const ready = quotes.filter((q) => q.price && (q.status === 'in' || q.status === 'chosen'));
   if (!ready.length) return null;
   const prices = ready.map((q) => q.price!);
@@ -181,7 +181,8 @@ export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { 
     (hi > lo ? ((hi - q.price!) / (hi - lo)) * 18 : 0) +
     q.jobsWithYou * 4 -
     Math.min(whenRank(q.earliest), 900) / 100;
-  const pick = [...ready].sort((a, b) => score(b) - score(a))[0];
+  const order = [...ready].sort((a, b) => score(b) - score(a));
+  const pick = order[0];
   const reasons: [factor: string, text: string][] = [];
   if (checked(pick)) reasons.push(['Licensed and Insured', 'licensed, insured and background-checked']);
   if (pick.rating && pick.rating >= bestRated) reasons.push(['Reviews and Experience', `the best rated (★ ${pick.rating} from ${pick.reviews} reviews)`]);
@@ -194,7 +195,7 @@ export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { 
   if (pick.jobsWithYou) reasons.push(['', `they’ve worked for you before`]);
   const rank = (f: string) => (priorities.includes(f) ? priorities.indexOf(f) : 9);
   const why = [...reasons].sort((a, b) => rank(a[0]) - rank(b[0])).map(([, text]) => text);
-  return { pick, why };
+  return { pick, why, order };
 }
 
 /** Visit times to offer, from the pro's earliest day */

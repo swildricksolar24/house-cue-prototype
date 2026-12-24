@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { VendorFeedback } from '../../standing/feedback';
 import type { TaskAttachment } from './_tasks';
 
 /*
@@ -27,6 +28,10 @@ export type ProjectState = {
   rating?: number;
   review?: string;
   declinedQuotes?: string[];
+  /** Vendors who said they can't take it (the pro's Decline, V09) */
+  passed?: string[];
+  /** What you told a vendor about their quote and why, by name: it's behind, or you declined it (standing/feedback.ts) */
+  feedback?: Record<string, VendorFeedback>;
   attachments?: TaskAttachment[];
   photo?: boolean;
   cancelled?: boolean;

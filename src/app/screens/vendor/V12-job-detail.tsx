@@ -1,3 +1,5 @@
+import { liveRequest, useLiveRequests } from './_pro-live';
+import { LiveJobPage } from './_pro-live-pages';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { openConvoDock } from '../../messages/dockStore';
@@ -67,9 +69,15 @@ const SUMMARY =
  * Not drawn: household member booked (shown: Pat L. · household member is the default).
  */
 // Review change: a new pro who isn't live yet has no jobs, so they see this page empty (ProNotLivePage, Finish setting up) instead of the water heater repair job page with the "Copperwick Pipe terms.pdf" contract
+// Review change: a job won from a request the homeowner really sent (?job=<record id>, _pro-live.ts) opens LiveJobPage
 export default function JobDetailScreen(props: ScreenProps) {
+  const [params] = useSearchParams();
+  useLiveRequests();
+  const live = liveRequest(params.get('job'));
   return inProSetup() ? (
     <ProNotLivePage subPage active="jobs" title="Job" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, the jobs homeowners book with you show up here." />
+  ) : live?.state === 'won' ? (
+    <LiveJobPage key={live.id} r={live} />
   ) : (
     <JobDetail {...props} />
   );

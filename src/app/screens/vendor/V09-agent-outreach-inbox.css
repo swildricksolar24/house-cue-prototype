@@ -52,3 +52,8 @@
 /* Review change: a follow-up's name with what to do under it */
 .hc-v09-follow { display: flex; flex-direction: column; gap: 2px; }
 .hc-v09-follow .hc-small { font-weight: 400; }
+
+/* Phone, Quoted: the homeowner's interest under the request, inside its line */
+.hc-v09-row { border-bottom: var(--hc-hairline); }
+.hc-v09-row > .hc-task-row { border-bottom: 0; }
+.hc-v09-row > .hc-interest { margin: 0 0 var(--hc-space-3) 52px; }

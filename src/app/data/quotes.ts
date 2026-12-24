@@ -5,6 +5,8 @@
  * tomorrow. Placeholder data; "today" is Tue, Nov 18, as on the pro's Today. Prices are whole dollars.
  */
 
+import type { Fact } from '../questions/homeowner';
+
 export type QuoteStatus = 'Waiting for Quotes' | 'Ready to Compare' | 'Expiring Soon' | 'Negotiating';
 export type QuoteTier = 'Preferred' | 'Approved' | 'Provisional';
 
@@ -26,6 +28,9 @@ export type QuoteRequest = {
   quotes: ReceivedQuote[];
   /** What the agent is doing about it, one line */
   agent: string;
+  /** What the homeowner said matters most, in order (QUOTE_FACTORS), and what they told their agent about the job */
+  priorities?: string[];
+  facts?: Fact[];
   /** Opens the full comparison (C14), which is drawn for this request */
   compare?: boolean;
 };
@@ -41,6 +46,7 @@ export const QUOTE_REQUESTS: QuoteRequest[] = [
     status: 'Ready to Compare',
     agent: 'All 5 pros have quoted. Ranked by trust and price, weighted by your Balanced setting.',
     compare: true,
+    priorities: ['Quality of Work', 'Warranty', 'Price'],
     quotes: [
       { pro: 'Saguaro Air Pros', trade: 'Heating and cooling', price: 165, tier: 'Approved', earliest: 'Wed, Nov 19' },
       { pro: 'Ocotillo Air Repair', trade: 'Heating and cooling', price: 175, tier: 'Provisional', earliest: 'Thu, Nov 20' },
@@ -55,12 +61,19 @@ export const QUOTE_REQUESTS: QuoteRequest[] = [
     item: 'Water Heater · yearly upkeep',
     sent: 'Nov 12',
     expires: 'Nov 19',
-    asked: 3,
+    asked: 5,
     status: 'Expiring Soon',
     agent: 'These quotes expire tomorrow. Choose one, or your agent asks again.',
+    priorities: ['Price', 'Warranty', 'Timeline'],
+    facts: [
+      { id: 'heater-fuel', q: 'Is it gas or electric?', a: 'Gas' },
+      { id: 'last-done', q: 'When was it last done?', a: 'Longer Ago' },
+    ],
     quotes: [
       { pro: 'Copperwick Pipe Co.', trade: 'Plumbing', price: 149, tier: 'Approved', earliest: 'Thu, Nov 20' },
       { pro: 'Valley 24/7 Plumbing', trade: 'Plumbing', price: 175, tier: 'Preferred', earliest: 'Wed, Nov 19' },
+      { pro: 'Roadrunner Rooter', trade: 'Plumbing', price: 139, tier: 'Approved', earliest: 'Mon, Nov 24' },
+      { pro: 'Sonoran Plumbing Co.', trade: 'Plumbing', price: 189, tier: 'Preferred', earliest: 'Fri, Nov 21' },
     ],
   },
   {

@@ -16,6 +16,8 @@ import { NOT_BUILT } from '../../shells/navPaths';
 import type { ScreenProps } from '../registry';
 import { getProPlan, inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, ProNotLivePage, ProTable, useProFrom } from './_pro-signup';
 import { standingViewForPlan } from './_pro-standing';
+import { liveRequest, useLiveRequests } from './_pro-live';
+import { LiveQuotePage } from './_pro-live-pages';
 import './V10-quote-builder.css';
 
 type Line = { item: string; phone: string; type: string; amount: number; trip?: boolean };
@@ -30,8 +32,6 @@ type QuoteData = {
   draft: string;
   /** The request's number, when the homeowner sent questions with it (questions/store.ts) */
   ref?: string;
-  /** Already sent: it opens as it was, to change or to answer their questions */
-  sentOn?: string;
 };
 
 /**
@@ -39,22 +39,6 @@ type QuoteData = {
  * (Figma draws one quote).
  */
 const QUOTES: Record<string, QuoteData> = {
-  // The flush quote both sides have (data/quotes.ts, Q-3109), already sent
-  'water-heater-flush': {
-    title: 'water heater flush',
-    area: 'Phoenix 85015',
-    lines: [
-      { item: 'Labor', phone: 'Labor', type: 'Labor', amount: 97 },
-      { item: 'Parts and materials', phone: 'Parts and materials', type: 'Part', amount: 52 },
-    ],
-    scope: 'Full flush; check the anode rod',
-    exclusions: 'A new drain valve or anode rod',
-    slot: 'Thu, Nov 20',
-    warranty: '6 months labor',
-    draft: 'Drain and flush the tank, then check the anode rod: $130–$160. Review each line before you send.',
-    ref: 'Q-3109',
-    sentOn: 'Nov 12',
-  },
   'water-heater': {
     ref: 'Q-3121',
     title: 'water heater not heating',
@@ -135,14 +119,20 @@ const money = (n: number) => `$${n % 1 === 0 ? n.toLocaleString('en-US') : n.toF
  * New total $335 and Keep original, Send revised quote; the fee follows the new total), ?state=assistant (HouseCue
  * assistant panel: "Draft my quote from the brief" shows the draft; the other two prompts have no screen: disabled).
  * Review change (Your Questions, questions/store.ts): what the homeowner asked every vendor, answered with quick taps or a
- * few words; the answers go with the quote (or on their own, for one already sent: water-heater-flush, Q-3109).
+ * few words; the answers go with the quote.
+ * Review change: a request the homeowner really sent (?request=<record id>, _pro-live.ts) opens LiveQuotePage instead.
  * "Quote sent" links to V59 / V60 (See where you stand). Not drawn: price range when a visit is needed (V32), above own
  * typical rate warning. Route-fill quotes (route-faucet, route-disposal from V45) are invented.
  */
 // Review change: a new pro who isn't live yet has no requests, so they see this page empty (ProNotLivePage, Finish setting up) instead of a water heater quote for a request they were never sent
 export default function QuoteBuilderScreen(props: ScreenProps) {
+  const [params] = useSearchParams();
+  useLiveRequests();
+  const live = liveRequest(params.get('request'));
   return inProSetup() ? (
     <ProNotLivePage subPage active="requests" title="Quote" subtitle="Not live yet" emptyTitle="No requests yet" body="Once you go live, you quote the requests homeowners’ agents send you here." />
+  ) : live ? (
+    <LiveQuotePage key={live.id} r={live} />
   ) : (
     <QuoteBuilder {...props} />
   );
@@ -163,12 +153,11 @@ function QuoteBuilder(_: ScreenProps) {
   // Review change: Scope, Exclusions, Earliest slot, Workmanship warranty and New total start blank for everyone (the
   // sample answers as placeholders); Quote valid for keeps its 7-day default. The sample answers are the helper menu's
   // Pro Demo fill-in (until the quote is sent)
-  const was = q.sentOn ? q : undefined;
-  const [scope, setScope] = useState(was?.scope ?? '');
-  const [exclusions, setExclusions] = useState(was?.exclusions ?? '');
-  const [slot, setSlot] = useState(was?.slot ?? '');
+  const [scope, setScope] = useState('');
+  const [exclusions, setExclusions] = useState('');
+  const [slot, setSlot] = useState('');
   const [validFor, setValidFor] = useState('7 days');
-  const [warranty, setWarranty] = useState(was?.warranty ?? '');
+  const [warranty, setWarranty] = useState('');
   const [revised, setRevised] = useState('');
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [drafted, setDrafted] = useState(false);
@@ -208,26 +197,21 @@ function QuoteBuilder(_: ScreenProps) {
 
   const requests = `${screenPath('V09', 'pro')}?${from ? `from=${from}&` : ''}request=${requestId}`;
   const canSend = scope.trim() !== '' && slot.trim() !== '' && (!priceRequest || keepOriginal || revisedNumber > 0);
-  const sendLabel = priceRequest && !keepOriginal ? 'Send revised quote' : was ? 'Send Updated Quote' : 'Send quote';
+  const sendLabel = priceRequest && !keepOriginal ? 'Send revised quote' : 'Send quote';
 
   const questionsCard = answers.list.length > 0 && (
     <ProCard title="Questions from the Homeowner">
       <p className="hc-small hc-muted">
-        {was ? 'Your answers go on your quote, where they compare vendors.' : 'Answer them here and they go with your quote. The homeowner compares every vendor’s answers.'}
+        Answer them here and they go with your quote. The homeowner compares every vendor’s answers.
         {!sent && answers.left > 0 && ` ${answers.left} left to answer.`}
       </p>
-      <VendorQuestions form={answers} disabled={sent} hideSend={!was} />
+      <VendorQuestions form={answers} disabled={sent} hideSend />
     </ProCard>
-  );
-  const sentNote = was && !done && (
-    <Banner tone="info" title={`You sent this quote ${was.sentOn}`}>
-      Answer their questions below, or change the quote and send it again.
-    </Banner>
   );
 
   const result =
     done === 'sent' ? (
-      <Banner tone="success" title={priceRequest && !keepOriginal ? 'Revised quote sent' : was ? 'Updated quote sent' : 'Quote sent'}>
+      <Banner tone="success" title={priceRequest && !keepOriginal ? 'Revised quote sent' : 'Quote sent'}>
         {money(total)} for {q.title}. The homeowner’s agent compares it and you hear back here. You can revise it until
         it’s booked.{' '}
         <button type="button" className="hc-v10-link hc-focus-ring" onClick={() => navigate(requests)}>
@@ -342,8 +326,6 @@ function QuoteBuilder(_: ScreenProps) {
       >
         <h1 className="hc-visually-hidden">Quote · {q.title}</h1>
         {result}
-        {sentNote}
-        {was && questionsCard}
         {assistantPanel}
         {priceBanner}
         <p className="hc-medium-semibold">
@@ -353,7 +335,7 @@ function QuoteBuilder(_: ScreenProps) {
         {field('Scope', scope, setScope, false, q.scope)}
         {field('Earliest slot', slot, setSlot, false, q.slot)}
         {field('Workmanship warranty', warranty, setWarranty, false, q.warranty)}
-        {!was && questionsCard}
+        {questionsCard}
         {revisedCard}
         <Banner tone="info" title="Your fee if you win and complete">
           {plan === 'pro'
@@ -369,7 +351,7 @@ function QuoteBuilder(_: ScreenProps) {
     <ProAppWebPage
       active="requests"
       title={`Quote · ${q.title}`}
-      subtitle={`${was ? 'Good until Nov 19.' : 'Quote window closes Wed 9:00 PM.'} The homeowner sees your price, never your fee.`}
+      subtitle={`Quote window closes Wed 9:00 PM. The homeowner sees your price, never your fee.`}
       breadcrumb={<ConsoleBreadcrumb parent="Requests" parentTo={requests} current="Quote" />}
       actions={
         <>
@@ -383,8 +365,6 @@ function QuoteBuilder(_: ScreenProps) {
       }
     >
       {result}
-      {sentNote}
-      {was && questionsCard}
       {assistantPanel}
       {priceBanner}
       {revisedCard}
@@ -410,7 +390,7 @@ function QuoteBuilder(_: ScreenProps) {
           </Button>
         </div>
       </ProCard>
-      {!was && questionsCard}
+      {questionsCard}
       <ProCard title="Your fee">
         <ProKeyValues
           rows={[

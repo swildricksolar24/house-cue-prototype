@@ -6,7 +6,7 @@ import { Icon, type IconName } from '../../components/Icon/Icon';
 import { Input } from '../../components/Input/Input';
 import { StatusPill } from '../../components/StatusPill/StatusPill';
 import { listJoin } from '../format';
-import { answerText, answerTo, fromQuote, isYesNo, QUESTIONS_TODAY, questionsOn, sendAnswers, useQuestionsChanged, type Answer, type AnswerKind, type QuoteFacts } from './store';
+import { answeredText, answerText, answerTo, fromQuote, isYesNo, QUESTIONS_TODAY, questionsOn, sendAnswers, useQuestionsChanged, type Answer, type AnswerKind, type QuoteFacts } from './store';
 import type { AgentQuestion } from './agent';
 import './questions.css';
 
@@ -92,7 +92,13 @@ export function useVendorAnswers(ref: string | undefined, vendor: string, ids?: 
   useQuestionsChanged();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const list = questionsOn(ref).filter((q) => !ids || ids.includes(q.id));
-  const filled = (id: string, text: string) => readDraft(text, drafts[id]) ?? (facts && !drafts[id] && !answerTo(ref, id, vendor) ? fromQuote(text, facts) : undefined);
+  /** Their answer; one filled in from the quote is out of date once the quote says something else */
+  const given = (id: string, text: string) => {
+    const a = answerTo(ref, id, vendor);
+    const now = facts && a?.from === 'quote' ? fromQuote(text, facts) : undefined;
+    return a && now && answeredText(now) !== answeredText(a) ? undefined : a;
+  };
+  const filled = (id: string, text: string) => readDraft(text, drafts[id]) ?? (facts && !drafts[id] && !given(id, text) ? fromQuote(text, facts) : undefined);
   const ready = Object.fromEntries(list.flatMap((q) => (filled(q.id, q.text) ? [[q.id, filled(q.id, q.text)!]] : [])));
   return {
     ref,
@@ -100,9 +106,10 @@ export function useVendorAnswers(ref: string | undefined, vendor: string, ids?: 
     list,
     drafts,
     facts,
+    given,
     ready,
     /** Not answered or filled in yet */
-    left: list.filter((q) => !answerTo(ref, q.id, vendor) && !ready[q.id]).length,
+    left: list.filter((q) => !given(q.id, q.text) && !ready[q.id]).length,
     setDraft: (id: string, d: Draft | undefined) =>
       setDrafts((all) => {
         const next = { ...all };
@@ -117,14 +124,14 @@ export function useVendorAnswers(ref: string | undefined, vendor: string, ids?: 
   };
 }
 export function VendorQuestions({ form, disabled, sendLabel = 'Send Answers', hideSend }: { form: ReturnType<typeof useVendorAnswers>; disabled?: boolean; sendLabel?: string; /** They go with the quote */ hideSend?: boolean }) {
-  const { ref, vendor, list, drafts, facts, ready, setDraft, send } = form;
+  const { ref, vendor, list, drafts, facts, given: answered, ready, setDraft, send } = form;
   if (!list.length) return <p className="hc-small hc-muted">These questions were taken back.</p>;
   const canSend = Object.keys(ready).length > 0;
   return (
     <div className="hc-qa-form">
       <ol className="hc-qa-list">
         {list.map((q) => {
-          const given = answerTo(ref, q.id, vendor);
+          const given = answered(q.id, q.text);
           const draft = drafts[q.id];
           const auto = !given && !draft && facts ? fromQuote(q.text, facts) : undefined;
           const shown = !draft ? (given ?? auto) : undefined;

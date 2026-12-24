@@ -276,9 +276,7 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
     <div className="hc-msgs__closed" role="status">
       <p className="hc-small">
         {readOnly.status === 'not-selected'
-          ? side === 'customer'
-            ? 'You chose another pro, so this conversation is read-only.'
-            : 'The customer chose another pro, so this conversation is read-only.'
+          ? `${side === 'customer' ? 'You' : 'The customer'} ${readOnly.declined ? 'declined this quote' : 'chose another pro'}, so this conversation is read-only.${readOnly.declined && side === 'customer' ? ' Undo it on the quote.' : ''}`
           : `${convoState(readOnly).note ?? 'This conversation is inactive'}. It’s read-only until it’s reopened.`}
       </p>
       {readOnly.status === 'not-selected'

@@ -27,8 +27,14 @@ import {
   useProFrom,
 } from './_pro-signup';
 import { FOLLOW_TONE, FOLLOW_UPS } from '../../data/quotes';
-import { useMessagesChanged } from '../../messages/store';
-import { useQuestionsChanged, waitingOnPro } from '../../questions/store';
+import { openConvoDock } from '../../messages/dockStore';
+import { ensureQuoteConvo, PRO } from '../../messages/store';
+import { waitingOnPro } from '../../questions/store';
+import { interestOf, type InterestLevel } from '../../standing/interest';
+import { InterestMeter } from '../../standing/parts';
+import { PRO_NAME } from '../../standing/store';
+import { liveRequest, passOn, useLiveRequests, type LiveRequest } from './_pro-live';
+import { RequestFacts } from './_pro-live-parts';
 import './V09-agent-outreach-inbox.css';
 
 /** Review change: Follow Up (?tab=followup): quotes that need a nudge (data/quotes.ts) */
@@ -49,6 +55,10 @@ type Request = {
   lines?: string[];
   /** Follow Up, a homeowner's questions: where they're answered */
   to?: string;
+  /** One a homeowner really sent (_pro-live.ts): its brief is their request */
+  live?: LiveRequest;
+  /** Quoted: how interested the homeowner looks */
+  interest?: InterestLevel;
 };
 
 /**
@@ -96,10 +106,10 @@ const NEW: Request[] = [
   { id: 'burst', title: 'Burst pipe (emergency)', area: 'Phoenix 85016', window: '12 min', tone: 'danger', match: '24/7 opt-in', emergency: true },
 ];
 
-/** Quoted (latest 2 of 5) and Expired: Figma draws no rows for these tabs */
+/** Quoted (what the pro sent on the homeowner's requests comes first, _pro-live.ts) and Expired: Figma draws no rows for these tabs */
 const QUOTED: Request[] = [
-  { id: 'toilet', title: 'Toilet keeps running', area: 'Tempe', window: 'Deciding', tone: 'info', match: 'Trade + area' },
-  { id: 'disposal', title: 'Garbage disposal swap', area: 'Mesa', window: 'Deciding', tone: 'info', match: 'Past customer' },
+  { id: 'toilet', title: 'Toilet keeps running', area: 'Tempe', window: 'Deciding', tone: 'info', match: 'Trade + area', interest: 1 },
+  { id: 'disposal', title: 'Garbage disposal swap', area: 'Mesa', window: 'Deciding', tone: 'info', match: 'Past customer', interest: 2 },
   // Review change: a decided quote, so the post-decision standing (V61) has a way in
   { id: 'water-heater-decided', title: 'Water heater not heating', area: 'Mesa', window: 'Lost', tone: 'danger', match: 'Trade + area' },
 ];
@@ -172,7 +182,9 @@ function AgentOutreachInbox(_: ScreenProps) {
       : tab === 'followup'
       ? r.window === 'Question waiting'
         ? link('V31', `request=${r.id}`)
-        : link(standingViewForPlan() === 'locked' ? 'V60' : 'V59', `request=${r.id}`)
+        : liveRequest(r.id)
+          ? link('V10', `request=${r.id}`)
+          : link(standingViewForPlan() === 'locked' ? 'V60' : 'V59', `request=${r.id}`)
       : tab === 'quoted'
       ? r.window === 'Lost'
         ? link('V61', 'request=water-heater')
@@ -184,9 +196,18 @@ function AgentOutreachInbox(_: ScreenProps) {
   // Review change: follow-ups done here (extended, reminded) leave the list, with a note
   const [handled, setHandled] = useState<{ id: string; title: string; what: string }[]>([]);
   // Review change (Your Questions): what homeowners asked on your quotes, answered on the quote (the flush, V10) or in Messages
-  useMessagesChanged();
-  useQuestionsChanged();
-  const asked: Request[] = waitingOnPro().map(({ ref, convo, questions }) => ({
+  // Review change: and the requests homeowners really sent (_pro-live.ts): to quote, quoted, and asked to improve
+  const live = useLiveRequests();
+  const liveRow = (r: LiveRequest): Request => {
+    const first = r.state === 'new';
+    const [label, tone]: [string, StatusTone] = first ? [r.p.quotesDue ? `Due ${r.p.quotesDue}` : 'New', 'warning'] : r.behind ? ['Asked to improve', 'warning'] : ({ quoted: ['Deciding', 'info'], declined: ['Declined', 'neutral'], won: ['Won', 'success'], lost: ['Lost', 'danger'], closed: ['Closed', 'neutral'], new: ['New', 'warning'] } as Record<LiveRequest['state'], [string, StatusTone]>)[r.state];
+    const facts = [r.p.priorities[0] && `${r.p.priorities[0]} matters most`, r.toAnswer && `${r.toAnswer} ${r.toAnswer === 1 ? 'question' : 'questions'} to answer`].filter(Boolean).join(' · ');
+    return { id: r.id, title: r.p.title, area: r.area, window: label, tone, match: `${r.ref}${r.mine.price ? ` · $${r.mine.price.toLocaleString('en-US')}` : ''}`, lines: [r.p.description, facts].filter(Boolean), live: r, to: link('V10', `request=${r.id}`), interest: r.state === 'quoted' ? interestOf(r.p, PRO_NAME).level : undefined };
+  };
+  const behindRows = live.filter((r) => r.behind).map((r): Request => ({ ...liveRow(r), id: `behind-${r.id}`, lines: ['They said your quote is behind. See why, and change it.'] }));
+  const liveNew = live.filter((r) => r.state === 'new').map(liveRow);
+  const quotedRows = [...live.filter((r) => r.state !== 'new').map(liveRow), ...QUOTED];
+  const asked: Request[] = waitingOnPro().filter((w) => !liveNew.some((r) => r.live!.ref === w.ref)).map(({ ref, convo, questions }) => ({
     id: `ask-${ref}`,
     title: convo.title,
     area: 'Phoenix 85015',
@@ -194,9 +215,9 @@ function AgentOutreachInbox(_: ScreenProps) {
     tone: FOLLOW_TONE['Question waiting'],
     match: `${ref}${convo.price ? ` · $${convo.price.toLocaleString('en-US')}` : ''}`,
     lines: [`“${questions[0].text}”${questions.length > 1 ? ` and ${questions.length - 1} more` : ''}`],
-    to: ref === 'Q-3109' ? link('V10', 'request=water-heater-flush') : link('V15', `chat=${convo.chatId}&c=${convo.id}`),
+    to: live.some((r) => r.ref === ref) ? link('V10', `request=${live.find((r) => r.ref === ref)!.id}`) : link('V15', `chat=${convo.chatId}&c=${convo.id}`),
   }));
-  const followRows: Request[] = [...asked, ...FOLLOW_UPS.filter((x) => !handled.some((h) => h.id === x.request)).map((x) => ({
+  const followRows: Request[] = [...behindRows, ...asked, ...FOLLOW_UPS.filter((x) => !handled.some((h) => h.id === x.request) && (liveRequest(x.request)?.state ?? 'quoted') === 'quoted').map((x) => ({
     id: x.request,
     title: x.title,
     area: x.area,
@@ -208,7 +229,7 @@ function AgentOutreachInbox(_: ScreenProps) {
   // The next step for a follow-up: extend an expiring quote, remind a quiet homeowner, or answer their question
   const followAction = (r: Request) =>
     r.to
-      ? { label: 'Answer', to: r.to }
+      ? { label: r.live ? 'Improve Quote' : 'Answer', to: r.to }
       : r.window === 'Expires tomorrow'
       ? { label: 'Extend 7 Days', done: 'Quote extended to Nov 26' }
       : r.window === 'Question waiting'
@@ -233,31 +254,33 @@ function AgentOutreachInbox(_: ScreenProps) {
       The homeowner’s agent passes it on. It’s off your follow-ups.
     </Banner>
   );
-  const [selected, setSelected] = useState(() => NEW.find((r) => r.id === params.get('request'))?.id ?? NEW[0].id);
-  const [declined, setDeclined] = useState<{ id: string; reason: string | null }[]>([]);
+  const [selected, setSelected] = useState(() => params.get('request') ?? liveNew[0]?.id ?? NEW[0].id);
+  const [declined, setDeclined] = useState<{ id: string; title: string; reason: string | null; live?: boolean }[]>([]);
   const [declining, setDeclining] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
 
-  const open = NEW.filter((r) => !declined.some((d) => d.id === r.id));
+  const open = [...liveNew, ...NEW].filter((r) => !declined.some((d) => d.id === r.id));
   const current = open.find((r) => r.id === selected) ?? open[0];
-  const rows = tab === 'new' ? open : tab === 'quoted' ? QUOTED : tab === 'followup' ? followRows : EXPIRED;
+  const rows = tab === 'new' ? open : tab === 'quoted' ? quotedRows : tab === 'followup' ? followRows : EXPIRED;
 
   const decline = (id: string) => {
-    setDeclined((d) => [...d, { id, reason }]);
+    const r = open.find((x) => x.id === id);
+    if (r?.live) passOn(r.live);
+    setDeclined((d) => [...d, { id, title: r?.title ?? '', reason, live: !!r?.live }]);
     setDeclining(null);
     setReason(null);
   };
   const lastDeclined = declined[declined.length - 1];
   const declinedBanner = lastDeclined && tab === 'new' && (
-    <Banner tone="info" title={`Declined: ${NEW.find((r) => r.id === lastDeclined.id)?.title}`}>
-      {lastDeclined.reason && `Reason: ${lastDeclined.reason.toLowerCase()}. `}The homeowner’s agent asks another pro.
+    <Banner tone="info" title={`Declined: ${lastDeclined.title}`}>
+      {lastDeclined.reason && `Reason: ${lastDeclined.reason.toLowerCase()}. `}{lastDeclined.live ? 'The homeowner is told you can’t take it, not why.' : 'The homeowner’s agent asks another pro.'}
     </Banner>
   );
 
   const chips = (
     <div className="hc-pro-chips" role="group" aria-label="Show requests">
       <ProChip label={`New · ${open.length}`} selected={tab === 'new'} onClick={() => setTab('new')} />
-      <ProChip label="Quoted · 5" selected={tab === 'quoted'} onClick={() => setTab('quoted')} />
+      <ProChip label={`Quoted · ${quotedRows.length}`} selected={tab === 'quoted'} onClick={() => setTab('quoted')} />
       <ProChip label={`Follow Up · ${followRows.length}`} selected={tab === 'followup'} onClick={() => setTab('followup')} />
       <ProChip label="Expired" selected={tab === 'expired'} onClick={() => setTab('expired')} />
     </div>
@@ -323,6 +346,9 @@ function AgentOutreachInbox(_: ScreenProps) {
       render: (r) => <StatusPill label={r.window} tone={r.tone} />,
     },
     { key: 'match', label: tab === 'followup' ? 'Quote' : 'Match', className: 'hc-medium', filter: tab !== 'followup', value: (r) => r.match, render: (r) => r.match },
+    ...(tab === 'quoted'
+      ? [{ key: 'interest', label: 'Homeowner interest', value: (r: Request) => r.interest ?? -1, render: (r: Request) => (r.interest === undefined ? <span className="hc-muted">—</span> : <InterestMeter level={r.interest} />) } as DataTableColumn<Request>]
+      : []),
     ...(tab === 'followup'
       ? [{ key: 'next', label: 'Next step', sortable: false, value: (r: Request) => followAction(r).label, render: followButton } as DataTableColumn<Request>]
       : []),
@@ -349,13 +375,17 @@ function AgentOutreachInbox(_: ScreenProps) {
         {followRows.length ? 'Quotes that need a nudge: about to expire, a question waiting, or no answer after 3 days.' : 'You’re all caught up. Nothing needs a follow-up.'}
       </p>
     ) : tab === 'quoted' ? (
-      <p className="hc-small hc-muted">Latest 3 of 5 quotes. Open one to see where it stands.</p>
+      <p className="hc-small hc-muted">Open one to see where it stands. Interest shows how much they’ve looked, written and turned others down.</p>
     ) : tab === 'expired' ? (
       <p className="hc-small hc-muted">When a quote window closes the request expires. There’s no penalty.</p>
     ) : null;
 
   // Decline: optionally pick a reason (tap again to clear it), then confirm (the request leaves the list).
   // Review change: the reason is optional and never shared with the homeowner (V58's note); it was required.
+  const openLive = (r: LiveRequest) => {
+    const { chatId, convoId } = ensureQuoteConvo(PRO, r.ref, r.p.title, []);
+    openConvoDock(chatId, convoId, 'pro');
+  };
   const declineFlow = (r: Request, compact?: boolean) =>
     declining === r.id ? (
       <div className="hc-v09-decline">
@@ -378,10 +408,10 @@ function AgentOutreachInbox(_: ScreenProps) {
     ) : (
       <div className="hc-pro-buttons">
         <Button onClick={() => quote(r.id)}>Quote</Button>
-        <Button variant="secondary" onClick={() => navigate(link('V31', `request=${r.id}`))}>
+        <Button variant="secondary" onClick={() => (r.live ? openLive(r.live) : navigate(link('V31', `request=${r.id}`)))}>
           {compact ? 'Ask' : 'Ask a question'}
         </Button>
-        {!compact && (
+        {!compact && !r.live && (
           <Button variant="secondary" onClick={() => navigate(link('V32', `via=requests&request=${r.id}`))}>
             Request a site visit
           </Button>
@@ -505,7 +535,10 @@ function AgentOutreachInbox(_: ScreenProps) {
               ) : requestTable(rows, (shown) => (
                 <div className="hc-v09-rows">
                   {shown.map((r) => (
-                    <TaskRow key={r.id} icon="email" title={r.title} meta={`${r.area} · ${r.window}`} to={rowTo(r)} />
+                    <div key={r.id} className="hc-v09-row">
+                      <TaskRow icon="email" title={r.title} meta={`${r.area} · ${r.window}`} to={rowTo(r)} />
+                      {r.interest !== undefined && <InterestMeter level={r.interest} />}
+                    </div>
                   ))}
                 </div>
               ))}
@@ -546,8 +579,17 @@ function AgentOutreachInbox(_: ScreenProps) {
               <ProEmergencyCard />
             ) : (
               <ProCard title={current.title} aside={<StatusPill label={current.window} tone={current.tone} />}>
-                <ProKeyValues rows={current.brief ?? []} />
-                <ImagePlaceholder label={`Photos and video (${current.photos ?? 0})`} height={110} />
+                {current.live ? (
+                  <>
+                    <RequestFacts r={current.live} />
+                    {current.live.toAnswer > 0 && <p className="hc-medium-semibold">{current.live.toAnswer} {current.live.toAnswer === 1 ? 'question' : 'questions'} to answer with your quote</p>}
+                  </>
+                ) : (
+                  <>
+                    <ProKeyValues rows={current.brief ?? []} />
+                    <ImagePlaceholder label={`Photos and video (${current.photos ?? 0})`} height={110} />
+                  </>
+                )}
                 {/* Review change: the customer score panel (V58) opens from the water heater's brief */}
                 {current.id === 'water-heater' && (
                   <Link className="hc-small" to={link('V58', 'request=water-heater')}>
