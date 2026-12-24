@@ -552,7 +552,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const popups = (
     <>
       {fly?.kind === 'pro' && <ProFlyout p={p} names={flyNames} name={fly.name} actions={quoteActions} onName={(name) => setFly({ ...fly, name })} onReview={(name) => setFly({ ...fly, kind: 'quote', name })} onFull={fullProfile} onNudge={nudge} onClose={closeFly} />}
-      {fly?.kind === 'takes' && <TakesFlyout p={p} onFeedback={tellAgent} at={fly.name} onReview={(name, order) => setFly({ kind: 'quote', name, order, back: true })} onClose={closeFly} />}
+      {fly?.kind === 'takes' && <TakesFlyout p={p} open={open} onDecline={declineQuote} onUndo={undoDecline} onFeedback={tellAgent} at={fly.name} onReview={(name, order) => setFly({ kind: 'quote', name, order, back: true })} onClose={closeFly} />}
       {fly?.kind === 'quote' && (
         <QuoteFlyout
           p={p}

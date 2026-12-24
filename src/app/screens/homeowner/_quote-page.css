@@ -178,6 +178,9 @@
 .hc-takes > li { scroll-margin-top: var(--hc-space-4); }
 .hc-takes__review { align-self: flex-start; }
 .hc-takes__foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--hc-space-2); }
+.hc-takes__out h3 { margin: 0; }
+.hc-takes__out ul { list-style: none; margin: 0; padding: 0; }
+.hc-takes__out li { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
 .hc-takes__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
 .hc-takes__head > :is(h2, h3) { margin: 0; }
 .hc-takes__head > .hc-icon { flex: none; color: var(--hc-info); }

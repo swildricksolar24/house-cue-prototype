@@ -28,6 +28,7 @@
 .hc-qa-picker { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 /* One of your agent's: the question, and under it why */
 .hc-qa-idea { display: flex; flex-direction: column; gap: 2px; }
+.hc-qa-idea__text { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--hc-space-2); }
 .hc-qa-more { align-self: flex-start; }
 .hc-qa-end { margin: var(--hc-space-1) 0 0; }
 .hc-qa-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }

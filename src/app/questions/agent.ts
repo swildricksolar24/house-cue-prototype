@@ -48,6 +48,8 @@ export type AgentQuestion = {
   to?: string[];
   /** Follows up on an answer */
   followUp?: boolean;
+  /** Your agent wouldn't choose without it: safety, a repair on something worn out, who's in your home, or money you could lose */
+  recommended?: boolean;
 };
 
 /** What a question is about, in whatever words, and why it matters */
@@ -115,6 +117,8 @@ function followUps(c: AgentContext): Found[] {
       else if (/it depends|we.ll tell you/i.test(said)) add(`${on}: what’s the usual range?`, 'said it depends');
       else if (a.kind === 'no' && /common parts/i.test(q.text)) add('If a part has to be ordered, how long is the wait, and is the second trip free?', 'doesn’t carry the common parts', 'don’t carry the common parts');
       else if (a.kind === 'no' && /diagnosis fee/i.test(q.text)) add('How much is the diagnosis fee, and do I pay it if I don’t go ahead?', 'doesn’t take it off the price', 'don’t take it off the price');
+      // It isn't in the price, but they've said what it costs
+      else if (a.kind === 'no' && /includ|cover/i.test(q.text) && /\$\d/.test(said)) continue;
       else if (a.kind === 'no' && /includ|cover/i.test(q.text)) add(`${on}: what would you charge to add it?`, 'said it isn’t included');
       else if (a.kind === 'no' && /^(can|could) /i.test(q.text)) add(`${on}: what’s the closest you could do?`, 'said no');
       else if (a.kind === 'no' && /^(will|would|do) /i.test(q.text)) add(`${on}: what would you do instead?`, 'said no');
@@ -278,6 +282,21 @@ function wider(c: AgentContext): Found[] {
   ];
 }
 
+/** What's at stake in a question, the most first. One that's on the list is recommended; the rest are good to know */
+const STAKES: [RegExp, number][] = [
+  [/safe to keep using|money toward a new one/i, 5],
+  [/open complaint about|your license number|insurance certificate|had a background check/i, 4],
+  [/instead of a deposit|isn.t in your price|licensed electrician|insured for roof/i, 3],
+  [/make your price change|how much extra would it be|what would you charge to add|do i pay it if i don.t|what would that come to/i, 3],
+  [/tank itself leaking|finished by|why it keeps happening/i, 2],
+  [/full price|get my ok before/i, 1],
+  // Once someone's hired
+  [/before you start the repair|test before you go/i, 1],
+];
+/** The three it ticks for you in Ask a Question. More, and the mark stops meaning anything */
+const MOST_RECOMMENDED = 3;
+const stakesOf = (q: AgentQuestion) => STAKES.find(([re]) => re.test(q.followUp ? q.text.replace(/^About “.*”: /, '') : q.text))?.[1] ?? 0;
+
 /** Takes turns through the lists, so a short list still covers more than one side of the job */
 const inTurn = (...lists: Found[][]) => Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => (l[i] ? [l[i]] : []))).flat();
 
@@ -297,5 +316,7 @@ export function agentQuestions(c: AgentContext): AgentQuestion[] {
     if (asked.some(said) || out.some((x) => !x.followUp && said(x.text))) continue;
     out.push({ ...q });
   }
-  return out.map(({ text, why, to, followUp }) => ({ text, why, to, followUp }));
+  // The ones it recommends come first, so none waits behind Generate More Questions
+  const top = out.filter(stakesOf).sort((a, b) => stakesOf(b) - stakesOf(a)).slice(0, MOST_RECOMMENDED);
+  return [...top, ...out.filter((q) => !top.includes(q))].map((q) => ({ text: q.text, why: q.why, to: q.to, followUp: q.followUp, recommended: top.includes(q) }));
 }

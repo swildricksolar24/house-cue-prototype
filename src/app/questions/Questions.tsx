@@ -257,7 +257,10 @@ export function QuestionPicker({ ideas, value, onChange, first = 5, limit, own: 
           onChange={() => toggle(x.text)}
           label={
             <span className="hc-qa-idea">
-              <span>{x.text}</span>
+              <span className="hc-qa-idea__text">
+                <span>{x.text}</span>
+                {x.recommended && <StatusPill label="Recommended" tone="info" />}
+              </span>
               <span className="hc-small hc-muted">
                 {x.why}
                 {forWhom(x)}

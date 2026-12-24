@@ -143,10 +143,17 @@ export function TakeBody({ take }: { take: Take }) {
 }
 
 /** Every quote's take, the agent's order, in a flyout (Agent's Advice and the Quotes card). Review Quote takes its place, with a way back */
-export function TakesFlyout({ p, at, onReview, onFeedback, onClose }: { p: Project; onFeedback: (on: FeedbackOn) => void; /** Back from this one's quote: it's shown first */ at?: string; onReview: (name: string, order: string[]) => void; onClose: () => void }) {
+export function TakesFlyout({ p, open, at, onReview, onDecline, onUndo, onFeedback, onClose }: { p: Project; /** Still choosing: you can decline from here */ open: boolean; onDecline: (q: ProjectQuote) => void; onUndo: (q: ProjectQuote) => void; onFeedback: (on: FeedbackOn) => void; /** Back from this one's quote: it's shown first */ at?: string; onReview: (name: string, order: string[]) => void; onClose: () => void }) {
   const list = useRef<HTMLUListElement>(null);
   const order = agentPick(weighed(p), p.priorities)?.order ?? [];
   const names = order.map((q) => q.pro);
+  const declined = p.quotes.filter((q) => q.price && q.status === 'declined');
+  // The one you declined leaves the list with its button: focus stays in the flyout
+  const out = useRef(declined.length);
+  useEffect(() => {
+    if (out.current !== declined.length) list.current?.closest<HTMLElement>('.hc-flyout__panel')?.focus({ preventScroll: true });
+    out.current = declined.length;
+  }, [declined.length]);
   useEffect(() => {
     const item = at ? list.current?.children[names.indexOf(at)] : undefined;
     const body = item?.closest('.hc-flyout__body');
@@ -155,10 +162,11 @@ export function TakesFlyout({ p, at, onReview, onFeedback, onClose }: { p: Proje
     // Only when it opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const title = `My Take on ${order.length > 1 ? 'Each Quote' : 'This Quote'}`;
+  const title = `My Take on ${order.length !== 1 ? 'Each Quote' : 'This Quote'}`;
   return (
     <Flyout label={title} title={title} onClose={onClose}>
       <p className="hc-medium">This is your agent. Here’s my honest opinion, from their quotes, their checks and what they’ve told us.</p>
+      {!order.length && <p className="hc-medium hc-muted">You’ve declined every quote. Undo one below, or get more quotes.</p>}
       <ul className="hc-takes" ref={list}>
         {order.map((q) => {
           const take = takeOn(p, q.id);
@@ -174,9 +182,14 @@ export function TakesFlyout({ p, at, onReview, onFeedback, onClose }: { p: Proje
                   </div>
                   <TakeBody take={take} />
                   <div className="hc-takes__foot">
-                    <Button variant="secondary" size="small" className="hc-takes__review" aria-label={`Review ${q.pro}’s quote`} onClick={() => onReview(q.pro, names)}>
+                    <Button size="small" className="hc-takes__review" aria-label={`Review ${q.pro}’s quote`} onClick={() => onReview(q.pro, names)}>
                       Review Quote
                     </Button>
+                    {open && p.quotes.some((x) => x.id === q.id && x.status === 'in') && (
+                      <Button variant="tertiary" size="small" className="hc-qv-decline" aria-haspopup="dialog" aria-label={`Decline ${q.pro}’s quote`} onClick={() => onDecline(q)}>
+                        Decline
+                      </Button>
+                    )}
                     <FeedbackLine p={p} on={`take:${q.pro}`} onFeedback={onFeedback} />
                   </div>
                 </Card>
@@ -185,6 +198,25 @@ export function TakesFlyout({ p, at, onReview, onFeedback, onClose }: { p: Proje
           );
         })}
       </ul>
+      {open && declined.length > 0 && (
+        <section className="hc-takes__out" aria-labelledby="hc-takes-out">
+          <h3 id="hc-takes-out" className="hc-small-bold hc-muted">
+            Declined
+          </h3>
+          <ul>
+            {declined.map((q) => (
+              <li key={q.id}>
+                <span className="hc-medium hc-muted">
+                  {q.pro}, {money(q.price!)}
+                </span>
+                <Button variant="tertiary" size="small" aria-label={`Undo declining ${q.pro}`} onClick={() => onUndo(q)}>
+                  Undo Decline
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </Flyout>
   );
 }
