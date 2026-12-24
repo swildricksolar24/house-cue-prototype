@@ -71,10 +71,12 @@ const requestJob = (r: TenantRequest): TenantJob =>
 /**
  * Review change: a homeowner has no landlord. Their Home and Jobs reuse this list, so the statuses that name the landlord
  * are reworded for them: a request waiting for approval is waiting on the homeowner ("Needs your OK"), and a request
- * nobody is paying for is "Declined" (was "Not covered").
+ * nobody is paying for is "Declined" (was "Not covered"). Upkeep with no pro is theirs to do: DIY, like their own.
  */
 export const ownerWording = (j: TenantJob): TenantJob =>
-  j.stage === 'approval' ? { ...j, status: 'Needs your OK' } : j.stage === 'declined' ? { ...j, status: 'Declined' } : j;
+  (j.stage === 'planned' || j.stage === 'overdue') && !j.vendor
+    ? { ...j, status: j.stage === 'overdue' ? 'Overdue' : 'DIY', tone: j.stage === 'overdue' ? 'warning' : 'info', vendor: 'You', diy: { due: j.next.replace(/^(Due|Was due) /, '') } }
+    : j.stage === 'approval' ? { ...j, status: 'Needs your OK' } : j.stage === 'declined' ? { ...j, status: 'Declined' } : j;
 /**
  * Review change: DIY jobs on the homeowner's My jobs and Home (the tenant's lists never show them): two coming up (the
  * Plan's DIY tasks, opening their task page) and two the homeowner already did. Vendor reads "You".

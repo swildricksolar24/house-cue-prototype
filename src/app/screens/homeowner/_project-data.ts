@@ -288,9 +288,13 @@ export function proDetails(name: string): ProDetails {
 
 /* ---------------- The work: what each kind of project involves ---------------- */
 
+/** Changing a filter: a few steps, whether a pro does it or you do */
+const FILTER: [RegExp, string[]] = [/\b(furnace|air|ac|a\/c|hvac) filter/i, ['Turn the system off at the thermostat', 'Take out the old filter and check its size', 'Slide in the new one, arrow pointing the way the air flows', 'Write today’s date on the edge', 'Turn it back on: air flows and the panel is shut']];
 const SCOPES: [RegExp, string[]][] = [
   [/water heater/i, ['Turn off the gas and the cold water in', 'Drain and flush until the water runs clear', 'Check the anode rod', 'Refill, relight and check for leaks']],
   [/faucet/i, ['Shut off the water under the sink', 'Tighten the faucet’s mounting nut', 'Replace the worn base gasket', 'Check both supply lines for drips', 'Run the water 5 minutes; the cabinet stays dry']],
+  // Before the heating and cooling repair below, which “furnace” would match
+  FILTER,
   [/\bac\b|cooling|hvac|furnace|heat pump/i, ['Check the thermostat, filter and breaker', 'Test the capacitor and contactor', 'Replace the failed part (quoted: run capacitor)', 'Check the refrigerant pressure', 'Rinse the outdoor coil', 'Vents blow under 60°F after 15 minutes']],
   [/bath(room)? fan/i, ['Take off the cover and the old motor', 'Fit the new motor', 'Check the duct to the roof is clear', 'Test on high and low: quiet, no rattle']],
   [/closet/i, ['Lift the door back onto its track', 'Replace the worn roller', 'Adjust it so it glides and closes flush']],
@@ -635,6 +639,10 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   if (mine.fixed && stage === 'disputed') stage = 'sign-off';
   if (mine.signedOff && stage === 'sign-off') stage = 'done';
   if (mine.problem && !mine.fixed && stage === 'sign-off') stage = 'disputed';
+  if (b.diy && mine.didIt) {
+    stage = 'done';
+    next = 'Done today';
+  }
   if (mine.cancelled) stage = 'declined';
   // A quote until a vendor is chosen; a project that never asked for quotes has no Q number
   const isQuote = !b.diy && (QUOTE_STAGES.includes(stage) || (stage === 'declined' && !vendor));
@@ -658,8 +666,11 @@ export function buildProject(b: Base, mine: ProjectState): Project {
 
   // The work: what the chosen quote covers, ticked off by the pro as they go
   const proDoneAll = stage === 'sign-off' || stage === 'done' || stage === 'disputed';
+  // Your own: the steps to tick off, when we have them
   const scope: ScopeItem[] = b.diy
-    ? []
+    ? b.stage !== 'done' && FILTER[0].test(b.title)
+      ? FILTER[1].map((text, i) => ({ id: `s${i}`, text, photo: false }))
+      : []
     : scopeFor(b.title).map((text, i, all) => ({
         id: `s${i}`,
         text,
@@ -744,7 +755,8 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   const h: HistoryEvent[] = [];
   const add = (date: string, title: string, kind: HistoryEvent['kind'], detail?: string, by?: string) => h.push({ id: `h${h.length}`, date, title, kind, detail, by });
   if (b.diy) {
-    add(b.diy.due, b.stage === 'done' ? 'Done by you' : 'In your care plan', 'work', b.diy.work);
+    add(b.diy.due, b.stage === 'done' ? 'Done by you' : 'Due in your care plan', 'work', b.diy.work, b.stage === 'done' ? 'You' : 'Your agent');
+    if (mine.didIt) add(TODAY_LABEL, 'Done by you', 'work', undefined, 'You');
   } else {
     add(b.details.reported, b.upkeep ? 'Added to your care plan' : b.added ? 'You added the project' : 'You reported it', 'request', b.details.description, b.upkeep ? 'Your agent' : 'You');
     if (b.triage) add(b.details.reported, 'Your agent looked at it', 'note', b.triage, 'Your agent');
@@ -901,6 +913,7 @@ export function applyProjectState(row: TenantJob, s?: ProjectState): TenantJob {
   if (!s) return row;
   const j = s.requote ? { ...row, status: 'Ready to compare', tone: 'success' as const, kind: 'open' as const, stage: 'quotes-ready' as const, vendor: undefined, next: 'Pick another vendor', when: undefined } : row;
   if (s.cancelled) return { ...j, vendor: j.vendor ?? s.chosen, status: 'Cancelled', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Cancelled by you today', when: 'Today' };
+  if (s.didIt && j.diy) return { ...j, status: 'Done by you', tone: 'success', kind: 'closed', stage: 'done', next: 'Done today', when: 'Today' };
   if (s.declined) return { ...j, status: 'Declined', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Declined by you today', when: 'Today' };
   // The work moved on: the pro's on site, or it's yours to check
   const vendor = j.vendor ?? s.chosen;

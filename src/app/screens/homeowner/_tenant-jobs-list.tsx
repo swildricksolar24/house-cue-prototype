@@ -85,7 +85,7 @@ export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: Ten
   // Review change (project page): each row as you left its project this visit (booked, signed off, declined …)
   const sampleJobs = tenantJobList(persona);
   const shown = owner ? list.filter((j) => !isQuoteRecord(j.id, sampleJobs, projectStates[j.id])).map((j) => applyProjectState(j, projectStates[j.id])) : list;
-  const perStatus = [...savedRows, ...quoteRows].map((j) => withEditedTitle(applyProjectState(j, projectStates[j.id]), edits)).concat(pageSize ? shown : shown.filter((j, i) => shown.slice(0, i).filter((x) => x.status === j.status).length < 2));
+  const perStatus = [...savedRows, ...quoteRows].map((j) => withEditedTitle(applyProjectState(j, projectStates[j.id]), edits)).concat(pageSize ? shown : shown.filter((j, i) => shown.slice(0, i).filter((x) => x.status === j.status && !x.diy?.task === !j.diy?.task).length < 2));
   const savedIds = new Set([...savedRows, ...quoteRows].map((j) => j.id));
   // Review change: the homeowner's saved jobs sit at the top, newest first, then the rest by group
   const saved = (j: TenantJob) => (savedIds.has(j.id) ? 0 : 1);

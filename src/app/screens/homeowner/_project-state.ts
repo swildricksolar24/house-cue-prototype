@@ -27,6 +27,8 @@ export type ProjectState = {
   verified?: string[];
   flags?: Record<string, string>;
   signedOff?: boolean;
+  /** A DIY one you marked done (its steps are ticked in `verified`) */
+  didIt?: boolean;
   problem?: string;
   rating?: number;
   review?: string;
