@@ -297,7 +297,7 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
             Ask a Question
           </Button>
           {canDecide && (
-            <Button variant="tertiary" onClick={() => actions.onDecline(q)}>
+            <Button variant="tertiary" className="hc-qv-decline" onClick={() => actions.onDecline(q)}>
               Decline
             </Button>
           )}

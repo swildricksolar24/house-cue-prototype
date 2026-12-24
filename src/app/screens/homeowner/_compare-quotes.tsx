@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
@@ -18,10 +18,11 @@ import { factorsOf, placeOn, type Place } from '../../standing/rank';
 import './_quote-page.css';
 
 /**
- * Review change (quote page, Compare): first a card per quote with what usually decides it (price, visit, warranty, rating,
+ * Review change (quote page, the Quotes tab): first a card per quote with what usually decides it (price, visit, warranty, rating,
  * what it's best at), to sort, open in full (Review Quote) and choose from. Then the ones ticked, side by side: what you said
- * matters most comes first, in your order, then the price, the work, timing and the pro. Hide What's the Same leaves only
- * the rows where they differ.
+ * matters most comes first, in your order, then the price, the work, timing and the pro. The pros' names, prices and places
+ * stay under the tabs as you scroll. A row where they all say the same is one line across, and Hide What's the Same leaves
+ * only the rows where they differ.
  */
 
 type Sort = 'best' | 'price' | 'when' | 'rating' | 'warranty';
@@ -47,6 +48,12 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
   const [sort, setSort] = useState<Sort>(pickName ? 'best' : 'price');
   const [ids, setIds] = useState<string[] | null>(null);
   const [hideSame, setHideSame] = useState(false);
+  // The names sit outside the table's scroller, to stay at the top of the page; the two scroll sideways together
+  const heads = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const follow = (from: HTMLDivElement, to: HTMLDivElement | null) => {
+    if (to && to.scrollLeft !== from.scrollLeft) to.scrollLeft = from.scrollLeft;
+  };
   const by: Record<Sort, (a: ProjectQuote, b: ProjectQuote) => number> = {
     best: (a, b) => Number(b.pro === pickName) - Number(a.pro === pickName) || a.price! - b.price!,
     price: (a, b) => a.price! - b.price!,
@@ -173,7 +180,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
           {all.length > 1 && <Checkbox label="Compare" aria-label={`Compare ${q.pro}`} checked={isOn} disabled={!isOn && on.length >= MAX} onChange={() => toggle(q.id)} />}
           {buttons(q)}
           {open && q.status === 'in' && (
-            <Button variant="tertiary" size="small" aria-label={`Decline ${q.pro}’s quote, or tell them it’s behind`} onClick={() => actions.onDecline(q)}>
+            <Button variant="tertiary" size="small" className="hc-qv-decline" aria-label={`Decline ${q.pro}’s quote, or tell them it’s behind`} onClick={() => actions.onDecline(q)}>
               Decline
             </Button>
           )}
@@ -270,38 +277,58 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
   const same = (r: Row) => new Set(compared.map(r.text)).size < 2;
   const sameCount = groups.flatMap((g) => g.rows).filter(same).length;
   const shown = groups.map((g) => ({ ...g, rows: hideSame ? g.rows.filter((r) => !same(r)) : g.rows })).filter((g) => g.rows.length || (g.title === YOURS && open && asked && !questions.length));
+  /** One line across. A row with places or questions keeps a cell each: the places and buttons are each vendor's own */
+  const merged = (r: Row) => same(r) && !r.place && !r.id.startsWith('ask-');
   const best = (r: Row, q: ProjectQuote) => !!r.rate && !same(r) && compared.length > 1 && r.rate(q) === Math.max(...compared.map(r.rate)) && compared.filter((x) => r.rate!(x) === r.rate!(q)).length <= compared.length / 2;
 
   const table = compared.length > 1 && (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-cq-side">
       <div className="hc-proj-card-head">
         <h2 id="hc-cq-side" className="hc-large-bold">
-          Side by Side
+          Compare
         </h2>
         {sameCount > 0 && (
-          <Button variant="tertiary" size="small" aria-pressed={hideSame} onClick={() => setHideSame(!hideSame)}>
+          <Button variant="secondary" size="small" aria-pressed={hideSame} onClick={() => setHideSame(!hideSame)}>
             {hideSame ? 'Show Everything' : `Hide What’s the Same (${sameCount})`}
           </Button>
         )}
       </div>
-      <div className="hc-proj-cmp-wrap" tabIndex={0} role="region" aria-label="Quotes side by side">
+      <div className="hc-cq-side" style={{ '--hc-cq-n': compared.length } as CSSProperties}>
+      <div ref={heads} className="hc-cq-heads" onScroll={(e) => follow(e.currentTarget, body.current)}>
+        <div className="hc-cq-heads__row">
+          <span className="hc-small hc-muted hc-cq-heads__count">
+            {compared.length} of {all.length} quotes
+          </span>
+          {compared.map((q) => (
+            <div key={q.id} className={`hc-cq-head${q.pro === pickName ? ' hc-cq-head--pick' : ''}`}>
+              {q.pro === pickName && (
+                <span className="hc-cq-head__pick">
+                  <Icon name="agent" size={16} /> Agent’s Pick
+                </span>
+              )}
+              <button type="button" className="hc-medium-semibold hc-qv-name hc-focus-ring" title={`See ${q.pro}’s profile`} onClick={() => onProfile(q.pro)}>
+                {q.pro}
+              </button>
+              <span className="hc-large-bold">{money(q.price!)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div ref={body} className="hc-proj-cmp-wrap" tabIndex={0} role="region" aria-label="Compare quotes" onScroll={(e) => follow(e.currentTarget, heads.current)}>
         <table className="hc-proj-cmp hc-cq-table">
-          <thead>
+          <colgroup>
+            <col className="hc-cq-col-label" />
+            {compared.map((q) => (
+              <col key={q.id} />
+            ))}
+          </colgroup>
+          {/* The names again, for screen readers: the ones you see are above, so they can stay in view */}
+          <thead className="hc-visually-hidden">
             <tr>
-              <td className="hc-small hc-muted">
-                {compared.length} of {all.length} quotes
-              </td>
+              <th scope="col">What</th>
               {compared.map((q) => (
-                <th key={q.id} scope="col" className={q.pro === pickName ? 'hc-proj-cmp__pick' : undefined}>
-                  {q.pro === pickName && (
-                    <span className="hc-proj-cmp__picktag hc-small-bold">
-                      <Icon name="agent" size={16} /> Agent’s Pick
-                    </span>
-                  )}
-                  <button type="button" className="hc-medium-semibold hc-qv-name hc-focus-ring" onClick={() => onProfile(q.pro)}>
-                    {q.pro}
-                  </button>
-                  <span className="hc-large-bold">{money(q.price!)}</span>
+                <th key={q.id} scope="col">
+                  {q.pro}
                 </th>
               ))}
             </tr>
@@ -343,7 +370,15 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
                       )}{' '}
                       {r.label}
                     </th>
-                    {compared.map((q) => (
+                    {merged(r) && (
+                      <td colSpan={compared.length} className="hc-cq-same">
+                        <span className="hc-cq-same__in">
+                          {r.show ? r.show(compared[0]) : <span className="hc-small">{r.text(compared[0])}</span>}
+                          <span className="hc-small hc-muted">{compared.length === 2 ? 'Both' : `All ${compared.length}`}</span>
+                        </span>
+                      </td>
+                    )}
+                    {!merged(r) && compared.map((q) => (
                       <td key={q.id} className={best(r, q) ? 'hc-proj-cmp__best' : undefined}>
                         {r.show ? r.show(q) : <span className="hc-small">{r.text(q)}</span>}
                         {r.place ? r.place(q) && <span className="hc-cq-place"><PlaceTag place={r.place(q)!} /></span> : best(r, q) && <span className="hc-proj-cmp__tag hc-small-bold">Best</span>}
@@ -364,6 +399,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
           </tbody>
         </table>
       </div>
+      </div>
       <p className="hc-small hc-muted">
         Places count every quote that’s still in. Best marks the strongest on the other rows, unless most of them tie. Vendors see their own places and how interested you look (opened, messaged, others declined), never another vendor’s name or price.
       </p>
@@ -378,7 +414,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
           <div>
             <ExplainedTitle k="quote-compare">
               <h2 id="hc-proj-cmp-title" className="hc-large-bold">
-                {all.length > 1 ? 'Compare Quotes' : 'Quotes'}
+                Quotes
               </h2>
             </ExplainedTitle>
             {all.length > 0 && (

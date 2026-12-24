@@ -9,6 +9,9 @@
 .hc-qv-name { padding: 0; border: 0; background: none; color: var(--hc-text); text-align: left; cursor: pointer; border-radius: var(--hc-radius-sm); }
 .hc-qv-name:hover, .hc-qv-row:hover .hc-qv-name { color: var(--hc-link); text-decoration: underline; }
 
+/* Decline, on a quote card and in Review Quote */
+.hc-button.hc-qv-decline { color: var(--hc-danger); }
+
 /* Who Was Asked */
 .hc-qv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .hc-qv-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--hc-space-3); align-items: start; margin: 0 calc(-1 * var(--hc-space-3)); padding: var(--hc-space-3); border-top: var(--hc-hairline); border-radius: var(--hc-radius-sm); cursor: pointer; }
@@ -55,7 +58,7 @@
 .hc-mq-invite { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
 .hc-mq-invite p { margin: 0; }
 
-/* Compare: a card per quote */
+/* Quotes: a card per quote */
 .hc-cq-tools { align-items: flex-end; flex-wrap: nowrap; }
 .hc-cq-tools .hc-select { width: 210px; }
 .hc-cq-tools .hc-button { flex: none; }
@@ -82,14 +85,40 @@
 .hc-cq-waiting p { flex: 1 1 auto; }
 .hc-cq-waiting > .hc-icon { flex: none; }
 
-/* Compare: side by side */
-.hc-cq-table thead td { border-top: 0; vertical-align: bottom; position: sticky; left: 0; z-index: 1; background: var(--hc-card); border-right: var(--hc-hairline); }
-.hc-proj-cmp.hc-cq-table thead th:first-child { position: static; }
-.hc-cq-table thead th { border-right: 0; }
+/* Compare: the ticked quotes side by side */
+/* Fixed columns, the same in the names' row and in the table: up to 4 quotes fit a laptop, narrower they scroll sideways */
+.hc-cq-side { --hc-cq-label: 150px; --hc-cq-min: 136px; --hc-cq-width: calc(var(--hc-cq-label) + var(--hc-cq-n) * var(--hc-cq-min)); --hc-cq-top: calc(var(--hc-space-2) + 50px); }
+.hc-mobile-shell .hc-cq-side { --hc-cq-label: 104px; --hc-cq-min: 132px; --hc-cq-top: 56px; }
+.hc-cq-heads { position: sticky; top: var(--hc-cq-top); z-index: 4; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--hc-border); border-radius: var(--hc-radius-md) var(--hc-radius-md) 0 0; background: var(--hc-card); box-shadow: 0 8px 12px -10px rgb(0 0 0 / 0.25); }
+.hc-cq-heads::-webkit-scrollbar { display: none; }
+.hc-cq-heads__row { display: grid; grid-template-columns: var(--hc-cq-label) repeat(var(--hc-cq-n), minmax(0, 1fr)); min-width: var(--hc-cq-width); }
+.hc-cq-heads__count { position: sticky; left: 0; z-index: 1; display: flex; align-items: flex-end; padding: var(--hc-space-3); background: var(--hc-card); border-right: var(--hc-hairline); }
+.hc-cq-head { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-width: 0; padding: var(--hc-space-2) var(--hc-space-3); }
+.hc-cq-head + .hc-cq-head { border-left: var(--hc-hairline); }
+.hc-cq-head--pick { background: var(--hc-info-bg); }
+.hc-cq-head__pick { display: inline-flex; align-items: center; gap: 2px; font: var(--hc-type-small-bold); color: var(--hc-info); }
+.hc-cq-side .hc-proj-cmp-wrap { border-top: 0; border-radius: 0 0 var(--hc-radius-md) var(--hc-radius-md); }
+.hc-proj-cmp.hc-cq-table { display: table; table-layout: fixed; max-width: none; min-width: var(--hc-cq-width); overflow: visible; }
+.hc-cq-col-label { width: var(--hc-cq-label); }
+.hc-proj-cmp.hc-cq-table tbody :is(th, td) { width: auto; min-width: 0; overflow-wrap: anywhere; font: var(--hc-type-small); }
+.hc-proj-cmp.hc-cq-table tbody th { font: var(--hc-type-small-bold); }
+.hc-cq-table tbody td + td:not(:empty) { border-left: var(--hc-hairline); }
+.hc-cq-table tbody tr:first-child > * { border-top: 0; }
+/* They all say the same: one quiet line across, so the rows that differ stand out */
+.hc-cq-same { color: var(--hc-text-muted); }
+.hc-cq-same__in { position: sticky; left: calc(var(--hc-cq-label) + var(--hc-space-3)); display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1) var(--hc-space-2); }
+.hc-cq-same__in > :last-child { padding: 0 var(--hc-space-2); border-radius: var(--hc-radius-pill); background: var(--hc-tint); }
+.hc-cq-end .hc-cq-btns { flex-wrap: wrap; }
+.hc-cq-table tbody .hc-cq-end td:first-child { border-right: 0; }
+/* Phone-width web: below the 64px top bar too */
+@media (max-width: 767px) {
+  .hc-web-shell__main .hc-cq-side { --hc-cq-label: 104px; --hc-cq-top: calc(64px + var(--hc-space-2) + 50px); }
+  .hc-web-shell__main .hc-cq-tools { flex-wrap: wrap; }
+}
 .hc-cq-table tbody td:first-child { position: sticky; left: 0; background: var(--hc-card); border-right: var(--hc-hairline); }
 .hc-cq-table .hc-cq-group th { background: var(--hc-tint); color: var(--hc-text); padding-block: var(--hc-space-2); border-right: 0; }
 /* Phone: a whole quote fits beside the row names, the next one a swipe away */
-.hc-mobile-shell .hc-cq-table thead th, .hc-mobile-shell .hc-cq-table tbody td:not(:first-child) { min-width: 132px; padding-inline: var(--hc-space-2); }
+.hc-mobile-shell .hc-cq-table tbody td:not(:first-child), .hc-mobile-shell .hc-cq-head, .hc-mobile-shell .hc-cq-heads__count { padding-inline: var(--hc-space-2); }
 /* The section's name stays in view while the quotes scroll sideways */
 .hc-cq-group th > span { position: sticky; left: var(--hc-space-3); }
 .hc-cq-yn { display: inline-flex; align-items: flex-start; gap: var(--hc-space-1); }
@@ -97,8 +126,6 @@
 .hc-cq-yn--yes .hc-icon { color: var(--hc-success); }
 .hc-cq-yn--no .hc-icon { color: var(--hc-warning); }
 .hc-cq-yn--off { color: var(--hc-text-muted); }
-.hc-cq-table thead th .hc-qv-name, .hc-cq-table thead th .hc-proj-cmp__picktag { display: flex; }
-.hc-mobile-shell .hc-cq-table thead td, .hc-mobile-shell .hc-cq-table tbody td:first-child, .hc-mobile-shell .hc-cq-table tbody th[scope='row'] { width: 112px; min-width: 112px; overflow-wrap: anywhere; }
 
 /* What homeowners say (_pro-reputation.tsx), in the flyout and on the full profile */
 .hc-rep-place { margin: 0; padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }

@@ -308,7 +308,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
       </div>
     );
 
-  /* ---- Compare ---- */
+  /* ---- Quotes (the cards, then Compare) ---- */
   const quoteActions: QuoteActions = {
     open,
     onChoose: startChoose,
@@ -412,7 +412,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
         Messages
       </h2>
       <p className="hc-small hc-muted">One conversation per vendor. {chosen ? `${chosen.pro}’s carries on in the project.` : 'The one you choose carries on in the project.'}</p>
-      <ConversationsList convos={convos} empty={received.length ? 'No messages yet. Ask any vendor a question from Compare.' : 'When vendors quote, you can message each one here.'} />
+      <ConversationsList convos={convos} empty={received.length ? 'No messages yet. Ask any vendor a question from Quotes.' : 'When vendors quote, you can message each one here.'} />
     </Card>
   );
 
@@ -450,7 +450,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
 
   const tabs: PageTab[] = [
     { id: 'request', label: 'Details', content: requestTab },
-    { id: 'compare', label: 'Compare', count: received.length || undefined, content: compareTab },
+    { id: 'compare', label: 'Quotes', count: received.length || undefined, content: compareTab },
     ...(self ? [] : [{ id: 'advice', label: 'Agent’s Advice', content: adviceTab }]),
     { id: 'messages', label: 'Messages', count: convos.length || undefined, content: messagesTab },
     { id: 'confirmations', label: 'Confirmations', count: p.confirmations.length || undefined, content: confirmationsTab },

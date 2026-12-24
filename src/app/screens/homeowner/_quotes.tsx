@@ -124,7 +124,7 @@ const quoteSummary = (r: QuoteRow) =>
 /** The Quotes page's address */
 export const quotesPath = () => `${screenPath('C40', 'homeowner')}?view=quotes`;
 
-/** Opens on Compare once there's something to compare, else on Details */
+/** Opens on Quotes once there's something to compare, else on Details */
 const openTab = (r: QuoteRow) => (r.open && r.received ? 'compare' : undefined);
 
 /** The Quotes list: a table on the web, rows on the phone */
