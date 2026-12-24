@@ -6,9 +6,9 @@ import './Flyout.css';
 /**
  * Review change: a panel that slides in from the right over the page (a sheet on the phone), to look something up without
  * leaving: a pro's profile or a quote in full (_pro-flyout.tsx). With more than one, the round arrows at the top, or ← and →,
- * go through them. Esc, × or a click on the page closes it, and focus goes back to what opened it. `at` counts from 0.
+ * go through them. `back` puts a way back to the flyout it was opened from in place of the title. Esc, × or a click on the page closes it, and focus goes back to what opened it. `at` counts from 0.
  */
-export function Flyout({ label, title, at = 0, of = 1, noun, onMove, footer, onClose, children }: { label: string; title: ReactNode; at?: number; of?: number; /** "pro": what the arrows go through */ noun?: string; onMove?: (to: number) => void; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
+export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, footer, onClose, children }: { label: string; title: ReactNode; at?: number; of?: number; /** "pro": what the arrows go through */ noun?: string; onMove?: (to: number) => void; /** "My Take": where Back goes */ back?: { to: string; onClick: () => void }; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
   const mobile = usePrototype().device === 'mobile';
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -39,7 +39,15 @@ export function Flyout({ label, title, at = 0, of = 1, noun, onMove, footer, onC
       <button type="button" className="hc-flyout__scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div ref={panel} className="hc-flyout__panel" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
         <div className="hc-flyout__bar">
-          <span className="hc-medium-semibold">{title}</span>
+          {back ? (
+            <span className="hc-flyout__back">
+              <Button variant="tertiary" size="small" leadingIcon="arrow-back" aria-label={`Back to ${back.to}`} onClick={back.onClick}>
+                {mobile ? 'Back' : `Back to ${back.to}`}
+              </Button>
+            </span>
+          ) : (
+            <span className="hc-medium-semibold">{title}</span>
+          )}
           {of > 1 && (
             <span className="hc-flyout__move">
               <Button variant="secondary" size="small" icon="arrow-back" aria-label={`Previous ${noun ?? ''}`.trim()} title="Previous" onClick={() => move(-1)} />

@@ -32,6 +32,7 @@
 .hc-qa-end { margin: var(--hc-space-1) 0 0; }
 .hc-qa-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
 .hc-qa-head h2 { margin: 0; }
+.hc-qa-generate { margin-left: auto; }
 
 /* Ask a Question: who comes up with them, then the questions */
 .hc-qa-ask { display: flex; flex-direction: column; gap: var(--hc-space-4); }

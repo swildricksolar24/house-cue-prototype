@@ -43,7 +43,7 @@ export const EXPLAINERS = {
   'task-steps': 'What doing it yourself involves, and how to stay safe: videos and manuals that show how, then each step to tick as you go. A step can point to the moment in a video or the page of a manual that covers it.',
   'quote-about': 'Everything on your request, in the same order as the form. Vendors see all of it except your budget and who handles it. Change it with the pencil; the pros who have it are told.',
   'quote-vendors': 'Every pro your request went to: who picked them, whether you’ve used them before, and where their quote is. Click one to see their profile. Nudge reminds the ones who haven’t quoted.',
-  'quote-advice': 'What similar work usually costs in your area, so you can tell if a quote is high or low.',
+  'quote-advice': 'What similar work usually costs in your area, with a dot for each of your quotes (the filled one is your agent’s pick), and what your other options would cost.',
   'quote-confirmations': 'Everything you approved for this quote and when: details shared, estimate visits and your final choice.',
   'project-about': 'What the project is, where in the home, and what your agent made of it. Change any of it with the pencil.',
   'project-pro': 'Who is doing the work and what HouseCue checked about them: licence, insurance, background and complaints.',

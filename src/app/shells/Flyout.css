@@ -5,6 +5,7 @@
 .hc-flyout__panel { position: relative; display: flex; flex-direction: column; width: min(520px, calc(100% - 40px)); height: 100%; background: var(--hc-page); color: var(--hc-text); outline: none; animation: hc-flyout-in 0.2s ease; }
 .hc-flyout__bar { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-3) var(--hc-space-3) var(--hc-space-5); border-bottom: var(--hc-hairline); background: var(--hc-card); }
 .hc-flyout__bar > :first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-flyout__bar > .hc-flyout__back { margin-left: calc(-1 * var(--hc-space-3)); overflow: visible; }
 .hc-flyout__move { display: inline-flex; align-items: center; gap: var(--hc-space-2); white-space: nowrap; }
 .hc-flyout__next .hc-icon { transform: scaleX(-1); }
 .hc-flyout__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--hc-space-4); padding: var(--hc-space-5); }

@@ -1,6 +1,6 @@
 /*
  * Review change (quote page): the Agent's advice on a quote request, by the kind of work: what it usually costs near you,
- * whether to repair, replace or do it yourself, what to ask before choosing, and what could raise the price. Invented
+ * whether to repair, replace or do it yourself, what the work involves, what to ask before choosing, and what could raise the price. Invented
  * sample guidance, not real prices.
  */
 export type AdviceOption = { label: 'Repair' | 'Replace' | 'Do It Yourself' | 'Hire a Pro' | 'Wait'; cost: string; note: string };
@@ -13,6 +13,8 @@ export type QuoteAdvice = {
   options: AdviceOption[];
   ask: string[];
   raises: string[];
+  /** Agent's Read on the Job, in your agent's words */
+  read: { does: string; worth: string; wait: string; good: string[]; unsure: string };
 };
 
 const ASK_ALL = ['Is this the full price, or could it change once you’re here?', 'What does the warranty cover, and for how long?'];
@@ -22,6 +24,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /water heater repl|new water heater/i,
     {
       range: [1400, 2600],
+      read: {
+        does: 'They drain and take out the old tank, fit the new one, connect the water, gas or power and venting, and test it. About half a day.',
+        worth: 'Yes, if yours leaks or is near the end. If it still works, you have time to compare.',
+        wait: 'Nothing much while it’s dry. Once the tank itself leaks it can’t be repaired, and it can flood the room.',
+        good: ['No drips at any connection an hour after they leave', 'Hot water at the tap, set to about 120°F', 'The permit is signed off, and the old tank is gone'],
+        unsure: 'whether your venting and shut-off valve are up to today’s code.',
+      },
       lean: 'Replace',
       why: 'Planning it now beats an emergency swap: you get time to compare, and rebates usually need paperwork first.',
       options: [
@@ -37,6 +46,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /roof coat/i,
     {
       range: [1800, 4200],
+      read: {
+        does: 'They clean the roof, patch cracks and seams, then roll or spray on two coats, with a day to dry in between.',
+        worth: 'Yes, if the roof under it is sound. A coating protects a good roof; it won’t save a bad one.',
+        wait: 'A season is usually fine. Wait past bare patches and the sun starts on the layer below.',
+        good: ['Even color, with no thin or bare spots', 'Seams and edges sealed, not just painted over', 'Photos of the patching before it was coated'],
+        unsure: 'how the roof looks up close, which is why they need to see it first.',
+      },
       lean: 'Hire a Pro',
       why: 'A coating only lasts if the roof is cleaned and patched first, so compare the prep as well as the price.',
       options: [
@@ -52,6 +68,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /water heater/i,
     {
       range: [120, 190],
+      read: {
+        does: 'They shut off the heat, drain the tank to wash out the sediment, check the anode rod and safety valve, then refill and relight it. About an hour.',
+        worth: 'Yes. It’s cheap next to a new tank, and sediment is what wears most of them out early.',
+        wait: 'A few weeks won’t hurt. Skip it for years and it heats slower, costs more to run and can clog the drain valve.',
+        good: ['The water ran clear before they refilled it', 'They told you how worn the anode rod is', 'The drain valve isn’t dripping afterward'],
+        unsure: 'whether the drain valve will open cleanly. On a tank that hasn’t been flushed in a while, it can stick.',
+      },
       lean: 'Hire a Pro',
       why: 'A yearly flush keeps it going longer, and a pro checks the anode rod while they’re there.',
       options: [
@@ -67,6 +90,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /\bac\b|a\/c|cooling|hvac|furnace|heat pump/i,
     {
       range: [160, 260],
+      read: {
+        does: 'They test the electrics, fan and refrigerant to find the fault, then swap the part if it’s a common one. Usually one visit.',
+        worth: 'Yes. A small part is worth fixing at almost any age. If it’s the compressor, stop and ask me before you spend more.',
+        wait: 'Turn it off if it’s blowing warm. Running it like that can turn a cheap fix into a new compressor.',
+        good: ['Air from the vents is 15–20°F cooler than the room', 'They showed you the failed part', 'The outdoor fan and compressor both run'],
+        unsure: 'which part has failed. The price holds for the common ones, not for refrigerant or a compressor.',
+      },
       lean: 'Repair',
       why: 'Warm air with the outdoor unit running is often a small part, like a capacitor. Rule that out before you think about replacing it.',
       options: [
@@ -82,6 +112,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /garage/i,
     {
       range: [180, 320],
+      read: {
+        does: 'They release the tension, replace the springs, balance the door and test the opener’s safety stop. About an hour or two.',
+        worth: 'Yes. The door is usually fine, and springs are the part that wears out.',
+        wait: 'Don’t use the door until it’s fixed. The opener isn’t built to lift the full weight, and the door can drop.',
+        good: ['The door stays put when you stop it halfway by hand', 'It reverses when something is in the way', 'Both springs are new, not just the broken one'],
+        unsure: 'whether the cables and rollers are worn too. Ask them to show you while they’re there.',
+      },
       lean: 'Repair',
       why: 'A broken spring is a routine repair, and the door itself is usually fine.',
       options: [
@@ -97,6 +134,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /ceiling fan|bath(room)? fan|outlet|switch|light/i,
     {
       range: [110, 260],
+      read: {
+        does: 'They turn off the breaker, check the box and wiring, mount the new unit and test every speed or switch. One to two hours.',
+        worth: 'Yes, if you’ll use it. It isn’t urgent, so you can take the better quote over the faster one.',
+        wait: 'Nothing gets worse. The exception is a switch that’s warm, buzzing or sparking: turn that off now.',
+        good: ['No wobble, hum or flicker', 'The box is rated for the weight', 'The breaker is labeled, and nothing else lost power'],
+        unsure: 'what’s behind the ceiling or wall. An old box or no ground wire adds to the price.',
+      },
       lean: 'Hire a Pro',
       why: 'It’s wiring overhead. A pro makes sure the box can carry the weight and it’s safe.',
       options: [
@@ -111,6 +155,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /faucet|sink|leak|drain|toilet|pipe|shower|disposal/i,
     {
       range: [110, 230],
+      read: {
+        does: 'They find where it’s coming from, replace the worn seal, cartridge or trap, and run the water to check. About an hour.',
+        worth: 'Yes. It’s a small bill now, against water damage later.',
+        wait: 'A slow drip can wait a few days with a bucket. If it’s getting worse, or near wiring, shut the water off.',
+        good: ['Dry underneath after ten minutes of running water', 'The shut-off valve turns freely', 'They told you what failed, and why'],
+        unsure: 'how far any water has got. Ask them to check the cabinet floor and the wall behind.',
+      },
       lean: 'Repair',
       why: 'Most of these are a worn part. Get it looked at soon: water damage costs more than the repair.',
       options: [
@@ -126,6 +177,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /window|door|slider|closet|lock/i,
     {
       range: [100, 240],
+      read: {
+        does: 'They clean and adjust it, replace the worn rollers, latch or hinges, and check that it closes square. About an hour.',
+        worth: 'Yes. It’s far cheaper than a new one, and forcing it is what breaks the frame.',
+        wait: 'It’s mostly a nuisance, unless it won’t lock. That one I’d do this week.',
+        good: ['It opens and closes with one hand', 'It locks without lifting or pushing', 'No light or draft around the edges'],
+        unsure: 'whether the frame has moved. If it has, new hardware won’t fix it for long.',
+      },
       lean: 'Repair',
       why: 'Rollers, latches and hinges are cheap to replace, and the frame usually outlasts them.',
       options: [
@@ -141,6 +199,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
     /roof|gutter/i,
     {
       range: [150, 420],
+      read: {
+        does: 'They check it from the roof, clear or repair what’s needed and take photos. Usually a couple of hours.',
+        worth: 'Yes, before the next rain. Water that can’t drain finds its way inside.',
+        wait: 'Fine in dry weather. Don’t leave it past the first storm, or if you see a stain on a ceiling.',
+        good: ['Photos from before and after', 'Water runs to the downspouts, away from the house', 'Nothing left in the yard'],
+        unsure: 'what’s under the surface. If they find damage, ask for photos and a price before they go on.',
+      },
       lean: 'Hire a Pro',
       why: 'It’s work at height, and photos of the roof line are worth having for your insurance.',
       options: [
@@ -154,6 +219,13 @@ const ADVICE: [RegExp, QuoteAdvice][] = [
 ];
 const DEFAULT: QuoteAdvice = {
   range: [100, 260],
+  read: {
+    does: 'They look at it, tell you what’s needed and do the work, often in one visit.',
+    worth: 'I’d say yes if it’s getting worse, or it’s a safety problem. If not, you can take your time.',
+    wait: 'Usually nothing much, but take a photo now so you can tell if it changes.',
+    good: ['They showed you what was wrong', 'You tried it yourself before they left', 'Everything was cleaned up'],
+    unsure: 'exactly what’s wrong. More photos on your request would help every vendor price it.',
+  },
   lean: 'Hire a Pro',
   why: 'Get two or three quotes first. If they’re far apart, ask what each one leaves out.',
   options: [

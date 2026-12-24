@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { VendorFeedback } from '../../standing/feedback';
+import type { AgentFeedback } from './_agent-feedback';
 import type { TaskAttachment } from './_tasks';
 
 /*
@@ -32,6 +33,8 @@ export type ProjectState = {
   passed?: string[];
   /** What you told a vendor about their quote and why, by name: it's behind, or you declined it (standing/feedback.ts) */
   feedback?: Record<string, VendorFeedback>;
+  /** What you told your agent about its advice, by what it's on: 'job', 'raise' or 'take:<pro>' */
+  agentFeedback?: Record<string, AgentFeedback>;
   attachments?: TaskAttachment[];
   photo?: boolean;
   cancelled?: boolean;

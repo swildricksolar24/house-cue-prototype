@@ -223,12 +223,13 @@ export const readPicks = (v?: string): Picks => {
 export const picked = (p: Picks): string[] => [...p.list, ...(p.draft.trim() ? [p.draft.trim()] : [])];
 
 /**
- * Your agent's questions (agent.ts), each with why it's worth asking, a few at a time: Come Up With More brings the next
- * ones. Yours go in with them (`own`: the field to type one).
+ * Your agent's questions (agent.ts), each with why it's worth asking, a few at a time: Generate More Questions brings the next
+ * ones (`limit`: the page has that button and says how many show). Yours go in with them (`own`: the field to type one).
  */
-export function QuestionPicker({ ideas, value, onChange, first = 5, own: typing = true, names = {} }: { ideas: AgentQuestion[]; value: Picks; onChange: (p: Picks) => void; /** How many show at first */ first?: number; own?: boolean; /** Vendors by their Messages id, for the ones only some get */ names?: Record<string, string> }) {
+export function QuestionPicker({ ideas, value, onChange, first = 5, limit, own: typing = true, names = {} }: { limit?: number; ideas: AgentQuestion[]; value: Picks; onChange: (p: Picks) => void; /** How many show at first */ first?: number; own?: boolean; /** Vendors by their Messages id, for the ones only some get */ names?: Record<string, string> }) {
   const id = useId();
-  const [shown, setShown] = useState(first);
+  const [more, setMore] = useState(first);
+  const shown = limit ?? more;
   const toggle = (t: string) => onChange({ ...value, list: value.list.includes(t) ? value.list.filter((x) => x !== t) : [...value.list, t] });
   const add = () => {
     const t = value.draft.trim();
@@ -268,12 +269,12 @@ export function QuestionPicker({ ideas, value, onChange, first = 5, own: typing 
       {own.map((t) => (
         <Checkbox key={t} label={t} checked onChange={() => toggle(t)} />
       ))}
-      {left > 0 ? (
-        <Button variant="tertiary" size="small" leadingIcon="agent" className="hc-qa-more" onClick={() => setShown(list.length + 4)}>
-          Come Up With More
+      {left > 0 && limit === undefined ? (
+        <Button variant="tertiary" size="small" leadingIcon="agent" className="hc-qa-more" onClick={() => setMore(list.length + 4)}>
+          Generate More Questions
         </Button>
       ) : (
-        ideas.length > first && <p className="hc-small hc-muted hc-qa-end">That’s everything your agent would ask for now. It adds more as quotes and answers come in.</p>
+        left === 0 && ideas.length > first && <p className="hc-small hc-muted hc-qa-end">That’s everything your agent would ask for now. It adds more as quotes and answers come in.</p>
       )}
       {typing && <div className="hc-qa-own">
         <Input

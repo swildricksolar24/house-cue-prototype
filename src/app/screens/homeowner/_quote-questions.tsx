@@ -38,9 +38,12 @@ const inIt = (p: Project) => (p.phase < 1 ? [] : p.quotes.filter((q) => q.status
 /** Who's on it, by their id in Messages */
 const namesOn = (p: Project) => Object.fromEntries(p.quotes.map((q) => [vendorId(q.pro), q.pro]));
 
+/** The appliance or system it's about, when it's one of yours */
+export const itemFor = (p: Project) => homeItemsFor(isNewUser('homeowner')).find((i) => p.links.some((l) => l.kind === 'Appliance' && l.title === i.name) || p.room === i.name || p.room.endsWith(`· ${i.name}`) || p.title.toLowerCase().includes(i.name.toLowerCase()));
+
 /** What your agent would ask now, best first. `only`: for one vendor */
 export function ideasFor(p: Project, only?: string): AgentQuestion[] {
-  const item = homeItemsFor(isNewUser('homeowner')).find((i) => p.links.some((l) => l.kind === 'Appliance' && l.title === i.name) || p.room === i.name || p.room.endsWith(`· ${i.name}`) || p.title.toLowerCase().includes(i.name.toLowerCase()));
+  const item = itemFor(p);
   const quoted = p.quotes.filter((q) => q.price && (q.status === 'in' || q.status === 'chosen'));
   return agentQuestions({
     title: p.title,
@@ -84,8 +87,10 @@ export function AskCard({ p, open, padding, onSay, onCompare }: { p: Project; op
   const [picks, setPicks] = useState(NO_PICKS);
   // Handled by you: your agent stays out until you ask it
   const [wanted, setWanted] = useState(!p.selfRun);
+  const [shown, setShown] = useState(FIRST);
   const asked = questionsOn(p.quoteRef);
   const ideas = ideasFor(p);
+  const left = ideas.filter((x, i) => i >= shown && !picks.list.includes(x.text)).length;
   const follow = asked.length ? ideas.filter((x) => x.followUp).length : 0;
   const quoted = p.quotes.filter((q) => q.price && q.status !== 'waiting' && q.status !== 'declined');
   const count = picked(picks).length;
@@ -97,6 +102,11 @@ export function AskCard({ p, open, padding, onSay, onCompare }: { p: Project; op
           Ask Before You Choose
         </h2>
         {open && wanted && follow > 0 && <StatusPill label={plural(follow, 'follow-up')} tone="info" />}
+        {open && wanted && ideas.length > FIRST && (
+          <Button variant="secondary" size="small" leadingIcon="agent" className="hc-qa-generate" disabled={!left} onClick={() => setShown(ideas.length - left + 4)}>
+            Generate More Questions
+          </Button>
+        )}
       </div>
       {asked.length > 0 && (
         <>
@@ -131,7 +141,7 @@ export function AskCard({ p, open, padding, onSay, onCompare }: { p: Project; op
           <p className="hc-small hc-muted">
             {!wanted ? 'Type what you want to know.' : asked.length ? 'What your agent would ask next. Tick any, or type your own.' : 'What your agent would ask, from your request and the quotes. Tick any, or type your own.'} {!out ? 'Vendors get them with your request.' : inIt(p).length > 1 ? 'You compare the answers side by side.' : ''}
           </p>
-          <QuestionPicker ideas={wanted ? ideas : []} value={picks} onChange={setPicks} first={3} names={namesOn(p)} />
+          <QuestionPicker ideas={wanted ? ideas : []} value={picks} onChange={setPicks} first={FIRST} limit={shown} names={namesOn(p)} />
           <div className="hc-proj-row">
             <Button size="small" disabled={!count} onClick={() => (onSay(askQuestions(p, picked(picks), ideas)), setPicks(NO_PICKS))}>
               {!out ? 'Add to Request' : inIt(p).length > 1 ? 'Ask All Vendors' : `Ask ${inIt(p)[0].pro}`}
@@ -148,6 +158,9 @@ export function AskCard({ p, open, padding, onSay, onCompare }: { p: Project; op
     </Card>
   );
 }
+
+/** How many of your agent's questions show at first */
+const FIRST = 3;
 
 const words = (t: string) => new Set((t.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !/^(what|does|will|would|your|have|this|that|with|from|when|they|them|include[ds]?|come|long)$/.test(w)));
 /** The ones closest to what you typed first */

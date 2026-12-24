@@ -36,7 +36,7 @@ const MAX = 4;
 
 type Row = { id: string; label: string; /** Your #1… */ rank?: number; /** What each says, to tell if they're the same */ text: (q: ProjectQuote) => string; show?: (q: ProjectQuote) => ReactNode; /** Higher is better */ rate?: (q: ProjectQuote) => number; /** Its place among every quote that's in, instead of Best */ place?: (q: ProjectQuote) => Place | undefined };
 
-export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, onProfile, onReview: review, onMore, onNudgeAll }: { p: Project; mobile: boolean; asked: boolean; pickName?: string; estimates: Record<string, string>; actions: QuoteActions; onProfile: (name: string) => void; onReview: (name: string, /** To go through them as they're shown */ order: string[]) => void; onMore: () => void; onNudgeAll: (names: string[]) => void }) {
+export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, onProfile, onReview: review, onMore, onNudgeAll, onTakes }: { p: Project; mobile: boolean; asked: boolean; pickName?: string; estimates: Record<string, string>; actions: QuoteActions; onProfile: (name: string) => void; onReview: (name: string, /** To go through them as they're shown */ order: string[]) => void; onMore: () => void; onNudgeAll: (names: string[]) => void; /** Your agent's take on each, in a flyout; not when you handle it yourself */ onTakes?: () => void }) {
   const { open } = actions;
   useQuestionsChanged();
   const questions = questionsOn(p.quoteRef);
@@ -425,6 +425,11 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
           </div>
           <div className="hc-proj-row hc-cq-tools">
             {all.length > 1 && <Select label="Sort by" value={sort} placeholder="" options={[...(pickName ? [{ value: 'best', label: 'Agent’s Pick First' }] : []), ...SORTS]} onValueChange={(x) => setSort(x as Sort)} />}
+            {onTakes && (
+              <Button variant="secondary" size="small" leadingIcon="agent" aria-haspopup="dialog" onClick={onTakes}>
+                Agent’s Take
+              </Button>
+            )}
             {open && asked && (
               <Button variant="secondary" size="small" leadingIcon="plus" onClick={onMore}>
                 Get More Quotes

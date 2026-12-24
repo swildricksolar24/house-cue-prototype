@@ -141,3 +141,54 @@
 .hc-rep-themes { display: flex; flex-direction: column; gap: var(--hc-space-2); }
 .hc-rep-themes li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .hc-rep-latest { padding-top: var(--hc-space-3); border-top: var(--hc-hairline); }
+
+/* Agent's Advice (_agent-advice.tsx): the pick and why, then what it should cost */
+.hc-advice__part { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-advice__part :is(p, h2, h3), .hc-advice__mind :is(p, h3) { margin: 0; }
+.hc-advice__part--line { padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-advice__matters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--hc-space-3); }
+.hc-advice__matters li { display: flex; align-items: flex-start; gap: var(--hc-space-2); padding: var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-advice__matters .hc-rq-rank { flex: none; }
+.hc-advice__matters .hc-place { align-self: flex-start; margin-top: var(--hc-space-2); background: var(--hc-card); }
+.hc-advice__matters .hc-place--top { background: var(--hc-success-bg); }
+.hc-advice__fact { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.hc-advice__mind { display: flex; align-items: center; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-info-bg); }
+.hc-advice__mind > div { flex: 1 1 auto; }
+.hc-advice__mind .hc-button { flex: none; }
+.hc-mobile-shell .hc-advice__mind { flex-direction: column; align-items: flex-start; }
+.hc-advice__option { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1) var(--hc-space-2); }
+.hc-advice__mine { font: var(--hc-type-small-bold); color: var(--hc-info); }
+.hc-quote-option--lean .hc-pill, .hc-quote-option--lean .hc-status-pill { background: var(--hc-card); }
+/* The fair price as a band, a mark per quote (the pick is filled) */
+.hc-fair { max-width: 560px; }
+.hc-fair__line { position: relative; height: 12px; border-radius: var(--hc-radius-pill); background: var(--hc-tint); }
+.hc-fair__band { position: absolute; top: 0; bottom: 0; border-radius: var(--hc-radius-pill); background: var(--hc-success-bg); box-shadow: inset 0 0 0 1px var(--hc-success); }
+.hc-fair__mark { position: absolute; top: 50%; width: 14px; height: 14px; border: 2px solid var(--hc-info); border-radius: 50%; background: var(--hc-card); transform: translate(-50%, -50%); }
+.hc-fair__mark--pick { z-index: 1; width: 18px; height: 18px; background: var(--hc-info); }
+.hc-fair__ends { position: relative; height: 18px; margin-top: var(--hc-space-1); }
+.hc-fair__ends span { position: absolute; transform: translateX(-50%); }
+/* The cost, with what could raise it on its right; one over the other when it's narrow */
+.hc-web-shell__main .hc-quote-pair--cost { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+@media (max-width: 1023px) { .hc-web-shell__main .hc-quote-pair--cost { grid-template-columns: minmax(0, 1fr); } }
+.hc-web-shell__main .hc-quote-pair--cost .hc-quote-options { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: var(--hc-space-2); }
+.hc-web-shell__main .hc-quote-pair--cost .hc-quote-option { padding: var(--hc-space-3); }
+
+/* My Take on each quote (a flyout), and Agent's Read on the Job (_agent-take.tsx) */
+.hc-takes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-takes > li { scroll-margin-top: var(--hc-space-4); }
+.hc-takes__review { align-self: flex-start; }
+.hc-takes__foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--hc-space-2); }
+.hc-takes__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-takes__head > :is(h2, h3) { margin: 0; }
+.hc-takes__head > .hc-icon { flex: none; color: var(--hc-info); }
+.hc-take { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-take p { margin: 0; }
+.hc-take__sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--hc-space-3) var(--hc-space-5); }
+.hc-take__side { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-take__label { font: var(--hc-type-small-bold); color: var(--hc-text-muted); }
+.hc-take .hc-pf-bullets { gap: var(--hc-space-1); }
+.hc-take .hc-pf-bullets .hc-icon { margin-top: 1px; }
+.hc-take__unsure { display: flex; align-items: flex-start; gap: var(--hc-space-2); margin: 0; padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-take__unsure .hc-icon { flex: none; margin-top: 1px; color: var(--hc-text-muted); }
+.hc-read { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--hc-space-4) var(--hc-space-6); }
+.hc-read dd { margin: var(--hc-space-1) 0 0; }

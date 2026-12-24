@@ -13,6 +13,8 @@ import { jobsDoneBy, proDetails, projectMoney as money, type Project, type Proje
 import { checksFor, ContactFields, Field, initials, TrustRow, whenRank } from './_project-parts';
 import type { RecommendedPro } from './_project-state';
 import { adviceFor } from './_quote-advice';
+import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
+import { TakeBody, takeOn } from './_agent-take';
 import { VendorAnswers } from './_quote-questions';
 import { factsLine, ProTags, quoteWord } from './_quote-vendors';
 import { factorsOf, placeOn } from '../../standing/rank';
@@ -118,6 +120,8 @@ export type QuoteActions = {
   onAskAll: (/** Start with your agent’s */ agent?: boolean) => void;
   onAnswer: (q: ProjectQuote, question: Question) => void;
   onNudgeAnswers: (q: ProjectQuote) => void;
+  /** Tell your agent how its advice was */
+  onFeedback: (on: FeedbackOn) => void;
 };
 
 /** The profile of a pro who was asked, or one you recommended who hasn't joined yet */
@@ -264,7 +268,7 @@ function Profile({ p, q, fresh, over, onReview, onFull }: { p: Project; q: Proje
 }
 
 /** A quote in full: the price and how it compares, what's in it, when, the terms, and what to check before choosing */
-export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onName, onProfile, onSeen, onClose }: { p: Project; names: string[]; name: string; pickName?: string; /** An estimate visit you asked for */ estimate?: string; actions: QuoteActions; onName: (name: string) => void; onProfile: (name: string) => void; onSeen: (name: string) => void; onClose: () => void }) {
+export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onName, onProfile, onSeen, onBack, onClose }: { p: Project; names: string[]; name: string; /** Opened from My Take: back to it */ onBack?: () => void; pickName?: string; /** An estimate visit you asked for */ estimate?: string; actions: QuoteActions; onName: (name: string) => void; onProfile: (name: string) => void; onSeen: (name: string) => void; onClose: () => void }) {
   const q = p.quotes.find((x) => x.pro === name);
   useEffect(() => {
     if (q) onSeen(name);
@@ -274,6 +278,7 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
   if (!q?.price) return null;
   const live = liveQuotes(p);
   const prices = live.map((x) => x.price!).sort((a, b) => a - b);
+  const take = takeOn(p, q.id);
   const checks = checksFor(q, prices[Math.floor(prices.length / 2)] ?? 0);
   const canDecide = actions.open && q.status === 'in';
   const running = q.trust.background === 'running';
@@ -282,6 +287,7 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
     <Flyout
       label={`${name}’s quote`}
       title="Review Quote"
+      back={onBack && { to: 'My Take', onClick: onBack }}
       noun="quote"
       at={Math.max(0, names.indexOf(name))}
       of={names.length}
@@ -424,6 +430,19 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
           </Button>
         )}
       </Section>
+      {take && (
+        <Card gap={3} className="hc-proj-pick" aria-labelledby="hc-pf-take">
+          <div className="hc-takes__head">
+            <Icon name="agent" size={24} />
+            <h3 id="hc-pf-take" className="hc-large-bold">
+              Your Agent’s Take
+            </h3>
+            {take.tag && take.tag.label !== 'My pick' && <StatusPill label={take.tag.label} tone={take.tag.tone} />}
+          </div>
+          <TakeBody take={take} />
+          <FeedbackLine p={p} on={`take:${q.pro}`} onFeedback={actions.onFeedback} />
+        </Card>
+      )}
     </Flyout>
   );
 }

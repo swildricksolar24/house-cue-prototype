@@ -45,6 +45,9 @@ import { NotesPopup, RecordNotes } from './_record-notes';
 import { proPath } from './_find-pro-views';
 import { RecordSteps } from './_record-steps';
 import { useQuoteRows } from './_quotes';
+import { CostCard, PickCard } from './_agent-advice';
+import { AgentFeedbackDialog, FeedbackLine, type FeedbackOn } from './_agent-feedback';
+import { JobCard, TakesFlyout } from './_agent-take';
 import { CompareQuotes } from './_compare-quotes';
 import { MoreQuotesDialog, RecommendProDialog } from './_more-quotes';
 import { ProFlyout, QuoteFlyout, type QuoteActions } from './_pro-flyout';
@@ -62,14 +65,14 @@ import './C79-portfolio-dashboard.css';
 /*
  * Review change (quotes and projects are separate): a quote request's own page (C18 ?job=<id> while no vendor is chosen;
  * ?view=quote after, read-only). It's about deciding: Details (everything on the request, and who was asked:
- * _request-details.tsx, _quote-vendors.tsx), Compare (a card per quote, then side by side: _compare-quotes.tsx), Agent's Advice (its pick, what's fair, what to ask, what could raise the
- * price, repair or replace), Messages (one conversation per vendor) and Confirmations (what you approved, and when).
+ * _request-details.tsx, _quote-vendors.tsx), Compare (a card per quote, then side by side: _compare-quotes.tsx), Agent's Advice (its pick and why, what it
+ * should cost and your options: _agent-advice.tsx; what to ask, what could raise the price), Messages (one conversation per vendor) and Confirmations (what you approved, and when).
  * Choosing a vendor asks once, with the price, what's included, the visit and the card hold; that makes the project
  * (PR-####, _project-page.tsx), which takes it from there: the visit, the work, the checks and the payment.
  */
 
 const CARD = 'Visa ending 4242';
-type Dialog = null | 'edit' | 'deadline' | 'decline' | 'choose' | 'estimate' | 'more' | 'recommend' | 'cancel' | 'ask' | 'ask-agent' | 'ask-one' | 'answer' | 'feedback';
+type Dialog = null | 'edit' | 'deadline' | 'decline' | 'choose' | 'estimate' | 'more' | 'recommend' | 'cancel' | 'ask' | 'ask-agent' | 'ask-one' | 'answer' | 'feedback' | 'agent-feedback';
 
 export function QuotePage({ project: raw }: { project: Project }) {
   const mobile = usePrototype().device === 'mobile';
@@ -89,11 +92,14 @@ export function QuotePage({ project: raw }: { project: Project }) {
   /** The one whose answer you're adding */
   const [question, setQuestion] = useState<Question | null>(null);
   /** A pro's profile, or a quote in full, over the page */
-  const [fly, setFly] = useState<{ kind: 'pro' | 'quote'; name: string; order?: string[] } | null>(() => {
+  const [fly, setFly] = useState<{ kind: 'pro' | 'quote' | 'takes'; /** On My Take, the one to show first ('' for the top) */ name: string; order?: string[]; /** Opened from My Take: Back goes there */ back?: boolean } | null>(() => {
     // Back from a pro's full profile (?see=), or its Review Quote (&open=quote)
     const name = params.get('see');
     return name ? { kind: params.get('open') === 'quote' ? 'quote' : 'pro', name } : null;
   });
+  /** What the feedback for your agent is on */
+  const [feedbackOn, setFeedbackOn] = useState<FeedbackOn>('job');
+  const tellAgent = (on: FeedbackOn) => (setFeedbackOn(on), setDialog('agent-feedback'));
   const [toast, say] = useState('');
   const closeFly = () => {
     setFly(null);
@@ -286,9 +292,12 @@ export function QuotePage({ project: raw }: { project: Project }) {
         ...(asked ? [{ label: 'Cancel Request', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
       ]
     : [];
+  const advice = adviceFor(p.title, p.description);
   const requestStack = (
     <div className="hc-proj-stack">
       {requestCard}
+      {/* What the work involves, in your agent's words; not when you handle it yourself */}
+      {!self && <JobCard p={p} padding={mobile ? 'medium' : 'large'} advice={advice} onFeedback={tellAgent} />}
       {vendorsCard}
       <AskCard p={p} open={open} padding={mobile ? 'medium' : 'large'} onSay={say} onCompare={seeAnswers} />
       <RecordNotes target={noteTarget} explainer="record-notes" className="" />
@@ -320,13 +329,11 @@ export function QuotePage({ project: raw }: { project: Project }) {
     onAskAll: (agent) => setDialog(agent ? 'ask-agent' : 'ask'),
     onAnswer: (q, x) => (setPicked(q), setQuestion(x), setDialog('answer')),
     onNudgeAnswers: (q) => (nudgeForAnswers(ref, p.title, partyFor(q.pro, q.trade)), say(`Nudged ${q.pro} for answers.`)),
+    onFeedback: tellAgent,
   };
-  const compareTab = <CompareQuotes p={p} mobile={mobile} asked={asked} pickName={open || chosen ? pick?.pick.pro : undefined} estimates={estimates} actions={quoteActions} onProfile={(name) => setFly({ kind: 'pro', name })} onReview={(name, order) => setFly({ kind: 'quote', name, order })} onMore={getMore} onNudgeAll={nudge} />;
+  const compareTab = <CompareQuotes p={p} mobile={mobile} asked={asked} pickName={open || chosen ? pick?.pick.pro : undefined} estimates={estimates} actions={quoteActions} onProfile={(name) => setFly({ kind: 'pro', name })} onReview={(name, order) => setFly({ kind: 'quote', name, order })} onMore={getMore} onNudgeAll={nudge} onTakes={pick ? () => setFly({ kind: 'takes', name: '' }) : undefined} />;
 
   /* ---- Agent's Advice ---- */
-  const advice = adviceFor(p.title, p.description);
-  const [fairLow, fairHigh] = advice.range;
-  const fair = inQuotes.filter((q) => q.price! >= fairLow && q.price! <= fairHigh).length;
   const list = (items: string[], icon: IconName) => (
     <ul className="hc-quote-list">
       {items.map((x) => (
@@ -339,68 +346,18 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const pad = mobile ? 'medium' : 'large';
   const adviceTab = (
     <div className="hc-proj-stack">
-      <Card padding={pad} gap={3} className="hc-proj-pick" aria-labelledby="hc-proj-pick-title">
-        <div className="hc-proj-agent hc-proj-agent--plain">
-          <Icon name="agent" size={24} />
-          <div>
-            <h2 id="hc-proj-pick-title" className="hc-large-bold">
-              {pick ? `${chosen ? 'Your agent recommended' : 'Your agent recommends'} ${pick.pick.pro}, ${money(pick.pick.price!)}` : 'Your agent will pick one when quotes are in'}
-            </h2>
-            <p className="hc-medium">{pick ? `Because they’re ${pick.why.join(', ')}.` : 'It weighs price, checks, warranty, reviews and how soon they can come.'}{p.priorities.length > 0 && ` It put what you said matters most first: ${p.priorities.slice(0, 3).join(', ')}.`}</p>
-            {p.agentNote && open && <p className="hc-small hc-muted">{p.agentNote}</p>}
-          </div>
-        </div>
-        {pick && open && (
-          <div className="hc-proj-row">
-            <Button size="small" disabled={pick.pick.trust.background === 'running'} onClick={() => startChoose(pick.pick)}>
-              Choose {pick.pick.pro}
-            </Button>
-            <Button variant="secondary" size="small" leadingIcon="chat" onClick={() => (setPicked(pick.pick), setDialog('ask-one'))}>
-              Ask a Question
-            </Button>
-          </div>
-        )}
-      </Card>
-      <Card padding={pad} gap={2} aria-labelledby="hc-quote-fair">
-        <ExplainedTitle k="quote-advice">
-          <h2 id="hc-quote-fair" className="hc-large-bold">
-            What’s a Fair Price
-          </h2>
-        </ExplainedTitle>
-        <p className="hc-h3">
-          {money(fairLow)}–{money(fairHigh)}
-        </p>
-        <p className="hc-medium">
-          What this usually costs near you.{' '}
-          {inQuotes.length > 0 &&
-            (fair === inQuotes.length ? (inQuotes.length === 1 ? 'Your quote is in this range.' : `All ${inQuotes.length} of your quotes are in this range.`) : `${fair} of your ${plural(inQuotes.length, 'quote')} ${fair === 1 ? 'is' : 'are'} in this range. Ask the others what’s different.`)}
-        </p>
-      </Card>
-      <Card padding={pad} gap={3} aria-labelledby="hc-quote-options">
-        <h2 id="hc-quote-options" className="hc-large-bold">
-          {advice.options.some((o) => o.label === 'Replace') ? 'Repair, Replace or Do It Yourself' : 'Hire a Pro or Do It Yourself'}
-        </h2>
-        <p className="hc-medium">{advice.why}</p>
-        <ul className="hc-quote-options">
-          {advice.options.map((o) => (
-            <li key={o.label} className={o.label === advice.lean ? 'hc-quote-option hc-quote-option--lean' : 'hc-quote-option'}>
-              <span className="hc-medium-semibold">{o.label}</span>
-              {o.label === advice.lean && <StatusPill label="Agent leans this way" tone="info" />}
-              <span className="hc-large-bold">{o.cost}</span>
-              <span className="hc-small hc-muted">{o.note}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <div className="hc-quote-pair">
-        <AskCard p={p} open={open} padding={pad} onSay={say} onCompare={seeAnswers} />
+      <PickCard p={p} padding={pad} open={open} chosen={chosen?.pro} actions={quoteActions} onTakes={() => setFly({ kind: 'takes', name: '' })} onChange={editRequest} />
+      <div className="hc-quote-pair hc-quote-pair--cost">
+        <CostCard p={p} padding={pad} advice={advice} />
         <Card padding={pad} gap={3} aria-labelledby="hc-quote-raise">
           <h2 id="hc-quote-raise" className="hc-large-bold">
             What Could Raise the Price
           </h2>
           {list(advice.raises, 'warning')}
+          <FeedbackLine p={p} on="raise" onFeedback={tellAgent} />
         </Card>
       </div>
+      <AskCard p={p} open={open} padding={pad} onSay={say} onCompare={seeAnswers} />
     </div>
   );
 
@@ -474,6 +431,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
         return picked && <AskDialog p={p} q={picked} onDone={(m) => (close(), closeFly(), say(m), messagePro(p, picked.pro, picked.trade, 'question'), answerSoon(ref, vendorId(picked.pro)))} onCancel={close} />;
       case 'answer':
         return picked && question && <AddAnswerDialog p={p} q={picked} question={question} onDone={(m) => (close(), say(m))} onCancel={close} />;
+      case 'agent-feedback':
+        return <AgentFeedbackDialog p={p} on={feedbackOn} onDone={(m) => (close(), say(m))} onCancel={close} />;
       case 'feedback':
         return picked && <FeedbackDialog p={p} q={picked} onDone={(m) => (close(), say(m))} onCancel={close} />;
       case 'choose':
@@ -592,7 +551,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const flyNames = [...inOrder(p.quotes).map((q) => q.pro), ...joining.map((r) => r.name)];
   const popups = (
     <>
-      {fly?.kind === 'pro' && <ProFlyout p={p} names={flyNames} name={fly.name} actions={quoteActions} onName={(name) => setFly({ kind: 'pro', name })} onReview={(name) => setFly({ kind: 'quote', name })} onFull={fullProfile} onNudge={nudge} onClose={closeFly} />}
+      {fly?.kind === 'pro' && <ProFlyout p={p} names={flyNames} name={fly.name} actions={quoteActions} onName={(name) => setFly({ ...fly, name })} onReview={(name) => setFly({ ...fly, kind: 'quote', name })} onFull={fullProfile} onNudge={nudge} onClose={closeFly} />}
+      {fly?.kind === 'takes' && <TakesFlyout p={p} onFeedback={tellAgent} at={fly.name} onReview={(name, order) => setFly({ kind: 'quote', name, order, back: true })} onClose={closeFly} />}
       {fly?.kind === 'quote' && (
         <QuoteFlyout
           p={p}
@@ -602,7 +562,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
           estimate={estimates[fly.name]}
           actions={quoteActions}
           onName={(name) => setFly({ ...fly, name })}
-          onProfile={(name) => setFly({ kind: 'pro', name })}
+          onProfile={(name) => setFly({ ...fly, kind: 'pro', name })}
+          onBack={fly.back ? () => setFly({ kind: 'takes', name: fly.name }) : undefined}
           onSeen={(name) => {
             recordView(ref, vendorId(name));
             if (!p.mine.reviewed?.includes(name)) set((s) => (s.reviewed?.includes(name) ? s : { ...s, reviewed: [...(s.reviewed ?? []), name] }));
