@@ -141,7 +141,7 @@ export const homeItems: HomeItem[] = [
   { id: 'pool-pump', name: 'Pool Pump', model: 'Pentair SuperFlo', where: 'Backyard', installed: 2022, life: '8–12 years', status: 'Task due', tone: 'info', icon: 'pool',
     tasks: [{ title: 'Clean pool pump basket', meta: 'Due Nov 30', tag: 'DIY' }] },
   { id: 'roof', name: 'Roof', model: 'Concrete tile', where: 'Roof', installed: 2009, life: '40–50 years', status: 'Task due', tone: 'info', icon: 'roof',
-    tasks: [{ title: 'Roof line photo check-up', meta: 'Due Dec 12', tag: 'Check-up' }] },
+    tasks: [{ title: 'Clean gutters', meta: 'Due Nov 28', tag: 'DIY' }, { title: 'Roof line photo check-up', meta: 'Due Dec 12', tag: 'Check-up' }] },
   { id: 'smoke-alarms', name: 'Smoke Alarms', model: 'First Alert × 4', where: 'Whole home', installed: 2022, life: '10 years', status: 'Good', tone: 'success', icon: 'smoke-alarm',
     tasks: [{ title: 'Test smoke alarms', meta: 'Due Dec 1', tag: 'DIY' }] },
   { id: 'dishwasher', name: 'Dishwasher', model: 'Bosch 300 Series', where: 'Kitchen', installed: 2021, life: '9–12 years', status: 'Good', tone: 'success', icon: 'dishwasher',
@@ -535,6 +535,24 @@ export const planTaskDetails: Record<string, PlanTaskDetail> = {
       'Upload them; HouseCue compares them with last time and tells you if anything changed.',
     ],
     safety: 'Stay on the ground. Don’t climb onto the roof; a pro can take a closer look if needed.',
+  },
+  // Review change (projects always have a pro): was a project with no pro
+  gutters: {
+    title: 'Clean gutters',
+    camera: 'gutter and downspout',
+    kind: 'DIY',
+    item: 'Roof · gutters and downspouts',
+    due: 'Nov 28 · every 12 months',
+    time: 'About 45 minutes',
+    cost: 'Free · a ladder and a bag',
+    steps: [
+      'Set the ladder on level ground, with someone holding it.',
+      'Scoop the leaves and grit into a bag, starting at a downspout.',
+      'Rinse the gutters with a hose toward the downspouts.',
+      'Check that water runs out of each downspout, away from the house.',
+      'Look for loose brackets or leaks, and note any to fix.',
+    ],
+    safety: 'Move the ladder instead of reaching, and don’t climb onto the roof. If the gutters are two stories up, hire a pro.',
   },
   // Review change: a task for every item on Systems and appliances, all listed on Plan (C11)
   'smoke-test': {

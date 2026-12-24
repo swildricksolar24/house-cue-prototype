@@ -110,6 +110,7 @@ export const itemDetails: Record<string, ItemDetails> = {
     serial: 'ISE-7745-1172',
     history: [
       h('Pro visit: grinding noise', 'Today · Desert Bloom Plumbing · on site · Project'),
+      h('Cleaned with ice and baking soda (DIY)', 'Sep 20, 2026 · Task'),
       h('Jam cleared (DIY)', 'Aug 19, 2025 · hex key · Task'),
       h('Splash guard replaced (DIY)', 'Feb 2, 2024 · $12 · Task'),
     ],

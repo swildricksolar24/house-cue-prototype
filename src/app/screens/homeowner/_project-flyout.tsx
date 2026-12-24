@@ -16,7 +16,7 @@ import { groupTone, tenantJobList, type TenantJob } from './_tenant-jobs';
  * Review change: a project at a glance, in a flyout over the Projects list (shells/Flyout.tsx): how it's going in your
  * agent's words, what needs you, who's doing it, the visit and the money, and what happens next. Only to look: each thing
  * that needs you goes to the tab of its page (_project-page.tsx) where it's done, as the work, payments and sign-off stay
- * there. Yours to do (DIY) with a task of its own opens the task's flyout instead (_projects-table.tsx).
+ * there.
  */
 type Props = { row: TenantJob; nav: GlanceNav; /** Its page, on one of its tabs */ onPage: (tab?: string) => void; onClose: () => void };
 
@@ -44,7 +44,7 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
   const watch = p.selfRun ? undefined : watchOn(p);
   const health = healthOf(p);
   const needs = (watch?.needs ?? []).map((n): Attention => ({ key: n.text, tone: n.go === 'Get Ready' ? 'info' : 'warning', icon: NEED_ICON[n.tab], title: n.text, go: n.go, onGo: () => onPage(n.tab) }));
-  const next = p.diy || p.closed || p.phase < 0 ? [] : planOf(p).filter((m) => m.state !== 'done').slice(0, NEXT_MAX);
+  const next = p.closed || p.phase < 0 ? [] : planOf(p).filter((m) => m.state !== 'done').slice(0, NEXT_MAX);
   const done = p.scope.filter((s) => s.proDone).length;
   const [price, priceSub] = priceOf(p);
   return (
@@ -106,11 +106,11 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
           </div>
         )}
         <dl className="hc-apf-facts">
-          {!p.pro && <Fact label="Vendor" value={p.diy ? 'You' : 'Not chosen yet'} />}
-          {!p.diy && <Fact label="Visit" value={p.visit?.when ?? 'Not booked'} sub={p.visit?.was ? `Was ${p.visit.was}` : /Done|On site/.test(p.visit?.status ?? '') ? undefined : p.visit?.status} />}
-          {!p.diy && <Fact label="Price" value={price} sub={priceSub} />}
+          {!p.pro && <Fact label="Vendor" value="Not chosen yet" />}
+          <Fact label="Visit" value={p.visit?.when ?? 'Not booked'} sub={p.visit?.was ? `Was ${p.visit.was}` : /Done|On site/.test(p.visit?.status ?? '') ? undefined : p.visit?.status} />
+          <Fact label="Price" value={price} sub={priceSub} />
           {(p.needBy || !p.closed) && <Fact label="Finish By" value={p.needBy ? shortDay(p.needBy) : <span className="hc-muted">Not set</span>} />}
-          {p.scope.length > 0 && !p.diy && p.phase >= 2 && <Fact label="Work" value={`${done} of ${p.scope.length} items done`} />}
+          {p.scope.length > 0 && p.phase >= 2 && <Fact label="Work" value={`${done} of ${p.scope.length} items done`} />}
           {p.warranty && <Fact label="Warranty" value={p.warranty.label} sub={`${coverEnded(p) ? 'Ended' : 'Until'} ${p.warranty.until}`} />}
           {p.description && p.description !== p.title && <Fact wide label="What It’s About" value={p.description} />}
         </dl>

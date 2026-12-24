@@ -130,6 +130,8 @@ export function JobsBoard({
     }
     return ids;
   });
+  /** Upkeep tasks marked done: off the list (not a closed project) */
+  const [finished, setFinished] = useState<string[]>([]);
   const [whenNotes, setWhenNotes] = useState<Record<string, string>>({ fan: 'Asked 1 day ago' });
   // Review change: tenants' answers when a job is at Awaiting sign-off (Confirm it's fixed on their side)
   const answers = useRepairAnswers();
@@ -324,10 +326,10 @@ export function JobsBoard({
       case 'overdue':
         return end(
           ask,
-          <Button key="pro" size="small" variant="secondary" onClick={() => { move(id, 'quoting', 'Quotes due in 48 h'); note(`Getting quotes: ${title}`, `Your agent is asking pros near ${property}. Quotes show here as they come in.`); }}>
+          <Button key="pro" size="small" variant="secondary" onClick={() => { move(id, 'quoting', 'Quotes due in 48 h'); note(`Getting quotes: ${title}`, `It’s with your projects now. Your agent is asking pros near ${property}, and quotes show here as they come in.`); }}>
             Hire a pro
           </Button>,
-          <Button key="done" size="small" onClick={() => { move(id, 'done', 'Done today'); note(`Marked done: ${title}`, `${property}. Logged on the property.`); }}>
+          <Button key="done" size="small" onClick={() => { setFinished((list) => [...list, id]); note(`Marked done: ${title}`, `${property}. Logged on the property.`); }}>
             Mark done
           </Button>,
         );
@@ -379,13 +381,13 @@ export function JobsBoard({
       id: t.id,
       property: t.property,
       label: t.title,
-      tag: { tone: 'neutral', title: 'Planned maintenance' },
+      tag: { tone: 'neutral', title: 'Upkeep task' },
       stage: stages[t.id],
-      estimate: 'DIY',
+      estimate: t.cost,
       when: whenNotes[t.id] ?? t.due,
       tenant: t.tenant,
       facts: [
-        ['Type', 'Planned maintenance · DIY'],
+        ['Type', 'Upkeep task'],
         ['Units', t.units],
         ['Due', t.due.replace(/^Due /, '')],
         ['Time', t.time],
@@ -418,7 +420,7 @@ export function JobsBoard({
   const rowsIn = (section: Section) =>
     jobRows
       .filter((r) => (match ? match(r.property) : onePerStatus.has(r.id)))
-      .filter((r) => STAGES[r.stage].section === section)
+      .filter((r) => STAGES[r.stage].section === section && !finished.includes(r.id))
       .sort((a, b) => STAGES[a.stage].order - STAGES[b.stage].order || (parseFloat(b.when) || 0) - (parseFloat(a.when) || 0));
   const selected = open.find((r) => r.id === selectedId) ?? open[0] ?? reports[0];
   const decline = (id: string) => {
@@ -504,12 +506,12 @@ export function JobsBoard({
    * details across the whole row under the job, so they still open right under it and add no column of their own.
    */
   const placeOf = (r: JobRow) => (placeLabel ? placeLabel.cell(r.property) : r.property);
-  const jobColumns = (header: string): DataTableColumn<JobRow>[] => [
+  const jobColumns = (header: string, what: 'Project' | 'Task'): DataTableColumn<JobRow>[] => [
     { key: 'place', label: header, width: '140px', className: 'hc-c86-table__place', filter: true, value: placeOf, render: placeOf },
     // Review change: the job shows as a tag: reports coloured by urgency (URGENCY), maintenance neutral; hover names it
     {
       key: 'project',
-      label: 'Project',
+      label: what,
       width: '172px',
       className: 'hc-c86-table__job',
       value: (r) => r.label,
@@ -591,7 +593,7 @@ export function JobsBoard({
       },
     },
   ];
-  const jobTable = (id: string, label: string, rows: JobRow[]) => (
+  const jobTable = (id: string, label: string, rows: JobRow[], what: 'Project' | 'Task' = 'Project') => (
     <DataTable<JobRow>
       id={id}
       label={label}
@@ -604,7 +606,7 @@ export function JobsBoard({
       searchText={(r) => [r.tag.title, r.tenant, r.estimate, ...r.facts.map(([, v]) => v)].join(' ')}
       wrapClassName="hc-c86-table"
       tableClassName="hc-c86-dt"
-      columns={jobColumns(placeLabel?.header ?? 'Property')}
+      columns={jobColumns(placeLabel?.header ?? 'Property', what)}
     />
   );
 
@@ -715,7 +717,7 @@ export function JobsBoard({
               under it: tenant, urgency, agent triage, estimate, photos, damage flag and the actions; clicking it again
               closes it. One job is open at a time and all start closed. This replaces the details card on the right, so
               the table uses the full width. */}
-          {/* Review change: the jobs in four sections down the page (Awaiting Approval, Active, Upcoming Maintenance, Recently Closed),
+          {/* Review change: the jobs in four sections down the page (Awaiting Approval, Active, Recently Closed, then Upkeep Tasks),
               each the same table with a Status column; Closed starts collapsed */}
           {stateBlock() ??
             SECTIONS.map((sec) => {
@@ -739,7 +741,7 @@ export function JobsBoard({
                     <p className="hc-medium hc-muted hc-c86-section__empty">{sec.empty}</p>
                   ) : (
                     // Review change: the shared DataTable (search, sort, filter, reorder), one per section
-                    jobTable(`jobs-${sec.id}`, `${sec.title.toLowerCase()} projects`, rows)
+                    sec.id === 'planned' ? jobTable('jobs-planned', 'upkeep tasks', rows, 'Task') : jobTable(`jobs-${sec.id}`, `${sec.title.toLowerCase()} projects`, rows)
                   )}
                 </section>
               );
@@ -748,15 +750,26 @@ export function JobsBoard({
   );
   if (embedded) {
     // Review change: on a property's page the jobs are one stacked list (no status section titles), in the Jobs page's
-    // order: Awaiting Approval, Active, Upcoming Maintenance, then Recently Closed
-    const all = SECTIONS.flatMap((sec) => rowsIn(sec.id));
+    // order: Awaiting Approval, Active, then Recently Closed. The landlord's own upkeep is a list of its own under them
+    const all = SECTIONS.filter((sec) => sec.id !== 'planned').flatMap((sec) => rowsIn(sec.id));
+    const upkeep = rowsIn('planned');
     return (
       <div className="hc-c86-embedded">
         {dialogs}
         {stateBlock() ??
           // Review change: one header row at the top of the stacked list; the shared DataTable (search, sort, filter,
           // reorder)
-          (all.length > 0 && jobTable('jobs-property', 'projects', all))}
+          (<>
+            {all.length > 0 && jobTable('jobs-property', 'projects', all)}
+            {upkeep.length > 0 && (
+              <section className="hc-c86-section" aria-labelledby="hc-c86-sec-upkeep">
+                <h2 id="hc-c86-sec-upkeep" className="hc-large-bold hc-c86-queue-title">
+                  Upkeep Tasks <span className="hc-c86-section__count">{upkeep.length}</span>
+                </h2>
+                {jobTable('tasks-property', 'upkeep tasks', upkeep, 'Task')}
+              </section>
+            )}
+          </>)}
       </div>
     );
   }

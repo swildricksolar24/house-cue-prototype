@@ -40,6 +40,7 @@ export type PlanTask = {
 export const sampleTasks: PlanTask[] = ([
   { id: 'dryer-vent', icon: 'dryer', title: 'Clean dryer vent', meta: 'Dryer · Overdue since Nov 1', tag: 'Overdue', tone: 'danger', month: 'November', day: 1, webOnly: true, opens: 'C12' },
   { id: 'hvac-filter', icon: 'hvac-filter', title: 'Replace HVAC filter', meta: 'AC / Heat Pump · Due Nov 28', tag: 'DIY', month: 'November', day: 28, opens: 'C12' },
+  { id: 'gutters', icon: 'roof', title: 'Clean gutters', meta: 'Roof · Due Nov 28', tag: 'DIY', month: 'November', day: 28, opens: 'C12' },
   { id: 'pool-basket', icon: 'pool', title: 'Clean pool pump basket', meta: 'Pool Pump · Due Nov 30', tag: 'DIY', month: 'November', day: 30, opens: 'C12' },
   { id: 'gfci', icon: 'outlet', title: 'Test GFCI outlets', meta: 'Electrical · Due Nov 30', tag: 'Pro', month: 'November', day: 30, opens: 'C12' },
   { id: 'flush-wh', icon: 'water-heater', title: 'Flush water heater', meta: 'Water Heater · Due Dec 3', tag: 'Pro', month: 'December', day: 3, opens: 'C12' },

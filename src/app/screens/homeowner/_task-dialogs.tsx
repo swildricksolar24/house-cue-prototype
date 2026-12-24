@@ -49,6 +49,7 @@ import {
   type LinkKind,
   type TaskLink,
   type Task,
+  type TaskAttachment,
   type TaskPriority,
   type TaskType,
 } from './_tasks';
@@ -579,11 +580,12 @@ export const AGENT_VERB: Record<FollowBy, string> = { Text: 'texts', Call: 'call
 
 /** Review change: `system` starts Appliance or System on that appliance (Add Task on an appliance's Upcoming tab).
  *  Review change (subtasks): `parent` makes it Add Subtask, the same form, starting with the parent's appliance, property,
- *  priority and date */
-export function AddTaskDialog({ fresh, system, parent, onSaved, onCancel }: { fresh: boolean; system?: string; parent?: Task; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
+ *  priority and date. `project` makes it Convert to Task (_convert-project.tsx), filled in from the project and linked to it */
+export type FromProject = { title: string; due: string; priority: TaskPriority; notes: string; attachments: TaskAttachment[]; link: TaskLink; /** What happens to the pro's visit */ note: string };
+export function AddTaskDialog({ fresh, system, parent, project, onSaved, onCancel }: { fresh: boolean; system?: string; parent?: Task; project?: FromProject; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
   const forSystem = system ?? parent?.system;
   const linkables = useLinkables(parent?.id);
-  const linkOptions = linkChoices(linkables);
+  const linkOptions = linkChoices(linkables, project && [project.link]);
   const typeHelp = useExplainer('field-task-type');
   const priorityHelp = useExplainer('field-task-priority');
   const dueHelp = useExplainer('field-due');
@@ -593,12 +595,13 @@ export function AddTaskDialog({ fresh, system, parent, onSaved, onCancel }: { fr
   // Review change (simpler Add Task): the name and when, then details as you need them (taskFields); on an appliance's
   // Upcoming tab that appliance starts in Links
   const forLink = forSystem ? linkOptions.find((l) => l.kind === 'Appliance' && l.title.toLowerCase() === forSystem.toLowerCase()) : undefined;
-  const start = { title: '', type: 'Task', links: forLink ? writeLinks([linkKey(forLink)]) : '', due: (parent && shownDue(parent)) || '', remind: '1d', remindBy: 'In the App', priority: parent?.priority ?? 'Normal', extras: '', repeat: repeatValue(null), waitingOn: '', waitingOther: '', followBy: 'Portal message', followWho: 'Me', about: '', aboutOther: '', alerts: '1w,0d', amount: '', dueFrom: '', property: parent?.property ?? home, who: 'Me', steps: '' };
+  const linked = [forLink, project?.link].filter((l): l is TaskLink => !!l);
+  const start = { title: project?.title ?? '', type: 'Task', links: linked.length ? writeLinks(linked.map(linkKey)) : '', due: (parent && shownDue(parent)) || project?.due || '', remind: '1d', remindBy: 'In the App', priority: parent?.priority ?? project?.priority ?? 'Normal', priorityPicked: project ? '1' : '', extras: project ? JSON.stringify({ notes: project.notes, attachments: project.attachments }) : '', repeat: repeatValue(null), waitingOn: '', waitingOther: '', followBy: 'Portal message', followWho: 'Me', about: '', aboutOther: '', alerts: '1w,0d', amount: '', dueFrom: '', property: parent?.property ?? home, who: 'Me', steps: '' };
   return (
     <FormDialog
-      title={parent ? 'Add Subtask' : 'Add Task'}
-      description={parent && `For ${parent.ref} · ${parent.title}`}
-      submitLabel={parent ? 'Add Subtask' : 'Add Task'}
+      title={parent ? 'Add Subtask' : project ? 'Convert to Task' : 'Add Task'}
+      description={parent ? `For ${parent.ref} · ${parent.title}` : project && `For doing “${project.title}” yourself. ${project.note}`.trim()}
+      submitLabel={parent ? 'Add Subtask' : project ? 'Convert to Task' : 'Add Task'}
       width="wide"
       sections={parent ? SUBTASK_SECTIONS : TASK_SECTIONS}
       sectionsLayout="cards"
@@ -614,7 +617,7 @@ export function AddTaskDialog({ fresh, system, parent, onSaved, onCancel }: { fr
         const made: Parameters<typeof addTask>[1] = {
           title: v.title,
           type,
-          source: 'Added by you',
+          source: project ? 'From a project' : 'Added by you',
           system,
           icon: system ? iconForSystem(system, fresh) : 'wrench',
           due: v.due || null,

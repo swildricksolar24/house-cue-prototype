@@ -23,7 +23,7 @@ import { utilityPaths } from '../../shells/navPaths';
 import { PRO_INFO } from './_property-alerts-vendors';
 import { emergencyRow } from './_tenant-emergency';
 import { jobIconKind, TaskIcon } from './_task-icon';
-import { endedOn, groupTone, OWNER_DIY_JOBS, OWNER_PAST_JOBS, ownerWording, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
+import { endedOn, groupTone, OWNER_PAST_JOBS, ownerWording, TENANT_GROUPS, tenantGroup, tenantJobList, type TenantGroup, type TenantJob } from './_tenant-jobs';
 import './C40-my-jobs.css';
 
 /**
@@ -55,7 +55,7 @@ export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: Ten
   useRepairAnswers();
   const emergency = useTenantEmergency();
   // Review change: the homeowner's saved jobs (New job: drafts, finding pros, visit booked) come first, all of them
-  const { jobs: ownerJobs, done: doneTasks } = useOwnerJobs();
+  const { jobs: ownerJobs } = useOwnerJobs();
   // Review change: the new homeowner sees only the jobs they start, none of the sample ones
   const freshOwner = useNewUser() === 'homeowner' && owner;
   const savedRows = owner ? ownerJobs.filter((j) => j.stage === 'booked').map((j) => ownerJobRow(j, from)) : [];
@@ -69,23 +69,15 @@ export function useListedJobs(owner: boolean, from: 'jobs' | 'home', groups: Ten
   const list: TenantJob[] = [...(emergency ? [emergencyRow(emergency)] : []), ...(freshOwner ? [] : tenantJobList(persona))].map((j) =>
     owner ? withEditedTitle(ownerWording(j), edits) : j,
   );
-  // Review change: the homeowner's own DIY jobs (never on the tenant's lists)
-  // Review change: a DIY job whose Plan task was marked done this visit is listed as done
-  if (owner && !freshOwner)
-    list.push(
-      ...OWNER_DIY_JOBS.map((j): TenantJob =>
-        j.diy?.task && doneTasks.includes(j.diy.task) ? { ...j, status: 'Done by you', tone: 'success', kind: 'closed', next: 'Done today', when: 'Today' } : j,
-      ),
-      // Review change: the homeowner's older job history (Home still shows two per status, so only Past jobs gets more)
-      ...OWNER_PAST_JOBS,
-    );
+  // Review change: the homeowner's older job history (Home still shows two per status, so only Past jobs gets more)
+  if (owner && !freshOwner) list.push(...OWNER_PAST_JOBS);
   const order = TENANT_GROUPS.map((g) => g.key);
   // Review change: two jobs per status (the first two of each), so each status has a second example
   // Review change: a paged list (My jobs' Past jobs) shows them all
   // Review change (project page): each row as you left its project this visit (booked, signed off, declined …)
   const sampleJobs = tenantJobList(persona);
   const shown = owner ? list.filter((j) => !isQuoteRecord(j.id, sampleJobs, projectStates[j.id])).map((j) => applyProjectState(j, projectStates[j.id])) : list;
-  const perStatus = [...savedRows, ...quoteRows].map((j) => withEditedTitle(applyProjectState(j, projectStates[j.id]), edits)).concat(pageSize ? shown : shown.filter((j, i) => shown.slice(0, i).filter((x) => x.status === j.status && !x.diy?.task === !j.diy?.task).length < 2));
+  const perStatus = [...savedRows, ...quoteRows].map((j) => withEditedTitle(applyProjectState(j, projectStates[j.id]), edits)).concat(pageSize ? shown : shown.filter((j, i) => shown.slice(0, i).filter((x) => x.status === j.status).length < 2));
   const savedIds = new Set([...savedRows, ...quoteRows].map((j) => j.id));
   // Review change: the homeowner's saved jobs sit at the top, newest first, then the rest by group
   const saved = (j: TenantJob) => (savedIds.has(j.id) ? 0 : 1);
@@ -111,7 +103,7 @@ export const vendorLine = (name?: string) => {
   return info ? [info.trade, info.rating ? `★ ${info.rating}` : null, info.phone].filter(Boolean).join(' · ') : null;
 };
 
-/** Opens a job from a list: its project page, its task, or the emergency. `extra` goes on the project page's address */
+/** Opens a job from a list: its project page, or the emergency. `extra` goes on the project page's address */
 export function useOpenJob(from: 'jobs' | 'home', extra = '') {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -122,10 +114,7 @@ export function useOpenJob(from: 'jobs' | 'home', extra = '') {
         navigate(inProperty && j.href.startsWith(screenPath('C18')) ? j.href.replace(/([?&])from=jobs\b/, '$1from=property') : j.href)
       : j.id === 'emergency'
       ? navigate(utilityPaths.emergency)
-      : // Review change: a DIY job still to do opens its Plan task page (C12), with Mark done and the DIY coach
-        j.diy?.task
-        ? navigate(`${screenPath('C12')}?task=${j.diy.task}&from=${from}`)
-        : // Review change (project page): on a property's Projects tab the project stays in that property (its menu and
+      : // Review change (project page): on a property's Projects tab the project stays in that property (its menu and
           // breadcrumb)
           navigate(`${screenPath('C18')}?job=${encodeURIComponent(j.id)}&from=${inProperty ? 'property' : from}${extra}`);
 }

@@ -64,7 +64,6 @@ export const TENANT_JOB_DETAILS: Record<string, TenantJobDetails> = {
   'smoke-test': { description: 'Yearly smoke alarm test (set by your landlord)', room: 'Whole unit', category: 'Electrical', attachments: 'None', reported: 'Planned by your landlord' },
   pest: { description: 'Quarterly pest treatment (set by your landlord)', room: 'Whole unit', category: 'Pest control', attachments: 'None', reported: 'Planned by your landlord' },
   'ra-dryer-vent': { description: 'Dryer vent cleaning (set by your landlord)', room: 'Laundry · dryer', category: 'Appliances', attachments: 'None', reported: 'Planned by your landlord' },
-  'gutters-roosevelt': { description: 'Gutter cleaning before winter rains (building-wide)', room: 'Outside · gutters', category: 'Upkeep', attachments: 'None', reported: 'Planned by your landlord' },
   'bath-fan': {
     description: 'Bathroom fan is loud and rattles',
     room: 'Bathroom · fan',
@@ -96,7 +95,6 @@ export const TENANT_JOB_DETAILS: Record<string, TenantJobDetails> = {
 
   // Marvin Berry · 812 S 4th Ave
   'water-heater': { description: 'No hot water; the water heater pilot light is out', room: 'Garage · water heater', category: 'Plumbing', attachments: '2 photos', reported: 'Yesterday' },
-  'ac-filter-fourth': { description: 'AC filter replacement (routine upkeep)', room: 'Hallway · return vent', category: 'HVAC', attachments: 'None', reported: 'Planned by your landlord' },
   '4th-hvac-tuneup': { description: 'Annual HVAC tune-up before winter', room: 'Whole home · HVAC', category: 'HVAC', attachments: 'None', reported: 'Planned by your landlord' },
   '4th-water-heater-flush': { description: 'Water heater flush (yearly upkeep)', room: 'Garage · water heater', category: 'Plumbing', attachments: 'None', reported: 'Planned by your landlord' },
   '4th-termite': { description: 'Termite inspection (yearly)', room: 'Whole home', category: 'Pest control', attachments: 'None', reported: 'Planned by your landlord' },
@@ -121,7 +119,6 @@ export const TENANT_JOB_DETAILS: Record<string, TenantJobDetails> = {
   '4th-roof-inspection': { description: 'Roof inspection after monsoon season', room: 'Roof', category: 'Roofing', attachments: 'None', reported: 'Planned by your landlord' },
 
   // Review change: the second job for each status (Clara)
-  'ra-furnace-filter': { description: 'Furnace filter replacement (routine upkeep)', room: 'Hallway · return vent', category: 'HVAC', attachments: 'None', reported: 'Planned by your landlord' },
   'ra-disposal': {
     description: 'Garbage disposal hums but doesn’t spin',
     room: 'Kitchen · disposal',
@@ -152,7 +149,6 @@ export const TENANT_JOB_DETAILS: Record<string, TenantJobDetails> = {
 
   // Review change: the second job for each status (Marvin)
   '4th-smoke-detector': { description: 'Bedroom smoke detector is past its replace-by date', room: 'Bedroom · smoke detector', category: 'Electrical', attachments: '1 photo', reported: 'Nov 21' },
-  '4th-dryer-vent': { description: 'Dryer vent cleaning (routine upkeep)', room: 'Laundry · dryer', category: 'Appliances', attachments: 'None', reported: 'Planned by your landlord' },
   '4th-cabinet-hinge': { description: 'Kitchen cabinet door hangs off one hinge', room: 'Kitchen · cabinet', category: 'Handyman', attachments: '1 photo', reported: 'Nov 25' },
   '4th-tile': { description: 'A bathroom floor tile cracked near the tub', room: 'Bathroom · floor', category: 'Handyman', attachments: '2 photos', reported: 'Yesterday' },
   '4th-fence': {

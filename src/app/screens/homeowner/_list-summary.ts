@@ -110,7 +110,7 @@ export function quoteSummaryGroups(rows: QuoteRow[]): SummaryGroup<QuoteRow>[] {
 
 /** What a project needs from you, if anything: check the work, book again, a change order, a visit time, a problem */
 const needsYou = (p: Project) =>
-  !p.closed && !p.diy && (['sign-off', 'needs-access', 'disputed', 'overdue'].includes(p.stage) || !!p.mine.late || p.changeOrders.some((c) => c.status === 'Waiting on you') || (p.added && p.stage === 'scheduled' && !p.visit));
+  !p.closed && (['sign-off', 'needs-access', 'disputed'].includes(p.stage) || !!p.mine.late || p.changeOrders.some((c) => c.status === 'Waiting on you') || (p.added && p.stage === 'scheduled' && !p.visit));
 
 /** "Thu Nov 20, 8–10 AM" → its day and its time */
 const splitVisit = (when: string): [string, string] => {

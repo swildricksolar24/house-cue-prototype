@@ -24,7 +24,7 @@ import { dateRanges } from '../../dateRanges';
 import { RecordCell, RecordRow, recordTable, TwoLines } from './_record-table';
 import { jobIconKind, type TaskIconKind } from './_task-icon';
 import { addDays, PRIORITY_RANK, toDate, TODAY, type TaskPriority } from './_tasks';
-import { OWNER_DIY_JOBS, tenantJobList } from './_tenant-jobs';
+import { tenantJobList } from './_tenant-jobs';
 import './_quotes.css';
 
 /**
@@ -99,7 +99,7 @@ export function useQuoteRows(): QuoteRow[] {
   const { jobs: saved } = useOwnerJobs();
   const fresh = useNewUser() === 'homeowner';
   const list = tenantJobList(persona);
-  const ids = [...saved.filter((j) => j.stage !== 'draft').map((j) => j.id), ...(fresh ? [] : [...QUOTE_REQUESTS.map((r) => r.id), ...list.filter((j) => !OWNER_DIY_JOBS.some((d) => d.id === j.id)).map((j) => j.id)])];
+  const ids = [...saved.filter((j) => j.stage !== 'draft').map((j) => j.id), ...(fresh ? [] : [...QUOTE_REQUESTS.map((r) => r.id), ...list.map((j) => j.id)])];
   const rows = [...new Set(ids)].flatMap((id): QuoteRow[] => {
     const base = findProjectBase(id, list);
     if (!base) return [];

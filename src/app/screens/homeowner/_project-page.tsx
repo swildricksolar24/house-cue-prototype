@@ -18,7 +18,7 @@ import { useQuestionsChanged } from '../../questions/store';
 import { AgreedAnswers } from './_quote-questions';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useNewUser } from '../../prototype/newUser';
-import { openRequestQuotes } from '../../prototype/requestQuotes';
+import { screenPath } from '../../prototype/journeys';
 import { getOwnerJob, saveBookedJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useTenantInvite } from '../../prototype/tenantInvite';
@@ -52,7 +52,6 @@ import {
   withEdit,
   type ActionRow,
   type Next,
-  type StripItem,
 } from './_project-parts';
 import { withLog, withUpdate } from './_project-state';
 import {
@@ -80,9 +79,10 @@ import {
 import { AgentCheck, ChangeCard, FixCard, PriceCard, RightCard } from './_project-work';
 import { requestKinds } from './_request-quotes';
 import { bestVendors } from './_vendor-picker';
+import { canBecomeTask, ConvertProjectDialog } from './_convert-project';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { AttachmentsEditor } from './_task-attachments';
-import { useTasks } from './_tasks';
+import { setTaskOff, useTasks } from './_tasks';
 import './C79-portfolio-dashboard.css';
 
 /*
@@ -95,22 +95,24 @@ import './C79-portfolio-dashboard.css';
  * charges; then sign off), Payments (the price so far, where your money is, the invoice), Updates (everything said and done,
  * word for word), Conversations and Documents (photos before, during and after; the quote, invoice, receipt, warranty).
  * Your agent watches it (_project-watch.ts, its cards in _project-agent.tsx and _project-work.tsx) and leads Overview with
- * its update. The pro moves the work along from their job page (vendor/_pro-live-work.tsx), or the helper menu does. A project booked directly (Book Again, a service plan, DIY) has no quote. If the vendor
- * falls through, Pick Another Vendor reopens the quote. Opened from a property (from=property) it stays in that property.
+ * its update. The pro moves the work along from their job page (vendor/_pro-live-work.tsx), or the helper menu does. A project booked directly (Book Again, a service plan) has no quote. If the vendor
+ * falls through, Pick Another Vendor reopens the quote. A project always has a pro: to do the work yourself, Convert to Task
+ * (_convert-project.tsx) cancels the visit and closes it. Opened from a property (from=property) it stays in that property.
  */
 
 /* ---------------- The page ---------------- */
 
 const WANTS = ['Come Back and Fix It', 'Money Back for That Part', 'Someone Else to Finish It'];
 
-type Dialog = null | 'edit' | 'deadline' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again' | 'say' | 'goals' | 'access' | 'back' | 'agent-feedback';
+type Dialog = null | 'edit' | 'deadline' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again' | 'say' | 'goals' | 'access' | 'back' | 'agent-feedback' | 'convert';
 
 export function ProjectPage({ project: raw }: { project: Project }) {
   const { device } = usePrototype();
   const mobile = device === 'mobile';
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const taskTitle = useTasks().all.find((t) => t.id === params.get('task'))?.title;
+  const { all: tasks } = useTasks();
+  const taskTitle = tasks.find((t) => t.id === params.get('task'))?.title;
   const origin = recordOrigin(params, taskTitle, false);
   const fresh = useNewUser() === 'homeowner';
   useMessagesChanged();
@@ -223,21 +225,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
 
   /* ---- What's next: the one thing to do now ---- */
   const next: Next = (() => {
-    if (p.diy)
-      return p.closed
-        ? { icon: 'tasks', tone: 'done', title: 'You did this one yourself', body: p.description, second: p.mine.didIt ? { label: 'Not Done Yet', onClick: () => (set((s) => ({ ...s, didIt: undefined })), setToast('')) } : undefined }
-        : {
-            icon: 'tasks',
-            tone: p.stage === 'overdue' ? 'action' : 'wait',
-            title: 'You’re doing this one yourself',
-            body: <>{p.next}. {p.scope.length ? 'Tick off the steps as you go, or hire a pro to do it.' : 'Mark it done when you’ve finished, or hire a pro to do it.'}</>,
-            main: { label: 'Mark Done', onClick: () => (set((s) => ({ ...s, didIt: true })), say('Done. Nice work.')) },
-            second: { label: 'Hire a Pro', onClick: () => openRequestQuotes(`title=${encodeURIComponent(p.title)}&describe=${encodeURIComponent(p.description)}`) },
-          };
     switch (p.stage) {
       case 'scheduled':
-      case 'planned':
-      case 'overdue':
         // Added with a vendor you'd picked, its visit not set yet
         if (p.added && !p.visit)
           return {
@@ -315,7 +304,19 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         };
       // Cancelled (or declined): pick another vendor from its quote, or bring it back
       default: {
-        const back = { label: p.mine.cancelled ? 'Undo Cancel' : 'Reopen', onClick: () => set((s) => ({ ...s, declined: false, reopened: true, cancelled: false })) };
+        const back = { label: p.mine.cancelled ? 'Undo Cancel' : 'Reopen', onClick: () => set((s) => ({ ...s, declined: false, reopened: true, cancelled: false, toTask: undefined })) };
+        if (p.mine.toTask) {
+          // A task made for it is turned off again; one it came from stays on your list, with the pro on it
+          const made = tasks.find((t) => t.id === p.mine.toTask && t.source === 'From a project');
+          return {
+            icon: 'tasks',
+            tone: 'done',
+            title: 'This is a task now, yours to do',
+            body: <>{p.pro?.name ?? 'The pro'}’s visit is cancelled{p.outside || !p.price ? '' : ' and the hold on your card is released'}. The work is on your Tasks list.</>,
+            main: { label: 'See the Task', onClick: () => navigate(`${screenPath('C12')}?task=${encodeURIComponent(p.mine.toTask!)}${from === 'property' ? '&from=property' : ''}`) },
+            second: { label: 'Bring Back the Project', onClick: () => (made && setTaskOff(fresh, made, true), back.onClick(), say(`The project is back${made ? `, and task ${made.ref} is turned off` : ''}.`)) },
+          };
+        }
         return {
           icon: 'close',
           tone: 'done',
@@ -341,16 +342,16 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     <Strip
       mobile={mobile}
       items={[
-        ['schedule', 'Stage', p.phase < 0 ? (p.mine.cancelled ? 'Cancelled' : 'Declined') : p.diy ? p.status : phaseLabel(p, at), p.phase < 0 || p.diy ? undefined : `Step ${at + 1} of ${PHASES.length}`],
-        ['account', 'Pro', p.pro?.name ?? (p.diy ? 'You' : 'Not chosen yet'), p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
-        p.diy ? ['calendar', p.closed ? 'Done' : 'Due', p.next.replace(/^(Due|Was due|Done) /, '').replace(/^t/, 'T')] : ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
-        ...(p.diy ? [] : [['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.outside ? 'You pay them directly' : p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined] as StripItem]),
+        ['schedule', 'Stage', p.phase < 0 ? (p.mine.cancelled ? 'Cancelled' : 'Declined') : phaseLabel(p, at), p.phase < 0 ? undefined : `Step ${at + 1} of ${PHASES.length}`],
+        ['account', 'Pro', p.pro?.name ?? 'Not chosen yet', p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
+        ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
+        ['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.outside ? 'You pay them directly' : p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined],
         // The quote's deadline carries over, and can still change
-        ...(p.diy && !p.needBy ? [] : [(p.needBy || !p.closed ? ['flag', 'Deadline', p.needBy ? shortDay(p.needBy) : 'Not set', p.priority === 'High' ? 'High priority' : undefined, p.closed ? undefined : { label: p.needBy ? 'Change the deadline' : 'Add a deadline', onClick: () => setDialog('deadline') }] : ['clock', p.added ? 'Added' : 'Reported', p.reported]) as StripItem]),
+        p.needBy || !p.closed ? ['flag', 'Deadline', p.needBy ? shortDay(p.needBy) : 'Not set', p.priority === 'High' ? 'High priority' : undefined, p.closed ? undefined : { label: p.needBy ? 'Change the deadline' : 'Add a deadline', onClick: () => setDialog('deadline') }] : ['clock', p.added ? 'Added' : 'Reported', p.reported],
       ]}
     />
   );
-  const stepper = at >= 0 && !p.diy && (
+  const stepper = at >= 0 && (
     <Steps
       mobile={mobile}
       label="Where this project is"
@@ -452,7 +453,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           </div>
         </>
       ) : (
-        <p className="hc-medium hc-muted">{p.diy && p.closed ? 'You did this one, no pro needed.' : p.diy ? 'You’re doing this one. If it turns out to be more than you want to take on, get quotes from pros.' : 'No pro on this one.'}</p>
+        <p className="hc-medium hc-muted">No pro on this one.</p>
       )}
     </Card>
   );
@@ -465,7 +466,6 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       <span className="hc-small hc-muted">{label}</span>
     </div>
   );
-  const stepsDone = p.closed ? p.scope.length : verifiedCount;
   const workSummary = p.scope.length > 0 && (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-work-sum">
       <div className="hc-proj-card-head">
@@ -476,11 +476,11 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           See the Work
         </Button>
       </div>
-      {p.diy ? progress(stepsDone, p.scope.length, `${stepsDone} of ${p.scope.length} steps done`) : progress(verifiedCount, p.scope.length, `${doneCount} of ${p.scope.length} done by the pro · ${verifiedCount} verified by you${flagCount ? ` · ${flagCount} flagged` : ''}`)}
+      {progress(verifiedCount, p.scope.length, `${doneCount} of ${p.scope.length} done by the pro · ${verifiedCount} verified by you${flagCount ? ` · ${flagCount} flagged` : ''}`)}
       <ul className="hc-proj-mini-list">
         {p.scope.map((s) => (
           <li key={s.id} className="hc-small">
-            <ScopeMark s={s} verified={verifiedIds.has(s.id) || (p.diy && p.closed)} flagged={!!flags[s.id]} own={p.diy} />
+            <ScopeMark s={s} verified={verifiedIds.has(s.id)} flagged={!!flags[s.id]} />
             {s.text}
           </li>
         ))}
@@ -492,7 +492,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     : p.added && !p.price
       ? 'No price yet. Add it with Edit Project once you’ve agreed one; it’s held on your card and paid only when you sign off.'
       : 'Nothing is charged yet. The price is held on your card when a visit is booked, and paid only after you check the work and sign off.';
-  const moneySummary = !p.diy && (
+  const moneySummary = (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-money-sum">
       <div className="hc-proj-card-head">
         <ExplainedTitle k="project-money">
@@ -545,12 +545,14 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     // One who isn't on HouseCue can't say so themselves
     ...(underWay(p) && p.outside && p.visit ? [{ label: 'Mark the Work Done', icon: 'check' as IconName, onClick: () => (record(p, { by: 'you', title: 'Marked the work done' }, (s) => ({ ...s, work: { started: true, finished: true }, signedOff: true })), say('Done. Rate them while it’s fresh.'), setDialog('rate')) }] : []),
     ...(underWay(p) && p.pro && !p.selfRun ? [{ label: 'Set Goals', icon: 'flag' as IconName, onClick: () => setDialog('goals') }] : []),
-    ...(!p.diy && p.scope.length && p.phase >= 3 ? [{ label: 'Check the Work', icon: 'checklist' as IconName, onClick: () => goTab('work') }] : []),
+    ...(p.scope.length && p.phase >= 3 ? [{ label: 'Check the Work', icon: 'checklist' as IconName, onClick: () => goTab('work') }] : []),
     { label: 'Add Photos or Files', icon: 'document' as IconName, onClick: () => goTab('documents') },
     ...(!p.closed ? [{ label: 'Edit Project', icon: 'edit' as IconName, onClick: () => setDialog('edit') }] : []),
     ...(myReview ? [{ label: 'See or Edit Your Review', icon: 'star' as IconName, onClick: () => setDialog('rate') }] : []),
     ...(p.stage === 'done' && p.pro ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => setDialog('again') }] : []),
-    ...(!p.closed && !p.diy && p.phase === 2 ? [{ label: p.added ? 'Cancel the Project' : 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
+    // To do it yourself: a project always has a pro
+    ...(canBecomeTask(p) ? [{ label: 'Convert to Task…', icon: 'checklist' as IconName, onClick: () => setDialog('convert') }] : []),
+    ...(!p.closed && p.phase === 2 ? [{ label: p.added ? 'Cancel the Project' : 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
   ];
   const actionsCard = <ActionsCard main={mobile ? undefined : next.main} rows={actionRows.filter((r) => !(next.main?.label === 'Message the Pro' && r.icon === 'chat') && !(next.main?.label === 'Check the Work' && r.label === 'Check the Work'))} />;
 
@@ -605,36 +607,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       )}
       {/* One waiting on you comes before the checklist */}
       {change && changes}
-      {p.diy && p.scope.length > 0 ? (
-        <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-check">
-          <h2 id="hc-proj-check" className="hc-large-bold">
-            Your Steps
-          </h2>
-          {progress(stepsDone, p.scope.length, `${stepsDone} of ${p.scope.length} steps done`)}
-          <ol className="hc-proj-checklist">
-            {p.scope.map((s, i) => {
-              const ok = verifiedIds.has(s.id) || p.closed;
-              return (
-                <li key={s.id} className={`hc-proj-item${ok ? ' hc-proj-item--ok' : ''}`}>
-                  <ScopeMark s={s} verified={ok} flagged={false} own large />
-                  <div className="hc-proj-item__text">
-                    <p className="hc-medium-semibold">
-                      {i + 1}. {s.text}
-                    </p>
-                  </div>
-                  {!p.closed && (
-                    <div className="hc-proj-item__actions">
-                      <Button variant={ok ? 'tertiary' : 'secondary'} size="small" leadingIcon={ok ? undefined : 'check'} aria-label={`${ok ? 'Undo' : 'Done'}: ${s.text}`} onClick={() => set((st) => ({ ...st, verified: ok ? (st.verified ?? []).filter((x) => x !== s.id) : [...(st.verified ?? []), s.id] }))}>
-                        {ok ? 'Undo' : 'Done'}
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </Card>
-      ) : p.scope.length > 0 ? (
+      {p.scope.length > 0 ? (
         <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-check">
           <div className="hc-proj-card-head">
             <ExplainedTitle k="project-checklist">
@@ -722,10 +695,10 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         </Card>
       ) : (
         <Card padding="large">
-          <p className="hc-medium hc-muted">{p.diy ? 'You’re doing this one, so there’s no pro checklist.' : 'There’s no checklist for this one.'}</p>
+          <p className="hc-medium hc-muted">There’s no checklist for this one.</p>
         </Card>
       )}
-      {!p.diy && p.pro && p.phase >= 0 && <RightCard p={p} padding={mobile ? 'medium' : 'large'} />}
+      {p.pro && p.phase >= 0 && <RightCard p={p} padding={mobile ? 'medium' : 'large'} />}
       {!change && changes}
       {p.visit && (
         <Card padding={mobile ? 'medium' : 'large'} gap={2} aria-labelledby="hc-proj-visits">
@@ -954,10 +927,10 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const tabs: PageTab[] = [
     { id: 'overview', label: 'Overview', content: overview },
     ...(p.pro && p.phase >= 0 ? [{ id: 'plan', label: 'Plan', count: readyLeft || undefined, content: planTab }] : []),
-    { id: 'work', label: 'Work', count: p.scope.length ? `${p.diy ? stepsDone : verifiedCount}/${p.scope.length}` : undefined, content: workTab },
-    ...(!p.diy ? [{ id: 'payments', label: 'Payments', content: paymentsTab }] : []),
-    { id: 'updates', label: p.diy ? 'History' : 'Updates', content: updatesTab },
-    ...(!p.diy ? [{ id: 'conversations', label: 'Conversations', count: convos.length || undefined, content: convoTab }] : []),
+    { id: 'work', label: 'Work', count: p.scope.length ? `${verifiedCount}/${p.scope.length}` : undefined, content: workTab },
+    { id: 'payments', label: 'Payments', content: paymentsTab },
+    { id: 'updates', label: 'Updates', content: updatesTab },
+    { id: 'conversations', label: 'Conversations', count: convos.length || undefined, content: convoTab },
     { id: 'documents', label: 'Documents', count: p.files.length + p.photos.length || undefined, content: docsTab },
   ];
   const tabsEl = <PageTabs tabs={tabs} label="Project sections" />;
@@ -1019,6 +992,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             onCancel={close}
           />
         );
+      case 'convert':
+        return <ConvertProjectDialog p={p} fresh={fresh} onDone={(ref) => (close(), say(`Converted to task ${ref}.`), window.scrollTo(0, 0))} onCancel={close} />;
       case 'reschedule':
         return (
           <FormDialog
@@ -1156,11 +1131,11 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     }
   })();
 
-  // The Projects list's order, only the ones with a project page: not the emergency, or a DIY one that's a task. Not when it
+  // The Projects list's order, only the ones with a project page: not the emergency. Not when it
   // was opened from a task: that's one project, not the list
   const { persona } = useTenantInvite();
   const samples = tenantJobList(persona);
-  const listed = useAllProjects().filter((j) => !j.diy?.task && findProjectBase(j.id, samples));
+  const listed = useAllProjects().filter((j) => findProjectBase(j.id, samples));
   const switcher = params.get('from') !== 'plan' && (
     <RecordSteps
       noun="project"
@@ -1217,9 +1192,9 @@ export function ProjectPage({ project: raw }: { project: Project }) {
 }
 
 /** A checklist item's mark: empty (to do), the pro's tick (done, not checked), your tick (verified) or a flag */
-function ScopeMark({ s, verified, flagged, large, own }: { s: ScopeItem; verified: boolean; flagged: boolean; large?: boolean; /** Your own step, not a pro's */ own?: boolean }) {
+function ScopeMark({ s, verified, flagged, large }: { s: ScopeItem; verified: boolean; flagged: boolean; large?: boolean }) {
   const state = flagged ? 'flag' : verified ? 'ok' : s.proDone ? 'done' : 'todo';
-  const label = { flag: 'Flagged', ok: own ? 'Done' : 'Verified', done: 'Done by the pro, not verified', todo: 'Not done yet' }[state];
+  const label = { flag: 'Flagged', ok: 'Verified', done: 'Done by the pro, not verified', todo: 'Not done yet' }[state];
   return (
     <span className={`hc-proj-mark hc-proj-mark--${state}${large ? ' hc-proj-mark--large' : ''}`} role="img" aria-label={label} title={label}>
       {state === 'ok' && <Icon name="check" size={16} />}

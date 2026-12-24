@@ -2,17 +2,15 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DataTable, TableActionsRow, type DataTableColumn } from '../../../components/DataTable/DataTable';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { screenPath } from '../../prototype/journeys';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { buildProject, findProjectBase, useProjectStates } from './_project-data';
 import { useProjectEdits } from './_project-edits';
 import { projectPath, withEdit } from './_project-parts';
 import { glanceNav } from './_glance';
 import { ProjectFlyout } from './_project-flyout';
-import { TaskFlyout } from './_task-flyout';
 import { RecordCell, RecordRow, recordTable, TwoLines } from './_record-table';
 import { jobIconKind } from './_task-icon';
-import { PRIORITY_RANK, TODAY, useTasks, type TaskPriority } from './_tasks';
+import { PRIORITY_RANK, TODAY, type TaskPriority } from './_tasks';
 import { healthOf, type Health } from './_project-watch';
 import { endedOn, groupTone, tenantGroup, tenantJobList, type TenantJob } from './_tenant-jobs';
 import { useAllProjects, useOpenJob, vendorLine } from './_tenant-jobs-list';
@@ -55,19 +53,15 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
   const { persona } = useTenantInvite();
   const states = useProjectStates();
   const edits = useProjectEdits();
-  const { all: tasks } = useTasks();
   const openJob = useOpenJob('jobs');
   const navigate = useNavigate();
   const from = useSearchParams()[0].get('tab') === 'jobs' ? 'property' : 'jobs';
-  // Review change: a project opens in a flyout over the list (_project-flyout.tsx), one you do yourself that's a task in
-  // the task's (`task`: a subtask opened there); its arrows go through the ones found. An emergency opens its page
-  const [fly, setFly] = useState<{ id: string; task?: string } | null>(null);
+  // Review change: a project opens in a flyout over the list (_project-flyout.tsx); its arrows go through the ones found.
+  // An emergency opens its page
+  const [flyId, setFlyId] = useState<string | null>(null);
   const [shownIds, setShownIds] = useState<string[]>([]);
   const samples = tenantJobList(persona);
   const all = listed.map((j): Row => {
-    // A DIY one still to do is a task (it opens its task page), so it has the task's number
-    const task = j.diy?.task ? tasks.find((t) => t.id === j.diy!.task) : undefined;
-    if (task) return { ...j, ref: task.ref, about: task.system || 'Task', priority: task.priority };
     const base = findProjectBase(j.id, samples);
     const p = base && withEdit(buildProject(base, states[j.id] ?? {}), edits[j.id]);
     return { ...j, ref: p?.ref ?? '', about: p?.category ?? (j.id === 'emergency' ? 'Emergency' : ''), priority: p?.priority, health: p && healthOf(p) };
@@ -79,18 +73,16 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
   const icon = (r: Row) => r.icon ?? jobIconKind(r.title);
   const pill = (r: Row) => <StatusPill label={r.status} tone={groupTone(r)} />;
 
-  const open = (r: Row) => (r.id === 'emergency' ? openJob(r) : setFly({ id: r.id }));
-  const flyRow = fly && all.find((r) => r.id === fly.id);
-  const nav = fly && glanceNav('project', fly.id, shownIds, (id) => setFly({ id }));
-  const close = () => setFly(null);
-  // Its page is under Tasks, or the property it was opened on
-  const taskCarry = from === 'property' ? '&from=property' : '';
-  const flyout =
-    flyRow && nav && (flyRow.diy?.task && !flyRow.href ? (
-      <TaskFlyout id={fly.task ?? flyRow.diy.task} nav={nav} carry={taskCarry} onOpen={(task) => setFly({ ...fly, task })} onPage={(id) => navigate(`${screenPath('C12')}?task=${id}${taskCarry}`)} onClose={close} />
-    ) : (
-      <ProjectFlyout row={flyRow} nav={nav} onPage={(tab) => (tab ? navigate(`${projectPath(flyRow.id, from)}&tab=${tab}`) : openJob(flyRow))} onClose={close} />
-    ));
+  const open = (r: Row) => (r.id === 'emergency' ? openJob(r) : setFlyId(r.id));
+  const flyRow = flyId && all.find((r) => r.id === flyId);
+  const flyout = flyRow && (
+    <ProjectFlyout
+      row={flyRow}
+      nav={glanceNav('project', flyId, shownIds, setFlyId)}
+      onPage={(tab) => (tab ? navigate(`${projectPath(flyRow.id, from)}&tab=${tab}`) : openJob(flyRow))}
+      onClose={() => setFlyId(null)}
+    />
+  );
 
   const columns: DataTableColumn<Row>[] = [
     {

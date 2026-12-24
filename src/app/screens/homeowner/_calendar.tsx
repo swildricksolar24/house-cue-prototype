@@ -68,8 +68,7 @@ export function useBookedVisits(): BookedVisit[] {
 
 /**
  * Review change: Calendar (homeowner web menu, after Messages; C95 ?all=calendar): everything with a day, in one place:
- * the Plan's tasks (C11 usePlanTasks), projects with a date (_tenant-jobs-list.tsx useListedJobs; a DIY job that's a
- * Plan task shows once, as the task), follow-ups with pros and reminders (sample). One calendar, by Day (with visits at
+ * the Plan's tasks (C11 usePlanTasks), projects with a date (_tenant-jobs-list.tsx useListedJobs), follow-ups with pros and reminders (sample). One calendar, by Day (with visits at
  * their hours), Week, 2 Weeks or Month (_month-calendar.tsx); a Calendar switch off (?view=list) lists them all instead. One
  * search, Filter (Type, Status) and Sort cover both. Each item opens its page.
  */
@@ -98,7 +97,7 @@ export function CalendarPage() {
       }),
     );
   const projectItems = jobs
-    .filter((j) => !j.diy?.task && !tasks.some((t) => t.id === j.id))
+    .filter((j) => !tasks.some((t) => t.id === j.id))
     .flatMap((j): CalItem[] => {
       const date = projectDate(j);
       if (!date) return [];

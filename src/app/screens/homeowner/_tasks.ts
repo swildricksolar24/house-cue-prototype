@@ -356,8 +356,8 @@ const SAMPLE_PROJECTS: TaskLink[] = [
 /** Review change (quotes and projects are separate): a sample quote request as a link; a project once you've chosen */
 const requestLink = (id: string): TaskLink => {
   const r = QUOTE_REQUESTS.find((x) => x.id === id)!;
-  const { chosen, booked } = getProjectState(id);
-  if (chosen) return { kind: 'Project', id, ref: projectRefOf(id), title: r.title, detail: `${chosen} · Visit booked${booked ? ` · ${booked.when}` : ''}`, to: jobPage(id) };
+  const { chosen, booked, cancelled } = getProjectState(id);
+  if (chosen) return { kind: 'Project', id, ref: projectRefOf(id), title: r.title, detail: cancelled ? `${chosen} · Cancelled` : `${chosen} · Visit booked${booked ? ` · ${booked.when}` : ''}`, to: jobPage(id) };
   const detail = r.quotes.length === 1 ? `${r.quotes[0].pro} · Quote sent` : r.quotes.length ? `Getting quotes · ${r.quotes.length} of ${r.asked} in` : `Getting quotes · ${r.asked} pros asked`;
   return { kind: 'Quote', id, ref: id, title: r.title, detail, to: `${jobPage(id)}&via=quotes&view=quote` };
 };
@@ -393,7 +393,7 @@ const ownerProject = (j: OwnerJob): TaskLink => ({
   id: j.id,
   ref: j.stage === 'booked' ? projectRefOf(j.id) : quoteRefOf(j.id),
   title: j.title,
-  detail: [j.proName, OWNER_STAGE_LABEL[j.stage]].filter(Boolean).join(' · '),
+  detail: [j.proName, getProjectState(j.id).cancelled ? 'Cancelled' : OWNER_STAGE_LABEL[j.stage]].filter(Boolean).join(' · '),
   to: ownerJobHref(j, 'plan'),
 });
 
@@ -420,7 +420,7 @@ export function useLinkables(except?: string): Record<LinkKind, TaskLink[]> {
     Quote: requests.filter((l) => l.kind === 'Quote'),
     Project: [
       ...requests.filter((l) => l.kind === 'Project'),
-      ...(fresh ? [] : [...SAMPLE_PROJECTS, ...OWNER_PAST_JOBS.filter((j) => j.vendor && j.vendor !== 'You').map((j) => pastProject(j.id)!)]),
+      ...(fresh ? [] : [...SAMPLE_PROJECTS, ...OWNER_PAST_JOBS.filter((j) => j.vendor).map((j) => pastProject(j.id)!)]),
     ],
     'Service plan': fresh ? [] : SERVICE_PLANS,
     Document: fresh ? [] : DOCUMENTS,
@@ -451,13 +451,14 @@ const SAMPLE: Record<string, Sample> = {
   'flush-wh': { from: 'fixed', safety: true, history: [{ date: '2024-12-02', what: 'Done', by: 'Ironwood Plumbing', project: pastProject('past-water-heater-flush') }], links: [DOCUMENTS[0]] },
   coils: { from: 'fixed', history: [{ date: '2025-03-12', what: 'Done', by: 'Zephyrline HVAC', project: pastProject('past-ac-tuneup') }], links: [SERVICE_PLANS[0]] },
   'roof-check': { from: 'fixed', history: [{ date: '2026-06-12', what: 'Done', by: you }] },
-  'smoke-test': { from: 'fixed', safety: true, history: [{ date: '2026-11-01', what: 'Done', by: you }, { date: '2026-10-01', what: 'Done', by: you }] },
+  'smoke-test': { from: 'fixed', safety: true, history: [{ date: '2026-11-01', what: 'Done', by: you }, { date: '2026-10-12', what: 'Done', by: you, note: 'New batteries in all four alarms, then tested each one', cost: 14 }, { date: '2026-10-01', what: 'Done', by: you }] },
   'fan-direction': { from: 'fixed', history: [{ date: '2026-06-01', what: 'Done', by: you }] },
   'irrigation-winter': { from: 'fixed', source: 'Suggested by the Agent' },
-  'softener-salt': { history: [{ date: '2026-10-29', what: 'Done', by: you }] },
+  'softener-salt': { history: [{ date: '2026-10-29', what: 'Done', by: you }, { date: '2025-11-10', what: 'Done', by: you, note: 'Two bags of salt', cost: 12 }] },
   'washer-filter': { history: [{ date: '2026-10-12', what: 'Done', by: you }] },
-  'dishwasher-filter': { history: [{ date: '2026-09-20', what: 'Skipped', by: you, note: 'Ran a cleaning cycle instead' }, { date: '2025-09-22', what: 'Done', by: you }] },
-  'fridge-filter': { history: [{ date: '2026-08-03', what: 'Done', by: you }] },
+  'dishwasher-filter': { history: [{ date: '2026-09-20', what: 'Skipped', by: you, note: 'Ran a cleaning cycle instead' }, { date: '2025-09-22', what: 'Done', by: you, note: 'Rinsed the filter and cleared the drain' }] },
+  'fridge-filter': { history: [{ date: '2026-08-03', what: 'Done', by: you }, { date: '2025-08-03', what: 'Done', by: you, note: 'Ran two gallons through the new filter', cost: 45 }] },
+  gutters: { from: 'fixed', source: 'Suggested by the Agent' },
   'garage-rollers': { from: 'fixed', source: 'Suggested by a pro', history: [{ date: '2025-04-22', what: 'Done', by: 'Ocotillo Garage Doors', project: pastProject('past-garage-tuneup') }] },
 };
 
@@ -894,11 +895,13 @@ export function useTasks() {
     parent?: string;
   }): Task => {
     const s = state[base.id] ?? {};
-    const job = jobs.find((j) => j.task === base.id);
+    // One that was cancelled (or came back as this task, Convert to Task) stays linked, but the work is yours again
+    const own = jobs.filter((j) => j.task === base.id);
+    const job = own.find((j) => !getProjectState(j.id).cancelled);
     const project = job && ownerProject(job);
     const system = s.system ?? base.system;
     const appliance = system ? applianceLink(system, fresh) : undefined;
-    const links = [...(appliance ? [appliance] : []), ...base.links, ...(project ? [project] : []), ...(s.links ?? [])].map(liveLink).filter(
+    const links = [...(appliance ? [appliance] : []), ...base.links, ...own.map(ownerProject), ...(s.links ?? [])].map(liveLink).filter(
       (l, i, all) => !(s.unlinked ?? []).some((k) => k === linkKey(l) || (isRecord(l) && k.split(':')[1] === l.id)) && all.findIndex((x) => linkKey(x) === linkKey(l)) === i,
     );
     const due = s.due !== undefined ? s.due : base.due;

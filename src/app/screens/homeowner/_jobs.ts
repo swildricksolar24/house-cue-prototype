@@ -120,11 +120,14 @@ export const reports: Report[] = [
  * Review change: every job has a status, grouped into four sections down the page (Awaiting Approval, Active, Planned
  * maintenance, Closed). Buttons move a job between statuses instead of taking it off the page.
  */
-export type Stage =
+export type ProjectStage =
   | 'approval' | 'quotes-ready' | 'sign-off' | 'needs-access'
   | 'waiting-tenant' | 'quoting' | 'scheduled' | 'in-progress'
-  | 'planned' | 'overdue'
   | 'done' | 'disputed' | 'declined';
+/** Upkeep the landlord does without a pro. It's a task, not a project: a project always has a pro (Hire a Pro makes it one) */
+export type UpkeepStage = 'planned' | 'overdue';
+export type Stage = ProjectStage | UpkeepStage;
+export const isUpkeepTask = (stage: Stage): stage is UpkeepStage => stage === 'planned' || stage === 'overdue';
 export type Section = 'needs' | 'motion' | 'planned' | 'closed';
 export const STAGES: Record<Stage, { label: string; tone: StatusTone; section: Section; order: number }> = {
   approval: { label: 'Needs approval', tone: 'warning', section: 'needs', order: 0 },
@@ -136,8 +139,7 @@ export const STAGES: Record<Stage, { label: string; tone: StatusTone; section: S
   scheduled: { label: 'Scheduled', tone: 'info', section: 'motion', order: 2 },
   'in-progress': { label: 'In progress', tone: 'info', section: 'motion', order: 3 },
   overdue: { label: 'Overdue', tone: 'danger', section: 'planned', order: 0 },
-  // Review change: planned DIY maintenance shows its status as DIY (was Planned)
-  planned: { label: 'DIY', tone: 'neutral', section: 'planned', order: 1 },
+  planned: { label: 'To Do', tone: 'neutral', section: 'planned', order: 1 },
   done: { label: 'Done · paid', tone: 'success', section: 'closed', order: 0 },
   disputed: { label: 'Disputed', tone: 'danger', section: 'closed', order: 1 },
   declined: { label: 'Declined', tone: 'neutral', section: 'closed', order: 2 },
@@ -145,9 +147,10 @@ export const STAGES: Record<Stage, { label: string; tone: StatusTone; section: S
 export const SECTIONS: { id: Section; title: string; note: string; empty: string }[] = [
   { id: 'needs', title: 'Awaiting Approval', note: 'Approvals, quotes to pick, work to sign off and access problems', empty: 'You’re all caught up.' },
   { id: 'motion', title: 'Active', note: 'Waiting on a tenant, getting quotes, booked or being worked on', empty: 'No active projects right now.' },
-  // Review change: "Upcoming Maintenance" (moved here from the Portfolio page's card; was Planned maintenance)
-  { id: 'planned', title: 'Upcoming Maintenance', note: 'DIY tasks across the portfolio, next 30 days', empty: 'Nothing due in the next 30 days.' },
   { id: 'closed', title: 'Recently Closed', note: 'Paid, disputed and declined projects', empty: 'Nothing closed yet.' },
+  // Review change (projects always have a pro): the landlord's own upkeep, after the projects and never counted as one
+  // (was Upcoming Maintenance, among them)
+  { id: 'planned', title: 'Upkeep Tasks', note: 'Yours to do in the next 30 days. Hire a pro and it becomes a project.', empty: 'Nothing due in the next 30 days.' },
 ];
 
 /** Review change: other jobs on the portfolio, one per status (invented names, vendors and amounts) */
@@ -162,7 +165,7 @@ export const OTHER_JOBS: OtherJob[] = [
   { id: 'smoke-battery', property: '812 S 4th Ave', title: 'Smoke alarm chirping', stage: 'done', cost: '$85', when: 'Paid Nov 12', tenant: 'Marvin B.', facts: [['Pro', 'Camelback Electric'], ['Paid', '$85 · Nov 12 · Visa ending 4242'], ['Signed off by', 'You']] },
   { id: 'garage', property: '2207 N 9th Ave', title: 'Garage door spring', stage: 'disputed', cost: '$310', when: 'Frozen since Nov 6', tenant: 'Goldie W.', facts: [['Pro', 'Valley Fix-It'], ['Payment', '$310 frozen while the dispute is open'], ['Reason', 'Door still sticks after the repair']] },
   { id: 'repaint', property: '5602 E Pima · 3', title: 'Repaint bedroom', stage: 'declined', cost: '—', when: 'Declined Nov 10', tenant: 'Douglas Needles · Unit 3', facts: [['Reason', 'Not my responsibility under the lease'], ['Tenant told', 'Yes, by message']] },
-  { id: 'drains', property: '3315 E Fairmount Ave', title: 'Clear roof drains', stage: 'overdue', cost: 'DIY', when: 'Was due Nov 15', tenant: 'Vacant', facts: [['Type', 'Planned maintenance · DIY'], ['Due', 'Nov 15 · 4 days ago'], ['Time', '~45 min'], ['Cost', '$0 · or hire a pro'], ['Access', 'Lockbox 4417']] },
+  { id: 'drains', property: '3315 E Fairmount Ave', title: 'Clear roof drains', stage: 'overdue', cost: '$0', when: 'Was due Nov 15', tenant: 'Vacant', facts: [['Type', 'Upkeep task'], ['Due', 'Nov 15 · 4 days ago'], ['Time', '~45 min'], ['Cost', '$0 · or hire a pro'], ['Access', 'Lockbox 4417']] },
   // Review change: more jobs on Clara Clayton's unit (1418 E Roosevelt · A), so the tenant's Home and Jobs have a fuller list
   { id: 'window-lock', property: '1418 E Roosevelt · A', title: 'Bedroom window won’t lock', stage: 'quoting', cost: 'Up to $200', when: 'Quotes due Nov 22', tenant: 'Clara Clayton · Unit A', facts: [['Pros asked', '3 locksmiths near Phoenix'], ['Quotes in', '1 of 3'], ['Approved up to', '$200'], ['Tenant', 'Clara Clayton · Unit A']] },
   { id: 'shower-drain', property: '1418 E Roosevelt · A', title: 'Shower drain slow', stage: 'waiting-tenant', cost: '—', when: 'Asked for a photo today', tenant: 'Clara Clayton · Unit A', facts: [['Asked', 'A photo of the drain and how far the water rises'], ['Tenant', 'Clara Clayton · Unit A']] },
@@ -186,24 +189,24 @@ export const OTHER_JOBS: OtherJob[] = [
   { id: 'ra-toilet', property: '1418 E Roosevelt · A', title: 'Toilet keeps running', stage: 'done', cost: '$140', when: 'Paid Sep 30', tenant: 'Clara Clayton · Unit A', facts: [['Pro', 'Sonoran Plumbing Co.'], ['Work', 'Replaced the fill valve and flapper'], ['Paid', '$140 · Sep 30'], ['Signed off by', 'You']] },
   { id: 'ra-repaint', property: '1418 E Roosevelt · A', title: 'Repaint living room', stage: 'declined', cost: '—', when: 'Declined Sep 12', tenant: 'Clara Clayton · Unit A', facts: [['Reason', 'Cosmetic; scheduled for the next turnover'], ['Tenant told', 'Yes, by message']] },
   // Review change: a second job for each status on Clara's and Marvin's rentals, so their Jobs list shows two per status
-  { id: 'ra-furnace-filter', property: '1418 E Roosevelt · A', title: 'Replace the furnace filter', stage: 'planned', cost: 'DIY', when: 'Due Dec 15', tenant: 'Clara Clayton · Unit A', facts: [['Type', 'Planned maintenance · DIY'], ['Due', 'Dec 15'], ['Time', '~10 min'], ['Cost', '$0 · or hire a pro']] },
+  { id: 'ra-furnace-filter', property: '1418 E Roosevelt · A', title: 'Replace the furnace filter', stage: 'planned', cost: '$0', when: 'Due Dec 15', tenant: 'Clara Clayton · Unit A', facts: [['Type', 'Upkeep task'], ['Due', 'Dec 15'], ['Time', '~10 min'], ['Cost', '$0 · or hire a pro']] },
   { id: 'ra-disposal', property: '1418 E Roosevelt · A', title: 'Garbage disposal humming', stage: 'in-progress', cost: '$120', when: 'On site since 11:10 AM', tenant: 'Clara Clayton · Unit A', facts: [['Pro', 'Saguaro Appliance Repair'], ['Started', '11:10 AM · arrived 11:00'], ['Approved', '$120 · held'], ['Parts', 'None needed so far']] },
   { id: 'ra-outlet', property: '1418 E Roosevelt · A', title: 'Hallway outlet loose', stage: 'waiting-tenant', cost: '—', when: 'Asked for a photo yesterday', tenant: 'Clara Clayton · Unit A', facts: [['Asked', 'A photo of the outlet and cover plate'], ['Tenant', 'Clara Clayton · Unit A']] },
   { id: 'ra-closet-door', property: '1418 E Roosevelt · A', title: 'Closet door off track', stage: 'sign-off', cost: '$70', when: 'Done today', tenant: 'Clara Clayton · Unit A', facts: [['Pro', 'Valley Fix-It'], ['Work', 'Reset the door on its track and replaced a roller'], ['Cost', '$70 · held until you sign off'], ['Tenant', 'Asked to confirm it’s fixed']] },
   { id: 'ra-patio-door', property: '1418 E Roosevelt · A', title: 'Patio slider sticks', stage: 'quoting', cost: 'Up to $250', when: 'Quotes due Nov 25', tenant: 'Clara Clayton · Unit A', facts: [['Pros asked', '3 handymen near Phoenix'], ['Quotes in', '2 of 3'], ['Approved up to', '$250'], ['Tenant', 'Clara Clayton · Unit A']] },
   { id: 'ra-bedroom-fan', property: '1418 E Roosevelt · A', title: 'Add a ceiling fan in the bedroom', stage: 'declined', cost: '—', when: 'Declined Oct 3', tenant: 'Clara Clayton · Unit A', facts: [['Reason', 'An upgrade, not a repair'], ['Tenant told', 'Yes, by message']] },
   { id: '4th-smoke-detector', property: '812 S 4th Ave', title: 'Replace the bedroom smoke detector', stage: 'needs-access', cost: '$95', when: 'Visit missed yesterday', tenant: 'Marvin B.', facts: [['Pro', 'Camelback Electric'], ['Problem', 'No one home for the 2–4 visit'], ['Tenant', 'Marvin B.'], ['Next opening', 'Mon 9–11 AM']] },
-  { id: '4th-dryer-vent', property: '812 S 4th Ave', title: 'Clean the dryer vent', stage: 'planned', cost: 'DIY', when: 'Due Dec 20', tenant: 'Marvin B.', facts: [['Type', 'Planned maintenance · DIY'], ['Due', 'Dec 20'], ['Time', '~30 min'], ['Cost', '$0 · or hire a pro']] },
+  { id: '4th-dryer-vent', property: '812 S 4th Ave', title: 'Clean the dryer vent', stage: 'planned', cost: '$0', when: 'Due Dec 20', tenant: 'Marvin B.', facts: [['Type', 'Upkeep task'], ['Due', 'Dec 20'], ['Time', '~30 min'], ['Cost', '$0 · or hire a pro']] },
   { id: '4th-cabinet-hinge', property: '812 S 4th Ave', title: 'Kitchen cabinet door hanging', stage: 'sign-off', cost: '$60', when: 'Done today', tenant: 'Marvin B.', facts: [['Pro', 'Valley Fix-It'], ['Work', 'Replaced two hinges and realigned the door'], ['Cost', '$60 · held until you sign off'], ['Tenant', 'Asked to confirm it’s fixed']] },
   { id: '4th-tile', property: '812 S 4th Ave', title: 'Cracked bathroom floor tile', stage: 'approval', cost: '$90–$180', when: '1 d', tenant: 'Marvin B.', facts: [['Reported', '1 day ago by Marvin B.'], ['Agent triage', 'One cracked tile, no water damage; not urgent; handyman'], ['Estimate', '$90–$180'], ['Photos', '2']] },
   { id: '4th-fence', property: '812 S 4th Ave', title: 'Fence boards loose', stage: 'quoting', cost: 'Up to $300', when: 'Quotes due Dec 5', tenant: 'Marvin B.', facts: [['Pros asked', '3 handymen near Tucson'], ['Quotes in', '1 of 3'], ['Approved up to', '$300'], ['Tenant', 'Marvin B.']] },
 ];
 
 /** A job as a property's page lists it: title, unit, status and its "when" line, as they start on the Jobs page */
-type JobSummary = { id: string; title: string; property: string; stage: Stage; when: string; tag: { tone: StatusTone; title: string }; hasThread: boolean };
+export type JobSummary = { id: string; title: string; property: string; stage: Stage; when: string; tag: { tone: StatusTone; title: string }; hasThread: boolean };
 export const portfolioJobs = (): JobSummary[] => [
   ...reports.map((r) => ({ id: r.id, title: r.title, property: r.property, stage: (r.id === 'fan' ? 'waiting-tenant' : 'approval') as Stage, when: r.id === 'fan' ? 'Asked 1 day ago' : r.waiting, tag: { tone: URGENCY[r.urgency].tone, title: URGENCY[r.urgency].label }, hasThread: !!INITIAL_THREADS[r.id] })),
-  ...portfolioTasks.map((t) => ({ id: t.id, title: t.title, property: t.property, stage: 'planned' as Stage, when: t.due, tag: { tone: 'neutral' as StatusTone, title: 'Planned maintenance' }, hasThread: !!INITIAL_THREADS[t.id] })),
+  ...portfolioTasks.map((t) => ({ id: t.id, title: t.title, property: t.property, stage: 'planned' as Stage, when: t.due, tag: { tone: 'neutral' as StatusTone, title: 'Upkeep task' }, hasThread: !!INITIAL_THREADS[t.id] })),
   ...OTHER_JOBS.map((j) => ({ id: j.id, title: j.title, property: j.property, stage: j.stage, when: j.when, tag: { tone: 'neutral' as StatusTone, title: STAGES[j.stage].label }, hasThread: !!INITIAL_THREADS[j.id] })),
 ];
 /** "1418 E Roosevelt · A" → its address prefix "1418 E Roosevelt" and unit "A" */

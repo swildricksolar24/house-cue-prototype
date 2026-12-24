@@ -15,7 +15,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import { TenantAccessForm } from './_tenants-access-dialog';
 import { PropertyDetailsEditor } from './_property-details';
 import { PropertyRulesPanel } from './_property-rules-panel';
-import { jobPlace, portfolioJobs, SECTIONS, STAGES } from './_jobs';
+import { isUpkeepTask, jobPlace, portfolioJobs, SECTIONS, STAGES } from './_jobs';
 import './C86-approval-queue.css';
 import { JobsBoard } from './C86-approval-queue';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -367,7 +367,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
 
   /**
    * Review change: "Jobs" (was Upcoming maintenance, planned tasks only): every job on the Jobs page for this property,
-   * grouped like the Jobs page (Awaiting Approval, Active, Upcoming Maintenance, Recently Closed), each with its unit,
+   * grouped like the Jobs page (Awaiting Approval, Active, Recently Closed, then your own Upkeep Tasks), each with its unit,
    * "when" line and status; a row opens that job on the Jobs page
    */
   const jobs = portfolioJobs().filter((j) => p.address.startsWith(jobPlace(j.property).street));
@@ -396,7 +396,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
                   columns dragged into another order) */}
               <DataTable<PropertyJob>
                 id={`property-jobs-${sec.id}`}
-                label={`${sec.title.toLowerCase()} projects`}
+                label={sec.id === 'planned' ? 'upkeep tasks' : `${sec.title.toLowerCase()} projects`}
                 rows={rows}
                 rowKey={(j) => j.id}
                 onRowClick={(j) => flow.go('C86', `?job=${j.id}`)}
@@ -408,7 +408,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
                   { key: 'place', label: 'Property', width: '140px', className: 'hc-c86-table__place', filter: true, value: (j) => j.property, render: (j) => j.property },
                   {
                     key: 'project',
-                    label: 'Project',
+                    label: sec.id === 'planned' ? 'Task' : 'Project',
                     width: '172px',
                     className: 'hc-c86-table__job',
                     value: (j) => j.title,
@@ -448,7 +448,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
           );
         })
       ) : (
-        <p className="hc-medium hc-muted">No projects at {p.short} right now.</p>
+        <p className="hc-medium hc-muted">No projects or upkeep tasks at {p.short} right now.</p>
       )}
     </Card>
   );
@@ -496,7 +496,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
   const TABS: PageTab[] = [
     // Review change: a one-door home has one Tenant tab with the tenant form showing (like a unit page's)
     oneDoor ? { id: 'tenant', label: 'Tenant', content: oneTenantCard } : { id: 'tenants', label: 'Tenants', count: people, content: tenantsTable },
-    { id: 'jobs', label: 'Projects', count: jobs.length, content: maintenance },
+    { id: 'jobs', label: 'Projects', count: jobs.filter((j) => !isUpkeepTask(j.stage)).length, content: maintenance },
     { id: 'notices', label: 'Lifecycle Notices', count: notices.length, content: <Card className="hc-c79-card hc-c79-tabcard"><NoticesList property={p} /></Card> },
     { id: 'vendors', label: 'Vendors & Contractors', count: vendors.length, content: <Card className="hc-c79-card hc-c79-tabcard"><VendorsList property={p} /></Card> },
     // Review change: Details second to last, Rules last

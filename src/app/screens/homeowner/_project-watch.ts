@@ -30,11 +30,11 @@ const visitDay = (when?: string): number | undefined => (!when ? undefined : /to
 export const coverEnded = (p: Project) => !!p.warranty && (parseLabel(p.warranty.until)?.getTime() ?? NOW) < NOW;
 
 /** Work in progress or still to come, with someone doing it */
-export const underWay = (p: Project) => !p.closed && !p.diy && !p.isQuote;
+export const underWay = (p: Project) => !p.closed && !p.isQuote;
 /** There's a pro your agent can write to */
 export const canWrite = (p: Project) => !!p.pro && !p.outside;
 /** Your agent looks after it, or you do */
-export const watched = (p: Project) => !p.selfRun && !p.diy && !!p.pro;
+export const watched = (p: Project) => !p.selfRun && !!p.pro;
 
 export const spendLimit = (p: Project): number | undefined => p.mine.goals?.limit ?? (Number(p.budget?.match(/^Up to \$([\d,]+)/)?.[1].replace(/,/g, '')) || undefined);
 export const waitingChange = (p: Project) => p.changeOrders.find((c) => c.status === 'Waiting on you');
@@ -63,15 +63,15 @@ export type Health = { label: 'On Track' | 'Needs You' | 'At Risk' | 'Off Track'
 const HEALTH: Record<Health['label'], StatusTone> = { 'On Track': 'success', 'Needs You': 'warning', 'At Risk': 'warning', 'Off Track': 'danger', Done: 'success', 'Not Booked': 'neutral' };
 const health = (label: Health['label']): Health => ({ label, tone: HEALTH[label] });
 
-/** One word for where it stands (the page and the Projects list); none for one that's cancelled, or that you do yourself */
+/** One word for where it stands (the page and the Projects list); none for one that's cancelled */
 export function healthOf(p: Project): Health | undefined {
-  if (p.diy || p.isQuote || p.phase < 0) return undefined;
+  if (p.isQuote || p.phase < 0) return undefined;
   if (p.stage === 'done') return p.mine.cameBack ? health('Off Track') : health('Done');
   if (p.stage === 'disputed') return health('Off Track');
-  if (!p.pro) return p.stage === 'overdue' ? health('At Risk') : health('Not Booked');
+  if (!p.pro) return health('Not Booked');
   const { spare } = finishOf(p);
   const limit = spendLimit(p);
-  if (p.stage === 'needs-access' || p.stage === 'overdue' || (spare !== undefined && spare < 0) || (limit !== undefined && p.total > limit)) return health('At Risk');
+  if (p.stage === 'needs-access' || (spare !== undefined && spare < 0) || (limit !== undefined && p.total > limit)) return health('At Risk');
   if (p.mine.late || waitingChange(p) || p.stage === 'sign-off' || !p.visit) return health('Needs You');
   return health('On Track');
 }

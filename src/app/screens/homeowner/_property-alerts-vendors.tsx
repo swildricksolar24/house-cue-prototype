@@ -36,7 +36,7 @@ export function useNotices(p: PortfolioProperty, unit?: string): Alert[] {
     else if (j.stage === 'quotes-ready') job('Needs you', 'warning', 'Quotes are in · pick one to book');
     else if (j.stage === 'sign-off') job('Needs you', 'warning', 'Work is done · sign off to release the payment');
     else if (j.stage === 'needs-access') job('Needs you', 'warning', 'The pro couldn’t get in · reschedule the visit');
-    else if (j.stage === 'overdue') job('Overdue', 'danger', `Planned maintenance · ${j.when.toLowerCase()}`);
+    else if (j.stage === 'overdue') job('Overdue', 'danger', `Upkeep task · ${j.when.toLowerCase()}`, 'Open task');
     else if (j.stage === 'disputed') job('Heads up', 'info', 'Payment frozen while the dispute is open');
   }
   const over = p.spent.month - p.budget.month;

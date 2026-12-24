@@ -132,7 +132,6 @@ function HomeownerJobRoute() {
   const [params] = useSearchParams();
   const { persona } = useTenantInvite();
   const id = params.get('job');
-  // Review change: the homeowner's own DIY jobs too (a finished one opens here), and their older past jobs
   // Review change (project page): every project the homeowner opens (a sample job, a quote request, a saved project past
   // its draft) opens its own page
   const project = useProject(id, tenantJobList(persona));
@@ -382,13 +381,13 @@ const REQUEST_FROM = {
 } as const;
 
 /** Upkeep the landlord plans (no report from the tenant): Scheduled → Pro booked → Visit → Done */
-const isUpkeep = (job: TenantJob, d: TenantJobDetails) => job.stage === 'planned' || job.stage === 'overdue' || d.reported === 'Planned by your landlord';
+const isUpkeep = (d: TenantJobDetails) => d.reported === 'Planned by your landlord';
 
 /** Where the job is: each step done, current or still to come, from the landlord's stage */
 /** Timeline state of step i when step `current` is the one in progress */
 const at = (i: number, current: number): TimelineStepState => (i < current ? 'done' : i === current ? 'current' : 'upcoming');
-/** Which timeline step a routine upkeep job is on: in the plan, pro booked, visit, done */
-const upkeepStep = (stage: string) => (stage === 'planned' || stage === 'overdue' ? 0 : stage === 'scheduled' ? 1 : stage === 'in-progress' || stage === 'needs-access' ? 2 : 3);
+/** Which timeline step a routine upkeep job is on: pro booked, visit, done (it was planned first) */
+const upkeepStep = (stage: string) => (stage === 'scheduled' ? 1 : stage === 'in-progress' || stage === 'needs-access' ? 2 : 3);
 /** Which timeline step a reported job is on: 1 approval, 2 quotes, 3 booked, 4 visit, 5 sign-off, 7 done */
 const JOB_STEP: Record<string, number> = {
   approval: 1, 'waiting-tenant': 1, quoting: 2, 'quotes-ready': 2, scheduled: 3, 'in-progress': 4, 'needs-access': 4, 'sign-off': 5, disputed: 5,
@@ -404,10 +403,10 @@ function statusSteps(job: TenantJob, d: TenantJobDetails, company: string): Step
       { state: 'done', title: `Not covered by ${company}`, meta: d.reason ?? job.next },
     ];
   }
-  if (isUpkeep(job, d)) {
+  if (isUpkeep(d)) {
     const current = upkeepStep(stage);
     return [
-      { state: at(0, current), title: `Scheduled by ${company}`, meta: stage === 'planned' || stage === 'overdue' ? job.next : 'Routine upkeep' },
+      { state: at(0, current), title: `Scheduled by ${company}`, meta: 'Routine upkeep' },
       { state: at(1, current), title: 'Pro booked', meta: pro },
       { state: at(2, current), title: 'Visit', meta: stage === 'needs-access' ? 'Visit missed: the pro needs access' : 'You get an entry notice before anyone comes' },
       { state: current >= 3 ? 'done' : 'upcoming', title: 'Done', meta: current >= 3 ? job.next : undefined },
@@ -612,7 +611,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
         reported: '—',
       };
   const closed = job.kind === 'closed';
-  const upkeep = isUpkeep(job, d);
+  const upkeep = isUpkeep(d);
 
   // Review change: "Did this fix it?" for the tenant who reported the job, once the pro marks it done (Confirm it's fixed)
   const askConfirm = stage === 'sign-off' && !job.answer && !upkeep;

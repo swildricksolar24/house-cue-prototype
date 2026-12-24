@@ -5,7 +5,7 @@ import { getAddedProperties, saveTenant, tenantsOf } from '../../prototype/portf
 import { getNewTenantRecord, saveNewTenantRecord, type TenantInvite } from '../../prototype/tenantInvite';
 import { getTenantRequests, REQUEST_BOOKING, type TenantRequest } from '../../prototype/tenantRequests';
 import { getRepairAnswer } from '../../prototype/tenantConfirmations';
-import { jobPlace, OTHER_JOBS, portfolioJobs, type Stage } from './_jobs';
+import { isUpkeepTask, jobPlace, OTHER_JOBS, portfolioJobs, type JobSummary, type ProjectStage } from './_jobs';
 
 /**
  * Review change: what a tenant sees of the landlord's jobs on their unit (tenant Home, C84). The same jobs as the
@@ -24,15 +24,10 @@ export type TenantJob = {
   /** Review change: the date on its own (Jobs page When column); defaults to `next` */
   when?: string;
   /** Review change: the landlord's stage, for the job details page's status steps */
-  stage?: Stage;
+  stage?: ProjectStage;
   /** Review change: the tenant's answer at "Confirm it's fixed" (tenantConfirmations.ts) and their note */
   answer?: 'fixed' | 'problem';
   answerNote?: string;
-  /**
-   * Review change: a homeowner's own DIY job (OWNER_DIY_JOBS, homeowner only). `task` is the Plan task page it opens
-   * (C12 ?task=); a finished one has what was done, where, and what it cost.
-   */
-  diy?: { task?: string; due: string; room?: string; category?: string; cost?: string; work?: string };
   /** Review change: a homeowner's saved job (_owner-jobs.ts) opens this page instead of the job details page */
   href?: string;
   /** Review change: the job's own icon (saved homeowner jobs: the item's icon); else it's picked from the title */
@@ -71,68 +66,21 @@ const requestJob = (r: TenantRequest): TenantJob =>
 /**
  * Review change: a homeowner has no landlord. Their Home and Jobs reuse this list, so the statuses that name the landlord
  * are reworded for them: a request waiting for approval is waiting on the homeowner ("Needs your OK"), and a request
- * nobody is paying for is "Declined" (was "Not covered"). Upkeep with no pro is theirs to do: DIY, like their own.
+ * nobody is paying for is "Declined" (was "Not covered").
  */
 export const ownerWording = (j: TenantJob): TenantJob =>
-  (j.stage === 'planned' || j.stage === 'overdue') && !j.vendor
-    ? { ...j, status: j.stage === 'overdue' ? 'Overdue' : 'DIY', tone: j.stage === 'overdue' ? 'warning' : 'info', vendor: 'You', diy: { due: j.next.replace(/^(Due|Was due) /, '') } }
-    : j.stage === 'approval' ? { ...j, status: 'Needs your OK' } : j.stage === 'declined' ? { ...j, status: 'Declined' } : j;
-/**
- * Review change: DIY jobs on the homeowner's My jobs and Home (the tenant's lists never show them): two coming up (the
- * Plan's DIY tasks, opening their task page) and two the homeowner already did. Vendor reads "You".
- */
-export const OWNER_DIY_JOBS: TenantJob[] = [
-  { id: 'diy-hvac-filter', title: 'Replace HVAC filter', status: 'DIY', tone: 'info', next: 'Due Nov 28', kind: 'visit', vendor: 'You', stage: 'planned', diy: { task: 'hvac-filter', due: 'Nov 28' } },
-  { id: 'diy-pool-basket', title: 'Clean pool pump basket', status: 'DIY', tone: 'info', next: 'Due Nov 30', kind: 'visit', vendor: 'You', stage: 'planned', diy: { task: 'pool-basket', due: 'Nov 30' } },
-  {
-    id: 'diy-smoke-batteries',
-    title: 'Replaced smoke alarm batteries',
-    status: 'Done by you',
-    tone: 'success',
-    next: 'Done Oct 12',
-    kind: 'closed',
-    vendor: 'You',
-    stage: 'done',
-    diy: { due: 'Oct 12', room: 'Hallway and bedrooms · smoke alarms', category: 'Electrical', cost: '$14 · four 9-volt batteries', work: 'New batteries in all four alarms, then tested each one' },
-  },
-  {
-    id: 'diy-disposal-clean',
-    title: 'Cleaned the garbage disposal',
-    status: 'Done by you',
-    tone: 'success',
-    next: 'Done Sep 20',
-    kind: 'closed',
-    vendor: 'You',
-    stage: 'done',
-    diy: { due: 'Sep 20', room: 'Kitchen · disposal', category: 'Appliances', cost: '$0', work: 'Ground ice and baking soda, then flushed it with cold water' },
-  },
-];
+  j.stage === 'approval' ? { ...j, status: 'Needs your OK' } : j.stage === 'declined' ? { ...j, status: 'Declined' } : j;
 /**
  * Review change: more of the homeowner's job history for My jobs' Past jobs (homeowner only; Home's Requests and visits
- * still shows two per status, so it doesn't change). The pro jobs and DIY tasks are the ones on each item's History tab
- * (_item-details.ts: same work, pro, date and cost), plus a job the homeowner declined. Their details pages read
- * _tenant-job-details.ts (pro jobs) or `diy` (DIY).
+ * still shows two per status, so it doesn't change). They're the pro jobs on each item's History tab (_item-details.ts:
+ * same work, pro, date and cost), plus a job the homeowner declined. Their details pages read _tenant-job-details.ts.
+ * A project always has a pro: what the homeowner did without one is a task, in that task's and that item's History.
  */
 const pastPro = (id: string, title: string, vendor: string, ended: string, cost: string, fixed = true): TenantJob => {
   const day = new Date(`${ended}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   return { id, title, status: 'Done', tone: 'success', next: `${fixed ? 'Fixed' : 'Done'} ${day}`, vendor, kind: 'closed', stage: 'done', ended, paid: `${cost} · ${day} · Visa ending 4242` };
 };
-const pastDiy = (id: string, title: string, ended: string, diy: Required<Omit<NonNullable<TenantJob['diy']>, 'task'>>): TenantJob => ({
-  id,
-  title,
-  status: 'Done by you',
-  tone: 'success',
-  next: `Done ${diy.due}`,
-  kind: 'closed',
-  vendor: 'You',
-  stage: 'done',
-  ended,
-  diy,
-});
 export const OWNER_PAST_JOBS: TenantJob[] = [
-  pastDiy('past-softener-salt', 'Added softener salt', '2025-11-10', { due: 'Nov 10, 2025', room: 'Garage · water softener', category: 'Plumbing', cost: '$12 · two bags of salt', work: 'Topped up the brine tank with two bags of salt' }),
-  pastDiy('past-dishwasher-filter', 'Cleaned the dishwasher filter', '2025-09-22', { due: 'Sep 22, 2025', room: 'Kitchen · dishwasher', category: 'Appliances', cost: '$0', work: 'Took the filter out, rinsed it and cleared the drain' }),
-  pastDiy('past-fridge-filter', 'Replaced the fridge water filter', '2025-08-03', { due: 'Aug 3, 2025', room: 'Kitchen · refrigerator', category: 'Appliances', cost: '$45 · one filter', work: 'Swapped the water filter, then ran two gallons through it' }),
   { id: 'past-patio-tile', title: 'Re-tile the patio', status: 'Declined', tone: 'neutral', next: 'Declined Jul 8, 2025', kind: 'closed', stage: 'declined', ended: '2025-07-08' },
   pastPro('past-roof-tiles', 'Cracked roof tiles replaced', 'Summit Tile & Roof', '2025-07-02', '$240'),
   pastPro('past-drip-line', 'Broken drip line fixed', 'Greenline Irrigation', '2025-06-28', '$140'),
@@ -175,7 +123,7 @@ export const tenantJobList = (persona: TenantInvite): TenantJob[] => [
   ...(persona.tenantId === 'clara' ? SAMPLE_HISTORY : []),
 ];
 
-const TENANT_STATUS: Record<Stage, { label: string; tone: StatusTone; kind: TenantJob['kind'] }> = {
+const TENANT_STATUS: Record<ProjectStage, { label: string; tone: StatusTone; kind: TenantJob['kind'] }> = {
   approval: { label: 'With your landlord', tone: 'warning', kind: 'open' },
   'quotes-ready': { label: 'Getting quotes', tone: 'info', kind: 'open' },
   quoting: { label: 'Getting quotes', tone: 'info', kind: 'open' },
@@ -184,15 +132,13 @@ const TENANT_STATUS: Record<Stage, { label: string; tone: StatusTone; kind: Tena
   scheduled: { label: 'Visit booked', tone: 'info', kind: 'visit' },
   'in-progress': { label: 'Pro on site', tone: 'info', kind: 'visit' },
   'sign-off': { label: 'Confirm it’s fixed', tone: 'warning', kind: 'open' },
-  planned: { label: 'Upkeep visit', tone: 'neutral', kind: 'visit' },
-  overdue: { label: 'Upkeep visit', tone: 'neutral', kind: 'visit' },
   done: { label: 'Done', tone: 'success', kind: 'closed' },
   disputed: { label: 'Being sorted out', tone: 'neutral', kind: 'closed' },
   declined: { label: 'Not covered', tone: 'neutral', kind: 'closed' },
 };
 
 /** The next-step line: a request waiting on the landlord shows how long ago it was reported ("26 h" → "Reported 26 h ago") */
-const nextLine = (stage: Stage, when: string) =>
+const nextLine = (stage: ProjectStage, when: string) =>
   // Tenants never see payments: "Paid Nov 12" reads "Fixed Nov 12"
   stage === 'approval' && /^\d+ ?(h|d|m)/.test(when) ? `Reported ${when} ago` : when.replace(/^Paid /, 'Fixed ');
 
@@ -201,7 +147,9 @@ export function tenantJobs(persona: TenantInvite): TenantJob[] {
   // Within a group, what needs the tenant first (a pro who couldn't get in, a request waiting on them)
   const urgent = (s: string) => (/needs access|Waiting on you|Confirm/.test(s) ? 0 : 1);
   return portfolioJobs()
-    .filter((j) => {
+    .filter((j): j is JobSummary & { stage: ProjectStage } => {
+      // The landlord's own upkeep is their task, not a project
+      if (isUpkeepTask(j.stage)) return false;
       const { street, unit } = jobPlace(j.property);
       const sameBuilding = persona.short === street || persona.short.startsWith(`${street} `);
       // A unit's own jobs, plus building-wide upkeep (no unit); a one-unit home's jobs have no unit

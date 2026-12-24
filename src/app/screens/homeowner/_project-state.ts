@@ -27,8 +27,6 @@ export type ProjectState = {
   verified?: string[];
   flags?: Record<string, string>;
   signedOff?: boolean;
-  /** A DIY one you marked done (its steps are ticked in `verified`) */
-  didIt?: boolean;
   problem?: string;
   rating?: number;
   review?: string;
@@ -42,6 +40,8 @@ export type ProjectState = {
   attachments?: TaskAttachment[];
   photo?: boolean;
   cancelled?: boolean;
+  /** Convert to Task: the task it's now (by id). The pro's visit is cancelled, so `cancelled` is set too */
+  toTask?: string;
   /** Vendors asked after it was sent (Get More Quotes, Edit Request), and who picked each */
   invited?: { name: string; by?: 'you' | 'agent' }[];
   /** Pros you recommended to HouseCue from this request: it's their first one. `joined`: they're in, and can quote */

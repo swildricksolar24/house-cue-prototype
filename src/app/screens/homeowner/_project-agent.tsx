@@ -65,7 +65,7 @@ export function AgentUpdate({ p, padding, onTab, onCheckIn, onFeedback, onHandOv
         </h2>
         <Goals p={p} onTab={onTab} />
         <div className="hc-proj-row">
-          <p className="hc-small hc-muted">You’re handling this one yourself, so your agent stays out of it.</p>
+          <p className="hc-small hc-muted">You’re managing the pro on this one, so your agent stays out of it.</p>
           <Button variant="secondary" size="small" leadingIcon="agent" onClick={onHandOver}>
             Have My Agent Watch It
           </Button>
