@@ -15,13 +15,26 @@ import { readExtras } from './_task-attachments';
 import { PriorityMark } from './_task-fields';
 
 /**
- * Review change (quote page, Details): Your Request, with everything Request Quotes asks, in the form's own order and
+ * Review change (quote page, Details; also Details in the Quotes list's flyout, _quote-flyout.tsx): Your Request, with everything Request Quotes asks, in the form's own order and
  * sections. What you left out says so, so you can see what's missing. The pencil beside the title opens the form.
  * No property: the side menu and the breadcrumb say it.
  */
 const None = ({ children }: { children: ReactNode }) => <span className="hc-muted">{children}</span>;
 
-export function RequestDetails({ p, edit, mobile, onEdit }: { p: Project; edit?: ProjectEdit; mobile: boolean; /** Unset once it can't change */ onEdit?: () => void }) {
+type Props = {
+  p: Project;
+  edit?: ProjectEdit;
+  /** Tighter, as on the phone and in the Quotes list's flyout */
+  mobile: boolean;
+  /** Who was asked, when they aren't listed under this card */
+  vendors?: string;
+  /** When the quotes run out, where nothing else says so */
+  expires?: string;
+  /** Unset once it can't change */
+  onEdit?: () => void;
+};
+
+export function RequestDetails({ p, edit, mobile, vendors, expires, onEdit }: Props) {
   const navigate = useNavigate();
   const job = getOwnerJob(p.id);
   const mine = readExtras(p.extras);
@@ -131,7 +144,7 @@ export function RequestDetails({ p, edit, mobile, onEdit }: { p: Project; edit?:
         <>
           <Field label="Handled By" value={p.selfRun ? 'You' : 'Your agent'} />
           <Field label="How Many Quotes" value={count ? String(count) : '3'} />
-          <Field label="Vendors" value={sent && p.quotes.length ? `${p.quotes.length} asked, listed below` : <None>No one yet</None>} />
+          <Field label="Vendors" value={sent && p.quotes.length ? (vendors ?? `${p.quotes.length} asked, listed below`) : <None>No one yet</None>} />
         </>,
       )}
       {section(
@@ -147,6 +160,7 @@ export function RequestDetails({ p, edit, mobile, onEdit }: { p: Project; edit?:
           />
           <Field label="Want Project Completed By" value={p.needBy ? shortDay(p.needBy) : <None>No date set</None>} />
           <Field label="Get Quotes Within" value={window ? `${windowText({ window: window.quoteWindow ?? 0, within: window.quoteWithin })}${p.quotesDue ? `, by ${p.quotesDue}` : ''}` : p.quotesDue ? `By ${p.quotesDue}` : <None>No limit set</None>} />
+          {expires && <Field label="Quotes Expire" value={expires} />}
           <Field wide label="When You’re Home" value={p.homeTimes.length ? p.homeTimes.map((h) => <span key={h} className="hc-rq-home">{h}</span>) : <None>Not added</None>} />
         </>,
       )}

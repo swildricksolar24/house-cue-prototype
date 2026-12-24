@@ -468,6 +468,9 @@ h1 {
 /* In a pop-up (these win over the page rules above): inside the panel's padding */
 .hc-edit-dialog__panel :is([role='tablist'], .hc-tabswitch):not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-6)); }
 .hc-edit-dialog--mobile .hc-edit-dialog__panel :is([role='tablist'], .hc-tabswitch):not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-3)); }
+/* A flyout's (a quote at a glance): right under its bar, so nothing shows above them */
+.hc-flyout__body [role='tablist'] { --hc-sticky-bg: var(--hc-page); top: calc(var(--hc-space-2) - var(--hc-space-5)); }
+.hc-flyout--mobile .hc-flyout__body [role='tablist'] { top: calc(var(--hc-space-2) - var(--hc-space-4)); }
 
 /* Review change: inside a section (a property, Find a Pro, Settings, the pro's Jobs, Earnings and Account) a second side
    menu sits between the main menu and the page (shells/sectionLayout.tsx). Only one is open at a time, so together they

@@ -4,7 +4,6 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Icon } from '../../../components/Icon/Icon';
-import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { listJoin } from '../../format';
 import { useTenantInvite } from '../../prototype/tenantInvite';
@@ -13,25 +12,25 @@ import { CostCard, PickCard } from './_agent-advice';
 import { FeedbackLine } from './_agent-feedback';
 import { TakesFlyout } from './_agent-take';
 import { proPath } from './_find-pro-views';
-import { Fact, GlanceCard, GlanceHead, GlanceTabs, NeedsCard, type Attention, type GlanceNav, type GlanceTab } from './_glance';
+import { GlanceCard, GlanceHead, GlanceTabs, NeedsCard, type Attention, type GlanceNav, type GlanceTab } from './_glance';
 import { daysLeft, EXPIRES_SOON } from './_list-summary';
 import { badgesFor, liveQuotes, ProFlyout, QuoteFlyout } from './_pro-flyout';
 import { projectMoney as money, useProject, type Project, type ProjectQuote } from './_project-data';
 import { useProjectEdits, type ProjectEdit } from './_project-edits';
-import { agentPick, initials, projectPath, quoteAppliance, quotePath, withEdit, type From } from './_project-parts';
+import { agentPick, initials, projectPath, quotePath, withEdit, type From } from './_project-parts';
 import { adviceFor } from './_quote-advice';
 import { useQuoteDesk } from './_quote-desk';
 import { inOrder, quoteWord } from './_quote-vendors';
 import type { QuoteRow } from './_quotes';
-import { shortDay } from './_request-changes';
+import { RequestDetails } from './_request-details';
 import { TaskIcon } from './_task-icon';
 import { tenantJobList } from './_tenant-jobs';
 
 /**
  * Review change: a quote request at a glance, in a flyout over the Quotes list (shells/Flyout.tsx): what's waiting on you,
  * then three tabs: Quotes (each vendor's, which opens in full here with a way back, to choose, ask or decline), Agent's
- * Advice (not when you handle it yourself) and Details. Comparing side by side, messages, confirmations and changing the
- * request stay on its page (_quote-page.tsx). The pop-ups are the page's own (_quote-desk.tsx).
+ * Advice (not when you handle it yourself) and Details (Your Request in full, the page's own card, with its pencil:
+ * _request-details.tsx). Comparing side by side, messages and confirmations stay on its page (_quote-page.tsx). The pop-ups are the page's own (_quote-desk.tsx).
  */
 type Props = { row: QuoteRow; nav: GlanceNav; from: From; /** Its page, on one of its tabs */ onPage: (tab?: string) => void; onClose: () => void };
 
@@ -189,34 +188,16 @@ function Glance({ row, nav, from, onPage, onClose, p, edit }: Props & { p: Proje
   );
 
   /* ---- Details ---- */
-  const photos = p.photos.filter((ph) => ph.phase === 'Reported');
-  const about = p.links.map((l) => l.title).join(', ') || quoteAppliance(p);
-  const none = <span className="hc-muted">Not set</span>;
+  // The page's own card, with everything you asked for and its pencil while it can still change
   const detailsTab = (
-    <GlanceCard title="What You Asked For">
-      <p className="hc-medium">{p.description || p.title}</p>
-      {photos.length > 0 && (
-        <span className="hc-proj-thumbs">
-          {photos.map((ph) => (
-            <span key={ph.id} className="hc-proj-thumb">
-              <ImagePlaceholder label={ph.label} height={72} />
-            </span>
-          ))}
-        </span>
-      )}
-      <dl className="hc-apf-facts">
-        {p.facts.map((x) => (
-          <Fact key={x.id} label={x.q} value={x.a} />
-        ))}
-        <Fact label="Kind of Work" value={p.category} />
-        {about && <Fact label="For" value={about} />}
-        <Fact label="Asked" value={p.reported} />
-        <Fact label="Finish By" value={p.needBy ? shortDay(p.needBy) : none} />
-        {open && live.length > 0 && <Fact label="Quotes Expire" value={row.expires ?? none} />}
-        {p.budget && <Fact label="Budget" value={p.budget} />}
-        <Fact wide label="What Matters Most" value={p.priorities.length ? p.priorities.join(', ') : none} />
-      </dl>
-    </GlanceCard>
+    <RequestDetails
+      p={p}
+      edit={edit}
+      mobile
+      vendors={`${p.quotes.length} asked`}
+      expires={open && live.length > 0 ? row.expires : undefined}
+      onEdit={open ? () => desk.setDialog('edit') : undefined}
+    />
   );
 
   const tabs: GlanceTab[] = [
