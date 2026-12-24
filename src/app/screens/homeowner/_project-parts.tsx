@@ -443,7 +443,25 @@ export function TrustRow({ trust: t, inNetwork }: { trust: ProjectQuote['trust']
   );
 }
 
-const HISTORY_ICON: Record<HistoryEvent['kind'], IconName> = { request: 'tasks', quote: 'quote', booking: 'calendar', work: 'checklist', money: 'dollar-sign', note: 'agent' };
+const HISTORY_ICON: Record<HistoryEvent['kind'], IconName> = { request: 'tasks', quote: 'quote', booking: 'calendar', work: 'checklist', money: 'dollar-sign', note: 'agent', message: 'chat' };
+export function HistoryRow({ h }: { h: HistoryEvent }) {
+  return (
+    <li>
+      <span className={`hc-proj-history__icon hc-proj-history__icon--${h.kind}`} aria-hidden>
+        <Icon name={HISTORY_ICON[h.kind]} size={16} />
+      </span>
+      <div>
+        <p className="hc-medium-semibold">{h.title}</p>
+        {h.detail && <p className="hc-small">{h.detail}</p>}
+        {h.words && <p className="hc-small hc-proj-history__words">“{h.words}”</p>}
+        <p className="hc-small hc-muted">
+          {h.date}
+          {h.by ? ` · ${h.by}` : ''}
+        </p>
+      </div>
+    </li>
+  );
+}
 export function HistoryCard({ events, title, mobile }: { events: HistoryEvent[]; title: string; mobile: boolean }) {
   return (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-hist">
@@ -452,19 +470,7 @@ export function HistoryCard({ events, title, mobile }: { events: HistoryEvent[];
       </h2>
       <ol className="hc-proj-history">
         {events.map((h) => (
-          <li key={h.id}>
-            <span className={`hc-proj-history__icon hc-proj-history__icon--${h.kind}`} aria-hidden>
-              <Icon name={HISTORY_ICON[h.kind]} size={16} />
-            </span>
-            <div>
-              <p className="hc-medium-semibold">{h.title}</p>
-              {h.detail && <p className="hc-small">{h.detail}</p>}
-              <p className="hc-small hc-muted">
-                {h.date}
-                {h.by ? ` · ${h.by}` : ''}
-              </p>
-            </div>
-          </li>
+          <HistoryRow key={h.id} h={h} />
         ))}
       </ol>
     </Card>

@@ -12,3 +12,11 @@
 .hc-live-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hc-space-4); align-items: start; }
 .hc-mobile-shell .hc-live-pair { grid-template-columns: minmax(0, 1fr); }
 .hc-live-work { margin: 0; padding-left: var(--hc-space-5); display: flex; flex-direction: column; gap: var(--hc-space-1); }
+/* The work, and what the homeowner is waiting on (_pro-live-work.tsx) */
+.hc-live-asks, .hc-live-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-live-asks li, .hc-live-items li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2) var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-live-asks li:first-child, .hc-live-items li:first-child { border-top: 0; }
+.hc-live-asks li > div:first-child, .hc-live-items li > .hc-icon + div { flex: 1 1 180px; min-width: 0; }
+.hc-live-asks p, .hc-live-items p { margin: 0; }
+.hc-live-items .hc-icon { flex: none; }
+.hc-live-asks__btns { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }

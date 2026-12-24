@@ -8,6 +8,8 @@ import type { TaskAttachment } from './_tasks';
  * (sessionStorage) by the record's id. The two pages share one record, so a project always matches the quote it came from.
  */
 export type RecommendedPro = { name: string; trade: string; contact: string; why?: string; joined?: boolean };
+/** Something said or done on a project, for its Updates. `words`: the message itself, exactly as sent */
+export type ProjectUpdate = { by: 'you' | 'agent' | 'pro'; title: string; detail?: string; words?: string };
 export type ProjectState = {
   approved?: boolean;
   declined?: boolean;
@@ -50,6 +52,40 @@ export type ProjectState = {
   nextClosed?: string;
   /** Your answer to each change order, by its label */
   changes?: Record<string, 'Approved' | 'Declined'>;
+
+  /* ---- Review change (projects your agent watches): the work itself, from both sides ---- */
+  /** What the pro says from their job page (V12), or the helper menu for them */
+  work?: { way?: boolean; started?: boolean; /** By the item's id */ done?: Record<string, { photo: boolean }>; finished?: boolean };
+  /** They asked to come later; it's open until you answer */
+  late?: { why: string; when: string };
+  /** Extra work the pro asked for */
+  extra?: { label: string; amount: number; why: string }[];
+  /** Change orders your agent questioned: asked, then what they said and the price now */
+  pushed?: Record<string, { amount?: number; reply?: string }>;
+  /** What you're aiming for (the finish date is the deadline). Only you see the limit; the pro sees the checks */
+  goals?: { limit?: number; checks?: string[] };
+  /** Ticked in Get Ready, and How You'll Know It Was Done Right */
+  ready?: string[];
+  right?: string[];
+  /** How the pro gets in; they see it once they're on the way */
+  access?: { how: string; note?: string };
+  /** Photos your agent asked for, by the item's id */
+  proof?: Record<string, 'asked' | 'sent'>;
+  /** Your agent asked how it's going */
+  checkin?: 'asked' | 'answered';
+  /** The visit time before it moved */
+  movedFrom?: string;
+  /** What would put a problem right; `fixed`: the pro came back, so it's yours to check again */
+  wants?: string;
+  fixed?: boolean;
+  support?: boolean;
+  /** After it's done: still fine, or what came back */
+  stillGood?: boolean;
+  cameBack?: string;
+  /** Your agent shows you each message first (unset), or sends it and tells you */
+  voice?: 'ask' | 'tell';
+  /** Everything said and done this visit, oldest first */
+  updates?: ProjectUpdate[];
 };
 
 const KEY = 'hc-project-state';
@@ -74,5 +110,7 @@ export function setProjectState(id: string, change: (s: ProjectState) => Project
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 export const useProjectStates = () => useSyncExternalStore(subscribe, readAll, readAll);
 
+/** Adds a line to the project's Updates */
+export const withUpdate = (s: ProjectState, u: ProjectUpdate): ProjectState => ({ ...s, updates: [...(s.updates ?? []), u] });
 /** Adds a confirmation to the record's log */
 export const withLog = (s: ProjectState, title: string, detail?: string): ProjectState => ({ ...s, log: [...(s.log ?? []), { title, detail }] });

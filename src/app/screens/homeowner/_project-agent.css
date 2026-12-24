@@ -1,0 +1,47 @@
+/* Review change (projects your agent watches): _project-agent.tsx and _project-work.tsx */
+.hc-pa-update { border-color: var(--hc-info); }
+.hc-card :is(.hc-pa-head, .hc-pa-side, .hc-pa-take, .hc-pa-note, .hc-pa-access) :is(p, h2, h3) { margin: 0; }
+.hc-pa-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); min-width: 0; }
+.hc-pa-head > .hc-icon { flex: none; color: var(--hc-info); }
+.hc-pa-head > h3 { flex: 1 1 0; min-width: 0; }
+
+/* Goals: three boxes, each opens where it's kept */
+.hc-pa-goals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--hc-space-3); }
+.hc-pa-goals > li { display: flex; min-width: 0; }
+.hc-pa-goal { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--hc-space-3); border: 1px solid var(--hc-border); border-radius: var(--hc-radius-md); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
+.hc-pa-goal:hover { border-color: var(--hc-border-strong); }
+.hc-pa-goal .hc-status-pill { align-self: flex-start; margin-top: auto; }
+.hc-pa-goal > :nth-child(3) { margin-bottom: var(--hc-space-1); }
+
+.hc-pa-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--hc-space-4) var(--hc-space-6); }
+.hc-pa-side { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-pa-needs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-pa-needs li { display: flex; flex-direction: column; align-items: flex-start; }
+.hc-pa-needs .hc-button { padding-inline: 0; }
+
+/* The plan */
+.hc-pa-when { display: flex; flex-direction: column; align-items: flex-end; max-width: 150px; text-align: right; }
+.hc-pa-note { display: flex; align-items: flex-start; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-warning-bg); }
+.hc-pa-note > .hc-icon { flex: none; margin-top: 2px; }
+.hc-pa-note > div { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-pa-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-pa-checks li { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-pa-check { display: flex; flex-direction: column; }
+.hc-pa-access { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-pa-access > div { flex: 1 1 200px; min-width: 0; }
+
+/* The work */
+.hc-pa-see { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--hc-space-2); }
+.hc-pa-see > p { display: flex; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-pa-see .hc-icon { flex: none; margin-top: 1px; color: var(--hc-text-muted); }
+.hc-pa-see--good .hc-icon { color: var(--hc-success); }
+.hc-pa-see--look .hc-icon { color: var(--hc-warning); }
+.hc-pa-see .hc-button { padding-inline: 0; }
+.hc-pa-add { display: flex; align-items: flex-end; gap: var(--hc-space-2); }
+.hc-pa-add > :first-child { flex: 1; min-width: 0; }
+.hc-pa-change { border-color: var(--hc-warning); }
+.hc-pa-take { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-proj-progress__bar > .hc-pa-over { background: var(--hc-danger); }
+
+/* A message, as it was sent */
+.hc-proj-history__words { margin: var(--hc-space-1) 0; padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-tint); }

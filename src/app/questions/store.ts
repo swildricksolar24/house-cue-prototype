@@ -140,7 +140,7 @@ export type AskedVendor = { /** Its id in Messages (partyFor) */ id: string; /**
  * (`to`); asking the rest later adds them to the same question. Returns what happened.
  */
 export type Ask = { text: string; to?: string[]; theirs?: boolean };
-export function askVendors(ref: string, title: string, asks: Ask[], vendors: AskedVendor[]): { added: number; onQuotes: number } {
+export function askVendors(ref: string, title: string, asks: Ask[], vendors: AskedVendor[], /** What they're about, once it's a project */ about?: string): { added: number; onQuotes: number } {
   const have = questionsOn(ref);
   /** What's new, and what's asked of more vendors now, with who hears about it */
   const list: Question[] = [];
@@ -175,7 +175,7 @@ export function askVendors(ref: string, title: string, asks: Ask[], vendors: Ask
     const ask = sent.filter((q) => hears.get(q.id)!(v.id) && !answerTo(ref, q.id, v.id));
     if (!ask.length) continue;
     const { chatId, convoId } = ensureQuoteConvo(v.id, ref, title, []);
-    sendMessage(chatId, convoId, OWNER, `${ask.length === 1 ? 'A question' : `${ask.length} questions`} ${v.facts ? 'about your quote' : 'to answer with your quote'}:`, { questions: ask.map((q) => q.id), notice: true });
+    sendMessage(chatId, convoId, OWNER, `${ask.length === 1 ? 'A question' : `${ask.length} questions`} ${about ?? (v.facts ? 'about your quote' : 'to answer with your quote')}:`, { questions: ask.map((q) => q.id), notice: true });
   }
   return { added: sent.length, onQuotes };
 }

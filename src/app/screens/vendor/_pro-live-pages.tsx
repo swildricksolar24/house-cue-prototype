@@ -18,6 +18,7 @@ import { useVendorAnswers, VendorQuestions } from '../../questions/Questions';
 import { adviceFor } from '../homeowner/_quote-advice';
 import { shortDay } from '../homeowner/_request-changes';
 import { AgreedCard, InterestCard, OutcomeBanner, RankCard, RequestFacts, TopList } from './_pro-live-parts';
+import { LiveWork } from './_pro-live-work';
 import { sendLiveQuote, type LiveRequest } from './_pro-live';
 import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, ProKeyValues, setProPlan } from './_pro-signup';
 import { useProLink } from './_pro-standing';
@@ -242,7 +243,8 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
             { key: 'Property', value: propertyAddressNow() },
             { key: 'Visit', value: p.visit?.when ?? 'Not set yet' },
             { key: 'Price as quoted', value: money(mine.price ?? 0) },
-            { key: 'Payment', value: p.stage === 'done' ? 'Signed off' : 'Held by HouseCue until they sign off' },
+            ...(p.total !== mine.price ? [{ key: 'With approved changes', value: money(p.total) }] : []),
+            { key: 'Payment', value: p.stage === 'done' ? 'Signed off' : p.stage === 'disputed' ? 'Frozen until it’s fixed' : 'Held by HouseCue until they sign off' },
             { key: 'Warranty you gave', value: mine.warranty },
           ]}
         />
@@ -253,17 +255,10 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
           </div>
         )}
       </ProCard>
+      <LiveWork r={r} />
       <AgreedCard r={r} />
-      <ProCard title="The Work">
-        <p className="hc-small hc-muted">They check each of these before they sign off.</p>
-        <ol className="hc-live-work">
-          {p.scope.map((s) => (
-            <li key={s.id} className="hc-medium">
-              {s.text}
-            </li>
-          ))}
-        </ol>
-        <p className="hc-small">Included: {mine.includes.join(', ')}.{mine.excludes.length ? ` Not included: ${mine.excludes.join(', ')}.` : ''}</p>
+      <ProCard title="What You Quoted">
+        <p className="hc-medium">Included: {mine.includes.join(', ')}.{mine.excludes.length ? ` Not included: ${mine.excludes.join(', ')}.` : ''}</p>
       </ProCard>
       <ProCard title="What They Told You">
         <RequestFacts r={r} booked />

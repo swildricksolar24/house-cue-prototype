@@ -110,12 +110,12 @@ export function quoteSummaryGroups(rows: QuoteRow[]): SummaryGroup<QuoteRow>[] {
 
 /** What a project needs from you, if anything: check the work, book again, a change order, a visit time, a problem */
 const needsYou = (p: Project) =>
-  !p.closed && !p.diy && (['sign-off', 'needs-access', 'disputed', 'overdue'].includes(p.stage) || p.changeOrders.some((c) => c.status === 'Waiting on you') || (p.added && p.stage === 'scheduled' && !p.visit));
+  !p.closed && !p.diy && (['sign-off', 'needs-access', 'disputed', 'overdue'].includes(p.stage) || !!p.mine.late || p.changeOrders.some((c) => c.status === 'Waiting on you') || (p.added && p.stage === 'scheduled' && !p.visit));
 
 /** "Thu Nov 20, 8–10 AM" → its day and its time */
 const splitVisit = (when: string): [string, string] => {
   const m = when.match(/^(.*?\d{1,2}|Today|Tomorrow)(?:,\s*(.*))?$/);
-  return m ? [m[1].replace(/^(\w{3}) /, '$1, '), m[2] ?? ''] : [when, ''];
+  return m ? [m[1].replace(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) /, '$1, '), m[2] ?? ''] : [when, ''];
 };
 
 /** The homeowner's current projects in each box (by id: the list is TenantJobsList's, given `only`) */

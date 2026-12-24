@@ -92,10 +92,12 @@ export type ScopeItem = {
   /** Verified by you before this visit (a finished project) */
   verifiedOn?: string;
 };
+/** Extra work the pro asked for. `was`: its price before your agent questioned it; `reply`: what they said */
+export type ChangeOrder = { label: string; amount: number; status: 'Approved' | 'Waiting on you' | 'Declined'; why?: string; asked?: boolean; was?: number; reply?: string };
 export type MoneyEvent = { id: string; date: string; title: string; detail?: string; amount?: number; state: 'done' | 'now' | 'upcoming' | 'frozen' };
 export type ProjectPhoto = { id: string; label: string; phase: 'Reported' | 'Before' | 'During' | 'After'; by: string; video?: boolean };
 export type ProjectFile = { id: string; name: string; kind: 'Quote' | 'Invoice' | 'Receipt' | 'Warranty' | 'Brief' | 'Change order'; date: string; by: string };
-export type HistoryEvent = { id: string; date: string; title: string; detail?: string; by?: string; kind: 'request' | 'quote' | 'booking' | 'work' | 'money' | 'note' };
+export type HistoryEvent = { id: string; date: string; title: string; detail?: string; by?: string; /** The message itself, as sent */ words?: string; kind: 'request' | 'quote' | 'booking' | 'work' | 'money' | 'note' | 'message' };
 export type ProDetails = {
   name: string;
   trade: string;
@@ -156,7 +158,7 @@ export type Project = {
   declineReason?: string;
   homeId: string;
   pro?: ProDetails;
-  visit?: { when: string; kind: 'Estimate' | 'Repair' | 'Upkeep'; status: 'Booked' | 'On site' | 'Done' | 'Missed' };
+  visit?: { when: string; kind: 'Estimate' | 'Repair' | 'Upkeep'; status: 'Booked' | 'On the way' | 'On site' | 'Done' | 'Missed'; /** Before it moved */ was?: string };
   quotes: ProjectQuote[];
   quotesDue?: string;
   quotesAsked: number;
@@ -166,7 +168,9 @@ export type Project = {
   budget?: string;
   price?: number;
   scope: ScopeItem[];
-  changeOrders: { label: string; amount: number; status: 'Approved' | 'Waiting on you' | 'Declined' }[];
+  changeOrders: ChangeOrder[];
+  /** The price with the changes you approved */
+  total: number;
   money: { events: MoneyEvent[]; method: string; paidToPro: number; held: number; holdback?: { amount: number; until: string }; fee: number; frozen?: boolean };
   invoice?: { no: string; date: string; lines: { label: string; amount: number }[]; total: number; status: 'Paid' | 'Due when you sign off' | 'Frozen' };
   warranty?: { label: string; until: string };
@@ -428,6 +432,8 @@ type Base = {
   /** The saved request itself (what was put in the form) */
   request?: OwnerJob;
 };
+/** When you wanted a sample project finished by */
+const SAMPLE_NEED: Record<string, string> = { ac: '2026-11-21', 'ra-front-door': '2026-11-19', 'ra-faucet': '2026-11-20', 'smoke-test': '2026-12-01' };
 /** A sample job from My projects (the shared sample jobs, the homeowner's DIY and past jobs) */
 function fromSample(j: TenantJob): Base {
   const job = ownerWording(j);
@@ -467,6 +473,7 @@ function fromSample(j: TenantJob): Base {
     paidOn: job.paid?.split(' · ')[1] ?? (stage === 'done' ? job.next.replace(/^(Paid|Fixed|Done) /, '') : undefined),
     diy: job.diy,
     upkeep,
+    needBy: SAMPLE_NEED[job.id],
   };
 }
 
@@ -622,8 +629,12 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     next = `${vendor} · ${mine.booked.when}`;
     if (stage === 'needs-access') stage = 'scheduled';
   }
+  // The work, as the pro reports it
+  if (vendor && mine.work?.started && ['scheduled', 'planned', 'overdue', 'needs-access'].includes(stage)) stage = 'in-progress';
+  if (mine.work?.finished && stage === 'in-progress') stage = 'sign-off';
+  if (mine.fixed && stage === 'disputed') stage = 'sign-off';
   if (mine.signedOff && stage === 'sign-off') stage = 'done';
-  if (mine.problem && stage === 'sign-off') stage = 'disputed';
+  if (mine.problem && !mine.fixed && stage === 'sign-off') stage = 'disputed';
   if (mine.cancelled) stage = 'declined';
   // A quote until a vendor is chosen; a project that never asked for quotes has no Q number
   const isQuote = !b.diy && (QUOTE_STAGES.includes(stage) || (stage === 'declined' && !vendor));
@@ -639,7 +650,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
       ? { ...known, rating: undefined, reviews: 0, phone: b.contact && !b.contact.includes('@') ? b.contact : '', email: b.contact?.includes('@') ? b.contact : '', website: '', city: '', tier: 'Provisional', inNetwork: false, since: 'Added by you', replies: '', jobsWithYou: 0 }
       : undefined;
   const pro = typed ?? (known && { ...known, trade: known.trade === 'Home services' ? (quotes.find((q) => q.pro === vendor)?.trade ?? known.trade) : known.trade });
-  const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : mine.cancelled ? { label: 'Cancelled', tone: 'neutral' as StatusTone } : b.added && stage === 'scheduled' && !when ? { label: 'Visit not set', tone: 'neutral' as StatusTone } : STAGE_STATUS[stage];
+  const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : mine.cancelled ? { label: 'Cancelled', tone: 'neutral' as StatusTone } : b.added && stage === 'scheduled' && !when ? { label: 'Visit not set', tone: 'neutral' as StatusTone } : mine.work?.way && stage === 'scheduled' ? { label: 'On the way', tone: 'info' as StatusTone } : STAGE_STATUS[stage];
   if (mine.signedOff) next = `Signed off and paid today`;
   if (mine.cancelled) next = 'Cancelled by you today';
   if (mine.declined) next = 'Declined by you just now';
@@ -652,13 +663,17 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     : scopeFor(b.title).map((text, i, all) => ({
         id: `s${i}`,
         text,
-        proDone: proDoneAll ? (stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'before you signed off') : 'Yesterday') : stage === 'in-progress' && i < Math.ceil(all.length / 2) ? 'Today' : undefined,
-        photo: (proDoneAll || stage === 'in-progress') && (i === 0 || i === all.length - 1 || i === 2),
+        proDone: proDoneAll ? (stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'before you signed off') : mine.work ? 'Today' : 'Yesterday') : stage === 'in-progress' && ((b.stage === 'in-progress' && i < Math.ceil(all.length / 2)) || mine.work?.done?.[`s${i}`]) ? 'Today' : undefined,
+        // As the pro sent it; on a sample, the first, third and last have one
+        photo: mine.proof?.[`s${i}`] === 'sent' || (mine.work?.done?.[`s${i}`]?.photo ?? ((proDoneAll || stage === 'in-progress') && (i === 0 || i === all.length - 1 || i === 2))),
         verifiedOn: stage === 'done' && !mine.signedOff ? b.paidOn : undefined,
       }));
 
   // A change order on the front door: the pro found the top edge swollen
-  const changeOrders: Project['changeOrders'] = (b.id === 'ra-front-door' ? [{ label: 'Plane and reseal the top edge', amount: 35 }] : []).map((c) => ({ ...c, status: mine.changes?.[c.label] ?? 'Waiting on you' }));
+  const changeOrders: Project['changeOrders'] = [...(b.id === 'ra-front-door' ? [{ label: 'Plane and reseal the top edge', amount: 35, why: 'The top edge has swollen, and that’s where it rubs.' }] : []), ...(mine.extra ?? [])].map((c) => {
+    const pushed = mine.pushed?.[c.label];
+    return { ...c, amount: pushed?.amount ?? c.amount, was: pushed?.amount !== undefined && pushed.amount !== c.amount ? c.amount : undefined, asked: !!pushed, reply: pushed?.reply, status: mine.changes?.[c.label] ?? 'Waiting on you' };
+  });
 
   // Money: held on your card when you book, paid to the pro when you sign off (90% now, 10% after 30 days)
   const method = 'Visa ending 4242';
@@ -704,7 +719,8 @@ export function buildProject(b: Base, mine: ProjectState): Project {
           status: stage === 'done' ? 'Paid' : stage === 'disputed' ? 'Frozen' : 'Due when you sign off',
         }
       : undefined;
-  const warranty = stage === 'done' && chosenQuote ? { label: chosenQuote.warranty, until: monthsLater(mine.signedOff ? TODAY_LABEL : b.paidOn, chosenQuote.warrantyMonths) } : undefined;
+  // A vendor who isn't on HouseCue: only what they gave you, which is yours to add
+  const warranty = stage === 'done' && chosenQuote && !b.outside ? { label: chosenQuote.warranty, until: monthsLater(mine.signedOff ? TODAY_LABEL : b.paidOn, chosenQuote.warrantyMonths) } : undefined;
 
   // Photos and files
   const count = (re: RegExp) => Number(b.details.attachments.match(re)?.[1] ?? 0);
@@ -737,12 +753,16 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     for (const [pro, slot] of Object.entries(mine.estimates ?? {})) add(TODAY_LABEL, `Estimate visit with ${pro}`, 'booking', slot, 'You');
     if (vendor) add(mine.chosen ? TODAY_LABEL : bookedOn, b.added ? `You chose ${vendor}` : b.direct ? `You booked ${vendor} again` : `You chose ${vendor}`, 'quote', price ? money(price) : undefined, 'You');
     if (vendor && when && PHASE_OF[stage] >= 2) add(mine.chosen ? TODAY_LABEL : bookedOn, 'Visit booked', 'booking', when, vendor);
-    if (PHASE_OF[stage] >= 3) add(stage === 'in-progress' ? 'Today' : 'Nov 17', 'Pro arrived', 'work', undefined, vendor);
-    if (proDoneAll) add(stage === 'done' ? (b.paidOn ?? '') : 'Yesterday', 'Pro marked the work done', 'work', `${scope.length} checklist items, with photos`, vendor);
-    for (const id of mine.verified ?? []) add(TODAY_LABEL, `You verified: ${scope.find((s) => s.id === id)?.text ?? id}`, 'work', undefined, 'You');
-    for (const [id, note] of Object.entries(mine.flags ?? {})) add(TODAY_LABEL, `You flagged: ${scope.find((s) => s.id === id)?.text ?? id}`, 'work', note, 'You');
-    if (stage === 'done') add(mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), `Signed off · ${price ? money(total) : 'paid'}`, 'money', undefined, 'You');
-    if (stage === 'disputed') add(TODAY_LABEL, 'Problem reported · payment frozen', 'money', mine.problem, 'You');
+    if (vendor && known?.trust.license && known.trust.insurance && PHASE_OF[stage] === 2 && !b.outside && b.stage === stage) add(mine.chosen ? TODAY_LABEL : bookedOn, 'Checked their license and insurance are still good', 'note', 'And put the visit on your calendar', 'Your agent');
+    if (PHASE_OF[stage] >= 3 && !mine.work?.started) add(b.stage === 'in-progress' ? 'Today' : stage === 'done' && !mine.signedOff ? (b.paidOn ?? '') : 'Nov 17', 'Pro arrived', 'work', undefined, vendor);
+    if (proDoneAll && !mine.work?.finished) add(stage === 'done' ? (b.paidOn ?? '') : 'Yesterday', 'Pro marked the work done', 'work', `${scope.length} checklist items, with photos`, vendor);
+    if (stage === 'done' && !mine.signedOff) add(b.paidOn ?? '', `Signed off · ${price ? money(total) : 'paid'}`, 'money', undefined, 'You');
+    if (b.stage === 'disputed') add('Nov 6', 'Problem reported · payment frozen', 'money', undefined, 'You');
+    // What was said and done this visit, in order (both sides, and your agent)
+    for (const u of mine.updates ?? []) {
+      add(TODAY_LABEL, u.title, u.words ? 'message' : u.by === 'pro' ? 'work' : u.by === 'agent' ? 'note' : 'request', u.detail, u.by === 'you' ? 'You' : u.by === 'agent' ? 'Your agent' : (vendor ?? 'The pro'));
+      h[h.length - 1].words = u.words;
+    }
     if (mine.cancelled) add(TODAY_LABEL, isQuote ? 'You cancelled the request' : 'You cancelled the visit', 'booking', undefined, 'You');
     if (mine.declined) add(TODAY_LABEL, 'You declined it', 'request', undefined, 'You');
     if (mine.rating) add(TODAY_LABEL, `You rated ${vendor} ${mine.rating} stars`, 'note', mine.review, 'You');
@@ -797,13 +817,14 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     declineReason: b.details.reason,
     homeId: 'palm',
     pro,
-    visit: vendor && when && PHASE_OF[stage] >= 2 ? { when, kind: b.upkeep ? 'Upkeep' : 'Repair', status: stage === 'in-progress' ? 'On site' : stage === 'needs-access' ? 'Missed' : PHASE_OF[stage] >= 4 ? 'Done' : 'Booked' } : undefined,
+    visit: vendor && when && PHASE_OF[stage] >= 2 ? { when, kind: b.upkeep ? 'Upkeep' : 'Repair', was: mine.movedFrom, status: stage === 'in-progress' ? 'On site' : mine.work?.way && stage === 'scheduled' ? 'On the way' : stage === 'needs-access' ? 'Missed' : PHASE_OF[stage] >= 4 ? 'Done' : 'Booked' } : undefined,
     quotes,
     quotesDue: b.quotesDue,
     quotesAsked: b.quotesAsked,
     agentNote: b.agentNote,
     budget: b.budget,
     price,
+    total,
     scope,
     changeOrders,
     money: { events, method, paidToPro, held, holdback, fee, frozen: stage === 'disputed' },
@@ -821,7 +842,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
 /* ---------------- Dates ("Oct 28" ± days) ---------------- */
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function parseLabel(s?: string): Date | null {
+export function parseLabel(s?: string): Date | null {
   const m = s?.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w* (\d{1,2})(?:, (\d{4}))?/);
   if (!m) return null;
   return new Date(Date.UTC(m[3] ? Number(m[3]) : 2026, MONTHS.indexOf(m[1]), Number(m[2])));
@@ -881,8 +902,12 @@ export function applyProjectState(row: TenantJob, s?: ProjectState): TenantJob {
   const j = s.requote ? { ...row, status: 'Ready to compare', tone: 'success' as const, kind: 'open' as const, stage: 'quotes-ready' as const, vendor: undefined, next: 'Pick another vendor', when: undefined } : row;
   if (s.cancelled) return { ...j, vendor: j.vendor ?? s.chosen, status: 'Cancelled', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Cancelled by you today', when: 'Today' };
   if (s.declined) return { ...j, status: 'Declined', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Declined by you today', when: 'Today' };
-  if (s.signedOff) return { ...j, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: 'Signed off and paid today', when: 'Today' };
-  if (s.problem) return { ...j, status: 'Problem reported', tone: 'danger', kind: 'open', stage: 'disputed', next: 'Payment frozen' };
+  // The work moved on: the pro's on site, or it's yours to check
+  const vendor = j.vendor ?? s.chosen;
+  if (!s.signedOff && !(s.problem && !s.fixed) && (s.work?.finished || (s.fixed && !s.signedOff))) return { ...j, vendor, status: 'Check the work', tone: 'warning', kind: 'open', stage: 'sign-off', next: 'Done today', when: 'Today' };
+  if (!s.signedOff && !s.problem && s.work?.started) return { ...j, vendor, status: 'Pro on site', tone: 'info', kind: 'open', stage: 'in-progress', next: 'On site now', when: 'Today' };
+  if (s.signedOff) return { ...j, vendor, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: 'Signed off and paid today', when: 'Today' };
+  if (s.problem) return { ...j, vendor, status: 'Problem reported', tone: 'danger', kind: 'open', stage: 'disputed', next: 'Payment frozen' };
   if (s.chosen && !j.vendor) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', vendor: s.chosen, next: s.booked?.when ?? 'Visit booked', when: s.booked?.when, href: undefined };
   if (s.booked && (j.kind === 'visit' || j.stage === 'needs-access')) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', next: s.booked.when, when: s.booked.when };
   if (s.approved && (j.stage === 'approval' || j.stage === 'waiting-tenant')) return { ...j, status: 'Getting quotes', tone: 'info', kind: 'open', stage: 'quoting', next: 'Approved by you today' };

@@ -482,7 +482,7 @@ export function MessageRow({ m, viewer, spanish, moving, others, onMoveOpen, onM
       )}
       <div className="hc-msgs__msg">
         <span className="hc-small hc-muted" title={fullTime(m.at)}>
-          {mine ? 'You' : partyName(m.from)} · {timeLabel(m.at)}
+          {m.byAgent ? (mine ? 'Your agent, for you' : `${partyName(m.from)}’s agent`) : mine ? 'You' : partyName(m.from)} · {timeLabel(m.at)}
           {m.call && ' · call'}
         </span>
         <div className={`hc-msgs__bubble${mine ? ' hc-msgs__bubble--mine' : ''}`}>{body}</div>

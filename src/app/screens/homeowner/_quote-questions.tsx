@@ -27,8 +27,10 @@ import type { QuoteActions } from './_pro-flyout';
  * you), and the answers of the vendor you chose go on the project.
  */
 
+/** What its questions are kept under: its quote, or the project itself when it never had one */
+export const askRef = (p: Project) => p.quoteRef ?? p.ref;
 /** A vendor's answer on this request: theirs, or what their quote says */
-export const answerOn = (p: Project, q: ProjectQuote, x: Question): Answer | undefined => answerTo(p.quoteRef, x.id, vendorId(q.pro)) ?? (q.price ? fromQuote(x.text, q) : undefined);
+export const answerOn = (p: Project, q: ProjectQuote, x: Question): Answer | undefined => answerTo(askRef(p), x.id, vendorId(q.pro)) ?? (q.price ? fromQuote(x.text, q) : undefined);
 /** The ones a vendor hasn't answered */
 export const unanswered = (p: Project, q: ProjectQuote) => questionsOn(p.quoteRef).filter((x) => isFor(x, vendorId(q.pro)) && !answerOn(p, q, x));
 
@@ -53,8 +55,8 @@ export function ideasFor(p: Project, only?: string): AgentQuestion[] {
     priorities: p.priorities,
     visitNotes: p.visitNotes,
     vendors: quoted.map((q) => ({ ...q, id: vendorId(q.pro) })),
-    asked: questionsOn(p.quoteRef).filter((x) => !only || isFor(x, only)),
-    answer: (x, vendor) => answerTo(p.quoteRef, x.id, vendor),
+    asked: questionsOn(askRef(p)).filter((x) => !only || isFor(x, only)),
+    answer: (x, vendor) => answerTo(askRef(p), x.id, vendor),
     only,
     hired: !p.isQuote,
   });
@@ -68,7 +70,7 @@ export function askQuestions(p: Project, texts: string[], ideas: AgentQuestion[]
     const to = ideas.find((x) => x.text === text)?.to;
     return { text, to: only ? [vendorId(only.pro)] : to, theirs: !!to };
   });
-  const { added, onQuotes } = askVendors(p.quoteRef!, p.title, asks, vendors);
+  const { added, onQuotes } = askVendors(askRef(p), p.title, asks, vendors, p.isQuote ? undefined : 'about the job');
   if (!added) return 'You’ve asked that already.';
   if (!who.length) return `Added ${plural(added, 'question')}. Vendors get ${added === 1 ? 'it' : 'them'} with your request.`;
   const heard = who.filter((q) => asks.some((x) => !x.to || x.to.includes(vendorId(q.pro))));
@@ -401,7 +403,7 @@ export function VendorAnswers({ p, q, actions }: { p: Project; q: ProjectQuote; 
 /** The project: what the vendor you chose said before you chose them */
 export function AgreedAnswers({ p, padding }: { p: Project; padding: 'medium' | 'large' }) {
   const q = p.quotes.find((x) => x.status === 'chosen');
-  const list = q ? questionsOn(p.quoteRef).flatMap((x) => (answerOn(p, q, x) ? [{ x, a: answerOn(p, q, x)! }] : [])) : [];
+  const list = q ? questionsOn(askRef(p)).flatMap((x) => (answerOn(p, q, x) ? [{ x, a: answerOn(p, q, x)! }] : [])) : [];
   if (!q || !list.length) return null;
   return (
     <Card padding={padding} gap={3} aria-labelledby="hc-proj-agreed">
@@ -409,7 +411,7 @@ export function AgreedAnswers({ p, padding }: { p: Project; padding: 'medium' | 
         <h2 id="hc-proj-agreed" className="hc-large-bold">
           What {q.pro} Agreed To
         </h2>
-        <p className="hc-small hc-muted">Their answers to your questions, kept from the quote.</p>
+        <p className="hc-small hc-muted">Their answers to your questions, from the quote and since. If the work doesn’t match, this is your record.</p>
       </div>
       <ol className="hc-qa-list">
         {list.map(({ x, a }) => (

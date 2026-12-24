@@ -109,6 +109,8 @@ export type Message = {
   /** The Spanish translation (the pro's Translate) */
   es?: string;
   photo?: string;
+  /** The homeowner's agent sent it in their name: both sides see that it did */
+  byAgent?: boolean;
   /** Agent lines only one side sees */
   only?: string;
   /** A system line the pro is notified of too (a changed request, V23 Notification center) */

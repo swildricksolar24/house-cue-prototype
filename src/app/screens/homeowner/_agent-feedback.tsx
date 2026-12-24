@@ -12,15 +12,17 @@ import { setProjectState, type Project } from './_project-data';
  * take on each quote, each with its own. Kept with the request; you can change it.
  */
 /** What the feedback is on: 'job', 'raise', or a take by the pro's name ('take:Roadrunner Rooter') */
-export type FeedbackOn = 'job' | 'raise' | `take:${string}`;
+export type FeedbackOn = 'job' | 'raise' | 'watch' | `change:${string}` | `take:${string}`;
 export type AgentFeedback = { kind: 'good' | 'off'; reasons: string[]; note?: string };
 
 const ABOUT = {
   job: { ask: 'How was its read on the job?', off: ['Not My Problem', 'Missing Something', 'Doesn’t Fit My Home', 'Too Basic', 'Too Technical', 'I Disagree'], eg: 'The tank was flushed two years ago' },
   raise: { ask: 'How was its list of what could raise the price?', off: ['Doesn’t Fit My Home', 'Already Checked or Fixed', 'Missing Something', 'Prices Look Wrong', 'Too Technical', 'I Disagree'], eg: 'The drain valve was replaced last year' },
+  watch: { ask: 'How is it doing on this project?', off: ['Missed Something', 'Got the Status Wrong', 'Asked Me Too Much', 'Didn’t Tell Me in Time', 'Too Much Detail', 'I Disagree'], eg: 'Tell me the day before, not the same day' },
+  change: { ask: 'How was its advice on this change?', off: ['Wrong About the Price', 'Wrong About the Work', 'Missing Something', 'Too Cautious', 'Too Quick to Say Yes', 'I Disagree'], eg: 'We talked about this part on the phone' },
   take: { ask: '', off: ['Wrong About the Price', 'Wrong About the Pro', 'Missing Something', 'Not What Matters to Me', 'Too Harsh', 'Too Generous', 'I Disagree'], eg: 'A neighbor used them and was happy' },
 };
-const about = (on: FeedbackOn) => (on === 'job' || on === 'raise' ? ABOUT[on] : { ...ABOUT.take, ask: `How was its take on ${on.slice(5)}?` });
+const about = (on: FeedbackOn) => (on === 'job' || on === 'raise' || on === 'watch' ? ABOUT[on] : on.startsWith('change:') ? ABOUT.change : { ...ABOUT.take, ask: `How was its take on ${on.slice(5)}?` });
 const read = (v?: string): string[] => (v ? v.split('|') : []);
 
 /** Give Feedback, or what you said and a way to change it */

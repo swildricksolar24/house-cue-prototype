@@ -8,6 +8,7 @@ import { withEdit } from './_project-parts';
 import { RecordCell, RecordRow, recordTable, TwoLines } from './_record-table';
 import { jobIconKind } from './_task-icon';
 import { PRIORITY_RANK, TODAY, useTasks, type TaskPriority } from './_tasks';
+import { healthOf, type Health } from './_project-watch';
 import { endedOn, groupTone, tenantGroup, tenantJobList, type TenantJob } from './_tenant-jobs';
 import { useAllProjects, useOpenJob, vendorLine } from './_tenant-jobs-list';
 
@@ -18,7 +19,7 @@ import { useAllProjects, useOpenJob, vendorLine } from './_tenant-jobs-list';
  * The tenant's Projects and the Dashboard card keep TenantJobsList.
  */
 
-type Row = TenantJob & { ref: string; about: string; priority?: TaskPriority };
+type Row = TenantJob & { ref: string; about: string; priority?: TaskPriority; health?: Health };
 
 const DAY = 86_400_000;
 const today = Date.parse(TODAY);
@@ -58,7 +59,7 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
     if (task) return { ...j, ref: task.ref, about: task.system || 'Task', priority: task.priority };
     const base = findProjectBase(j.id, samples);
     const p = base && withEdit(buildProject(base, states[j.id] ?? {}), edits[j.id]);
-    return { ...j, ref: p?.ref ?? '', about: p?.category ?? (j.id === 'emergency' ? 'Emergency' : ''), priority: p?.priority };
+    return { ...j, ref: p?.ref ?? '', about: p?.category ?? (j.id === 'emergency' ? 'Emergency' : ''), priority: p?.priority, health: p && healthOf(p) };
   });
   const rows = only ? only.flatMap((id) => all.find((r) => r.id === id) ?? []) : all;
   const when = (r: Row) => r.when ?? r.next;
@@ -98,6 +99,14 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
         return <TwoLines first={first} second={second} />;
       },
     },
+    // How it's going, as on its page (_project-watch.ts); a finished one just says so under Status
+    {
+      key: 'health',
+      label: 'On Track?',
+      filter: true,
+      value: (r) => (r.health?.label === 'Done' ? undefined : r.health?.label),
+      render: (r) => (r.health && r.health.label !== 'Done' ? <StatusPill label={r.health.label} tone={r.health.tone} /> : <span className="hc-muted">—</span>),
+    },
     { key: 'status', label: 'Status', filter: true, value: (r) => r.status, render: pill },
   ];
 
@@ -117,7 +126,7 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
       renderList={(found) => (
         <div className="hc-c40-tenant-list">
           {found.map((r) => (
-            <RecordRow key={r.id} icon={icon(r)} title={r.title} priority={r.priority} line={[when(r), r.vendor].filter(Boolean).join(' · ')} pill={pill(r)} done={past(r)} onOpen={() => openJob(r)} />
+            <RecordRow key={r.id} icon={icon(r)} title={r.title} priority={r.priority} line={[r.health && /Risk|Off|Needs/.test(r.health.label) && r.health.label, when(r), r.vendor].filter(Boolean).join(' · ')} pill={pill(r)} done={past(r)} onOpen={() => openJob(r)} />
           ))}
         </div>
       )}

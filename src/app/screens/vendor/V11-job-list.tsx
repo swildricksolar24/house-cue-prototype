@@ -92,8 +92,9 @@ function JobList(_: ScreenProps) {
     .filter((r) => r.state === 'won')
     .map((r): Job & { tab: Tab } => {
       const done = r.p.stage === 'done';
+      const active = r.p.phase >= 3 && !done;
       const when = r.p.visit?.when ?? 'Visit not set';
-      return { tab: done ? 'completed' : 'upcoming', when, job: r.p.title, area: 'Phoenix', status: done ? 'Signed off' : 'Confirmed', tone: 'success', payment: done ? 'Released' : 'Held', meta: `${when} · ${done ? 'signed off' : 'payment held'}`, code: 'V12', query: `job=${r.id}` };
+      return { tab: done ? 'completed' : active ? 'active' : 'upcoming', when, job: r.p.title, area: 'Phoenix', status: done ? 'Signed off' : active ? { 'in-progress': 'Working', 'sign-off': 'Being checked', disputed: 'Needs a fix' }[r.p.stage as string] ?? 'Working' : 'Confirmed', tone: r.p.stage === 'disputed' ? 'warning' : 'success', payment: done ? 'Released' : 'Held', meta: `${when} · ${done ? 'signed off' : 'payment held'}`, code: 'V12', query: `job=${r.id}` };
     });
   const jobs = [...won.filter((j) => j.tab === tab), ...JOBS[tab]];
   const upcoming = JOBS.upcoming.length + won.filter((j) => j.tab === 'upcoming').length;
@@ -106,7 +107,7 @@ function JobList(_: ScreenProps) {
   const chips = (
     <div className="hc-pro-chips" role="group" aria-label="Show jobs">
       <ProChip label={`Upcoming · ${upcoming}`} selected={tab === 'upcoming'} onClick={() => setTab('upcoming')} />
-      <ProChip label="Active · 1" selected={tab === 'active'} onClick={() => setTab('active')} />
+      <ProChip label={`Active · ${1 + won.filter((j) => j.tab === 'active').length}`} selected={tab === 'active'} onClick={() => setTab('active')} />
       <ProChip label={mobile ? 'Completed' : 'Completed · 42'} selected={tab === 'completed'} onClick={() => setTab('completed')} />
     </div>
   );
