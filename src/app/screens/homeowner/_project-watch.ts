@@ -141,7 +141,7 @@ export function watchOn(p: Project): Watch | undefined {
       };
     default:
       if (p.stage === 'needs-access') needs.push({ text: 'Pick a new time, and say how they get in.', tab: 'plan', go: 'See Plan' });
-      else if (!visit) needs.push({ text: `Agree a visit time with ${pro}.`, tab: 'plan', go: 'See Plan' });
+      else if (!visit) needs.push({ text: `Agree a visit time with ${pro.replace(/\.$/, '')}.`, tab: 'plan', go: 'See Plan' });
       else {
         if (late) needs.push({ text: 'Ask for an earlier visit, or move your deadline.', tab: 'plan', go: 'See Plan' });
         const left = readyFor(p).filter((r) => !p.mine.ready?.includes(r.id)).length;

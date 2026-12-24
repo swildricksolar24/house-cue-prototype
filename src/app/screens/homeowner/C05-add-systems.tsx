@@ -9,7 +9,8 @@ import { Banner } from '../../../components/Banner/Banner';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { itemAge, type HomeItem } from '../../data/sample';
-import { addItem, homeItemsFor, loadAddedItems, placesOf } from './_items';
+import { addItem, homeItemsFor, listOrder, loadAddedItems, placesOf } from './_items';
+import { ApplianceFlyout } from './_appliance-flyout';
 import { TaskIcon } from './_task-icon';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -206,8 +207,14 @@ export default function AddSystems(_: ScreenProps) {
   const viewToggle = (
     <Switch className="hc-c05-byroom" label="By Room" switchPosition="end" checked={view === 'cards'} onCheckedChange={(on) => pickView(on ? 'cards' : 'table')} />
   );
-  // Review change: an item opens as a pop-up on My Home's Appliances tab (was its own page under the Dashboard)
-  const openItem = useOpenItem();
+  // Review change: an appliance opens in a flyout over the list (_appliance-flyout.tsx: what it is, what needs you, what's
+  // coming up); Visit Full Page there goes to its page (C23). Its arrows go through the appliances found, in the list's order
+  const openPage = useOpenItem();
+  const [flyId, setFlyId] = useState<string | null>(null);
+  const openItem = setFlyId;
+  const [shownIds, setShownIds] = useState<string[]>([]);
+  const flyIds = view === 'cards' ? listOrder(listItems.filter((i) => shownIds.includes(i.id))) : shownIds;
+  const flyout = flyId && <ApplianceFlyout id={flyId} ids={flyIds} onGo={setFlyId} onPage={openPage} onClose={() => setFlyId(null)} />;
   const icon = (i: HomeItem) => (
     <span className="hc-c40-job-icon" aria-hidden>
       <TaskIcon kind={i.icon} />
@@ -317,6 +324,7 @@ export default function AddSystems(_: ScreenProps) {
       rowKey={(i) => i.id}
       onRowClick={(i) => openItem(i.id)}
       searchText={(i) => `${i.model} ${i.where}`}
+      onShownChange={(rows) => setShownIds(rows.map((i) => i.id))}
       wrapClassName="hc-c40-table-wrap"
       tableClassName="hc-c40-table hc-c40-table--tenant hc-c05-items-table"
       columns={columns}
@@ -353,6 +361,7 @@ export default function AddSystems(_: ScreenProps) {
               head when there are items), as on the web (was the button at the end of the list) */}
           {embedded && listItems.length === 0 && titleHead}
           {listItems.length === 0 ? noItems : appliances}
+          {flyout}
           {addDialog}
         </MobileShell>
       );
@@ -365,6 +374,7 @@ export default function AddSystems(_: ScreenProps) {
           {listItems.length === 0 && <div className="hc-c05-web__title">{titleHead}</div>}
           {listItems.length === 0 ? noItems : appliances}
         </div>
+        {flyout}
         {addDialog}
       </WebShell>
     );

@@ -20,6 +20,7 @@ import './_add-project-dialog.css';
  * agreed price can wait. Without a vendor, Request Quotes takes what's typed so far to the request form.
  * Review change (Convert to Project, a task's Actions): with `task` it asks only who's doing the work, the visit and the
  * price; the name, place, details and files come from the task, and the project stays linked to it.
+ * `item` (an appliance's Upcoming) starts Room or Appliance on that appliance.
  */
 export type FromTask = {
   /** The task as a job (its request draft, when one was started: that draft becomes the project) */
@@ -45,7 +46,7 @@ export const amountError = (s: string) => (readAmount(s) > 0 ? undefined : 'Ente
 
 const BLANK: Omit<OwnerJob, 'id' | 'updated' | 'title' | 'stage'> = { item: '', description: '', room: '', roomItem: '', base: 'from=jobs', needBy: '', home: [], urgency: 0, quoteWindow: 0 };
 
-export function AddProjectDialog({ task, onAdded, onQuotes, onCancel }: { task?: FromTask; onAdded: (id: string) => void; /** No vendor yet: on to Request Quotes, with what was typed (its search) */ onQuotes: (typed: string) => void; onCancel: () => void }) {
+export function AddProjectDialog({ task, item = '', onAdded, onQuotes, onCancel }: { task?: FromTask; item?: string; onAdded: (id: string) => void; /** No vendor yet: on to Request Quotes, with what was typed (its search) */ onQuotes: (typed: string) => void; onCancel: () => void }) {
   const fresh = useNewUser() === 'homeowner';
   const vendors = knownVendors(fresh);
   const options = vendorOptions(fresh);
@@ -190,7 +191,7 @@ export function AddProjectDialog({ task, onAdded, onQuotes, onCancel }: { task?:
       submitLabel={task ? 'Convert to Project' : 'Add Project'}
       width="wide"
       fields={task ? fields.filter((f) => TASK_FIELDS.includes(f.key)) : fields}
-      values={{ title: '', own: '', vendor: '', contact: '', category: '', date: '', time: '', price: '', room: '', description: '', extras: '', more: '' }}
+      values={{ title: '', own: '', vendor: '', contact: '', category: '', date: '', time: '', price: '', room: item, description: '', extras: '', more: item && 'room' }}
       onSave={(v) => {
         const room = v.room === 'None' ? '' : (v.room ?? '');
         // A name typed in that's one of ours is that vendor

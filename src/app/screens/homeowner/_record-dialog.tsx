@@ -12,7 +12,8 @@ import type { OwnerJob } from '../../prototype/ownerJobs';
 import { FormDialog } from '../../shells/EditDialog';
 import { Section } from './_add-warranty-dialog';
 import { itemDetails, type HistoryKind, type ItemHistory } from './_item-details';
-import { OWNER_STAGE_LABEL, OWNER_STAGE_TONE, ownerJobHref, quotesDueText, requestHomeTimes, shortIso } from './_owner-jobs';
+import { savedJobNow } from './_project-data';
+import { ownerJobHref, quotesDueText, requestHomeTimes, shortIso } from './_owner-jobs';
 import { findPlanTask } from './_saved-tasks';
 import './_add-warranty-dialog.css';
 
@@ -70,9 +71,10 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
   const flow = useFlow();
   const pro = j.proId ? vendors.find((v) => v.id === j.proId) : undefined;
   const fromTask = j.task ? findPlanTask(j.task) : undefined;
+  const now = savedJobNow(j);
   const stageIndex = { draft: 0, finding: 1, booked: 3 }[j.stage];
   const step = (i: number): TimelineStepState => (i < stageIndex ? 'done' : i === stageIndex ? 'current' : 'upcoming');
-  const when = j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'No date yet';
+  const when = j.stage === 'booked' && now.visit ? now.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'No date yet';
   const attachments = [
     ...(j.photos ?? []).map((p) => ({ key: p.name, label: `Photo · ${p.name}` })),
     ...(j.video ? [{ key: 'video', label: `Video${j.video.seconds ? ` · ${j.video.seconds}s` : ''}` }] : []),
@@ -81,25 +83,32 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
   return (
     <FormDialog
       title={j.title}
-      titleAside={<StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone={OWNER_STAGE_TONE[j.stage]} />}
+      titleAside={<StatusPill label={now.status} tone={now.tone} />}
       width="wide"
       fields={[]}
       values={{}}
       countsAsEdit={false}
       submitLabel={j.stage === 'draft' ? 'Finish Draft' : j.stage === 'finding' ? 'Open Quote' : 'Open Project'}
       cancelLabel="Close"
-      extraAction={j.stage === 'booked' ? { label: 'Message Pro', variant: 'secondary', onClick: () => (j.proName && openProChat(j.proName) ? onClose() : flow.go('C19')) } : undefined}
+      extraAction={j.stage === 'booked' && !j.outside ? { label: 'Message Pro', variant: 'secondary', onClick: () => (j.proName && openProChat(j.proName) ? onClose() : flow.go('C19')) } : undefined}
       onSave={() => navigate(ownerJobHref(j, 'jobs'))}
       onCancel={onClose}
     >
       <div className="hc-warranty-form">
         <Section id="hc-record-progress" title="Where It Stands">
           <ol className="hc-record-timeline">
+            {j.added ? (
+              // Added with a vendor you'd picked: no quotes behind it
+              <TimelineStep state="done" title="You added the project" meta={[j.proName, shortDay(j.updated)].filter(Boolean).join(' · ')} />
+            ) : (
+              <>
             <TimelineStep state={step(0)} title={j.stage === 'draft' ? 'Draft saved' : 'Quotes requested'} meta={j.stage === 'draft' ? 'Not sent to pros yet' : `Updated ${shortDay(j.updated)}`} />
             <TimelineStep state={step(1)} title="Your agent finds pros" meta={j.stage === 'booked' ? 'Quotes in' : `Quotes due ${quotesDueText(j) ?? 'soon'}`} />
             <TimelineStep state={step(2)} title="Choose a vendor" meta={pro ? `Booked ${pro.name}` : 'Compare price, rating and timing'} />
-            <TimelineStep state={step(3)} title="Visit" meta={j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'Once booked'} />
-            <TimelineStep state="upcoming" title="Work done and signed off" meta="Payment is released when you sign off" />
+              </>
+            )}
+            <TimelineStep state={step(3)} title="Visit" meta={j.stage === 'booked' && now.visit ? now.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : j.added ? 'Not set yet' : 'Once booked'} />
+            <TimelineStep state="upcoming" title="Work done and signed off" meta={j.outside ? 'You pay them directly' : 'Payment is released when you sign off'} />
           </ol>
         </Section>
         <Section id="hc-record-project" title={j.stage === 'booked' ? 'Project Details' : 'Request Details'}>
@@ -117,7 +126,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
             ],
             ...(j.room ? ([['Room', j.room]] as [string, ReactNode][]) : []),
             [j.stage === 'booked' ? 'Visit' : 'When', when],
-            ['How Soon', URGENCY[j.urgency] ?? 'This week'],
+            ...(!j.added ? ([['How Soon', URGENCY[j.urgency] ?? 'This week']] as [string, ReactNode][]) : []),
             ...(j.stage !== 'booked' ? ([['Quotes Due', cap(quotesDueText(j) ?? 'soon')]] as [string, ReactNode][]) : []),
             ['When You’re Home', requestHomeTimes(j).join(' · ') || notAdded()],
             ...(fromTask ? ([['From Your Plan', fromTask.title]] as [string, ReactNode][]) : []),
@@ -153,7 +162,9 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
         </Section>
         <Section id="hc-record-payment" title="Payment">
           <p className="hc-medium">
-            {j.stage === 'booked'
+            {j.outside
+              ? `You pay ${j.proName} directly. HouseCue doesn’t hold this payment.`
+              : j.stage === 'booked'
               ? 'Your payment is held by HouseCue and released to the pro only after you sign off on the work.'
               : 'Nothing is charged until you book. When you do, HouseCue holds the payment until you sign off.'}
           </p>

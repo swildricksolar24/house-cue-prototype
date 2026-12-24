@@ -10,7 +10,8 @@ import { getProjectState, setProjectState, useProjectStates, type ProjectState }
 import { projectRefOf, quoteRefOf } from './_record-refs';
 import { listJoin } from '../../format';
 import { prosForKinds, prosForWork, type Outreach } from './_finding-pros';
-import { quotesDueText, requestHomeTimes } from './_owner-jobs';
+import { ownerJobRow, quotesDueText, requestHomeTimes } from './_owner-jobs';
+import type { OwnerJob as SavedJob } from '../../prototype/ownerJobs';
 import { HIRED, isStarred, PROS } from './_find-pro-views';
 import { isNewUser } from '../../prototype/newUser';
 import { adviceFor } from './_quote-advice';
@@ -925,6 +926,12 @@ export function applyProjectState(row: TenantJob, s?: ProjectState): TenantJob {
   if (s.booked && (j.kind === 'visit' || j.stage === 'needs-access')) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', next: s.booked.when, when: s.booked.when };
   if (s.approved && (j.stage === 'approval' || j.stage === 'waiting-tenant')) return { ...j, status: 'Getting quotes', tone: 'info', kind: 'open', stage: 'quoting', next: 'Approved by you today' };
   return j;
+}
+
+/** A saved project or request as it stands now (its status, tone and date), for an appliance's and a room's Upcoming */
+export function savedJobNow(j: SavedJob) {
+  const row = applyProjectState(ownerJobRow(j, 'jobs'), getProjectState(j.id));
+  return { status: row.status, tone: row.tone, visit: row.when ?? j.visit };
 }
 
 /** The project's phase names, for the stepper (i: 0 Booked … 3 Paid) */

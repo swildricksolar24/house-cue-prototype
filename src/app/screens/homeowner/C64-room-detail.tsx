@@ -32,7 +32,8 @@ import { DocumentsTable } from './_documents-table';
 import type { HistoryKind } from './_item-details';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { AddDocumentDialog } from './_c24-add-document';
-import { OWNER_STAGE_LABEL, OWNER_STAGE_TONE, shortIso } from './_owner-jobs';
+import { shortIso } from './_owner-jobs';
+import { savedJobNow } from './_project-data';
 import { PageTabs } from './_page-tabs';
 import { AddApplianceDialog } from './_add-appliance-dialog';
 import { homeTab, itemPath, usePropertyCrumbs } from './_home-links';
@@ -423,7 +424,8 @@ export default function RoomDetail(_: ScreenProps) {
         ['Upcoming', 'For', 'When', 'Status'],
         withOwn(upcoming.map<Row>((u) => {
           if (u.kind === 'project') {
-            const when = u.job.stage === 'booked' && u.job.visit ? u.job.visit : u.job.needBy ? `Finish by ${shortIso(u.job.needBy)}` : 'Open';
+            const now = savedJobNow(u.job);
+            const when = u.job.stage === 'booked' && now.visit ? now.visit : u.job.needBy ? `Finish by ${shortIso(u.job.needBy)}` : 'Open';
             return {
               key: u.key,
               icon: <TaskIcon kind="wrench" />,
@@ -431,8 +433,8 @@ export default function RoomDetail(_: ScreenProps) {
               sub: u.job.stage === 'booked' ? 'Project' : 'Quote',
               cells: [u.for, when],
               mobileSub: [u.for, when].join(' · '),
-              status: OWNER_STAGE_LABEL[u.job.stage],
-              pill: <StatusPill label={OWNER_STAGE_LABEL[u.job.stage]} tone={OWNER_STAGE_TONE[u.job.stage]} />,
+              status: now.status,
+              pill: <StatusPill label={now.status} tone={now.tone} />,
               onClick: () => setRecord({ view: { kind: 'project', job: u.job, for: u.for }, itemId: items.find((i) => i.name.toLowerCase() === (u.job.item || '').toLowerCase())?.id }),
             };
           }

@@ -90,5 +90,8 @@
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools .hc-button--icon-only { padding: 10px; }
 .hc-mobile-shell .hc-dt--compact .hc-dt__search { min-width: 96px; }
 /* On the phone a switch at the start (Calendar, By Room) gets its own line above the search line */
+/* Three or more buttons at the end (an appliance's Upcoming) don't fit beside the search: they get a line under it */
+.hc-mobile-shell .hc-dt--compact .hc-dt__tools:has(> .hc-dt__actions > :nth-child(3)) { flex-wrap: wrap; row-gap: var(--hc-space-2); }
+.hc-mobile-shell .hc-dt--compact .hc-dt__actions:has(> :nth-child(3)) { flex-basis: 100%; }
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools:has(> .hc-dt__leading) { flex-wrap: wrap; }
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools > .hc-dt__leading { flex-basis: 100%; }

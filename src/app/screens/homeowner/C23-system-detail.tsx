@@ -14,7 +14,8 @@ import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
 import { Select } from '../../../components/Select/Select';
 import { homeItems, itemRooms } from '../../data/sample';
-import { BRANDS, ITEM_TYPES } from './_appliance-options';
+import { ITEM_TYPES } from './_appliance-options';
+import { brandAndModel, sampleWarrantyOf, warrantyLine as warrantyLineOf, yearsOld } from './_item-facts';
 import { accountState, itemDetails, type HistoryKind, type ItemHistory, type ItemRow as DocRow } from './_item-details';
 import { TaskIcon } from './_task-icon';
 import { useFlow } from '../../prototype/flow';
@@ -23,7 +24,7 @@ import { itemsInRoomOf, loadRooms } from './_rooms';
 import { PhotoDrop } from './_photo-drop';
 import { AddDocumentDialog } from './_c24-add-document';
 import { AddWarrantyDialog, WarrantyDetailsDialog } from './_add-warranty-dialog';
-import { fromSampleWarranty, warrantyActive, warrantyEnds, warrantySummary, type Warranty } from './_warranties';
+import { warrantyActive, warrantyEnds, warrantySummary, type Warranty } from './_warranties';
 import { asDocRow, docsLinkedToItem, useLinkedDocsChanged } from './_linked-docs';
 import { findItem, homeItemsFor, isAddedItem, listOrder, loadItemExtras, saveItemExtras } from './_items';
 import { planTaskId, savedItemTasks } from './_saved-tasks';
@@ -32,7 +33,8 @@ import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
 import { applyDocEdits, useDocEditsChanged } from './_doc-edits';
 import { DocumentsTable } from './_documents-table';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
-import { OWNER_STAGE_LABEL, OWNER_STAGE_TONE, shortIso } from './_owner-jobs';
+import { shortIso } from './_owner-jobs';
+import { savedJobNow } from './_project-data';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
 import { SectionSwitcher } from '../../shells/SectionSwitcher';
@@ -48,16 +50,14 @@ import './C79-portfolio-dashboard.css';
 import './C95-home.css';
 import './C23-system-detail.css';
 import { DataTable, TableAddButton } from '../../../components/DataTable/DataTable';
+import { AddProjectDialog } from './_add-project-dialog';
+import { projectPath } from './_project-parts';
 import { AddTaskDialog } from './_task-dialogs';
 import { dayLabel, shownDue, useTasks, type Task } from './_tasks';
 
 // Review change: Overview first (the item's details and photo), then the rest
 // Review change: Upcoming (was Tasks): the appliance's upkeep from the plan and its open projects
 type Tab = 'Overview' | 'History' | 'Warranty' | 'Documents' | 'Conversations' | 'Upcoming' | 'Live Data';
-
-/** Review change: the brand in "<brand> <model>" (a known brand, else the first word), and the model without it */
-const brandOf = (full: string) => BRANDS.find((b) => b !== 'Other' && (full === b || full.startsWith(`${b} `))) ?? full.split(' ')[0] ?? '';
-const withoutBrand = (full: string, brand: string) => (brand && (full === brand || full.startsWith(`${brand} `)) ? full.slice(brand.length).trim() : full);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FACT_LABELS = { type: 'Appliance Type', brand: 'Brand', model: 'Model', serial: 'Serial', location: 'Location', manufactured: 'Manufactured Date', installed: 'Installation Date', life: 'Expected Life' } as const;
@@ -116,6 +116,7 @@ function ItemPage(_: ScreenProps) {
   // Review change: your own tasks, reminders and follow-ups for this appliance (the Tasks store, `system`) show on
   // Upcoming after its open projects; Add Task there starts on this appliance
   const [addingTask, setAddingTask] = useState(false);
+  const [addingProject, setAddingProject] = useState(false);
   const { tasks: allTasks } = useTasks();
   const ownTasks = allTasks.filter((t) => t.type !== 'Upkeep' && !t.off && t.system.toLowerCase() === item.name.toLowerCase());
   // Review change: ?itab= opens a tab other than Overview (a room's Documents tab opens the item's Documents)
@@ -126,13 +127,7 @@ function ItemPage(_: ScreenProps) {
   // Installation Date, Expected Life (where it comes from in brackets), Warranty (Active until … / Inactive, expired …)
   // and Location. Brand and Model are apart (were one "Brand and model" row) and Age is gone (the manufactured date shows
   // it). The sample items' brand, model and dates are in _item-details.ts.
-  const yearsOld = (year: number) => {
-    const n = 2025 - year;
-    return n <= 0 ? 'Under a year old' : `${n} ${n === 1 ? 'year' : 'years'} old`;
-  };
-  const full = blankFacts || item.model === 'Not added' ? '' : item.model;
-  const firstBrand = blankFacts ? '' : (extras.brand ?? details?.brand ?? brandOf(full));
-  const firstModel = extras.brand === undefined && extras.model === undefined && details?.model ? details.model : withoutBrand(full, firstBrand);
+  const { brand: firstBrand, model: firstModel } = brandAndModel(fresh, item);
   // Review change: Overview works like a property's Details: every fact is a field, saved as it's changed (Enter or
   // leaving a text field; a pick or a date at once), with Undo stepping back through this visit's changes. Kept with the
   // item (item extras): a new type renames it everywhere; Brand and Model are also kept as the lists' model ("Rheem
@@ -395,7 +390,7 @@ function ItemPage(_: ScreenProps) {
   // The warranty that came with the appliance, in the same shape as the homeowner's own: its kind of cover becomes the
   // type (Workmanship → Installer) or the terms (a part, e.g. Compressor), its end month the end date (the month's last
   // day); its documents are the appliance's warranty documents
-  const sampleWarranty: Warranty | null = warranty ? fromSampleWarranty(warranty, applyDocEdits(details?.documents ?? []).filter((d) => d.tag === 'Warranty').map((d) => d.title)) : null;
+  const sampleWarranty: Warranty | null = warranty ? sampleWarrantyOf(fresh, item.id) : null;
   const allWarranties = [...warranties, ...(sampleWarranty ? [sampleWarranty] : [])];
   const addWarranty = addButton('Add Warranty', () => setWarrantyDialog('new'));
   const warrantyBody = allWarranties.length
@@ -518,13 +513,13 @@ function ItemPage(_: ScreenProps) {
   const { jobs: ownerProjects } = useOwnerJobs();
   const names = [typeName, item.name].map((n) => n.toLowerCase());
   const openProjects = fresh && !isAddedItem(item) ? [] : ownerProjects.filter((j) => j.item && names.includes(j.item.toLowerCase()));
-  const projectRows = openProjects.map((j) => ({
+  const projectRows = openProjects.map((j) => ({ j, now: savedJobNow(j) })).map(({ j, now }) => ({
     key: j.id,
     icon: <TaskIcon kind="wrench" />,
     title: j.title,
-    cells: [j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'Open'],
-    mobileSub: j.stage === 'booked' && j.visit ? j.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : j.stage === 'booked' ? 'Open project' : j.stage === 'draft' ? 'Not sent yet' : 'Open quote',
-    pill: <StatusPill label={OWNER_STAGE_LABEL[j.stage]} tone={OWNER_STAGE_TONE[j.stage]} />,
+    cells: [j.stage === 'booked' && now.visit ? now.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : 'Open'],
+    mobileSub: j.stage === 'booked' && now.visit ? now.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : j.stage === 'booked' ? 'Open project' : j.stage === 'draft' ? 'Not sent yet' : 'Open quote',
+    pill: <StatusPill label={now.status} tone={now.tone} />,
     onClick: () => setRecord({ kind: 'project', job: j, for: typeName }),
   }));
   const TASK_WORD: Record<Task['type'], string> = { 'Your task': 'Task', Reminder: 'Reminder', 'Follow-up': 'Follow-up', Upkeep: 'Task' };
@@ -541,12 +536,23 @@ function ItemPage(_: ScreenProps) {
       onClick: () => setRecord({ kind: 'task', title: t.title, when, tag: t.status, for: typeName, taskId: t.id }),
     };
   });
-  // Review change: Request Quotes and Add Task at the end of Upcoming's search line (Request Quotes as on a room's Upcoming)
+  // Review change: Add Project (a vendor you've already picked), Request Quotes and Add Task at the end of Upcoming's
+  // search line, each starting on this appliance; Add Project is the main one, as on Projects
+  const requestQuotes = (typed = '') => flow.go('C13', `?from=jobs&item=${encodeURIComponent(item.id)}${typed && `&${typed}`}`);
   const upcomingAdds = (
     <>
-      {addButton('Request Quotes', () => flow.go('C13', `?from=jobs&item=${encodeURIComponent(item.id)}`))}
+      {addButton('Add Project', () => setAddingProject(true))}
+      <TableAddButton label="Request Quotes" variant="secondary" compactIcon="quote" onClick={() => requestQuotes()} compact={device === 'mobile'} />
       <TableAddButton label="Add Task" variant="secondary" compactIcon="tasks" onClick={() => setAddingTask(true)} compact={device === 'mobile'} />
     </>
+  );
+  const projectDialog = addingProject && (
+    <AddProjectDialog
+      item={item.name}
+      onAdded={(id) => navigate(`${projectPath(id, 'property')}&booked=1`)}
+      onQuotes={(typed) => (setAddingProject(false), requestQuotes(typed))}
+      onCancel={() => setAddingProject(false)}
+    />
   );
   const taskDialog = addingTask && (
     <AddTaskDialog fresh={fresh} system={item.name} onSaved={() => setAddingTask(false)} onCancel={() => setAddingTask(false)} />
@@ -661,14 +667,7 @@ function ItemPage(_: ScreenProps) {
   );
   // Review change: Warranty reads "Active until Jun 2026" ("Active (lifetime)" when it doesn't end), else "Inactive,
   // expired Mar 2021": the first active one (the homeowner's own first), else the newest expired one
-  const warrantyLine = (() => {
-    const on = allWarranties.find(warrantyActive);
-    if (on) {
-      const ends = warrantyEnds(on);
-      return ends === 'Never' ? 'Active (lifetime)' : ends === '—' ? 'Active' : `Active until ${ends}`;
-    }
-    return allWarranties[0] ? `Inactive, expired ${warrantyEnds(allWarranties[0])}` : 'Not added';
-  })();
+  const warrantyLine = warrantyLineOf(allWarranties);
 
   // Review change: Overview as a property's Details: titled cards of fields, edited right there (no Edit pencil), then
   // the Undo row. Appliance (type, room, brand, model, serial), Age and Warranty (dates, expected life, the warranty's
@@ -793,6 +792,7 @@ function ItemPage(_: ScreenProps) {
     <>
       {docDialog}
       {taskDialog}
+      {projectDialog}
       {warrantyPopup}
       {confirmPopup}
       {recordPopup}
