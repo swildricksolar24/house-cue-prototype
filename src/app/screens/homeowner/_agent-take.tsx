@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Icon } from '../../../components/Icon/Icon';
@@ -143,7 +143,7 @@ export function TakeBody({ take }: { take: Take }) {
 }
 
 /** Every quote's take, the agent's order, in a flyout (Agent's Advice and the Quotes card). Review Quote takes its place, with a way back */
-export function TakesFlyout({ p, open, at, onReview, onDecline, onUndo, onFeedback, onClose }: { p: Project; /** Still choosing: you can decline from here */ open: boolean; onDecline: (q: ProjectQuote) => void; onUndo: (q: ProjectQuote) => void; onFeedback: (on: FeedbackOn) => void; /** Back from this one's quote: it's shown first */ at?: string; onReview: (name: string, order: string[]) => void; onClose: () => void }) {
+export function TakesFlyout({ p, open, at, back, notice, onReview, onDecline, onUndo, onFeedback, onClose }: { p: Project; /** Still choosing: you can decline from here */ open: boolean; /** Opened from the request's flyout: back to it */ back?: { to: string; onClick: () => void }; notice?: ReactNode; onDecline: (q: ProjectQuote) => void; onUndo: (q: ProjectQuote) => void; onFeedback: (on: FeedbackOn) => void; /** Back from this one's quote: it's shown first */ at?: string; onReview: (name: string, order: string[]) => void; onClose: () => void }) {
   const list = useRef<HTMLUListElement>(null);
   const order = agentPick(weighed(p), p.priorities)?.order ?? [];
   const names = order.map((q) => q.pro);
@@ -164,7 +164,8 @@ export function TakesFlyout({ p, open, at, onReview, onDecline, onUndo, onFeedba
   }, []);
   const title = `My Take on ${order.length !== 1 ? 'Each Quote' : 'This Quote'}`;
   return (
-    <Flyout label={title} title={title} onClose={onClose}>
+    <Flyout label={title} title={title} back={back} notice={notice} onClose={onClose}>
+      {back && <h2 className="hc-h4">{title}</h2>}
       <p className="hc-medium">This is your agent. Here’s my honest opinion, from their quotes, their checks and what they’ve told us.</p>
       {!order.length && <p className="hc-medium hc-muted">You’ve declined every quote. Undo one below, or get more quotes.</p>}
       <ul className="hc-takes" ref={list}>

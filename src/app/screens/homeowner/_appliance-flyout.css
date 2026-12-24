@@ -1,4 +1,4 @@
-/* Review change: an appliance at a glance (_appliance-flyout.tsx), in shells/Flyout */
+/* Review change: a record at a glance (_glance.tsx: appliances, tasks, quotes and projects), in shells/Flyout */
 .hc-apf-head { display: flex; align-items: center; gap: var(--hc-space-4); }
 .hc-apf-head > div { min-width: 0; }
 .hc-apf-head h2, .hc-apf-head p, .hc-apf-need p, .hc-apf-calm, .hc-apf-facts dd { margin: 0; }
@@ -35,3 +35,27 @@
 .hc-apf-row .hc-pill, .hc-apf-row .hc-status-pill { flex: none; }
 .hc-apf-actions { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
 .hc-flyout--mobile .hc-apf-actions > * { flex: 1 1 auto; }
+.hc-apf-icon--small { width: 56px; height: 56px; }
+.hc-apf-icon--small svg { width: 28px; height: 28px; }
+.hc-apf-pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1) var(--hc-space-2); margin-top: var(--hc-space-1); }
+.hc-apf-need__actions { margin-top: var(--hc-space-2); }
+.hc-apf-facts__wide { grid-column: 1 / -1; }
+.hc-apf-facts__sub { display: block; }
+.hc-apf-panel { display: flex; flex-direction: column; gap: var(--hc-space-4); animation: hc-c79-tab-in 0.2s ease; }
+.hc-apf-row > .hc-proj-avatar { flex: none; }
+.hc-apf-row > :last-child { flex: none; }
+.hc-apf-row .hc-qv-tags { margin-top: var(--hc-space-1); }
+.hc-apf-line { display: flex; align-items: flex-start; gap: var(--hc-space-2); margin: 0; }
+.hc-apf-line .hc-icon { flex: none; margin-top: 2px; }
+.hc-apf-link { align-self: flex-start; margin-left: -4px; }
+@media (prefers-reduced-motion: reduce) { .hc-apf-panel { animation: none; } }
+.hc-apf-late { color: var(--hc-danger); }
+.hc-flyout__body .hc-apf-why { margin-top: var(--hc-space-2); }
+.hc-apf-check { display: flex; align-items: center; gap: var(--hc-space-2); }
+.hc-apf-check > .hc-checkbox { flex: none; }
+.hc-apf-check .hc-apf-check__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.hc-apf-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-apf-line--warn .hc-icon { color: var(--hc-warning); }
+.hc-apf-priority { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+.hc-apf-next { display: flex; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; }
+.hc-apf-next > :last-child { flex: none; max-width: 50%; text-align: right; }

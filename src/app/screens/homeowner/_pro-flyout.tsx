@@ -109,6 +109,7 @@ const Bullets = ({ items, icon, tone }: { items: string[]; icon: IconName; tone?
   </ul>
 );
 
+export type Back = { to: string; onClick: () => void };
 export type QuoteActions = {
   open: boolean;
   onChoose: (q: ProjectQuote) => void;
@@ -125,7 +126,7 @@ export type QuoteActions = {
 };
 
 /** The profile of a pro who was asked, or one you recommended who hasn't joined yet */
-export function ProFlyout({ p, names, name, actions, onName, onReview, onFull, onNudge, onClose }: { p: Project; /** The pros to go through, in the list's order */ names: string[]; name: string; actions: QuoteActions; onName: (name: string) => void; onReview: (name: string) => void; /** Their full profile, a page (C15) */ onFull: (name: string) => void; onNudge: (names: string[]) => void; onClose: () => void }) {
+export function ProFlyout({ p, names, name, actions, back, notice, onName, onReview, onFull, onNudge, onClose }: { /** Opened from another flyout: the way back to it */ back?: Back; notice?: ReactNode; p: Project; /** The pros to go through, in the list's order */ names: string[]; name: string; actions: QuoteActions; onName: (name: string) => void; onReview: (name: string) => void; /** Their full profile, a page (C15) */ onFull: (name: string) => void; onNudge: (names: string[]) => void; onClose: () => void }) {
   const fresh = useNewUser() === 'homeowner';
   const q = p.quotes.find((x) => x.pro === name);
   const joining = !q ? p.mine.recommended?.find((r) => r.name === name) : undefined;
@@ -148,7 +149,7 @@ export function ProFlyout({ p, names, name, actions, onName, onReview, onFull, o
     </>
   ) : undefined;
   return (
-    <Flyout label={`${name}, pro profile`} title="Pro Profile" noun="pro" at={at} of={names.length} onMove={(i) => onName(names[i])} footer={footer} onClose={onClose}>
+    <Flyout label={`${name}, pro profile`} title="Pro Profile" noun="pro" at={at} of={names.length} onMove={(i) => onName(names[i])} footer={footer} back={back} notice={notice} onClose={onClose}>
       {joining ? <Joining p={p} r={joining} /> : q && <Profile p={p} q={q} fresh={fresh} over={!actions.open} onReview={onReview} onFull={onFull} />}
     </Flyout>
   );
@@ -268,7 +269,7 @@ function Profile({ p, q, fresh, over, onReview, onFull }: { p: Project; q: Proje
 }
 
 /** A quote in full: the price and how it compares, what's in it, when, the terms, and what to check before choosing */
-export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onName, onProfile, onSeen, onBack, onClose }: { p: Project; names: string[]; name: string; /** Opened from My Take: back to it */ onBack?: () => void; pickName?: string; /** An estimate visit you asked for */ estimate?: string; actions: QuoteActions; onName: (name: string) => void; onProfile: (name: string) => void; onSeen: (name: string) => void; onClose: () => void }) {
+export function QuoteFlyout({ p, names, name, pickName, estimate, actions, back, notice, onName, onProfile, onSeen, onClose }: { p: Project; names: string[]; name: string; /** Opened from another flyout: the way back to it */ back?: Back; notice?: ReactNode; pickName?: string; /** An estimate visit you asked for */ estimate?: string; actions: QuoteActions; onName: (name: string) => void; onProfile: (name: string) => void; onSeen: (name: string) => void; onClose: () => void }) {
   const q = p.quotes.find((x) => x.pro === name);
   useEffect(() => {
     if (q) onSeen(name);
@@ -287,7 +288,8 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, onNam
     <Flyout
       label={`${name}’s quote`}
       title="Review Quote"
-      back={onBack && { to: 'My Take', onClick: onBack }}
+      back={back}
+      notice={notice}
       noun="quote"
       at={Math.max(0, names.indexOf(name))}
       of={names.length}

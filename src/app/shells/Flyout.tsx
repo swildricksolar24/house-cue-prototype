@@ -8,7 +8,7 @@ import './Flyout.css';
  * leaving: a pro's profile or a quote in full (_pro-flyout.tsx). With more than one, the round arrows at the top, or ← and →,
  * go through them. `back` puts a way back to the flyout it was opened from in place of the title. Esc, × or a click on the page closes it, and focus goes back to what opened it. `at` counts from 0.
  */
-export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, footer, onClose, children }: { label: string; title: ReactNode; at?: number; of?: number; /** "pro": what the arrows go through */ noun?: string; onMove?: (to: number) => void; /** "My Take": where Back goes */ back?: { to: string; onClick: () => void }; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
+export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, notice, footer, onClose, children }: { label: string; title: ReactNode; at?: number; of?: number; /** "pro": what the arrows go through */ noun?: string; onMove?: (to: number) => void; /** "My Take": where Back goes */ back?: { to: string; onClick: () => void }; /** What just happened (a Banner), kept in sight above the content */ notice?: ReactNode; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
   const mobile = usePrototype().device === 'mobile';
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -20,7 +20,11 @@ export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, foote
   // The next one starts at its top
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
-  }, [at]);
+  }, [at, label]);
+  // Its button can go with what it did (Mark Done, Approve): focus stays in the flyout, so Esc and the arrows still work
+  useEffect(() => {
+    if (document.activeElement === document.body) panel.current?.focus({ preventScroll: true });
+  });
   const move = (by: number) => onMove?.((at + by + of) % of);
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') return (e.stopPropagation(), onClose());
@@ -59,6 +63,7 @@ export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, foote
           )}
           <Button variant="tertiary" size="small" icon="close-small" aria-label="Close" title="Close" onClick={onClose} />
         </div>
+        {notice && <div className="hc-flyout__notice">{notice}</div>}
         <div ref={body} className="hc-flyout__body">
           {children}
         </div>

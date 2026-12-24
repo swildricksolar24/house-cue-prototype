@@ -20,6 +20,7 @@ import {
   linkKey,
   linkLabel,
   linkTask,
+  money,
   unlinkTask,
   repeatLong,
   setSchedule,
@@ -753,6 +754,33 @@ export function EditTaskDialog({ task, fresh, focus, onDone, onCancel }: { task:
 }
 
 /* ---------- a task's pop-ups (task page) ---------- */
+
+/** Marking it done asks what it cost first: a task you expected to cost something */
+export const asksCost = (t: Task) => t.amount != null && t.type !== 'Reminder' && t.type !== 'Follow-up';
+export function CostDialog({ task, onSave, onCancel }: { task: Task; onSave: (cost?: number) => void; onCancel: () => void }) {
+  return (
+    <FormDialog
+      title="What Did It Cost?"
+      description={`You expected ${money(task.amount ?? 0)}. What it really cost goes in History, so you know next time.`}
+      values={{ cost: String(task.amount ?? '') }}
+      submitLabel="Mark Done"
+      fields={[
+        {
+          key: 'cost',
+          label: 'What It Cost',
+          optional: true,
+          validate: (v) => (Number.isFinite(Number(v.replace(/[$,\s]/g, ''))) && Number(v.replace(/[$,\s]/g, '')) >= 0 ? undefined : 'Enter an amount, like 140 or 95.50.'),
+          field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="What It Cost" placeholder="$0" inputMode="decimal" value={value} error={error} onValueChange={onChange} helper="Leave it empty if you’re not sure." /> },
+        },
+      ]}
+      onSave={(v) => {
+        const s = (v.cost ?? '').replace(/[$,\s]/g, '');
+        onSave(s ? Number(s) : undefined);
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
 
 export type TaskDialogKind = 'snooze' | 'skip' | 'schedule' | 'off' | 'link';
 

@@ -26,6 +26,9 @@ const needDay = (p: Project) => (p.needBy ? Date.parse(`${p.needBy}T00:00Z`) : u
 /** The day in a visit time: "Thu Nov 20, 8–10 AM", "On site since 9:30 AM" */
 const visitDay = (when?: string): number | undefined => (!when ? undefined : /today|on site/i.test(when) ? NOW : parseLabel(when)?.getTime());
 
+/** The work's warranty, once it has run out */
+export const coverEnded = (p: Project) => !!p.warranty && (parseLabel(p.warranty.until)?.getTime() ?? NOW) < NOW;
+
 /** Work in progress or still to come, with someone doing it */
 export const underWay = (p: Project) => !p.closed && !p.diy && !p.isQuote;
 /** There's a pro your agent can write to */
@@ -103,9 +106,9 @@ export function watchOn(p: Project): Watch | undefined {
     case 'done':
       return {
         health: h,
-        title: p.mine.cameBack ? `I’ve asked ${pro} to come back.` : p.mine.stillGood ? 'Still going strong. Nothing for you to do.' : 'It’s done, and I’m still keeping an eye on it.',
-        body: p.outside ? `You marked it done. If ${pro} gave you an invoice or a warranty, add it to Documents and I’ll keep it with your home.` : p.mine.cameBack ? `You told me: “${p.mine.cameBack}” ${p.warranty ? `It’s covered until ${p.warranty.until}, so there shouldn’t be a charge.` : 'I’ll tell you what they say.'}` : `${p.warranty ? `${p.warranty.label} runs until ${p.warranty.until}.` : ''} ${p.money.holdback ? `The last ${money(p.money.holdback.amount)} is held until ${p.money.holdback.until}, so tell me before then if anything comes back.` : ''}`.trim(),
-        doing: [p.warranty ? `Reminding you before the warranty ends on ${p.warranty.until}` : 'Keeping the record of what was done', ...(p.invoice && !p.outside ? ['Keeping the invoice, photos and warranty with your home'] : [])],
+        title: p.mine.cameBack ? `I’ve asked ${pro} to come back.` : p.mine.stillGood ? 'Still going strong. Nothing for you to do.' : coverEnded(p) && !p.money.holdback ? 'It’s done. Nothing for you to do.' : 'It’s done, and I’m still keeping an eye on it.',
+        body: p.outside ? `You marked it done. If ${pro} gave you an invoice or a warranty, add it to Documents and I’ll keep it with your home.` : p.mine.cameBack ? `You told me: “${p.mine.cameBack}” ${p.warranty && !coverEnded(p) ? `It’s covered until ${p.warranty.until}, so there shouldn’t be a charge.` : 'I’ll tell you what they say.'}` : `${p.warranty ? `${p.warranty.label} ${coverEnded(p) ? 'ended' : 'runs until'} ${p.warranty.until}.` : ''} ${p.money.holdback ? `The last ${money(p.money.holdback.amount)} is held until ${p.money.holdback.until}, so tell me before then if anything comes back.` : ''}`.trim(),
+        doing: [p.warranty && !coverEnded(p) ? `Reminding you before the warranty ends on ${p.warranty.until}` : 'Keeping the record of what was done', ...(p.invoice && !p.outside ? ['Keeping the invoice, photos and warranty with your home'] : [])],
         needs,
       };
     case 'disputed':
@@ -332,7 +335,7 @@ export function draftSay(p: Project, kind: Say['kind'], on?: string): Say {
   const take = change && takeOnChange(p, change);
   if (kind === 'photo') return { kind, on, title: `Asked for a photo: ${item?.text ?? 'the work'}`, words: `Could you send a clear photo of this one? “${item?.text ?? 'The work'}”. I’d like to see it before I sign off.` };
   if (kind === 'change') return { kind, on, title: `Asked about ${change?.label ?? 'the change'}`, words: take?.already ? `The quote already covers “${take.already.text}”. Can you explain what the extra ${money(change!.amount)} is for?` : `Can you explain the ${money(change?.amount ?? 0)} for “${on}”? Is there any room on the price?` };
-  if (kind === 'back') return { kind, on, title: 'Asked them to come back', words: `Something came back after the ${p.title.toLowerCase()} job: ${on} ${p.warranty ? `It’s under your warranty until ${p.warranty.until}. ` : ''}When can you come and look?` };
+  if (kind === 'back') return { kind, on, title: 'Asked them to come back', words: `Something came back after the ${p.title.toLowerCase()} job: ${on} ${p.warranty && !coverEnded(p) ? `It’s under your warranty until ${p.warranty.until}. ` : ''}When can you come and look?` };
   return p.stage === 'in-progress'
     ? { kind, title: 'Asked how it’s going', words: 'How is it going? Are you still on track to finish today, at the price we agreed?' }
     : p.stage === 'disputed'

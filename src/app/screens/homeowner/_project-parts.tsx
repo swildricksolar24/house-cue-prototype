@@ -51,7 +51,7 @@ export function recordOrigin(params: URLSearchParams, taskTitle: string | undefi
   return quote ? { parent: 'Quotes', parentTo: `${screenPath('C40')}?view=quotes`, nav: 'quotes', trail: [] } : { parent: 'Projects', parentTo: screenPath('C40'), nav: 'jobs', trail: [] };
 }
 
-type From = 'property' | 'jobs' | 'home' | 'plan';
+export type From = 'property' | 'jobs' | 'home' | 'plan';
 /** A project's page address, opened from a list (from: where the list is) */
 export const projectPath = (id: string, from: From) => `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(id)}&from=${from}`;
 /** A quote request's page address; it stays readable (view=quote) once its vendor is chosen */

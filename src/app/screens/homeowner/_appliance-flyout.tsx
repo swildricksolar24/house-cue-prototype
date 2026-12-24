@@ -10,6 +10,7 @@ import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { Flyout } from '../../shells/Flyout';
 import { AddProjectDialog } from './_add-project-dialog';
+import { NeedsCard, type Attention } from './_glance';
 import { accountState, itemDetails } from './_item-details';
 import { ageOf, brandAndModel, warrantiesOf, warrantyLine, yearsOld } from './_item-facts';
 import { findItem, isAddedItem, loadItemExtras, useItemsChanged } from './_items';
@@ -34,14 +35,12 @@ import './_appliance-flyout.css';
  * ended, its age, a device to sign in to, their own pop-up notes), its key facts, what's coming up and the last work done.
  * No tabs: Visit Full Page goes to its page (C23), where everything can be changed. The arrows go through the list.
  */
-type Tone = Extract<StatusTone, 'danger' | 'warning' | 'info'>;
-type Attention = { key: string; tone: Tone; icon: IconName; title: string; detail?: string; go?: string; onGo?: () => void };
 type Coming = { key: string; icon: IconName; title: string; when: string; status: string; tone: StatusTone; open: RecordView };
 
 /** A warranty is worth a mention this many days before it ends, and for a year after */
 const ENDS_SOON = 90;
 const COMING_MAX = 4;
-const TONE_RANK: Record<Tone, number> = { danger: 0, warning: 1, info: 2 };
+const TONE_RANK: Record<Attention['tone'], number> = { danger: 0, warning: 1, info: 2 };
 /** "Water Heater" → "water heater"; "AC / Heat Pump" keeps its AC */
 const inWords = (name: string) => name.split(' ').map((w) => (/^[A-Z]{2}/.test(w) ? w : w.toLowerCase())).join(' ');
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -195,35 +194,7 @@ export function ApplianceFlyout({ id, ids, onGo, onPage, onClose }: { id: string
           </div>
         </header>
 
-        <Card gap={3} aria-labelledby="hc-apf-attention">
-          <h3 id="hc-apf-attention" className="hc-large-bold">
-            Needs Your Attention
-          </h3>
-          {attention.length ? (
-            <ul className="hc-apf-list">
-              {attention.map((a) => (
-                <li key={a.key} className="hc-apf-need">
-                  <span className={`hc-apf-need__icon hc-apf-need__icon--${a.tone}`} aria-hidden>
-                    <Icon name={a.icon} size={20} />
-                  </span>
-                  <div>
-                    <p className="hc-medium-semibold">{a.title}</p>
-                    {a.detail && <p className="hc-small hc-muted">{a.detail}</p>}
-                    {a.go && (
-                      <Button variant="link" size="small" onClick={a.onGo}>
-                        {a.go}
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="hc-medium hc-apf-calm">
-              <Icon name="success" size={20} /> Nothing needs you right now.
-            </p>
-          )}
-        </Card>
+        <NeedsCard items={attention} />
 
         <Card gap={3} aria-labelledby="hc-apf-about">
           <h3 id="hc-apf-about" className="hc-large-bold">

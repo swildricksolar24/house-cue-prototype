@@ -1,37 +1,32 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
-import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { nudgeForAnswers, openFor, sampleAnswers, toConfirm, useQuestionsChanged, vendorId, type Question } from '../../questions/store';
-import { choosePro, convosForProject, ensureQuoteConvo, useMessagesChanged } from '../../messages/store';
+import { openFor, sampleAnswers, toConfirm, useQuestionsChanged, vendorId } from '../../questions/store';
+import { convosForProject, useMessagesChanged } from '../../messages/store';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useNewUser } from '../../prototype/newUser';
 import { getOwnerJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
-import { FormDialog } from '../../shells/EditDialog';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { plural } from '../../format';
 import { PageTabs, type PageTab } from './_page-tabs';
-import { projectMoney as money, QUOTE_PHASES, setProjectState, type Project, type ProjectQuote } from './_project-data';
+import { projectMoney as money, QUOTE_PHASES, setProjectState, type Project } from './_project-data';
 import { saveProjectEdit, useProjectEdits } from './_project-edits';
 import {
   ActionsCard,
   agentPick,
   HistoryCard,
-  messagePro,
   NextCard,
-  partyFor,
   recordOrigin,
-  slotsFor,
   Steps,
   Strip,
   switchTo,
@@ -46,20 +41,16 @@ import { proPath } from './_find-pro-views';
 import { RecordSteps } from './_record-steps';
 import { useQuoteRows } from './_quotes';
 import { CostCard, PickCard } from './_agent-advice';
-import { AgentFeedbackDialog, FeedbackLine, type FeedbackOn } from './_agent-feedback';
+import { FeedbackLine } from './_agent-feedback';
 import { JobCard, TakesFlyout } from './_agent-take';
 import { CompareQuotes } from './_compare-quotes';
-import { MoreQuotesDialog, RecommendProDialog } from './_more-quotes';
-import { ProFlyout, QuoteFlyout, type QuoteActions } from './_pro-flyout';
-import { AddAnswerDialog, answerSoon, AskCard, AskDialog, ChooseNotes } from './_quote-questions';
+import { ProFlyout, QuoteFlyout } from './_pro-flyout';
+import { useQuoteDesk } from './_quote-desk';
+import { AskCard } from './_quote-questions';
 import { inOrder, VendorsCard } from './_quote-vendors';
-import { DeadlineDialog, nudgeVendors, shortDay } from './_request-changes';
+import { shortDay } from './_request-changes';
 import { RequestDetails } from './_request-details';
-import { RequestQuotesDialog } from './_request-quotes';
 import { useTasks } from './_tasks';
-import { FeedbackDialog, undoDeclined } from './_vendor-feedback';
-import { factorsOf, inTheRunning, placeOn } from '../../standing/rank';
-import { PRO_NAME, recordView, sentQuote } from '../../standing/store';
 import './C79-portfolio-dashboard.css';
 
 /*
@@ -70,9 +61,6 @@ import './C79-portfolio-dashboard.css';
  * Choosing a vendor asks once, with the price, what's included, the visit and the card hold; that makes the project
  * (PR-####, _project-page.tsx), which takes it from there: the visit, the work, the checks and the payment.
  */
-
-const CARD = 'Visa ending 4242';
-type Dialog = null | 'edit' | 'deadline' | 'decline' | 'choose' | 'estimate' | 'more' | 'recommend' | 'cancel' | 'ask' | 'ask-agent' | 'ask-one' | 'answer' | 'feedback' | 'agent-feedback';
 
 export function QuotePage({ project: raw }: { project: Project }) {
   const mobile = usePrototype().device === 'mobile';
@@ -87,20 +75,12 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const p = withEdit(raw, edit);
   const ref = p.quoteRef!;
   const set = (change: Parameters<typeof setProjectState>[1]) => setProjectState(p.id, change);
-  const [dialog, setDialog] = useState<Dialog>(null);
-  const [picked, setPicked] = useState<ProjectQuote | null>(null);
-  /** The one whose answer you're adding */
-  const [question, setQuestion] = useState<Question | null>(null);
   /** A pro's profile, or a quote in full, over the page */
   const [fly, setFly] = useState<{ kind: 'pro' | 'quote' | 'takes'; /** On My Take, the one to show first ('' for the top) */ name: string; order?: string[]; /** Opened from My Take: Back goes there */ back?: boolean } | null>(() => {
     // Back from a pro's full profile (?see=), or its Review Quote (&open=quote)
     const name = params.get('see');
     return name ? { kind: params.get('open') === 'quote' ? 'quote' : 'pro', name } : null;
   });
-  /** What the feedback for your agent is on */
-  const [feedbackOn, setFeedbackOn] = useState<FeedbackOn>('job');
-  const tellAgent = (on: FeedbackOn) => (setFeedbackOn(on), setDialog('agent-feedback'));
-  const [toast, say] = useState('');
   const closeFly = () => {
     setFly(null);
     if (params.has('see'))
@@ -125,6 +105,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
       { replace: true },
     );
 
+  // Its actions and their pop-ups, shared with the quote's flyout on the Quotes list (_quote-desk.tsx)
+  const { say, toast, setDialog, dialogEl, actions: quoteActions, approve, getMore, nudge, seen } = useQuoteDesk(p, edit, { onBooked: () => navigate(switchTo(params, 'project', { booked: '1' })), onMessage: closeFly });
+  const { onChoose: startChoose, onDecline: declineQuote, onUndo: undoDecline, onFeedback: tellAgent } = quoteActions;
+
   /** Still being decided: it can be changed. Once a vendor is chosen (or it's closed) the quote is a record to read. */
   const open = p.isQuote && !p.closed;
   const chosen = p.isQuote ? undefined : p.quotes.find((q) => q.status === 'chosen');
@@ -147,12 +131,6 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const joining = (p.mine.recommended ?? []).filter((r) => !r.joined);
   // Prototype: the sample vendors answer what they've been asked, those still to quote along with their price
   const toAnswer = inQuotes.map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).length || toConfirm(ref, v).length);
-  // Prototype: what went out with the request comes back answered with each quote
-  // (not the sample pro's own quote, sent from their side: they answer for themselves)
-  const cameIn = inQuotes.filter((q) => q.pro !== PRO_NAME || !sentQuote(p.id)).map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).some((x) => x.first));
-  useEffect(() => {
-    if (open && cameIn.length) sampleAnswers(ref, cameIn);
-  }, [ref, open, cameIn.join()]);
   useDemoActions([
     ...(open && toAnswer.length ? [{ label: 'Vendors Answer', onClick: () => say(`${plural(sampleAnswers(ref, toAnswer), 'vendor')} answered your questions.`) }] : []),
     ...(open && waiting.length ? [{ label: 'Quotes Arrive', onClick: () => (sampleAnswers(ref, waiting.map((q) => vendorId(q.pro))), set((s) => ({ ...s, came: [...(s.came ?? []), ...waiting.map((q) => q.pro)] })), say(`${plural(waiting.length, 'more quote')} came in.`)) }] : []),
@@ -163,35 +141,6 @@ export function QuotePage({ project: raw }: { project: Project }) {
   // The form it was made with, filled in (_request-quotes.tsx)
   const editRequest = () => setDialog('edit');
   const setAgent = (agent: boolean) => (job ? updateOwnerJob(p.id, { agent }) : saveProjectEdit(p.id, { ...edit, request: { ...edit?.request, agent } }));
-  const startChoose = (q: ProjectQuote) => (setPicked(q), setDialog('choose'));
-  const getMore = () => setDialog('more');
-  const nudge = (names: string[]) => say(nudgeVendors(p, names));
-  const declineQuote = (q: ProjectQuote) => (setPicked(q), setDialog('feedback'));
-  const undoDecline = (q: ProjectQuote) => say(undoDeclined(p, q));
-  const approve = () => (
-    set((s) => withLog({ ...s, approved: true, declined: false }, 'You approved getting quotes', 'Your request goes to 3 pros: what’s wrong, your photos and when you’re home. Not your phone number, gate code or full address.')),
-    say('Approved. Your agent is asking 3 pros for quotes.')
-  );
-  /** The one confirmation: the vendor is booked, the quote closes and the project starts, with everything carried over */
-  const choose = (q: ProjectQuote, when: string) => {
-    set((s) => withLog({ ...s, chosen: q.pro, booked: { when, method: CARD }, cancelled: undefined }, `You chose ${q.pro}`, `${money(q.price!)} · visit ${when} · held on your ${CARD}`));
-    if (getOwnerJob(p.id)) updateOwnerJob(p.id, { stage: 'booked', proName: q.pro, visit: when });
-    const party = partyFor(q.pro, q.trade);
-    ensureQuoteConvo(party, ref, p.title, []);
-    // The others hear what decided it, by what you said matters most; never who or how much
-    const running = inTheRunning(p.quotes);
-    const reasons = Object.fromEntries(
-      running
-        .filter((x) => x.pro !== q.pro)
-        .map((x) => {
-          const beat = factorsOf(p.priorities).find((f) => (placeOn(f, q, running)?.at ?? 0) < (placeOn(f, x, running)?.at ?? 0));
-          return [vendorId(x.pro), beat ? `We went with a pro who did better on ${beat.toLowerCase()}.` : 'It was close. We went with another pro this time.'];
-        }),
-    );
-    choosePro(ref, party, reasons, p.ref);
-    navigate(switchTo(params, 'project', { booked: '1' }));
-  };
-
   /* ---- What's next ---- */
   const next: Next = (() => {
     if (chosen)
@@ -318,19 +267,6 @@ export function QuotePage({ project: raw }: { project: Project }) {
     );
 
   /* ---- Quotes (the cards, then Compare) ---- */
-  const quoteActions: QuoteActions = {
-    open,
-    onChoose: startChoose,
-    // Who comes up with the questions first; then the conversation docks on the page, and the flyout makes way for it
-    onAsk: (q) => (open && q.status === 'in' ? (setPicked(q), setDialog('ask-one')) : (closeFly(), messagePro(p, q.pro, q.trade, 'question'))),
-    onDecline: declineQuote,
-    onUndo: undoDecline,
-    onEstimate: (q) => (setPicked(q), setDialog('estimate')),
-    onAskAll: (agent) => setDialog(agent ? 'ask-agent' : 'ask'),
-    onAnswer: (q, x) => (setPicked(q), setQuestion(x), setDialog('answer')),
-    onNudgeAnswers: (q) => (nudgeForAnswers(ref, p.title, partyFor(q.pro, q.trade)), say(`Nudged ${q.pro} for answers.`)),
-    onFeedback: tellAgent,
-  };
   const compareTab = <CompareQuotes p={p} mobile={mobile} asked={asked} pickName={open || chosen ? pick?.pick.pro : undefined} estimates={estimates} actions={quoteActions} onProfile={(name) => setFly({ kind: 'pro', name })} onReview={(name, order) => setFly({ kind: 'quote', name, order })} onMore={getMore} onNudgeAll={nudge} onTakes={pick ? () => setFly({ kind: 'takes', name: '' }) : undefined} />;
 
   /* ---- Agent's Advice ---- */
@@ -413,115 +349,6 @@ export function QuotePage({ project: raw }: { project: Project }) {
     { id: 'confirmations', label: 'Confirmations', count: p.confirmations.length || undefined, content: confirmationsTab },
   ];
 
-  /* ---- Pop-ups ---- */
-  const close = () => (setDialog(null), setPicked(null), setQuestion(null));
-  const others = picked ? inQuotes.filter((q) => q.pro !== picked.pro).length : 0;
-  const dialogEl = (() => {
-    switch (dialog) {
-      case 'edit':
-        return (
-          <RequestQuotesDialog project={p} onSaved={(m) => (close(), say(m))} onClose={close} />
-        );
-      case 'deadline':
-        return <DeadlineDialog p={p} onDone={(m) => (close(), say(m))} onCancel={close} />;
-      case 'ask':
-      case 'ask-agent':
-        return <AskDialog p={p} start={dialog === 'ask-agent' ? 'agent' : undefined} onDone={(m) => (close(), say(m))} onCancel={close} />;
-      case 'ask-one':
-        return picked && <AskDialog p={p} q={picked} onDone={(m) => (close(), closeFly(), say(m), messagePro(p, picked.pro, picked.trade, 'question'), answerSoon(ref, vendorId(picked.pro)))} onCancel={close} />;
-      case 'answer':
-        return picked && question && <AddAnswerDialog p={p} q={picked} question={question} onDone={(m) => (close(), say(m))} onCancel={close} />;
-      case 'agent-feedback':
-        return <AgentFeedbackDialog p={p} on={feedbackOn} onDone={(m) => (close(), say(m))} onCancel={close} />;
-      case 'feedback':
-        return picked && <FeedbackDialog p={p} q={picked} onDone={(m) => (close(), say(m))} onCancel={close} />;
-      case 'choose':
-        return (
-          picked && (
-            <FormDialog
-              title={`Choose ${picked.pro}?`}
-              description="This books the visit and starts your project."
-              fields={[{ key: 'slot', label: 'Visit Time', field: { kind: 'select', options: estimates[picked.pro] ? [...new Set([estimates[picked.pro], ...slotsFor(picked)])] : slotsFor(picked) } }]}
-              values={{ slot: slotsFor(picked)[0] }}
-              submitLabel={`Choose and Hold ${money(picked.price!)}`}
-              onSave={(v) => choose(picked, v.slot)}
-              onCancel={close}
-            >
-              <div>
-                <DetailRow label="Price" value={money(picked.price!)} />
-                <DetailRow label="Included" value={picked.includes.join(', ')} />
-                <DetailRow label="Not Included" value={picked.excludes.join(', ')} />
-                <DetailRow label="Warranty" value={picked.warranty} />
-              </div>
-              <ul className="hc-proj-dialog-list">
-                <ChooseNotes p={p} q={picked} />
-                <li className="hc-medium">
-                  <Icon name="credit-card" size={20} /> {picked.inNetwork ? `${money(picked.price!)} is held on your ${CARD}, not charged. It’s paid after you check the work and sign off.` : `${picked.deposit}.`}
-                </li>
-                {others > 0 && (
-                  <li className="hc-medium">
-                    <Icon name="chat" size={20} /> The other {others === 1 ? 'pro is' : `${others} pros are`} told you went with someone else, and what decided it. Not who, or their price.
-                  </li>
-                )}
-                <li className="hc-medium">
-                  <Icon name="tasks" size={20} /> Your photos, messages and this quote carry over to the project.
-                </li>
-              </ul>
-            </FormDialog>
-          )
-        );
-      case 'estimate':
-        return (
-          picked && (
-            <FormDialog
-              title="Ask for an estimate visit"
-              description={`${picked.pro} comes to look and confirms the price. It doesn’t choose them: this stays a quote.`}
-              fields={[{ key: 'slot', label: 'Visit Time', field: { kind: 'select', options: slotsFor(picked) } }]}
-              values={{ slot: slotsFor(picked)[0] }}
-              submitLabel="Ask for This Time"
-              onSave={(v) => (set((s) => withLog({ ...s, estimates: { ...(s.estimates ?? {}), [picked.pro]: v.slot } }, `You approved an estimate visit with ${picked.pro}`, `${v.slot} · $45, set by the pro and paid at the visit`)), close(), say(`Asked ${picked.pro} for ${v.slot}.`))}
-              onCancel={close}
-            >
-              <DetailRow label="Estimate Visit Fee" value="$45, set by the pro" />
-            </FormDialog>
-          )
-        );
-      case 'decline':
-        return (
-          <FormDialog
-            title="Decline this request?"
-            description="No pros are asked. You can reopen it later."
-            fields={[{ key: 'why', label: 'Why', field: { kind: 'select', options: ['I’ll do it myself', 'Not needed anymore', 'Too expensive', 'Something else'] } }]}
-            values={{ why: 'Not needed anymore' }}
-            submitLabel="Decline"
-            submitVariant="destructive"
-            onSave={(v) => (set((s) => withLog({ ...s, declined: true, approved: false }, 'You declined the request', v.why)), close(), say('Declined.'))}
-            onCancel={close}
-          />
-        );
-      case 'cancel':
-        return (
-          <FormDialog
-            title="Cancel this request?"
-            description="The pros who were asked are told. Nothing is paid, and you can reopen it later."
-            fields={[]}
-            values={{}}
-            submitLabel="Cancel Request"
-            submitVariant="destructive"
-            cancelLabel="Keep It"
-            onSave={() => (set((s) => withLog({ ...s, cancelled: true }, 'You cancelled the request')), close(), say('Request cancelled.'))}
-            onCancel={close}
-          />
-        );
-      case 'more':
-        return <MoreQuotesDialog p={p} edit={edit} onDone={(m) => (close(), say(m))} onCancel={close} />;
-      case 'recommend':
-        return <RecommendProDialog p={p} edit={edit} onDone={(m) => (close(), say(m))} onCancel={close} />;
-      default:
-        return null;
-    }
-  })();
-
   const top = (
     <>
       {toastEl}
@@ -563,15 +390,12 @@ export function QuotePage({ project: raw }: { project: Project }) {
           actions={quoteActions}
           onName={(name) => setFly({ ...fly, name })}
           onProfile={(name) => setFly({ ...fly, kind: 'pro', name })}
-          onBack={fly.back ? () => setFly({ kind: 'takes', name: fly.name }) : undefined}
-          onSeen={(name) => {
-            recordView(ref, vendorId(name));
-            if (!p.mine.reviewed?.includes(name)) set((s) => (s.reviewed?.includes(name) ? s : { ...s, reviewed: [...(s.reviewed ?? []), name] }));
-          }}
+          back={fly.back ? { to: 'My Take', onClick: () => setFly({ kind: 'takes', name: fly.name }) } : undefined}
+          onSeen={seen}
           onClose={closeFly}
         />
       )}
-      <Fragment key={dialog ?? 'none'}>{dialogEl}</Fragment>
+      {dialogEl}
       <NotesPopup target={noteTarget} />
     </>
   );

@@ -15,7 +15,7 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
 import { projectMoney as money, setProjectState, type HistoryEvent, type Project } from './_project-data';
 import { HistoryRow, partyFor, type NextButton } from './_project-parts';
-import { canWrite, effectOf, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
+import { canWrite, coverEnded, effectOf, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
 import { answerOn, answerSoon, askQuestions, askRef, ideasFor } from './_quote-questions';
 import { saveDeadline } from './_request-changes';
 import './_project-agent.css';
@@ -329,7 +329,7 @@ export function AfterCard({ p, padding, onGood, onBack }: { p: Project; padding:
       <dl className="hc-proj-fields">
         {p.warranty && (
           <div className="hc-proj-field">
-            <dt className="hc-small hc-muted">Covered Until</dt>
+            <dt className="hc-small hc-muted">{coverEnded(p) ? 'Warranty Ended' : 'Covered Until'}</dt>
             <dd className="hc-medium">
               {p.warranty.until} · {p.warranty.label}
             </dd>

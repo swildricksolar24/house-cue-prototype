@@ -77,7 +77,7 @@ export const daysLeft = (r: QuoteRow) => {
   const at = r.expires ? Date.parse(/\d{4}/.test(r.expires) ? r.expires : `${r.expires}, ${TODAY.slice(0, 4)}`) : NaN;
   return Number.isNaN(at) ? null : Math.round((at - Date.parse(`${TODAY}T00:00`)) / 86_400_000);
 };
-const EXPIRES_SOON = 3;
+export const EXPIRES_SOON = 3;
 
 export function quoteSummaryGroups(rows: QuoteRow[]): SummaryGroup<QuoteRow>[] {
   const compare = rows.filter((r) => r.status === 'Ready to Compare');

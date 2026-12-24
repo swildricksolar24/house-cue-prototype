@@ -19,7 +19,9 @@ import { WebShell } from '../../shells/WebShell';
 import type { ScreenProps } from '../registry';
 import { AllPropertiesPage } from './_all-properties';
 import { CalendarView } from './_month-calendar';
+import { glanceNav } from './_glance';
 import { AddTaskDialog, TaskTile } from './_task-dialogs';
+import { TaskFlyout } from './_task-flyout';
 import { completeTask, dayLabel, dueSoonText, linkType, stepsProgress, typeLabel, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
 import { PriorityMark } from './_task-fields';
 import { dateRanges } from '../../dateRanges';
@@ -130,8 +132,12 @@ function TasksScreen(_: ScreenProps) {
     </Banner>
   );
 
-  // Review change: from a property's Tasks tab the task page stays under Property (from=property: taskOrigin)
-  const open = (t: Task) => flow.go('C12', `?task=${t.id}${onProperty ? '&from=property' : ''}`);
+  // Review change: a task opens in a flyout over the list (_task-flyout.tsx), its arrows going through the tasks shown;
+  // Visit Full Page goes to its page. From a property's Tasks tab that stays under Property (from=property: taskOrigin)
+  const carry = onProperty ? '&from=property' : '';
+  const [flyId, setFlyId] = useState<string | null>(null);
+  const [found, setFound] = useState<Task[]>([]);
+  const open = (t: Task) => setFlyId(t.id);
   // Review change: under the status, how soon it's due ("3 days overdue", "In 12 days") when the status is about its date
   const pill = (t: Task) => {
     // Under Done This Month: the day it was done (a repeating one's own status is about its next date)
@@ -170,7 +176,7 @@ function TasksScreen(_: ScreenProps) {
         <span className="hc-muted">Linked:</span>
         {list.slice(0, 2).map((l, i) => (
           <span key={l.id}>
-            <button type="button" className="hc-c11-tasklink hc-focus-ring" title={l.detail} onClick={() => flow.go('C12', `?task=${l.id}${onProperty ? '&from=property' : ''}`)}>
+            <button type="button" className="hc-c11-tasklink hc-focus-ring" title={l.detail} onClick={() => setFlyId(l.id)}>
               {l.ref} {l.title}
             </button>
             {i < Math.min(list.length, 2) - 1 && <span className="hc-muted">,</span>}
@@ -221,6 +227,7 @@ function TasksScreen(_: ScreenProps) {
         <Icon name="arrow-back" size={16} />
       </span>
     ) : null;
+  const flyout = flyId && <TaskFlyout id={flyId} carry={carry} nav={glanceNav('task', flyId, withKids(found).map((t) => t.id), setFlyId)} onOpen={setFlyId} onPage={(id) => flow.go('C12', `?task=${id}${carry}`)} onClose={() => setFlyId(null)} />;
   const columns: DataTableColumn<Task>[] = [
     {
       key: 'task',
@@ -370,6 +377,7 @@ function TasksScreen(_: ScreenProps) {
       rowClassName={(t) => (t.parent ? 'hc-c11-subrow' : undefined)}
       rowKey={(t) => t.id}
       onRowClick={open}
+      onShownChange={setFound}
       searchText={(t) => `${kidsOf(t).map((k) => `${k.ref} ${k.title}`).join(' ')} ${t.ref} ${t.system} ${typeLabel(t.type)} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
       wrapClassName="hc-c40-table-wrap"
       tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
@@ -476,6 +484,7 @@ function TasksScreen(_: ScreenProps) {
           </>
         )}
         {addDialog}
+        {flyout}
       </MobileShell>
     );
   }
@@ -499,6 +508,7 @@ function TasksScreen(_: ScreenProps) {
         )}
       </div>
       {addDialog}
+      {flyout}
     </WebShell>
   );
 }

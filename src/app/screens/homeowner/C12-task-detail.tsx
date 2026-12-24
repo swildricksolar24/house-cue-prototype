@@ -62,15 +62,13 @@ import {
 } from './_tasks';
 import { agoText, alertsSub, CallProDialog, DayDialog, downloadEvent, FactsList, factsOf, FOLLOW_PAST, FOLLOW_WORD, followByLabel, LatestReply, MessageProDialog, msgDay, StepsDialog, useFollowUp, waitingWord } from './_task-kinds';
 import { openConvoDock } from '../../messages/dockStore';
-import { getOwnerJobs } from '../../prototype/ownerJobs';
-import { ownerJobHref } from './_owner-jobs';
-import { AddProjectDialog, type FromTask } from './_add-project-dialog';
+import { ConvertTaskDialog, useQuotesFromTask } from './_convert-task';
 import { PriorityMark, TYPES as TYPE_CHOICES } from './_task-fields';
 import { AttachmentsEditor, fromFile } from './_task-attachments';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { useGuides } from './_task-guides';
 import { LINK_KINDS, LinkPicker, LinkRows } from './_task-link-picker';
-import { AddTaskDialog, type EditFocus, EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
+import { AddTaskDialog, asksCost, CostDialog, type EditFocus, EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -298,7 +296,7 @@ function TaskPage({ t }: { t: TaskT }) {
       setSubWarn(true);
       return goTab('overview', '#hc-c12-subtasks-title');
     }
-    return t.amount != null && t.type !== 'Reminder' && t.type !== 'Follow-up' ? setDialog('cost') : finishDone();
+    return asksCost(t) ? setDialog('cost') : finishDone();
   };
   const startCheckUp = () => flow.go('C61', `?task=${id}`);
   const projectLink = t.project ?? t.links.find((l) => l.kind === 'Project' || l.kind === 'Quote');
@@ -339,24 +337,8 @@ function TaskPage({ t }: { t: TaskT }) {
   // Review change (quotes and projects are separate): Request Quotes (was both Get a Pro and Make It a Project, which now
   // do the same): the Request Quotes pop-up, filled in from the task (_request-quotes.tsx); the task links to it once it's
   // sent or saved as a draft. A draft already started for this task opens again
-  const startedDraft = () => getOwnerJobs().find((j) => j.task === id && j.stage === 'draft');
-  const jobFromTask = (): FromTask['job'] => {
-    const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === (t.system || '').toLowerCase());
-    const others = t.links.filter((l) => l !== applianceLink);
-    const description = [
-      stepList.length > 0 && `Steps:\n${stepList.map((s, i) => `${i + 1}. ${s}`).join('\n')}`,
-      t.notes,
-      others.length > 0 && `Linked: ${others.map(linkLabel).join('; ')}`,
-    ]
-      .filter(Boolean)
-      .join('\n\n');
-    return { title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: id, base: `task=${id}${origin.carry}`, needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft' };
-  };
-  const requestQuotes = () => {
-    setDialog(null);
-    const started = startedDraft();
-    flow.go('C13', `?task=${id}${origin.carry}${started ? `&job=${started.id}` : ''}`);
-  };
+  const quotesFromTask = useQuotesFromTask();
+  const requestQuotes = () => (setDialog(null), quotesFromTask(id, origin.carry));
   // Review change: each type's own first button and actions. A follow-up messages its pro; a reminder's buttons fit what
   // it's about (Renew, Book a Check, Send the Paperwork, Pay, Add to Calendar); a task's are as before
   const provider = fact?.facts.provider;
@@ -444,7 +426,7 @@ function TaskPage({ t }: { t: TaskT }) {
       reopenTask(fresh, k);
       return setNote(`Open again: ${k.title}`);
     }
-    if (k.amount != null && k.type !== 'Reminder' && k.type !== 'Follow-up') return openRelated(k);
+    if (asksCost(k)) return openRelated(k);
     completeTask(fresh, k);
     setNote(`Marked done: ${k.title}`);
   };
@@ -1009,12 +991,7 @@ function TaskPage({ t }: { t: TaskT }) {
     ) : dialog === 'subtask' ? (
       <AddTaskDialog fresh={fresh} parent={t} onSaved={(_, title) => done(`Added subtask: ${title}`)} onCancel={() => setDialog(null)} />
     ) : dialog === 'convert' ? (
-      <AddProjectDialog
-        task={{ job: startedDraft() ?? jobFromTask(), edit: { priority: t.priority, extras: t.attachments.length ? JSON.stringify({ notes: '', attachments: t.attachments }) : undefined } }}
-        onAdded={(job) => navigate(`${ownerJobHref(getOwnerJobs().find((j) => j.id === job)!, 'plan')}&booked=1`)}
-        onQuotes={requestQuotes}
-        onCancel={() => setDialog(null)}
-      />
+      <ConvertTaskDialog t={t} fresh={fresh} carry={origin.carry} onCancel={() => setDialog(null)} />
     ) : dialog === 'edit' ? (
       <EditTaskDialog task={t} fresh={fresh} focus={editFocus} onDone={done} onCancel={() => setDialog(null)} />
     ) : dialog === 'part' ? (
@@ -1032,24 +1009,11 @@ function TaskPage({ t }: { t: TaskT }) {
         onCancel={() => setDialog(null)}
       />
     ) : dialog === 'cost' ? (
-      <FormDialog
-        title="What Did It Cost?"
-        description={`You expected ${money(t.amount ?? 0)}. What it really cost goes in History, so you know next time.`}
-        values={{ cost: String(t.amount ?? '') }}
-        submitLabel="Mark Done"
-        fields={[
-          {
-            key: 'cost',
-            label: 'What It Cost',
-            optional: true,
-            validate: (v) => (Number.isFinite(Number(v.replace(/[$,\s]/g, ''))) && Number(v.replace(/[$,\s]/g, '')) >= 0 ? undefined : 'Enter an amount, like 140 or 95.50.'),
-            field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="What It Cost" placeholder="$0" inputMode="decimal" value={value} error={error} onValueChange={onChange} helper="Leave it empty if you’re not sure." /> },
-          },
-        ]}
-        onSave={(v) => {
-          const s = (v.cost ?? '').replace(/[$,\s]/g, '');
+      <CostDialog
+        task={t}
+        onSave={(cost) => {
           setDialog(null);
-          finishDone(s ? Number(s) : undefined);
+          finishDone(cost);
         }}
         onCancel={() => setDialog(null)}
       />

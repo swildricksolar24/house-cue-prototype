@@ -83,7 +83,7 @@ function PriceLine({ low, high, quotes, pick }: { low: number; high: number; quo
   );
 }
 
-export function PickCard({ p, padding, open, chosen, actions, onTakes, onChange }: { p: Project; padding: 'medium' | 'large'; open: boolean; chosen?: string; actions: QuoteActions; /** My Take on each quote, in a flyout */ onTakes: () => void; /** Change what matters most (the request's form) */ onChange: () => void }) {
+export function PickCard({ p, padding, open, chosen, actions, onTakes, onChange }: { p: Project; padding: 'medium' | 'large'; open: boolean; chosen?: string; actions: QuoteActions; /** My Take on each quote, in a flyout */ onTakes: () => void; /** Change what matters most (the request's form); not where the request can't be changed */ onChange?: () => void }) {
   const landlord = useLocation().pathname.startsWith('/landlord');
   const name = landlord ? (isNewUser('landlord') ? NEW_PEOPLE.landlord : accountOwnerPerson('landlord')).firstName : (isNewUser('homeowner') ? newHomeowner() : accountOwnerPerson('homeowner')).firstName;
   const quotes = weighed(p);
@@ -163,9 +163,11 @@ export function PickCard({ p, padding, open, chosen, actions, onTakes, onChange 
               {waitingOn.length > 0 && ` I’m also waiting for ${pick.pro} to answer: “${waitingOn[0].text}”`}
             </p>
           </div>
-          <Button variant="tertiary" size="small" leadingIcon="edit" onClick={onChange}>
-            Change What Matters
-          </Button>
+          {onChange && (
+            <Button variant="tertiary" size="small" leadingIcon="edit" onClick={onChange}>
+              Change What Matters
+            </Button>
+          )}
         </section>
       )}
 

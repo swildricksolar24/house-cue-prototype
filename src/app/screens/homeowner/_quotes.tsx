@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card } from '../../../components/Card/Card';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
@@ -15,6 +15,8 @@ import { kindsText, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
 import { buildProject, findProjectBase, useProjectStates, type Project } from './_project-data';
 import { useProjectEdits } from './_project-edits';
 import { quoteAppliance, quotePath, withEdit } from './_project-parts';
+import { glanceNav } from './_glance';
+import { QuoteGlance } from './_quote-flyout';
 import { quoteRefOf } from './_record-refs';
 import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
 import { daysLeft, quoteSummaryGroups, useSummaryPick } from './_list-summary';
@@ -29,8 +31,8 @@ import './_quotes.css';
  * Review change (quotes and projects are separate): the homeowner's Quotes, every request they've made for prices
  * (Q-####): a draft, one waiting on their OK, one collecting quotes, one ready to compare, and one whose vendor was chosen
  * (it opens read-only; the work itself is in Projects). The list is C40 ?view=quotes, under the menu's Quotes and a
- * property's own Quotes; the Dashboard's Quotes to Review card and the menu's count are the ones waiting on you. Each opens
- * its page (_quote-page.tsx). A new homeowner has only their own.
+ * property's own Quotes; the Dashboard's Quotes to Review card and the menu's count are the ones waiting on you. A row
+ * opens the request at a glance (_quote-flyout.tsx), with its page (_quote-page.tsx) one click away; the Dashboard's go straight to the page. A new homeowner has only their own.
  */
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -139,8 +141,13 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
   const [query] = useSearchParams();
   // On a property's Quotes the request stays in that property
   const from = query.get('tab') === 'jobs' ? 'property' : 'jobs';
-  // A draft opens Request Quotes over this list
-  const open = (r: QuoteRow) => (r.href ? flow.go('C13', `?from=${from}&job=${r.id}`) : navigate(quotePath(r.id, from, openTab(r))));
+  // Review change: a request opens in a flyout over the list; its arrows go through the ones found, in the list's order.
+  // A draft opens Request Quotes instead
+  const [flyId, setFlyId] = useState<string | null>(null);
+  const [shownIds, setShownIds] = useState<string[]>([]);
+  const flyRow = rows.find((r) => r.id === flyId && !r.href);
+  const flyout = flyRow && <QuoteGlance row={flyRow} from={from} nav={glanceNav('quote', flyRow.id, shownIds, setFlyId)} onPage={(tab) => navigate(quotePath(flyRow.id, from, tab ?? openTab(flyRow)))} onClose={() => setFlyId(null)} />;
+  const open = (r: QuoteRow) => (r.href ? flow.go('C13', `?from=${from}&job=${r.id}`) : setFlyId(r.id));
   // An old ?quote= link goes to the request's page
   const linked = rows.find((r) => r.id === query.get('quote'));
   useEffect(() => {
@@ -208,6 +215,7 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
       rowKey={(r) => r.id}
       // Review change: a click anywhere on the row opens the quote (was its name only)
       onRowClick={open}
+      onShownChange={(found) => setShownIds(found.filter((r) => !r.href).map((r) => r.id))}
       searchText={(r) => [r.ref, r.about].join(' ')}
       columns={columns}
     />
@@ -225,6 +233,7 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
           {body}
         </Card>
       )}
+      {flyout}
     </>
   );
 }
