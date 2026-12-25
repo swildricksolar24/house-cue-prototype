@@ -350,6 +350,7 @@ export function ReviewsView() {
                     <span className="hc-medium-semibold">{reviewedName(r)}</span>
                     <span className="hc-small">
                       {r.job} · {r.left}
+                      {r.private && ' · Only you see this'}
                     </span>
                     <Stars n={r.stars} />
                     <span className="hc-small hc-muted">{r.text}</span>
@@ -360,7 +361,7 @@ export function ReviewsView() {
             </Card>
           )}
           columns={[
-            { key: 'pro', label: 'Pro', rowHeader: true, filter: true, value: (r) => reviewedName(r), render: (r) => <span className="hc-medium-semibold">{reviewedName(r)}</span> },
+            { key: 'pro', label: 'Pro', rowHeader: true, filter: true, value: (r) => reviewedName(r), render: (r) => (<><span className="hc-medium-semibold">{reviewedName(r)}</span>{r.private && <span className="hc-small hc-muted"> · Only you see this</span>}</>) },
             { key: 'job', label: 'Job', value: (r) => r.job, render: (r) => r.job },
             { key: 'stars', label: 'Rating', filter: true, value: (r) => r.stars, render: (r) => <Stars n={r.stars} /> },
             { key: 'text', label: 'Review', value: (r) => r.text, render: (r) => r.text || <span className="hc-muted">—</span> },
@@ -375,6 +376,7 @@ export function ReviewsView() {
           description={`${editing.job} · ${editing.left}`}
           initial={draftOf(editing)}
           facts={{ quote: editing.quote }}
+          onlyYou={editing.private}
           submitLabel="Save"
           cancelLabel="Cancel"
           onSave={(d) => {

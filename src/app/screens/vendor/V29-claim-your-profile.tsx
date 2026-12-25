@@ -187,7 +187,7 @@ export default function ClaimYourProfile(_: ScreenProps) {
   );
   const codeEntry = sent && method !== 'license' && (
     <CodeEntry
-      label="Enter the 6-digit code"
+      label="Enter the 6-digit code" required
       helper={`Sent to ${method === 'sms' ? picked.phone : picked.email}`}
       value={code}
       onValueChange={setCode}

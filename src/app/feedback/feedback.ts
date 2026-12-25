@@ -68,6 +68,8 @@ export type Review = {
   privateNote?: string;
   photos?: TaskAttachment[];
   quote?: boolean;
+  /** About a vendor who isn't on HouseCue: only you see it, and it never counts on a scorecard */
+  private?: boolean;
   /** Left this visit: counts on the pro's scorecard (the samples are in its totals already) */
   isNew?: boolean;
 };

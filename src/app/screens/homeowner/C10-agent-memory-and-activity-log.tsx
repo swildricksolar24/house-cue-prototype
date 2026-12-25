@@ -100,7 +100,7 @@ export default function AgentMemory(_: ScreenProps) {
     editing === key ? (
       <div className="hc-c10-edit" key={key}>
         <Input
-          label={labels[key]}
+          label={labels[key]} required
           value={draft}
           onValueChange={setDraft}
           onKeyDown={(e) => {

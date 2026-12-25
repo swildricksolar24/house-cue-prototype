@@ -75,7 +75,7 @@ export function AskTenantDialog({
         </div>
         <Input
           type="multiline"
-          label="Message"
+          label="Message" required
           rows={4}
           value={message}
           onValueChange={(v) => {

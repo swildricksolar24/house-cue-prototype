@@ -4,7 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import type { IconName } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -269,6 +269,7 @@ export default function ReportsAndExports(_: ScreenProps) {
       <Card gap={3}>
         <h2 className="hc-large-bold" id="hc-ad21-run">
           Run a report
+          <RequiredMark />
         </h2>
         <div role="radiogroup" aria-labelledby="hc-ad21-run" className="hc-support__grid2 hc-ad21-options">
           {KINDS.map((k) => (
@@ -283,7 +284,7 @@ export default function ReportsAndExports(_: ScreenProps) {
           ))}
         </div>
         <Select
-          label="Period"
+          label="Period" required
           placeholder="Choose a period"
           options={PERIODS.map((p) => ({ value: p.value, label: p.value }))}
           value={form.period}
@@ -306,7 +307,7 @@ export default function ReportsAndExports(_: ScreenProps) {
         />
         {form.personal && (
           <Input
-            label="Reason (required)"
+            label="Reason" required
             placeholder="Why this export needs names, emails and addresses"
             value={form.reason}
             onValueChange={(reason) => {

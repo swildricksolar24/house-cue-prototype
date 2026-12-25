@@ -197,7 +197,7 @@ export function MessageProDialog({ fu, onSent, onCancel }: { fu: FollowUp; onSen
           key: 'text',
           label: 'Message',
           missingText: 'Write your message.',
-          field: { kind: 'custom', render: (value, onChange, _v, error) => <Input type="multiline" rows={4} label="Message" value={value} error={error} onValueChange={onChange} /> },
+          field: { kind: 'custom', render: (value, onChange, _v, error) => <Input type="multiline" rows={4} label="Message" required value={value} error={error} onValueChange={onChange} /> },
         },
       ]}
       onSave={(v) => {

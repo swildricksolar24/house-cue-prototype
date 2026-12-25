@@ -4,7 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
@@ -154,6 +154,11 @@ function WarrantyCallbacks(_: ScreenProps) {
     ) : null;
 
   const options = (
+    <>
+    <span className="hc-input__label">
+      Your decision
+      <RequiredMark />
+    </span>
     <div className="hc-v20-options" role="radiogroup" aria-label="Your decision">
       {OPTIONS.map((o) => (
         <OptionCard
@@ -166,10 +171,11 @@ function WarrantyCallbacks(_: ScreenProps) {
         />
       ))}
     </div>
+    </>
   );
   const reasonField = decision === 'not-covered' && (
     <Input
-      label="Reason"
+      label="Reason" required
       placeholder={`e.g. ${REASON_EXAMPLE}`}
       value={reason}
       onValueChange={setReason}

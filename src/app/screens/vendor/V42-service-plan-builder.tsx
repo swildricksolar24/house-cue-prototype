@@ -173,6 +173,7 @@ export default function ServicePlanBuilder(_: ScreenProps) {
   const field = (label: string, value: string, set: (v: string) => void, type: FieldType = 'text', example?: string) => (
     <Input
       label={label}
+      required={set === setName || set === setPrice}
       value={value}
       onValueChange={set}
       type={type}

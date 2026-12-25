@@ -36,7 +36,7 @@ export default function VettingPayment(_: ScreenProps) {
             { key: 'Re-checks', value: 'Billed at provider cost when due' },
           ]}
         />
-        <Input label="Card" value={card} onValueChange={setCard} autoComplete="off" />
+        <Input label="Card" required value={card} onValueChange={setCard} autoComplete="off" />
         <p className="hc-small hc-muted">Charged once, to a card, not your payouts. The check starts when it’s paid.</p>
       </ProMobilePage>
     );
@@ -62,7 +62,7 @@ export default function VettingPayment(_: ScreenProps) {
               { key: 'Re-checks', value: 'At provider cost when due' },
             ]}
           />
-          <Input label="Card number" value={card} onValueChange={setCard} autoComplete="off" />
+          <Input label="Card number" required value={card} onValueChange={setCard} autoComplete="off" />
           <p className="hc-small hc-muted">If payment fails, the check doesn’t start. You can still finish setup.</p>
         </ProCard>
       </ProStack>

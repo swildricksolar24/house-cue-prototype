@@ -45,6 +45,7 @@ export default function PolicyAcknowledgement(_: ScreenProps) {
           {RULES.map((rule, i) => (
             <li key={rule}>
               <Checkbox
+                required
                 label={rule}
                 checked={ticked[i]}
                 onChange={(e) => setTicked((t) => t.map((v, j) => (j === i ? e.target.checked : v)))}

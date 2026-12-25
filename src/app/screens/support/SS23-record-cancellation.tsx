@@ -94,7 +94,7 @@ export default function RecordCancellation(_: ScreenProps) {
             ) : (
               <>
                 <RadioList
-                  legend="Record cancellation"
+                  legend="Record cancellation" required
                   name="ss23-who"
                   value={who}
                   onChange={(v) => {
@@ -107,13 +107,13 @@ export default function RecordCancellation(_: ScreenProps) {
                   ]}
                 />
                 <Select
-                  label="Reason"
+                  label="Reason" required
                   value={reason}
                   onValueChange={setReason}
                   disabled={!who}
                   options={(who ? REASONS[who] : []).map((r) => ({ value: r, label: r }))}
                 />
-                <Select label="Notice given" value={notice} onValueChange={setNotice} options={NOTICE.map((n) => ({ value: n, label: n }))} />
+                <Select label="Notice given" required value={notice} onValueChange={setNotice} options={NOTICE.map((n) => ({ value: n, label: n }))} />
                 <dl className="hc-support-kv">
                   <div>
                     <dt>Fee under vendor terms</dt>

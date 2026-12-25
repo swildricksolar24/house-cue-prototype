@@ -311,7 +311,7 @@ export default function AddProperties(_: ScreenProps) {
 
   const oneForm = (
     <>
-      <Input label="Address" placeholder="Street address, city, ZIP" value={address} onValueChange={setAddress} />
+      <Input label="Address" required placeholder="Street address, city, ZIP" value={address} onValueChange={setAddress} />
       {signupMore.length > 0 && (
         <Banner tone="info" title={`Also adding ${plural(signupMore.length, 'more property', 'more properties')}`}>
           {signupMore.join(' · ')}. Each starts as one vacant unit; set units and tenants on its page in your Portfolio.

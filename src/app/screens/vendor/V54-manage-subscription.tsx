@@ -137,6 +137,7 @@ export default function ManageSubscription(_: ScreenProps) {
           <Input label="CVC" required type="password" placeholder="•••" value={cvc} onValueChange={setCvc} autoComplete="off" />
         </div>
         <Checkbox
+          required
           label="I accept the 3-month minimum. It ends Feb 18, 2027."
           checked={accepted}
           onChange={(e) => setAccepted(e.target.checked)}

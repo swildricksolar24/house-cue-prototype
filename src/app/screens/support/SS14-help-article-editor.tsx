@@ -3,7 +3,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import type { ScreenProps } from '../registry';
 import { SupportPage, supportPath, useCrumb } from './_console';
@@ -52,9 +52,9 @@ export default function HelpArticleEditor(_: ScreenProps) {
       )}
       <div className="hc-support__cols">
         <Card className="hc-support__col" gap={3}>
-          <Input label="Title" value={title} onValueChange={setTitle} disabled={inReview} />
-          <Input label="English" type="multiline" value={en} onValueChange={setEn} disabled={inReview} />
-          <Input label="Spanish" type="multiline" value={es} onValueChange={setEs} disabled={inReview} />
+          <Input label="Title" required value={title} onValueChange={setTitle} disabled={inReview} />
+          <Input label="English" required type="multiline" value={en} onValueChange={setEn} disabled={inReview} />
+          <Input label="Spanish" required type="multiline" value={es} onValueChange={setEs} disabled={inReview} />
           <div className="hc-support-actions">
             <StatusPill label="Money" tone="warning" />
             <StatusPill label={status} tone={inReview ? 'info' : 'neutral'} />
@@ -62,7 +62,10 @@ export default function HelpArticleEditor(_: ScreenProps) {
         </Card>
         <Card className="hc-support__side" gap={3}>
           <fieldset className="hc-support-radios" disabled={inReview}>
-            <legend className="hc-large-bold">Publish to</legend>
+            <legend className="hc-large-bold">
+              Publish to
+              <RequiredMark />
+            </legend>
             <Checkbox label="Homeowner help (C32)" checked={homeowner} onChange={(e) => setHomeowner(e.target.checked)} />
             <Checkbox label="Vendor help (V28)" checked={vendor} onChange={(e) => setVendor(e.target.checked)} />
           </fieldset>

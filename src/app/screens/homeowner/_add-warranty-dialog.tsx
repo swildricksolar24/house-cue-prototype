@@ -124,7 +124,7 @@ export function AddWarrantyDialog({
     </p>
   ) : (
     <DatePicker
-      label="End Date"
+      label="End Date" required={!length}
       value={end}
       onValueChange={(v) => {
         setEnd(v);

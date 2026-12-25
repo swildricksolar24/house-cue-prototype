@@ -177,8 +177,8 @@ export default function TicketDetail(_: ScreenProps) {
             {!closed && (
               <Select
                 label="Resolution code"
-                hideLabel
-                placeholder="Resolution code"
+                required
+                placeholder="Choose a code"
                 value={code}
                 onValueChange={(v) => {
                   setCode(v);

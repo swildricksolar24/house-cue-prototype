@@ -303,7 +303,7 @@ export default function AgentPolicyAndGuardrails(_: ScreenProps) {
           </ul>
           <div ref={reasonRef}>
             <Input
-              label="Reason for this version (required)"
+              label="Reason for this version" required
               type="multiline"
               placeholder="e.g. Allow price negotiation (Nov 6 decision)"
               helper={reasonError ? undefined : `Saved as version ${latest.version + 1}; applies to new actions only.`}

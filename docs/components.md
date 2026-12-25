@@ -12,8 +12,8 @@ All HouseCue (HC/*) components in `src/components/<Name>/<Name>.tsx`. Each has s
 - **Select** `{ label, hideLabel?, required?, options: {value,label,disabled?}[], placeholder?, value?/defaultValue?, onValueChange?, size?, helper?, error? }`
 - **DatePicker** `{ label, hideLabel?, required?, value? (YYYY-MM-DD), onValueChange?, placeholder?, helper?, error?, disabled?, today? }` — HC/Input field that opens a month calendar (no Figma frame yet); helpers `formatIsoDate`, `parseDisplayDate`. FormDialog fields take `kind: 'date'`. `inline` opens the calendar in the flow (inside a pop-up, so it isn't cut off).
 - **ComboBox** `{ label, options: { value, label, detail? }[], value?, onValueChange?, noneLabel?, placeholder?, searchPlaceholder?, required?, helper?, error?, inline?, defaultOpen? }` — HC/Select's field opening a search box over the options (type to narrow by name or second line, ↑↓ Enter, Esc); for long lists like projects and appliances (no Figma component yet). `noneLabel` adds a first row that clears the choice; `inline` as DatePicker.
-- **CodeEntry** `{ label?, helper?, error?, length?=6, value?/defaultValue?, onValueChange?, onComplete? }`
-- **Checkbox** `{ label?, hideLabel?, indeterminate?, error? }` + checkbox attrs
+- **CodeEntry** `{ label?, required?=true, helper?, error?, length?=6, value?/defaultValue?, onValueChange?, onComplete? }`
+- **Checkbox** `{ label?, hideLabel?, indeterminate?, error?, required? }` + checkbox attrs
 - **Radio** `{ label?, error? }` + radio attrs (group with `name`)
 - **Switch** `{ label?, switchPosition?: 'start'|'end', checked?/defaultChecked?, onCheckedChange?, disabled? }` (also covers HC/Toggle)
 - **SettingRow** `{ title, description?, checked?/defaultChecked?, onCheckedChange?, disabled? }`

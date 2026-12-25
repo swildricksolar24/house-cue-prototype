@@ -76,7 +76,7 @@ export function GetAppDialog({ mobile, onClose }: { mobile: boolean; onClose: ()
       </div>
       <div className="hc-get-app__sms">
         <Input
-          label="Or text me a link"
+          label="Or text me a link" required
           type="phone"
           value={phone}
           onValueChange={(v) => {

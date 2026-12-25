@@ -264,9 +264,9 @@ export default function PartnerPrograms(_: ScreenProps) {
               Add partner
             </h2>
             <div className="hc-support__grid2">
-              <Input label="Partner name" value={form.name} onValueChange={(v) => setForm({ ...form, name: v })} error={tried ? errors.name : undefined} />
+              <Input label="Partner name" required value={form.name} onValueChange={(v) => setForm({ ...form, name: v })} error={tried ? errors.name : undefined} />
               <Select
-                label="Type"
+                label="Type" required
                 placeholder="Choose"
                 value={form.type}
                 onValueChange={(v) => setForm({ ...form, type: v })}
@@ -274,7 +274,7 @@ export default function PartnerPrograms(_: ScreenProps) {
                 error={tried ? errors.type : undefined}
               />
               <Select
-                label="Metro"
+                label="Metro" required
                 placeholder="Choose"
                 value={form.metro}
                 onValueChange={(v) => setForm({ ...form, metro: v })}
@@ -282,7 +282,7 @@ export default function PartnerPrograms(_: ScreenProps) {
                 error={tried ? errors.metro : undefined}
               />
               <Select
-                label="License"
+                label="License" required
                 placeholder="Choose"
                 value={form.license}
                 onValueChange={(v) => setForm({ ...form, license: v })}
@@ -354,7 +354,7 @@ export default function PartnerPrograms(_: ScreenProps) {
                             {p.giftLink ? (
                               <div className="hc-ad34-brand">
                                 <ImagePlaceholder label="Logo" height={60} />
-                                <Input label="Welcome text" value={draft} onValueChange={(v) => setDrafts({ ...drafts, [p.id]: v })} />
+                                <Input label="Welcome text" required value={draft} onValueChange={(v) => setDrafts({ ...drafts, [p.id]: v })} />
                                 {changed && (
                                   <div className="hc-support-actions">
                                     <Button size="small" onClick={() => saveWelcome(p, draft.trim())}>

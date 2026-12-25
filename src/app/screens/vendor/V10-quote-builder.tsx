@@ -235,6 +235,7 @@ function QuoteBuilder(_: ScreenProps) {
   const field = (label: string, value: string, set: (v: string) => void, number?: boolean, example?: string) => (
     <Input
       label={label}
+      required={label === 'Scope' || label === 'Earliest slot'}
       value={value}
       onValueChange={set}
       type={number ? 'number' : 'text'}
@@ -265,6 +266,7 @@ function QuoteBuilder(_: ScreenProps) {
         <>
           <Input
             label="New total"
+            required
             type="number"
             placeholder="e.g. $335"
             value={revised}

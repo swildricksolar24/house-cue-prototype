@@ -4,7 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Switch } from '../../../components/Switch/Switch';
 import { useDemoActions } from '../../prototype/DemoTools';
@@ -85,8 +85,12 @@ function ReportHomeowner(_: ScreenProps) {
       >
         <h1 className="hc-visually-hidden">Report a homeowner</h1>
         {sentBanner}
+        <span className="hc-input__label">
+          Category
+          <RequiredMark />
+        </span>
         {options}
-        <Input type="multiline" label="What happened" value={details} onValueChange={setDetails} readOnly={sent} />
+        <Input type="multiline" label="What happened" required value={details} onValueChange={setDetails} readOnly={sent} />
         {blockSwitch}
         <p className="hc-small hc-muted">
           Messages are attached automatically. If you’re unsafe, you may leave; no score penalty.
@@ -105,11 +109,11 @@ function ReportHomeowner(_: ScreenProps) {
       {sentBanner}
       <div className="hc-web__cols">
         <div className="hc-web__col hc-v52-web__categories">
-          <ProCard title="Category">{options}</ProCard>
+          <ProCard title={<>Category<RequiredMark /></>}>{options}</ProCard>
         </div>
         <div className="hc-web__col">
           <ProCard title="Details">
-            <Input label="What happened" value={details} onValueChange={setDetails} readOnly={sent} />
+            <Input label="What happened" required value={details} onValueChange={setDetails} readOnly={sent} />
             <ImagePlaceholder label="Evidence" height={100} />
             {blockSwitch}
             <div className="hc-pro-buttons">

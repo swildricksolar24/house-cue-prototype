@@ -205,7 +205,7 @@ export default function HomeProfileSetup({ variant }: ScreenProps) {
 
   const addressInput = (label: string) => (
     <Input
-      label={label}
+      label={label} required
       placeholder="Start typing an address"
       value={address}
       onValueChange={rental ? setAddress : changeAddress}

@@ -231,7 +231,7 @@ export default function AffiliatePartners(_: ScreenProps) {
                           <h3 className="hc-large-bold">{a.name} · link template</h3>
                           <div className="hc-support__grid2">
                             <Input
-                              label="Link template"
+                              label="Link template" required
                               value={draft}
                               helper="Put {part} where the part number goes"
                               onValueChange={(v) => {
@@ -241,7 +241,7 @@ export default function AffiliatePartners(_: ScreenProps) {
                               error={t && !t.ok && !hasSlot(draft) ? 'Add {part} where the part number goes' : undefined}
                             />
                             <Input
-                              label="Test part and model"
+                              label="Test part and model" required
                               value={testPart}
                               onValueChange={(v) => {
                                 setTestPart(v);
@@ -300,8 +300,8 @@ export default function AffiliatePartners(_: ScreenProps) {
               Add partner
             </h2>
             <div className="hc-support__grid3">
-              <Input label="Partner name" value={form.name} onValueChange={(v) => setForm({ ...form, name: v })} error={tried ? errors.name : undefined} />
-              <Input label="Categories" value={form.categories} onValueChange={(v) => setForm({ ...form, categories: v })} error={tried ? errors.categories : undefined} />
+              <Input label="Partner name" required value={form.name} onValueChange={(v) => setForm({ ...form, name: v })} error={tried ? errors.name : undefined} />
+              <Input label="Categories" required value={form.categories} onValueChange={(v) => setForm({ ...form, categories: v })} error={tried ? errors.categories : undefined} />
               <Input label="Discount" value={form.discount} onValueChange={(v) => setForm({ ...form, discount: v })} helper="Optional" />
             </div>
             <div className="hc-support-actions">

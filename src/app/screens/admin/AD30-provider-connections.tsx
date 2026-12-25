@@ -175,7 +175,7 @@ export default function ProviderConnections(_: ScreenProps) {
                               }}
                             >
                               <Input
-                                label="API key"
+                                label="API key" required
                                 type="password"
                                 value={keyInput}
                                 onValueChange={setKeyInput}

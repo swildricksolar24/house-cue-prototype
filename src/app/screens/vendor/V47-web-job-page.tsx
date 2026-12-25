@@ -5,7 +5,7 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Icon } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -230,7 +230,10 @@ function V47WebJobPage(_props: ScreenProps) {
   const completion = (
     <div className="hc-v47-stack">
       <div className="hc-v47-group">
-        <h3 className="hc-medium-semibold">Photos</h3>
+        <h3 className="hc-medium-semibold">
+          Photos
+          <RequiredMark />
+        </h3>
         {!submitted && <p className="hc-small hc-muted">Add at least 2 photos of the finished work.</p>}
         <PhotoThumbs
           photos={photoList}
@@ -246,7 +249,10 @@ function V47WebJobPage(_props: ScreenProps) {
         />
       </div>
       <div className="hc-v47-group">
-        <h3 className="hc-medium-semibold">Checklist</h3>
+        <h3 className="hc-medium-semibold">
+          Checklist
+          <RequiredMark />
+        </h3>
         {CHECKLIST.map((item, i) => (
           <Checkbox
             key={item}
@@ -259,7 +265,7 @@ function V47WebJobPage(_props: ScreenProps) {
       </div>
       <div className="hc-v47-group">
         <h3 className="hc-medium-semibold">Invoice</h3>
-        <Input label="Invoice total ($)" value={invoice} onValueChange={setInvoice} disabled={submitted} />
+        <Input label="Invoice total ($)" required value={invoice} onValueChange={setInvoice} disabled={submitted} />
         {!submitted && (
           <p className="hc-small hc-muted">The quoted price was {JOB.price}. Changes need the homeowner’s OK.</p>
         )}

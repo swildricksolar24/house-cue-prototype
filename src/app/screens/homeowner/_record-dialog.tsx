@@ -13,6 +13,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import { Section } from './_add-warranty-dialog';
 import { itemDetails, type HistoryKind, type ItemHistory } from './_item-details';
 import { savedJobNow } from './_project-data';
+import { getProjectState } from './_project-state';
 import { ownerJobHref, quotesDueText, requestHomeTimes, shortIso } from './_owner-jobs';
 import { findPlanTask } from './_saved-tasks';
 import './_add-warranty-dialog.css';
@@ -90,7 +91,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
       countsAsEdit={false}
       submitLabel={j.stage === 'draft' ? 'Finish Draft' : j.stage === 'finding' ? 'Open Quote' : 'Open Project'}
       cancelLabel="Close"
-      extraAction={j.stage === 'booked' && !j.outside ? { label: 'Message Pro', variant: 'secondary', onClick: () => (j.proName && openProChat(j.proName) ? onClose() : flow.go('C19')) } : undefined}
+      extraAction={j.stage === 'booked' && !(j.outside && getProjectState(j.id).network !== 'in') ? { label: 'Message Pro', variant: 'secondary', onClick: () => (j.proName && openProChat(j.proName) ? onClose() : flow.go('C19')) } : undefined}
       onSave={() => navigate(ownerJobHref(j, 'jobs'))}
       onCancel={onClose}
     >
@@ -108,7 +109,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
               </>
             )}
             <TimelineStep state={step(3)} title="Visit" meta={j.stage === 'booked' && now.visit ? now.visit : j.needBy ? `Finish by ${shortIso(j.needBy)}` : j.added ? 'Not set yet' : 'Once booked'} />
-            <TimelineStep state="upcoming" title="Work done and signed off" meta={j.outside ? 'You pay them directly' : 'Payment is released when you sign off'} />
+            <TimelineStep state="upcoming" title="Work done and signed off" meta={j.outside && !getProjectState(j.id).protect ? 'You pay them directly' : 'Payment is released when you sign off'} />
           </ol>
         </Section>
         <Section id="hc-record-project" title={j.stage === 'booked' ? 'Project Details' : 'Request Details'}>
@@ -162,7 +163,7 @@ function ProjectView({ job: j, for: forWhat, onClose, onOpenAppliance }: { job: 
         </Section>
         <Section id="hc-record-payment" title="Payment">
           <p className="hc-medium">
-            {j.outside
+            {j.outside && !getProjectState(j.id).protect
               ? `You pay ${j.proName} directly. HouseCue doesn’t hold this payment.`
               : j.stage === 'booked'
               ? 'Your payment is held by HouseCue and released to the pro only after you sign off on the work.'

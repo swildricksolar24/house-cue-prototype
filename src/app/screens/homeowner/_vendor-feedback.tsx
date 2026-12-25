@@ -1,6 +1,6 @@
 import { Banner } from '../../../components/Banner/Banner';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { ensureQuoteConvo, tellAboutQuote } from '../../messages/store';
 import { FormDialog } from '../../shells/EditDialog';
@@ -46,7 +46,10 @@ export function FeedbackDialog({ p, q, onDone, onCancel }: { p: Project; q: Proj
               const on = readReasons(value);
               return (
                 <div className="hc-feedback">
-                  <p className="hc-medium-semibold">Why? Pick any that fit.</p>
+                  <p className="hc-medium-semibold">
+                    Why? Pick any that fit.
+                    <RequiredMark />
+                  </p>
                   <ChipGroup role="group" aria-label="Why">
                     {REASONS.map((r) => (
                       <Chip key={r.label} size="small" selected={on.includes(r.label)} onClick={() => onChange((on.includes(r.label) ? on.filter((x) => x !== r.label) : [...on, r.label]).join('|'))}>

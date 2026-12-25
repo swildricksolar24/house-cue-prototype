@@ -59,13 +59,15 @@ export function effectOf(p: Project, when: string): string {
 
 /* ---------------- How it's going ---------------- */
 
-export type Health = { label: 'On Track' | 'Needs You' | 'At Risk' | 'Off Track' | 'Done' | 'Not Booked'; tone: StatusTone };
-const HEALTH: Record<Health['label'], StatusTone> = { 'On Track': 'success', 'Needs You': 'warning', 'At Risk': 'warning', 'Off Track': 'danger', Done: 'success', 'Not Booked': 'neutral' };
+export type Health = { label: 'On Track' | 'Needs You' | 'At Risk' | 'Off Track' | 'Done' | 'Not Booked' | 'Tracking Only'; tone: StatusTone };
+const HEALTH: Record<Health['label'], StatusTone> = { 'On Track': 'success', 'Needs You': 'warning', 'At Risk': 'warning', 'Off Track': 'danger', Done: 'success', 'Not Booked': 'neutral', 'Tracking Only': 'neutral' };
 const health = (label: Health['label']): Health => ({ label, tone: HEALTH[label] });
 
 /** One word for where it stands (the page and the Projects list); none for one that's cancelled */
 export function healthOf(p: Project): Health | undefined {
   if (p.isQuote || p.phase < 0) return undefined;
+  // Nothing they do reaches your agent, so it can't say how it's going
+  if (p.outside) return health('Tracking Only');
   if (p.stage === 'done') return p.mine.cameBack ? health('Off Track') : health('Done');
   if (p.stage === 'disputed') return health('Off Track');
   if (!p.pro) return health('Not Booked');
@@ -90,7 +92,7 @@ export function watchOn(p: Project): Watch | undefined {
   const change = waitingChange(p);
   const advice = adviceFor(p.title, p.description);
   // Asking for more photos was for pricing it, before anyone was hired
-  const unsure = p.outside ? `how it’s going with ${pro}. They’re not on HouseCue, so I only know what you add here.` : advice.read.unsure.replace(/ More photos.*$/, '');
+  const unsure = advice.read.unsure.replace(/ More photos.*$/, '');
   const visit = p.visit?.when;
   const done = p.scope.filter((s) => s.proDone).length;
   const limit = spendLimit(p);
@@ -102,13 +104,26 @@ export function watchOn(p: Project): Watch | undefined {
   if (change) needs.push({ text: `Decide on “${change.label}”${change.amount ? `, ${money(change.amount)} more` : ''}.`, tab: 'work', go: 'Review Change' });
   if (limit !== undefined && p.total > limit) needs.push({ text: `The price is ${money(p.total - limit)} over your ${money(limit)} limit. Raise the limit, or talk to ${pro}.`, tab: 'payments', go: 'See Price' });
 
+  if (p.outside) {
+    if (!p.closed && !visit) needs.push({ text: `Agree a visit time with ${pro.replace(/\.$/, '')}, then add it here.`, tab: 'plan', go: 'See Plan' });
+    return {
+      health: h,
+      title: p.closed ? 'You marked this one done.' : `You’re tracking this one yourself. ${pro} isn’t on HouseCue.`,
+      body: p.closed
+        ? `If ${pro} gave you an invoice or a warranty, add it to Documents and I’ll keep it with your home.`
+        : 'We haven’t checked their license or insurance, and our guarantees and payment protection don’t apply. I can’t contact them or tell you how it’s going.',
+      doing: ['Questions worth asking them, on Plan', 'A look at any photos you add, on Work', 'Your dates, price, notes and files, all in one place'],
+      needs,
+    };
+  }
+
   switch (p.stage) {
     case 'done':
       return {
         health: h,
         title: p.mine.cameBack ? `I’ve asked ${pro} to come back.` : p.mine.stillGood ? 'Still going strong. Nothing for you to do.' : coverEnded(p) && !p.money.holdback ? 'It’s done. Nothing for you to do.' : 'It’s done, and I’m still keeping an eye on it.',
-        body: p.outside ? `You marked it done. If ${pro} gave you an invoice or a warranty, add it to Documents and I’ll keep it with your home.` : p.mine.cameBack ? `You told me: “${p.mine.cameBack}” ${p.warranty && !coverEnded(p) ? `It’s covered until ${p.warranty.until}, so there shouldn’t be a charge.` : 'I’ll tell you what they say.'}` : `${p.warranty ? `${p.warranty.label} ${coverEnded(p) ? 'ended' : 'runs until'} ${p.warranty.until}.` : ''} ${p.money.holdback ? `The last ${money(p.money.holdback.amount)} is held until ${p.money.holdback.until}, so tell me before then if anything comes back.` : ''}`.trim(),
-        doing: [p.warranty && !coverEnded(p) ? `Reminding you before the warranty ends on ${p.warranty.until}` : 'Keeping the record of what was done', ...(p.invoice && !p.outside ? ['Keeping the invoice, photos and warranty with your home'] : [])],
+        body: p.mine.doneDirect ? `You marked it done and paid ${pro} directly. Add their invoice or warranty to Documents and I’ll keep it with your home.` : p.mine.cameBack ? `You told me: “${p.mine.cameBack}” ${p.warranty && !coverEnded(p) ? `It’s covered until ${p.warranty.until}, so there shouldn’t be a charge.` : 'I’ll tell you what they say.'}` : `${p.warranty ? `${p.warranty.label} ${coverEnded(p) ? 'ended' : 'runs until'} ${p.warranty.until}.` : ''} ${p.money.holdback ? `The last ${money(p.money.holdback.amount)} is held until ${p.money.holdback.until}, so tell me before then if anything comes back.` : ''}`.trim(),
+        doing: [p.warranty && !coverEnded(p) ? `Reminding you before the warranty ends on ${p.warranty.until}` : 'Keeping the record of what was done', ...(p.invoice ? ['Keeping the invoice, photos and warranty with your home'] : [])],
         needs,
       };
     case 'disputed':
@@ -156,8 +171,7 @@ export function watchOn(p: Project): Watch | undefined {
         body: !visit ? `${pro} is yours, but there’s no time booked.` : `${/today/i.test(visit) ? 'They come today' : `The visit is ${visit}`}. ${need === undefined ? 'You haven’t set a finish date. Add one and I’ll hold them to it.' : late ? `You wanted it done by ${dayText(need)}.` : `That leaves ${spare ? `${plural(spare!, 'day')} to spare` : 'no spare days'} before your ${dayText(need)} date.`}`,
         doing: [
           ...(canWrite(p) && visit ? [p.mine.checkin === 'answered' ? `${pro} confirmed the time with me` : `Confirming the time with ${pro} the day before`] : []),
-          // Not on HouseCue: nothing they do reaches your agent
-          p.outside ? 'Keeping your dates, price and notes in one place' : 'Watching for a change of time or price',
+          'Watching for a change of time or price',
           ...(p.priorities.length ? [`Keeping an eye on what matters most to you: ${listJoin(p.priorities.slice(0, 2).map((x) => x.toLowerCase()))}`] : []),
         ],
         needs,
@@ -219,7 +233,7 @@ export function mattersOn(p: Project): { name: string; now: string }[] {
   const q = p.quotes.find((x) => x.status === 'chosen');
   const { spare } = finishOf(p);
   const now: Record<string, string> = {
-    Price: p.total ? `${money(p.total)}${p.price && p.total > p.price ? `, up from ${money(p.price)}` : ', as quoted'}` : 'No price yet',
+    Price: p.total ? `${money(p.total)}${p.price && p.total > p.price ? `, up from ${money(p.price)}` : p.added ? ', as agreed' : ', as quoted'}` : 'No price yet',
     'Quality of Work': `${p.scope.filter((s) => isVerified(p, s)).length} of ${p.scope.length} items verified by you`,
     Warranty: q?.warranty ?? 'Ask what’s covered',
     Timeline: spare === undefined ? (p.visit?.when ?? 'No visit yet') : spare < 0 ? `${plural(-spare, 'day')} late` : `${plural(spare, 'day')} to spare`,
@@ -248,9 +262,9 @@ export function planOf(p: Project): Milestone[] {
     { key: 'visit', title: 'They come and start', when: p.visit?.when ?? 'Not booked', was: p.visit?.was, detail: past(2) ? undefined : q?.duration ? `Usually takes ${q.duration}` : undefined, who: pro, state: past(2) ? 'done' : at === 'needs-access' ? 'frozen' : 'now' },
     { key: 'work', title: 'Work finished', when: past(3) ? 'Done' : finishOf(p).label, detail: at === 'in-progress' ? `${done} of ${p.scope.length} items done` : undefined, who: pro, state: past(3) ? 'done' : at === 'in-progress' ? 'now' : 'upcoming' },
     ...(at === 'disputed' ? [{ key: 'fix', title: 'They come back and fix it', when: `By ${dayText(NOW + 2 * DAY)}`, detail: 'HouseCue support steps in if they don’t', who: pro, state: 'frozen' as const }] : []),
-    { key: 'check', title: 'You check it and sign off', when: at === 'done' ? 'Done' : at === 'sign-off' ? 'Now' : 'After the work', detail: at === 'done' ? undefined : p.outside ? 'Try it all before you pay them' : 'No rush. Nothing is paid until you do', who: 'You', state: at === 'done' ? 'done' : at === 'sign-off' ? 'now' : 'upcoming' },
+    { key: 'check', title: p.outside ? 'You check it and mark it done' : 'You check it and sign off', when: at === 'done' ? 'Done' : at === 'sign-off' ? 'Now' : 'After the work', detail: at === 'done' ? undefined : p.payDirect ? 'Try it all before you pay them' : 'No rush. Nothing is paid until you do', who: 'You', state: at === 'done' ? 'done' : at === 'sign-off' ? 'now' : 'upcoming' },
   ];
-  if (!p.outside && p.total) {
+  if (!p.payDirect && p.total) {
     const now = Math.round(p.total * 0.9);
     out.push(
       { key: 'paid', title: `${money(now)} paid`, when: at === 'done' ? 'Done' : 'When you sign off', who: 'HouseCue', state: at === 'done' ? 'done' : 'upcoming' },
@@ -291,6 +305,14 @@ export function checkOn(p: Project, s: ScopeItem): Check {
   const dim = UNCLEAR[`${p.id}:${s.id}`];
   if (dim && sent !== 'sent') return { kind: 'look', text: dim };
   return { kind: 'good', text: sent === 'sent' ? 'The new photo shows it clearly. Looks right to me.' : 'The photo looks right to me.' };
+}
+
+/** What your agent makes of a photo you took yourself (Tracking Only). Prototype: the first one of the second item is unclear */
+export function checkMine(p: Project, s: ScopeItem): Check {
+  const n = p.mine.myPhotos?.[s.id] ?? 0;
+  if (!n) return { kind: 'none', text: 'Add a photo and I’ll look at it.' };
+  if (n === 1 && s.id === 's1') return { kind: 'look', text: 'I can’t see enough in this one. Take it closer, with more light.' };
+  return { kind: 'good', text: 'Your photo shows it clearly, and it looks right to me. Try it yourself too.' };
 }
 
 /* ---------------- Extra charges ---------------- */

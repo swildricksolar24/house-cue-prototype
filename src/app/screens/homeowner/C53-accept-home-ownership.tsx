@@ -22,7 +22,7 @@ export default function AcceptHomeOwnership(_: ScreenProps) {
 
   const controls = (
     <>
-      <Checkbox label="I agree to the Terms and Privacy Policy" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+      <Checkbox required label="I agree to the Terms and Privacy Policy" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
       <Switch label="Large text" checked={largeText} onCheckedChange={setLargeText} />
       <Switch label="Talk instead of typing" checked={voice} onCheckedChange={setVoice} />
     </>

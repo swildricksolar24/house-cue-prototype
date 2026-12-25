@@ -246,7 +246,7 @@ export default function FeesPricingSurgeRules(_: ScreenProps) {
             <p className="hc-small hc-muted">Logged to audit trail: before/after values and your admin ID. No second approval needed.</p>
             {publishing && (
               <Input
-                label="Reason"
+                label="Reason" required
                 type="multiline"
                 placeholder="Why this price changes"
                 value={draftReason}
@@ -324,7 +324,7 @@ function FeeEditor({
       {withItem && <h2 className="hc-large-bold">Propose change</h2>}
       {withItem && (
         <Select
-          label="Item"
+          label="Item" required
           placeholder="Choose a fee or price"
           options={FEES.filter((x) => !x.readOnly).map((x) => ({ value: x.id, label: x.item }))}
           value={editing.fee}
@@ -337,7 +337,7 @@ function FeeEditor({
       {f && (
         <>
           <div className="hc-ad17-editor__row">
-            <Input label="New value" value={editing.value} onValueChange={(value) => onChange({ ...editing, value })} />
+            <Input label="New value" required value={editing.value} onValueChange={(value) => onChange({ ...editing, value })} />
             <Select
               label="Effective"
               options={DATES.map((d) => ({ value: d, label: d }))}
@@ -346,7 +346,7 @@ function FeeEditor({
             />
           </div>
           <Input
-            label="Reason"
+            label="Reason" required
             type="multiline"
             placeholder="Why this price changes"
             helper="Logged to the audit trail with the before and after values and your admin ID."

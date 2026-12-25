@@ -160,7 +160,7 @@ export default function SettingsAndVacationMode(_: ScreenProps) {
             <li>Sign in any time to reactivate.</li>
           </ul>
           <CodeEntry
-            label="Enter the 6-digit code we emailed you"
+            label="Enter the 6-digit code we emailed you" required
             value={code}
             onValueChange={setCode}
             helper={setup ? 'Sent to the email you joined with.' : 'Sent to the email on file for Copperwick Pipe Co.'}

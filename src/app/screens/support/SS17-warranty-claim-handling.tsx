@@ -209,7 +209,7 @@ export default function WarrantyClaimHandling(_: ScreenProps) {
           ) : (
             <>
               <RadioList
-                legend="Decision"
+                legend="Decision" required
                 name="ss17-decision"
                 value={decision}
                 onChange={setDecision}
@@ -218,7 +218,7 @@ export default function WarrantyClaimHandling(_: ScreenProps) {
                   { value: 'deny', label: 'Deny', hint: 'Homeowner sees the reason and can request quotes' },
                 ]}
               />
-              <Input label="Reason" value={reason} onValueChange={setReason} />
+              <Input label="Reason" required value={reason} onValueChange={setReason} />
               <Button disabled={!decision || !reason.trim()} onClick={() => setMark(`warranty:${current.id}`, `${decision}|${reason.trim()}`)}>
                 Save decision
               </Button>

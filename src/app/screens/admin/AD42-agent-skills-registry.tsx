@@ -178,12 +178,14 @@ export default function AgentSkillsRegistry(_: ScreenProps) {
                         </p>
                         <div className="hc-ad42-fields">
                           <Input
-                            label="Reason (required)"
+                            label="Reason"
+                            required
                             value={form.reason}
                             onValueChange={(v) => setForm({ ...form, reason: v })}
                           />
                           <Input
                             label="Two-factor code"
+                            required
                             type="code"
                             placeholder="••••••"
                             helper="From your authenticator app"

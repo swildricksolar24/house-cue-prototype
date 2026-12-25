@@ -86,6 +86,15 @@ export type ProjectState = {
   cameBack?: string;
   /** Your agent shows you each message first (unset), or sends it and tells you */
   voice?: 'ask' | 'tell';
+  /* ---- Review change (Tracking Only): a vendor who isn't on HouseCue (_project-outside.tsx) ---- */
+  /** Where they are with joining: asked, signed up and being checked, or in (checked, and they accepted this job) */
+  network?: 'invited' | 'checking' | 'in';
+  /** They joined, and you put the price on hold: payment protection covers it from here */
+  protect?: boolean;
+  /** Photos you added yourself, how many by the item's id; your agent looks at them */
+  myPhotos?: Record<string, number>;
+  /** You marked it done yourself and paid them directly: nothing signed off or paid through HouseCue */
+  doneDirect?: boolean;
   /** Everything said and done this visit, oldest first */
   updates?: ProjectUpdate[];
 };

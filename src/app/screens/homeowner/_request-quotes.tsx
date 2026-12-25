@@ -9,12 +9,11 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { listJoin, plural } from '../../format';
 import { useAgentPaused } from '../../prototype/agentPaused';
 import { getUsualTimes } from '../../prototype/availability';
-import { loadJobMedia, saveJobMedia } from '../../prototype/jobMedia';
 import { screenPath } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
-import { getOwnerJob, getOwnerJobs, saveOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJob, saveOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
 import { getQuoteDefaults, MAX_QUOTES } from '../../prototype/quoteDefaults';
-import { closeRequestQuotes, openRequestQuotes, useRequestQuotes } from '../../prototype/requestQuotes';
+import { closeRequestQuotes, getTyped, openRequestQuotes, useRequestQuotes } from '../../prototype/requestQuotes';
 import { agentQuestions } from '../../questions/agent';
 import { factWords, homeFacts, homeQuestions, urgentFact, type AskContext, type Fact } from '../../questions/homeowner';
 import { NO_PICKS, picked, QuestionPicker, type Picks } from '../../questions/Questions';
@@ -27,8 +26,7 @@ import { favorites, PROS } from './_find-pro-views';
 import { makeDetails } from './_form-details';
 import { homeItemsFor } from './_items';
 import { categoryOf, knownVendors } from './_known-vendors';
-import { MediaAttachments, PhotoDialog, SoundDialog, VideoDialog, type MediaKind, type MediaPhoto, type MediaSound, type MediaVideo } from './_media-dialogs';
-import { useKindChips } from './_kind-chips';
+import { hasMedia, jobMediaOf, keepMedia, KindChips, kindsIn, LINKS, LinksField, linksOf, MediaField, readList, readMedia, suggestKind, type Media } from './_job-fields';
 import { HomeTimesField, homeTimesFromWords, readHomeTimes, sentHomeTimes, writeHomeTimes } from './_home-times';
 import { homeTimesText, homeWords, quotesDueText } from './_owner-jobs';
 import { setProjectState, type Project } from './_project-data';
@@ -42,10 +40,9 @@ import { VendorPicker } from './_vendor-picker';
 import { findPlanTask } from './_saved-tasks';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
 import { ChoiceChips, DueChips, PriorityButtons, TitleField } from './_task-fields';
-import { LinkPicker, LinkRows } from './_task-link-picker';
 import { readLinks, writeLinks } from './_task-smart';
 import { OTHER_KIND as OTHER, ownKinds, WORK_KINDS } from './_work-kinds';
-import { addDays, dayLabel, iconForSystem, linkKey, taskSteps, TODAY, useLinkables, useTasks, WEEKDAYS_SHORT, type LinkKind, type TaskLink, type TaskPriority } from './_tasks';
+import { addDays, dayLabel, iconForSystem, linkKey, taskSteps, TODAY, useLinkables, useTasks, WEEKDAYS_SHORT, type TaskLink, type TaskPriority } from './_tasks';
 import './_request-quotes.css';
 
 /**
@@ -75,7 +72,6 @@ import './_request-quotes.css';
  */
 
 type V = Record<string, string>;
-type Media = { photos: MediaPhoto[]; video?: MediaVideo; sound?: MediaSound };
 
 type Detail = 'budget' | 'visit' | 'extras';
 const details = makeDetails<Detail>([
@@ -86,16 +82,6 @@ const details = makeDetails<Detail>([
 const { isOpen, Block } = details;
 
 const CATEGORIES = [...WORK_KINDS, OTHER];
-/** What a vendor can be shown (not other quotes or your budget) */
-const LINKS: LinkKind[] = ['Appliance', 'Document', 'Project', 'Service plan', 'Task'];
-/** A comma list in the form's values */
-const readList = (v?: string) => (v ? v.split(',') : []);
-
-/** The kinds of work picked, with Other's in your own words */
-const kindsIn = (v: V) => {
-  const on = readList(v.category);
-  return [...new Set([...on.filter((k) => k !== OTHER), ...(on.includes(OTHER) ? ownKinds(v.ownKind) : [])])];
-};
 
 const readNames = (v?: string): string[] => {
   try {
@@ -104,15 +90,6 @@ const readNames = (v?: string): string[] => {
     return [];
   }
 };
-const readMedia = (v?: string): Media => {
-  try {
-    const m = JSON.parse(v || '{}') as Partial<Media>;
-    return { photos: m.photos ?? [], video: m.video, sound: m.sound };
-  } catch {
-    return { photos: [] };
-  }
-};
-const hasMedia = (m: Media) => m.photos.length > 0 || !!m.video || !!m.sound;
 
 /* ---------- who it goes to ---------- */
 
@@ -205,140 +182,6 @@ function VendorsField({ v, set, error, fresh, already }: { v: V; set: (k: string
           {v.category && !editing && !favs.length && !fresh && agent && !ticked.length ? `No favorites for ${kind} yet. ` : ''}
           {summary.replace(/\.\.$/, '.')} {!agent && !editing && 'Someone not listed? Add them once it’s sent.'}
         </p>
-      )}
-    </div>
-  );
-}
-
-/* ---------- the kind of work ---------- */
-
-/**
- * As many as it needs. A suggested one has a sparkle and its own colour; yours have a tick. Tapping a suggested one takes it
- * off, and it stays off while you type
- */
-function KindChips({ v, value, onChange, set, error }: { v: V; value: string; onChange: (x: string) => void; set: (k: string, x: string) => void; error?: string }) {
-  const on = readList(value);
-  const auto = readList(v.autoKind);
-  const { shown, keep, more } = useKindChips(WORK_KINDS, on);
-  const toggle = (k: string) => {
-    keep(k);
-    onChange((on.includes(k) ? on.filter((x) => x !== k) : [...on, k]).join(','));
-    if (auto.includes(k)) (set('autoKind', auto.filter((x) => x !== k).join(',')), set('kindOff', [...readList(v.kindOff), k].join(',')));
-    set('vendors', '');
-  };
-  return (
-    <div className="hc-task-field">
-      <span className="hc-input__label">Kind of Work</span>
-      <ChipGroup role="group" aria-label="Kind of work, one or more" aria-invalid={!!error || undefined} tabIndex={error ? -1 : undefined} className="hc-task-chips">
-        {shown.map((c) => {
-          const suggested = auto.includes(c);
-          return (
-            <Chip key={c} size="small" aria-pressed={on.includes(c)} selected={on.includes(c)} aria-label={suggested ? `${c}, suggested` : c} className={`hc-task-chip-lead${suggested ? ' hc-rq-suggested' : ''}`} onClick={() => toggle(c)}>
-              {on.includes(c) && <Icon name={suggested ? 'sparkle' : 'check'} size={16} />}
-              {c}
-            </Chip>
-          );
-        })}
-        {more}
-      </ChipGroup>
-      {error ? (
-        <p className="hc-small hc-task-field__error" role="alert">
-          {error}
-        </p>
-      ) : (
-        <p className="hc-small hc-muted" aria-live="polite">
-          {auto.length ? (
-            <>
-              <span className="hc-rq-suggested-key">
-                <Icon name="sparkle" size={16} /> Suggested
-              </span>{' '}
-              from what you wrote. Add any others it needs, or tap it to take it off.
-            </>
-          ) : on.length ? (
-            'Pick as many as it needs.'
-          ) : (
-            'Suggested as you type. Pick as many as it needs.'
-          )}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/* ---------- photos, video and sound ---------- */
-
-function MediaField({ value, onChange, jobId }: { value: string; onChange: (v: string) => void; jobId?: string }) {
-  const media = readMedia(value);
-  const latest = useRef(media);
-  latest.current = media;
-  const [open, setOpen] = useState<MediaKind | null>(null);
-  const set = (patch: Partial<Media>) => (onChange(JSON.stringify({ ...latest.current, ...patch })), setOpen(null));
-  // A saved request's photo and video files come from this browser's own store (prototype/jobMedia.ts)
-  useEffect(() => {
-    if (!jobId) return;
-    let live = true;
-    void loadJobMedia(jobId).then((files) => {
-      if (!live || !Object.keys(files).length) return;
-      const m = latest.current;
-      onChange(JSON.stringify({ ...m, photos: m.photos.map((p) => (p.url || !p.id.startsWith('saved-') ? p : { ...p, url: files[`photo-${p.id.slice(6)}`] })), video: m.video && { ...m.video, url: m.video.url ?? files.video } }));
-    });
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobId]);
-  const close = () => setOpen(null);
-  return (
-    <div className="hc-task-field">
-      <span className="hc-input__label">Show or Tell Them</span>
-      <div className="hc-rq-media">
-        {(
-          [
-            ['photo', media.photos.length ? 'Change Photos' : 'Add Photos'],
-            ['video', media.video ? 'Change Video' : 'Add Video'],
-            ['sound', media.sound ? 'Change Sound' : 'Record Sound'],
-          ] as [MediaKind, string][]
-        ).map(([kind, label]) => (
-          <Button key={kind} variant="secondary" size="small" onClick={() => setOpen(kind)}>
-            {label}
-          </Button>
-        ))}
-      </div>
-      <MediaAttachments photos={media.photos} video={media.video} sound={media.sound} onRemove={(k) => set(k === 'photo' ? { photos: [] } : k === 'video' ? { video: undefined } : { sound: undefined })} />
-      {open === 'photo' && <PhotoDialog photos={media.photos} onSave={(photos) => set({ photos })} onCancel={close} />}
-      {open === 'video' && <VideoDialog video={media.video} onSave={(video) => set({ video })} onCancel={close} />}
-      {open === 'sound' && <SoundDialog sound={media.sound} onSave={(sound) => set({ sound })} onCancel={close} />}
-    </div>
-  );
-}
-
-/* ---------- links ---------- */
-
-function LinksField({ value, onChange, options, words }: { value: string; onChange: (v: string) => void; options: TaskLink[]; /** What's written so far: an appliance named in it is offered */ words: string }) {
-  const keys = readLinks(value);
-  const chosen = keys.map((k) => options.find((o) => linkKey(o) === k)).filter((l): l is TaskLink => !!l);
-  const text = words.toLowerCase();
-  const named = options.filter((o) => o.kind === 'Appliance' && o.title.length > 3 && text.includes(o.title.toLowerCase()) && !keys.includes(linkKey(o))).slice(0, 2);
-  const add = (l: TaskLink) => onChange(writeLinks([...keys, linkKey(l)]));
-  return (
-    <div className="hc-task-links">
-      <LinkPicker
-        inline
-        title={<span className="hc-input__label">Links{chosen.length > 0 && ` (${chosen.length})`}</span>}
-        options={options}
-        chosen={keys}
-        onToggle={(l, on) => (on ? add(l) : onChange(writeLinks(keys.filter((k) => k !== linkKey(l)))))}
-      />
-      <LinkRows links={chosen} onRemove={(l) => onChange(writeLinks(keys.filter((k) => k !== linkKey(l))))} />
-      {named.length > 0 && (
-        <ChipGroup aria-label="Suggested links" className="hc-task-chips">
-          {named.map((l) => (
-            <Chip key={linkKey(l)} size="small" className="hc-task-detail-chip" onClick={() => add(l)}>
-              <Icon name="plus" size={16} />
-              Link Your {l.title}
-            </Chip>
-          ))}
-        </ChipGroup>
       )}
     </div>
   );
@@ -633,6 +476,8 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       visit: saved?.visitNotes ?? '',
       extras: saved?.extras ?? (task?.attachments.length ? JSON.stringify({ notes: '', attachments: task.attachments }) : ''),
     };
+    // On from Add Project (No Vendor Yet?): what was filled in there
+    if (params.get('typed')) for (const [k, x] of Object.entries(getTyped())) if (x) values[k] = x;
     const x = readExtras(values.extras);
     return { ...values, more: details.used({ budget: !!values.budget, visit: !!values.visit, extras: !!x.notes.trim() || x.attachments.length > 0 }) };
   });
@@ -667,7 +512,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
   /** Saves what's in the form: a draft, or on its way to vendors */
   const persist = (v: V, stage: 'draft' | 'finding', questions?: string[]) => {
     const media = readMedia(v.media);
-    const links = readLinks(v.links).map((k) => options.find((l) => linkKey(l) === k)).filter((l): l is TaskLink => !!l);
+    const links = linksOf(v.links, options);
     const item = links.find((l) => l.kind === 'Appliance')?.title ?? '';
     const ticked = tickedIn(v);
     const shown = (k: Detail) => shownIn(v, k);
@@ -703,9 +548,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       facts: factsIn(v),
       visitNotes: shown('visit') || undefined,
       extras: shown('extras') || undefined,
-      photos: media.photos.map((p) => ({ name: p.name, file: !!p.url })),
-      video: media.video && { name: media.video.name, seconds: media.video.seconds, size: media.video.size, file: !!media.video.url },
-      sound: media.sound,
+      ...jobMediaOf(media),
       // Who was asked stays as it was once it's sent; the ones added are kept with the quote (saveChanges)
       agent: byAgent(v),
       quoteWindow: windowIn(v).window,
@@ -713,10 +556,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       ...(editing ? {} : { howMany: byAgent(v) ? Number(v.count) || 1 : Math.max(1, ticked.length), askPros: ticked }),
     };
     const j = saveOwnerJob(job);
-    const files: Record<string, string> = {};
-    media.photos.forEach((p, i) => p.url && (files[`photo-${i}`] = p.url));
-    if (media.video?.url) files.video = media.video.url;
-    void saveJobMedia(j.id, files, getOwnerJobs().map((x) => x.id));
+    keepMedia(j.id, media);
     // They go out with the request, and come back with each quote
     if (!editing && questions?.length) askVendors(quoteRefOf(j.id), j.title, questions.map((text) => ({ text })), []);
     return j;
@@ -759,9 +599,9 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
           ...edit?.request,
           ...(c.kinds && { kinds }),
           ...(c.top && { priorities: readTop(v.top) }),
-          ...(c.links && { links: readLinks(v.links).map((k) => options.find((l) => linkKey(l) === k)).filter((l): l is TaskLink => !!l) }),
+          ...(c.links && { links: linksOf(v.links, options) }),
           ...(c.visit && { visitNotes: shownIn(v, 'visit') }),
-          ...(c.media && { photos: media.photos.map((x) => ({ name: x.name, file: !!x.url })), video: media.video && { name: media.video.name, seconds: media.video.seconds, size: media.video.size, file: !!media.video.url }, sound: media.sound }),
+          ...(c.media && jobMediaOf(media)),
           ...(c.agent && { agent: byAgent(v) }),
           ...(c.window && { quoteWindow: window, quoteWithin: within }),
         },
@@ -781,17 +621,6 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
   const open = (k: Detail) => (v: V) => isOpen(v, k);
   /** Who gets it and when quotes are due: not while it's waiting on your OK */
   const sent = () => !editing || already.length > 0;
-  /** The suggested kind of work follows the words, and goes with them; yours stay as they are */
-  const suggest = (v: V, set: ((k: string, x: string) => void) | undefined, words: string) => {
-    const mine = readList(v.category).filter((k) => !readList(v.autoKind).includes(k));
-    // Erased and started again: one you took off can be suggested again
-    const off = words.trim() ? readList(v.kindOff) : [];
-    const found = categoryForWords(words);
-    const auto = found && !mine.includes(found) && !off.includes(found) ? [found] : [];
-    set?.('category', [...auto, ...mine].join(','));
-    set?.('autoKind', auto.join(','));
-    set?.('kindOff', off.join(','));
-  };
   /** Step 3: your request at a glance */
   const review = (v: V, go: (step: number) => void) => {
     const m = readMedia(v.media);
@@ -839,14 +668,14 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       key: 'title',
       label: 'What You Need',
       section: 'what',
-      field: { kind: 'custom', render: (value, onChange, v, error, set) => <TitleField value={value} error={error} name="What you need quotes for" placeholder="What do you need quotes for?" missing="Say what you need quotes for." onChange={(x) => (onChange(x), suggest(v, set, `${x} ${v.description}`))} /> },
+      field: { kind: 'custom', render: (value, onChange, v, error, set) => <TitleField value={value} error={error} name="Job Name" placeholder="What do you need quotes for?" missing="Say what you need quotes for." onChange={(x) => (onChange(x), suggestKind(v, set, `${x} ${v.description}`))} /> },
     },
     {
       key: 'category',
       label: 'Kind of Work',
       section: 'what',
       missingText: 'Pick the kind of work, so the right vendors are asked.',
-      field: { kind: 'custom', render: (value, onChange, v, error, set) => <KindChips v={v} value={value} error={error} onChange={onChange} set={set!} /> },
+      field: { kind: 'custom', render: (value, onChange, v, error, set) => <KindChips required v={v} value={value} error={error} onChange={onChange} set={set!} /> },
     },
     {
       key: 'ownKind',
@@ -864,7 +693,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       label: 'Details',
       section: 'what',
       optional: true,
-      field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Input label="Details" type="multiline" rows={4} placeholder="e.g. Warm air from the upstairs vents since yesterday. The unit outside is running." value={value} onValueChange={(x) => (onChange(x), suggest(v, set, `${v.title} ${x}`))} /> },
+      field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Input label="Details" type="multiline" rows={4} placeholder="e.g. Warm air from the upstairs vents since yesterday. The unit outside is running." value={value} onValueChange={(x) => (onChange(x), suggestKind(v, set, `${v.title} ${x}`))} /> },
     },
     { key: 'media', label: 'Photos, Video and Sound', section: 'what', optional: true, field: { kind: 'custom', render: (value, onChange) => <MediaField value={value} onChange={onChange} jobId={saved?.id} /> } },
     { key: 'links', label: 'Links', section: 'links', optional: true, field: { kind: 'custom', render: (value, onChange, v) => <LinksField value={value} onChange={onChange} options={options} words={`${v.title} ${v.description}`} /> } },
@@ -980,7 +809,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       description={task && !editing ? `For your task ${task.ref} · ${task.title}` : undefined}
       submitLabel={editing ? 'Save Changes' : 'Request Quotes'}
       width="wide"
-      sections={SECTIONS}
+      sections={SECTIONS.map((s) => (s.id === 'top' ? { ...s, required: () => !(editing && !start.top) } : s.id === 'who' ? { ...s, required: (v: V) => sent() && !editing && !byAgent(v) } : s))}
       sectionsLayout="cards"
       steps={editing ? undefined : STEPS}
       onStep={onStep}

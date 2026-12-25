@@ -4,7 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
 import { StatTile } from '../../../components/StatTile/StatTile';
@@ -346,6 +346,10 @@ function ClawbacksTab({ onDone }: { onDone: (note: string) => void }) {
                           </div>
                           {r.owedNow > 0 ? (
                             <div className="hc-ad07-detail__form">
+                              <span className="hc-input__label">
+                                What to do
+                                <RequiredMark />
+                              </span>
                               <div role="radiogroup" aria-label="What to do" className="hc-ad07-options">
                                 <OptionCard
                                   title="Set a payment plan"
@@ -367,7 +371,7 @@ function ClawbacksTab({ onDone }: { onDone: (note: string) => void }) {
                               </div>
                               {form.option && (
                                 <Input
-                                  label={form.option === 'plan' ? 'Amount a week' : 'Amount to write off'}
+                                  label={form.option === 'plan' ? 'Amount a week' : 'Amount to write off'} required
                                   value={form.amount}
                                   onValueChange={(v) => setForm({ ...form, amount: v })}
                                   error={form.amount && !amountOk ? `Up to ${money(r.owedNow)}` : undefined}
@@ -375,7 +379,7 @@ function ClawbacksTab({ onDone }: { onDone: (note: string) => void }) {
                                 />
                               )}
                               <Input
-                                label="Reason (required)"
+                                label="Reason" required
                                 value={form.reason}
                                 onValueChange={(v) => setForm({ ...form, reason: v })}
                                 disabled={confirming}
@@ -571,7 +575,7 @@ function SubscriptionsTab({ onDone }: { onDone: (note: string) => void }) {
                                 <p className="hc-medium">
                                   Give {r.vendor} 7 more days: revert to Free on {newRevert} if no payout.
                                 </p>
-                                <Input label="Reason (required)" value={reason} onValueChange={setReason} disabled={confirming} />
+                                <Input label="Reason" required value={reason} onValueChange={setReason} disabled={confirming} />
                                 {confirming ? (
                                   <ConfirmStep
                                     title={`Move ${r.vendor}’s revert to ${newRevert}?`}
@@ -601,22 +605,22 @@ function SubscriptionsTab({ onDone }: { onDone: (note: string) => void }) {
                               <>
                                 <div className="hc-support__grid2">
                                   <Select
-                                    label="Plan"
+                                    label="Plan" required
                                     value={form.plan}
                                     onValueChange={(v) => setForm({ ...form, plan: v })}
                                     options={OVERRIDE_PLANS.filter((p) => p !== r.plan || p === 'Pro (comped)').map((p) => ({ value: p, label: p }))}
                                     disabled={confirming}
                                   />
                                   <Select
-                                    label="Reason code"
+                                    label="Reason code" required
                                     value={form.code}
                                     onValueChange={(v) => setForm({ ...form, code: v })}
                                     options={OVERRIDE_CODES.map((c) => ({ value: c, label: c }))}
                                     disabled={confirming}
                                   />
-                                  <DatePicker label="Start" value={form.start} onValueChange={(v) => setForm({ ...form, start: v })} today={ADMIN_TODAY} disabled={confirming} />
+                                  <DatePicker label="Start" required value={form.start} onValueChange={(v) => setForm({ ...form, start: v })} today={ADMIN_TODAY} disabled={confirming} />
                                   <DatePicker
-                                    label="End"
+                                    label="End" required
                                     value={form.end}
                                     onValueChange={(v) => setForm({ ...form, end: v })}
                                     today={ADMIN_TODAY}
@@ -624,7 +628,7 @@ function SubscriptionsTab({ onDone }: { onDone: (note: string) => void }) {
                                     disabled={confirming}
                                   />
                                 </div>
-                                <Input label="Note" value={form.note} onValueChange={(v) => setForm({ ...form, note: v })} disabled={confirming} />
+                                <Input label="Note" required value={form.note} onValueChange={(v) => setForm({ ...form, note: v })} disabled={confirming} />
                                 {confirming ? (
                                   <ConfirmStep
                                     title={`Put ${r.vendor} on ${form.plan} from ${dayLabel(form.start)} to ${dayLabel(form.end)}?`}

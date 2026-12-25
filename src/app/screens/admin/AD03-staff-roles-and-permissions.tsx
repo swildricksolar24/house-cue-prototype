@@ -331,14 +331,14 @@ export default function StaffRolesAndPermissions(_: ScreenProps) {
           {banner('add')}
           <div className="hc-support__grid2">
             <Input
-              label="Name"
+              label="Name" required
               placeholder="Full name"
               value={form.name}
               onValueChange={(name) => setForm({ ...form, name })}
               error={tried && !form.name.trim() ? 'Enter their name' : undefined}
             />
             <Input
-              label="Work email"
+              label="Work email" required
               type="email"
               placeholder="name@housecue.example"
               value={form.email}
@@ -346,7 +346,7 @@ export default function StaffRolesAndPermissions(_: ScreenProps) {
               error={tried && !emailOk ? 'Enter a work email like name@housecue.example' : undefined}
             />
             <Select
-              label="Role"
+              label="Role" required
               placeholder="Choose a role"
               options={ROLES.map((r) => ({ value: r.id, label: r.label }))}
               value={form.role}
@@ -436,7 +436,7 @@ function StaffEditor({
       <h3 className="hc-large-bold">Change role · {person.name}</h3>
       <div className="hc-support__grid2">
         <Select
-          label="Role"
+          label="Role" required
           options={ROLES.map((r) => ({ value: r.id, label: r.label }))}
           value={edit.role}
           onValueChange={(v) => onChange({ ...edit, role: v as RoleId, limit: roleById(v as RoleId).limit })}
@@ -453,7 +453,7 @@ function StaffEditor({
         <Banner tone="warning">Super-admins can grant super-admin, change refund limits and use the kill switch.</Banner>
       )}
       <Input
-        label="Reason (required)"
+        label="Reason" required
         type="multiline"
         placeholder="Why this changes"
         value={edit.reason}
@@ -511,7 +511,7 @@ function PermEditor({
         ))}
       </div>
       <Input
-        label="Reason (required)"
+        label="Reason" required
         type="multiline"
         placeholder="Why this changes"
         value={edit.reason}

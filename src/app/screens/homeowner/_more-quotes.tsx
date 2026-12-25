@@ -43,8 +43,8 @@ export function MoreQuotesDialog({ p, edit, onDone, onCancel }: { p: Project; ed
       sectionsLayout="cards"
       sections={[
         { id: 'count', title: 'How Many More Quotes' },
-        { id: 'top', title: 'What You’re Looking For', hint: 'At least your top 3, in order. It decides who’s asked, and the pros see it.' },
-        { id: 'who', title: 'Who Picks Them' },
+        { id: 'top', title: 'What You’re Looking For', required: () => true, hint: 'At least your top 3, in order. It decides who’s asked, and the pros see it.' },
+        { id: 'who', title: 'Who Picks Them', required: (v) => mineOnly || v.who === 'me' },
       ]}
       fields={[
         { key: 'count', label: 'How Many More Quotes', section: 'count', field: { kind: 'custom', render: (value, onChange) => <div className="hc-mq-count"><ChoiceChips label="How Many More Quotes" options={['1', '2', '3', '4', '5']} value={value} onChange={onChange} other={false} keep /></div> } },

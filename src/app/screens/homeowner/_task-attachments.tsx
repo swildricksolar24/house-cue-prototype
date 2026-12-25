@@ -167,7 +167,7 @@ export function AttachmentsEditor({
       {linkOpen && (
         <div className="hc-attach__link">
           <Input
-            label="Web link"
+            label="Web link" required
             hideLabel
             placeholder="Paste a web link"
             value={link}

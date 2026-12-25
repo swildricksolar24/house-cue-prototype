@@ -125,7 +125,7 @@ export default function DeleteAccountVendor(_: ScreenProps) {
 
   const codeEntry = (
     <CodeEntry
-      label="Enter the code we emailed you"
+      label="Enter the code we emailed you" required
       helper="6 digits · expires in 10 minutes"
       value={code}
       onValueChange={setCode}

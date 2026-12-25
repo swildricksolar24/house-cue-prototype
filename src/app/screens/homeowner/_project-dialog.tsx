@@ -103,7 +103,7 @@ export function EditProjectDialog({ id, start, fresh, price, onDone, onCancel }:
   const more = details.used({ room: !!values.room, description: !!values.description.trim(), home: !!values.home, extras: !!x.notes.trim() || x.attachments.length > 0 });
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   const fields: FormDialogField[] = [
-    { key: 'title', label: 'Project Name', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} /> } },
+    { key: 'title', label: 'Project Name', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} name="Project Name" placeholder="e.g. Fix the patio door" missing="Enter a name for the project." /> } },
     { key: 'category', label: 'Category', field: { kind: 'custom', render: (value, onChange) => <CategoryChips value={value} onChange={onChange} options={categories} /> } },
     { key: 'priority', label: 'Priority', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} chips /> } },
     { key: 'needBy', label: 'Want Project Completed By', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Want Project Completed By" /> } },

@@ -3,7 +3,7 @@ import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Icon } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { PRO } from '../../messages/store';
@@ -217,6 +217,10 @@ export function AskDialog({ p, q, start, onDone, onCancel }: { p: Project; q?: P
               };
               return (
                 <div className="hc-qa-ask">
+                  <span className="hc-input__label">
+                    Who Comes Up With Them
+                    <RequiredMark />
+                  </span>
                   <div className="hc-qa-who" role="radiogroup" aria-label="Who comes up with the questions">
                     <OptionCard icon="agent" title="Let My Agent Come Up With Them" description={ideas.length ? `It has ${ideas.length} from your request${p.quotes.some((x) => x.price) ? (questionsOn(p.quoteRef).length ? ', the quotes and the answers so far' : ' and the quotes') : ' and this kind of work'}.` : 'It has nothing more to ask for now.'} selected={mode === 'agent'} onClick={() => go('agent')} />
                     <OptionCard icon="edit" title="I’ll Write My Own" description="Your agent can add a few more to yours." selected={mode === 'me'} onClick={() => go('me')} />
@@ -224,7 +228,7 @@ export function AskDialog({ p, q, start, onDone, onCancel }: { p: Project; q?: P
                   {mode === 'agent' && <QuestionPicker key={String(all)} ideas={ideas} value={picks} onChange={pick} names={only ? {} : namesOn(p)} />}
                   {mode === 'me' && (
                     <>
-                      <Input label="Your Question" type="multiline" rows={2} placeholder="e.g. Can you come on a Saturday?" value={picks.draft} onValueChange={(draft) => pick({ ...picks, draft })} />
+                      <Input label="Your Question" required={!picks.list.length} type="multiline" rows={2} placeholder="e.g. Can you come on a Saturday?" value={picks.draft} onValueChange={(draft) => pick({ ...picks, draft })} />
                       {(already || repeat) && (
                         <p className="hc-small hc-qa-known">
                           <Icon name="quote" size={16} /> {repeat ? 'You’ve asked this already.' : `Their quote already says: ${already!.kind === 'note' ? already!.note : `${already!.kind === 'yes' ? 'yes' : 'no'}. ${already!.note}`}`}
@@ -303,7 +307,10 @@ export function AddAnswerDialog({ p, q, question, onDone, onCancel }: { p: Proje
             kind: 'custom',
             render: (_value, onChange, _v, error) => (
               <div className="hc-qa-field">
-                <p className="hc-medium-semibold">{question.text}</p>
+                <p className="hc-medium-semibold">
+                  {question.text}
+                  <RequiredMark />
+                </p>
                 <AnswerField text={question.text} value={draft} error={error} onChange={(d) => (setDraft(d), onChange(readDraft(question.text, d) ? JSON.stringify(d) : ''))} />
               </div>
             ),

@@ -5,7 +5,7 @@ import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { CodeEntry } from '../../../components/CodeEntry/CodeEntry';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
@@ -217,6 +217,7 @@ export default function AgentKillSwitch(_: ScreenProps) {
       <Card className="hc-ad24-card">
         <h2 className="hc-large-bold" id="hc-ad24-scope">
           Scope
+          <RequiredMark />
         </h2>
         <div className="hc-ad24-options" role="radiogroup" aria-labelledby="hc-ad24-scope">
           {SCOPES.map((s) => (
@@ -245,7 +246,7 @@ export default function AgentKillSwitch(_: ScreenProps) {
         {tried && haltErrors.scope && <p className="hc-small hc-ad24-error">{haltErrors.scope}</p>}
         <Select
           label="Home, vendor or skill"
-          hideLabel
+          required={targets.length > 0}
           placeholder={scope === 'skill' ? 'Skill (for the One skill scope)' : 'Home or vendor (for One home / One vendor scopes)'}
           options={targets.map((t) => ({ value: t.id, label: t.label }))}
           value={targets.some((t) => t.id === target) ? target : ''}
@@ -253,9 +254,9 @@ export default function AgentKillSwitch(_: ScreenProps) {
           disabled={!targets.length}
           error={tried && targets.length ? haltErrors.target : undefined}
         />
-        <Input label="Reason (required)" value={reason} onValueChange={setReason} error={tried ? haltErrors.reason : undefined} />
+        <Input label="Reason" required value={reason} onValueChange={setReason} error={tried ? haltErrors.reason : undefined} />
         <CodeEntry
-          label="Two-factor code"
+          label="Two-factor code" required
           helper="From your authenticator app"
           value={code}
           onValueChange={setCode}
@@ -297,9 +298,9 @@ export default function AgentKillSwitch(_: ScreenProps) {
           value={chosen?.id ?? ''}
           onValueChange={setReleaseId}
         />
-        <Input label="Release note (required)" value={releaseNote} onValueChange={setReleaseNote} error={releaseTried ? releaseErrors.note : undefined} />
+        <Input label="Release note" required value={releaseNote} onValueChange={setReleaseNote} error={releaseTried ? releaseErrors.note : undefined} />
         <CodeEntry
-          label="Two-factor code"
+          label="Two-factor code" required
           helper="From your authenticator app"
           value={releaseCode}
           onValueChange={setReleaseCode}

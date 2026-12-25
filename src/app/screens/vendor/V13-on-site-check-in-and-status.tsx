@@ -152,7 +152,7 @@ function OnSiteCheckIn(_: ScreenProps) {
 
   const lateCard = (
     <ProCard title="Running late">
-      <Input label="New ETA" placeholder={`e.g. ${t.late}`} value={eta} onValueChange={setEta} />
+      <Input label="New ETA" required placeholder={`e.g. ${t.late}`} value={eta} onValueChange={setEta} />
       <Select label="Reason" hideLabel placeholder="Reason" options={REASONS} value={reason} onValueChange={setReason} />
       <p className="hc-small hc-muted">Over 30 minutes late, the homeowner is offered a reschedule.</p>
       <div className="hc-pro-buttons">

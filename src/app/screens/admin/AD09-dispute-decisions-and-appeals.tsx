@@ -5,7 +5,7 @@ import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Icon } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
@@ -547,6 +547,7 @@ function CaseView({ a }: { a: Appeal }) {
       <Card gap={3}>
         <h2 className="hc-large-bold" id="hc-ad09-ruling">
           Your ruling
+          {!done && <RequiredMark />}
         </h2>
         <div className="hc-support__grid3 hc-ad09-options" role="radiogroup" aria-labelledby="hc-ad09-ruling">
           {(['uphold', 'reverse', 'modify'] as Ruling[]).map((r) => (
@@ -561,7 +562,7 @@ function CaseView({ a }: { a: Appeal }) {
           ))}
         </div>
         <Input
-          label="Reason both sides will see"
+          label="Reason both sides will see" required
           type="multiline"
           placeholder="The blockage returned at the same point within a week…"
           value={done ? done.reason : reason}

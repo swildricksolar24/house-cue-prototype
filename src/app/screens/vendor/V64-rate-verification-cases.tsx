@@ -5,7 +5,7 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { screenPath } from '../../prototype/journeys';
@@ -147,13 +147,19 @@ export default function RateVerificationCases(_: ScreenProps) {
   /* ---------------- Pieces ---------------- */
   const ratingForm = (
     <div className="hc-v64-rate">
+      <span className="hc-input__label">
+        Rating
+        <RequiredMark />
+      </span>
       <div className="hc-pro-chips" role="group" aria-label="Rating">
         {(['Pass', 'Fail', 'Unclear'] as Rating[]).map((r) => (
           <ProChip key={r} label={r} selected={rating === r} onClick={() => setRating(r)} />
         ))}
       </div>
       <Input
-        label="Note (needed for Fail or Unclear)"
+        label="Note"
+        required={needsNote}
+        helper="Needed for Fail or Unclear"
         type="multiline"
         rows={3}
         placeholder={`e.g. ${drawnNote}`}

@@ -60,7 +60,7 @@ export default function VendorAppeal(_: ScreenProps) {
       >
         <h1 className="hc-visually-hidden">Appeal</h1>
         <p className="hc-medium">Tell us why the decision should change.</p>
-        <Input type="multiline" label="Your statement" value={statement} onValueChange={setStatement} readOnly={sent} />
+        <Input type="multiline" label="Your statement" required value={statement} onValueChange={setStatement} readOnly={sent} />
         {added && <ListRow title="Your file" description="Added just now" />}
         <div className="hc-pro-buttons">
           <Button variant="secondary" disabled={added || sent} onClick={() => setAdded(true)}>
@@ -93,7 +93,7 @@ export default function VendorAppeal(_: ScreenProps) {
         <div className="hc-web__col">
           {sentBanner}
           <ProCard title="Your statement">
-            <Input label="What should we know?" value={statement} onValueChange={setStatement} readOnly={sent} />
+            <Input label="What should we know?" required value={statement} onValueChange={setStatement} readOnly={sent} />
             <ImagePlaceholder label="Evidence (certificate, emails)" height={140} />
             <div className="hc-pro-buttons">
               <Button disabled={!canSend} onClick={send}>

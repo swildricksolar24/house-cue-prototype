@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { Radio } from '../../../components/Radio/Radio';
+import { RequiredMark } from '../../../components/Input/Input';
 import { ConsoleSideNav, type SupportNavKey } from '../../../components/ConsoleSideNav/ConsoleSideNav';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { setSignedInAs } from '../../prototype/accounts';
@@ -85,6 +86,7 @@ export function RadioList<T extends string>({
   onChange,
   options,
   disabled,
+  required,
 }: {
   legend: ReactNode;
   name: string;
@@ -92,10 +94,15 @@ export function RadioList<T extends string>({
   onChange: (v: T) => void;
   options: { value: T; label: ReactNode; hint?: ReactNode }[];
   disabled?: boolean;
+  /** Review change: one has to be picked: a red asterisk after the legend */
+  required?: boolean;
 }) {
   return (
     <fieldset className="hc-support-radios" disabled={disabled}>
-      <legend className="hc-large-bold">{legend}</legend>
+      <legend className="hc-large-bold">
+        {legend}
+        {required && <RequiredMark />}
+      </legend>
       {options.map((o) => (
         <div key={o.value} className="hc-support-radios__item">
           <Radio name={name} label={o.label} checked={value === o.value} onChange={() => onChange(o.value)} />

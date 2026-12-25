@@ -236,6 +236,7 @@ const TASK_SECTIONS = [
   {
     id: 'links',
     title: 'Linked To',
+    required: projectNeeded,
     hint: (v: Record<string, string>) =>
       v.type === 'Follow-up'
         ? 'The quote or project you’re following up on. Linking it fills in the rest.'

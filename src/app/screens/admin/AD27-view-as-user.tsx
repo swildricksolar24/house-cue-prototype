@@ -236,7 +236,7 @@ function ViewAs({ person }: { person: PersonNow }) {
         You’ll see {person.name}’s app as they see it, read-only, for 30 minutes. The reason and case are saved to the audit log.
       </p>
       <Select
-        label="Reason"
+        label="Reason" required
         placeholder="Choose a reason"
         options={REASONS.map((r) => ({ value: r, label: r }))}
         value={reason}

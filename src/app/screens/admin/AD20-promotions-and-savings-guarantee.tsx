@@ -450,13 +450,13 @@ export default function PromotionsAndSavingsGuarantee(_: ScreenProps) {
           </h2>
           <div className="hc-support__grid3">
             <Input
-              label="Code"
+              label="Code" required
               value={form.code}
               onValueChange={(v) => setForm({ ...form, code: v.toUpperCase() })}
               error={tried ? errors.code : undefined}
             />
-            <Input label="Discount" value={form.discount} onValueChange={(v) => setForm({ ...form, discount: v })} error={tried ? errors.discount : undefined} />
-            <Input label="Dates" value={form.dates} onValueChange={(v) => setForm({ ...form, dates: v })} error={tried ? errors.dates : undefined} />
+            <Input label="Discount" required value={form.discount} onValueChange={(v) => setForm({ ...form, discount: v })} error={tried ? errors.discount : undefined} />
+            <Input label="Dates" required value={form.dates} onValueChange={(v) => setForm({ ...form, dates: v })} error={tried ? errors.dates : undefined} />
           </div>
           <div className="hc-support-actions">
             <Button onClick={submit}>{editing ? 'Save changes' : 'Create'}</Button>

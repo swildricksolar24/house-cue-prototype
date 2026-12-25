@@ -341,7 +341,7 @@ export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: 
       <dl className="hc-proj-fields">
         <Field label="What’s wrong or wanted" value={p.description} wide />
         {/* A request of yours says what it's linked to instead */}
-        {!p.links.length && p.room !== '—' && <Field label="Where" value={p.room} />}
+        {(!p.links.length || p.added) && p.room !== '—' && !p.links.some((l) => l.title === p.room) && <Field label="Where" value={p.room} />}
         <Field label="Kind of work" value={p.category} />
         <Field
           label="Priority"
@@ -358,7 +358,7 @@ export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: 
         {p.priorities.length > 0 && (
           <Field
             wide
-            label="What Matters Most · Vendors See This"
+            label={p.outside ? 'What Matters Most' : 'What Matters Most · Vendors See This'}
             value={
               <ol className="hc-rq-top">
                 {p.priorities.map((f, i) => (
@@ -422,7 +422,7 @@ export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: 
 }
 
 /** What HouseCue checked about a pro */
-export function TrustRow({ trust: t, inNetwork }: { trust: ProjectQuote['trust']; inNetwork: boolean }) {
+export function TrustRow({ trust: t, inNetwork, held = true }: { trust: ProjectQuote['trust']; inNetwork: boolean; /** false: you still pay them directly (they just joined) */ held?: boolean }) {
   return (
     <ul className="hc-proj-trust" aria-label="What HouseCue checked">
       {(
@@ -431,7 +431,7 @@ export function TrustRow({ trust: t, inNetwork }: { trust: ProjectQuote['trust']
           [t.insurance, t.insurance ? `Insured · ${t.insuranceNote}` : `Insurance: ${t.insuranceNote ?? 'not verified'}`],
           [t.background === 'clear', t.background === 'clear' ? 'Background-checked' : t.background === 'running' ? 'Background check running' : 'Not background-checked'],
           [t.complaints, t.complaints ? 'No open complaints' : 'Open ROC complaint'],
-          [inNetwork, inNetwork ? 'On HouseCue: paid through your hold' : 'Not on HouseCue'],
+          [inNetwork, inNetwork ? (held ? 'On HouseCue: paid through your hold' : 'On HouseCue') : 'Not on HouseCue'],
         ] as [boolean, string][]
       ).map(([ok, text]) => (
         <li key={text} className={ok ? 'hc-proj-trust__ok' : 'hc-proj-trust__warn'}>

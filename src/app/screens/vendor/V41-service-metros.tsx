@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
+import { RequiredMark } from '../../../components/Input/Input';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { DataTable } from '../../../components/DataTable/DataTable';
 import { ListRow } from '../../../components/ListRow/ListRow';
@@ -170,7 +171,7 @@ export default function ServiceMetros(_: ScreenProps) {
   );
 
   const addPanel = adding && (
-    <ProCard title="Add a metro">
+    <ProCard title={<>Add a metro<RequiredMark /></>}>
       <div className="hc-pro-chips" role="group" aria-label="Metro">
         {ADDABLE.filter((a) => !added.some((x) => x.name === a.name)).map((a) => (
           <ProChip key={a.name} label={`${a.name} · coming soon`} selected={pick === a.name} onClick={() => setPick(a.name)} />

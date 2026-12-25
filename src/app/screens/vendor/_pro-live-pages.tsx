@@ -123,7 +123,7 @@ export function LiveQuotePage({ r }: { r: LiveRequest }) {
     openConvoDock(chatId, convoId, 'pro');
   };
   const missing = (bad: boolean, text: string) => (tried && bad ? text : undefined);
-  const number = (key: 'labor' | 'parts' | 'trip', label: string) => <Input label={label} type="number" placeholder="$0" value={v[key]} onValueChange={set(key)} disabled={!open} error={key === 'labor' ? missing(!total, 'Enter a price.') : undefined} />;
+  const number = (key: 'labor' | 'parts' | 'trip', label: string) => <Input label={label} required={key === 'labor'} type="number" placeholder="$0" value={v[key]} onValueChange={set(key)} disabled={!open} error={key === 'labor' ? missing(!total, 'Enter a price.') : undefined} />;
 
   const requestCard = (
     <ProCard title="The Request" aside={<span className="hc-small hc-muted">{r.ref}</span>}>
@@ -144,11 +144,11 @@ export function LiveQuotePage({ r }: { r: LiveRequest }) {
         {number('parts', 'Parts and Materials')}
         {number('trip', 'Trip Fee')}
       </div>
-      <Input label="What’s Included" placeholder={`e.g. ${mine.includes.join(', ')}`} value={v.includes} onValueChange={set('includes')} disabled={!open} error={missing(!v.includes.trim(), 'Say what the price covers.')} helper="Separate each with a comma" />
+      <Input label="What’s Included" required placeholder={`e.g. ${mine.includes.join(', ')}`} value={v.includes} onValueChange={set('includes')} disabled={!open} error={missing(!v.includes.trim(), 'Say what the price covers.')} helper="Separate each with a comma" />
       <Input label="Not Included" placeholder={`e.g. ${mine.excludes.join(', ')}`} value={v.excludes} onValueChange={set('excludes')} disabled={!open} />
       <div className="hc-live-form hc-live-form--two">
-        {open ? <DatePicker label="Earliest Visit" value={v.day} onValueChange={set('day')} error={missing(!v.day, 'Choose a day.')} /> : <Input label="Earliest Visit" value={mine.earliest ?? 'Not given'} disabled />}
-        <Select label="Warranty" placeholder={v.warranty ? '' : 'Choose…'} options={[...new Set([...WARRANTIES.map(([l]) => l), ...(v.warranty ? [v.warranty] : [])])].map((l) => ({ value: l, label: l }))} value={v.warranty} onValueChange={set('warranty')} disabled={!open} error={missing(!v.warranty, 'Choose a warranty.')} />
+        {open ? <DatePicker label="Earliest Visit" required value={v.day} onValueChange={set('day')} error={missing(!v.day, 'Choose a day.')} /> : <Input label="Earliest Visit" required value={mine.earliest ?? 'Not given'} disabled />}
+        <Select label="Warranty" required placeholder={v.warranty ? '' : 'Choose…'} options={[...new Set([...WARRANTIES.map(([l]) => l), ...(v.warranty ? [v.warranty] : [])])].map((l) => ({ value: l, label: l }))} value={v.warranty} onValueChange={set('warranty')} disabled={!open} error={missing(!v.warranty, 'Choose a warranty.')} />
       </div>
       <Input label="Note to the Homeowner" type="multiline" rows={2} placeholder="Anything that sets you apart" value={v.note} onValueChange={set('note')} disabled={!open} />
       {open && (

@@ -282,7 +282,7 @@ function FlagEditor({
       )}
       {!isBlocked && (
         <Input
-          label="Reason (required)"
+          label="Reason" required
           type="multiline"
           placeholder={score ? 'e.g. Counsel cleared item 15 on …' : 'Why this changes'}
           value={editing.reason}

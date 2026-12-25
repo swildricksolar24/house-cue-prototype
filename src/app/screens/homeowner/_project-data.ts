@@ -115,6 +115,8 @@ export type ProDetails = {
   since: string;
   replies: string;
   jobsWithYou: number;
+  /** Who to ask for (a vendor you typed in) */
+  contactName?: string;
 };
 
 export type Project = {
@@ -135,9 +137,14 @@ export type Project = {
   next: string;
   closed: boolean;
   upkeep: boolean;
-  /** Added with a vendor you'd picked, no quote; `outside`: they're not on HouseCue, so you pay them directly */
+  /** Added with a vendor you'd picked, no quote */
   added: boolean;
+  /** Its vendor isn't on HouseCue: it's Tracking Only until they join and accept the job (_project-outside.tsx) */
   outside: boolean;
+  /** You typed the vendor in; they've since joined, unless it's still `outside` */
+  joined: boolean;
+  /** You pay them yourself: not on HouseCue, or joined and the price isn't on hold yet */
+  payDirect: boolean;
   description: string;
   room: string;
   category: string;
@@ -410,7 +417,7 @@ type Base = {
   /** Added with a vendor you'd picked (Add Project); `outside`: one not on HouseCue, reached at `contact` */
   added?: boolean;
   outside?: boolean;
-  contact?: string;
+  contact?: { name?: string; phone?: string; email?: string };
   source: Project['source'];
   details: TenantJobDetails;
   vendor?: string;
@@ -550,7 +557,7 @@ function fromSaved(j: OwnerJob): Base {
     direct: j.direct,
     added: j.added,
     outside: j.outside,
-    contact: j.contact,
+    contact: { name: j.contactName, phone: j.phone ?? (j.contact?.includes('@') ? undefined : j.contact), email: j.email ?? (j.contact?.includes('@') ? j.contact : undefined) },
     quotes: !booked
       ? fromOutreach
       : [
@@ -643,14 +650,36 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   const price = chosenQuote?.price ?? b.price;
   // Its trade as on its quote, when the pro isn't one we list
   const known = vendor ? proDetails(vendor) : undefined;
-  // A vendor you typed in: only what you told us, nothing HouseCue has checked
+  // A vendor you typed in: only what you told us, nothing HouseCue has checked. Once they've joined and accepted the job
+  // it's a full project; what's paid through HouseCue starts when you put the price on hold
+  const joined = !!b.outside && mine.network === 'in';
+  const outside = !!b.outside && !joined;
+  const payDirect = !!b.outside && !(joined && mine.protect);
+  /** Nothing about the work comes from the pro: only what you add yourself */
+  const yours = outside || !!mine.doneDirect;
   const typed: ProDetails | undefined =
     known && b.outside
-      ? { ...known, rating: undefined, reviews: 0, phone: b.contact && !b.contact.includes('@') ? b.contact : '', email: b.contact?.includes('@') ? b.contact : '', website: '', city: '', tier: 'Provisional', inNetwork: false, since: 'Added by you', replies: '', jobsWithYou: 0 }
+      ? {
+          ...known,
+          trade: kindsOf(b.request)[0] ?? known.trade,
+          rating: undefined,
+          reviews: 0,
+          phone: b.contact?.phone ?? '',
+          email: b.contact?.email ?? '',
+          contactName: b.contact?.name,
+          website: '',
+          city: '',
+          tier: 'Provisional',
+          inNetwork: joined,
+          since: joined ? 'Joined HouseCue today' : 'Added by you',
+          replies: '',
+          jobsWithYou: 0,
+          trust: joined ? known.trust : { license: false, insurance: false, background: 'none', complaints: false },
+        }
       : undefined;
   const pro = typed ?? (known && { ...known, trade: known.trade === 'Home services' ? (quotes.find((q) => q.pro === vendor)?.trade ?? known.trade) : known.trade });
   const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : mine.cancelled ? { label: 'Cancelled', tone: 'neutral' as StatusTone } : b.added && stage === 'scheduled' && !when ? { label: 'Visit not set', tone: 'neutral' as StatusTone } : mine.work?.way && stage === 'scheduled' ? { label: 'On the way', tone: 'info' as StatusTone } : STAGE_STATUS[stage];
-  if (mine.signedOff) next = `Signed off and paid today`;
+  if (mine.signedOff) next = mine.doneDirect ? 'Marked done by you today' : 'Signed off and paid today';
   if (mine.cancelled) next = mine.toTask ? 'Yours to do now, as a task' : 'Cancelled by you today';
   if (mine.declined) next = 'Declined by you just now';
   if (mine.approved && stage === 'quoting' && !mine.chosen) next = 'Approved by you just now · your agent is asking pros';
@@ -660,9 +689,9 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   const scope: ScopeItem[] = scopeFor(b.title).map((text, i, all) => ({
         id: `s${i}`,
         text,
-        proDone: proDoneAll ? (stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'before you signed off') : mine.work ? 'Today' : 'Yesterday') : stage === 'in-progress' && ((b.stage === 'in-progress' && i < Math.ceil(all.length / 2)) || mine.work?.done?.[`s${i}`]) ? 'Today' : undefined,
+        proDone: yours ? undefined : proDoneAll ? (stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'before you signed off') : mine.work ? 'Today' : 'Yesterday') : stage === 'in-progress' && ((b.stage === 'in-progress' && i < Math.ceil(all.length / 2)) || mine.work?.done?.[`s${i}`]) ? 'Today' : undefined,
         // As the pro sent it; on a sample, the first, third and last have one
-        photo: mine.proof?.[`s${i}`] === 'sent' || (mine.work?.done?.[`s${i}`]?.photo ?? ((proDoneAll || stage === 'in-progress') && (i === 0 || i === all.length - 1 || i === 2))),
+        photo: yours ? !!mine.myPhotos?.[`s${i}`] : mine.proof?.[`s${i}`] === 'sent' || (mine.work?.done?.[`s${i}`]?.photo ?? ((proDoneAll || stage === 'in-progress') && (i === 0 || i === all.length - 1 || i === 2))),
         verifiedOn: stage === 'done' && !mine.signedOff ? b.paidOn : undefined,
       }));
 
@@ -681,7 +710,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   let holdback: Project['money']['holdback'];
   const fee = price ? Math.round(total * 0.05) : 0;
   const bookedOn = stage === 'done' ? shiftLabel(b.paidOn, -7) : b.direct && b.source === 'saved' ? TODAY_LABEL : 'Nov 14';
-  if (price && !b.outside && stage !== 'declined' && PHASE_OF[stage] >= 2) {
+  if (price && !payDirect && stage !== 'declined' && PHASE_OF[stage] >= 2) {
     events.push({ id: 'approved', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `You approved ${money(price)}`, detail: b.direct ? `Agreed with ${vendor ?? 'the pro'}` : `${vendor ?? 'The pro'}’s quote`, amount: price, state: 'done' });
     if (stage === 'done' || mine.signedOff) {
       const paidDay = mine.signedOff ? TODAY_LABEL : (b.paidOn ?? 'Oct 28');
@@ -707,7 +736,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     }
   }
   const invoice: Project['invoice'] =
-    price && (stage === 'sign-off' || stage === 'done' || stage === 'disputed') && chosenQuote
+    price && !payDirect && (stage === 'sign-off' || stage === 'done' || stage === 'disputed') && chosenQuote
       ? {
           no: `INV-${20400 + (hash(b.id) % 500)}`,
           date: stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'Oct 28') : 'Nov 17',
@@ -717,7 +746,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
         }
       : undefined;
   // A vendor who isn't on HouseCue: only what they gave you, which is yours to add
-  const warranty = stage === 'done' && chosenQuote && !b.outside ? { label: chosenQuote.warranty, until: monthsLater(mine.signedOff ? TODAY_LABEL : b.paidOn, chosenQuote.warrantyMonths) } : undefined;
+  const warranty = stage === 'done' && chosenQuote && !payDirect ? { label: chosenQuote.warranty, until: monthsLater(mine.signedOff ? TODAY_LABEL : b.paidOn, chosenQuote.warrantyMonths) } : undefined;
 
   // Photos and files
   const count = (re: RegExp) => Number(b.details.attachments.match(re)?.[1] ?? 0);
@@ -725,15 +754,16 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     ...Array.from({ length: count(/(\d+) photo/) }, (_, i) => ({ id: `r${i}`, label: `Your photo ${i + 1}${isQuote || b.details.room === '—' ? '' : `: ${b.details.room}`}`, phase: 'Reported' as const, by: 'You' })),
     ...Array.from({ length: count(/(\d+) video/) }, (_, i) => ({ id: `rv${i}`, label: `Your video ${i + 1}`, phase: 'Reported' as const, by: 'You', video: true })),
     ...(mine.photo ? [{ id: 'mine', label: 'The photo you just added', phase: 'Reported' as const, by: 'You' }] : []),
-    ...(vendor && PHASE_OF[stage] >= 3 ? [{ id: 'b0', label: `Before: ${b.details.room}`, phase: 'Before' as const, by: vendor }] : []),
+    ...(vendor && !yours && PHASE_OF[stage] >= 3 ? [{ id: 'b0', label: `Before: ${b.details.room}`, phase: 'Before' as const, by: vendor }] : []),
     ...scope.filter((s) => s.proDone && s.photo).map((s) => ({ id: `p-${s.id}`, label: s.text, phase: (s.id === scope[scope.length - 1].id ? 'After' : 'During') as ProjectPhoto['phase'], by: vendor ?? 'The pro' })),
+    ...scope.filter((s) => mine.myPhotos?.[s.id]).map((s) => ({ id: `my-${s.id}`, label: s.text, phase: 'After' as const, by: 'You' })),
   ];
   const files: ProjectFile[] = [
     ...quotes.filter((q) => !b.direct && q.price && q.status !== 'waiting').map((q) => ({ id: `q-${q.pro}`, name: `Quote from ${q.pro} · ${money(q.price!)}`, kind: 'Quote' as const, date: b.details.reported.replace(/^Today.*/, TODAY_LABEL), by: q.pro })),
     ...(b.source !== 'saved' ? [{ id: 'brief', name: 'Job brief you shared with pros', kind: 'Brief' as const, date: b.details.reported, by: 'Your agent' }] : []),
     ...changeOrders.map((c, i) => ({ id: `co${i}`, name: `Change order: ${c.label} · +${money(c.amount)}`, kind: 'Change order' as const, date: 'Today', by: vendor ?? 'The pro' })),
     ...(invoice ? [{ id: 'inv', name: `Invoice ${invoice.no} · ${money(invoice.total)}`, kind: 'Invoice' as const, date: invoice.date, by: vendor ?? 'The pro' }] : []),
-    ...(stage === 'done' && price ? [{ id: 'rcpt', name: `Receipt · ${money(total)} · ${method}`, kind: 'Receipt' as const, date: mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), by: 'HouseCue' }] : []),
+    ...(stage === 'done' && price && !payDirect ? [{ id: 'rcpt', name: `Receipt · ${money(total)} · ${method}`, kind: 'Receipt' as const, date: mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), by: 'HouseCue' }] : []),
     ...(warranty ? [{ id: 'war', name: `Warranty · ${warranty.label}, until ${warranty.until}`, kind: 'Warranty' as const, date: mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), by: vendor ?? 'The pro' }] : []),
   ];
 
@@ -746,7 +776,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   for (const q of quotes.filter((x) => !b.direct && x.price && x.status !== 'waiting')) add(q.earliest && PHASE_OF[stage] >= 2 ? bookedOn : 'Nov 15', `Quote from ${q.pro}: ${money(q.price!)}`, 'quote', q.revisedFrom ? `Revised from ${money(q.revisedFrom)}` : undefined, q.pro);
   for (const [pro, slot] of Object.entries(mine.estimates ?? {})) add(TODAY_LABEL, `Estimate visit with ${pro}`, 'booking', slot, 'You');
   if (vendor) add(mine.chosen ? TODAY_LABEL : bookedOn, b.added ? `You chose ${vendor}` : b.direct ? `You booked ${vendor} again` : `You chose ${vendor}`, 'quote', price ? money(price) : undefined, 'You');
-  if (vendor && when && PHASE_OF[stage] >= 2) add(mine.chosen ? TODAY_LABEL : bookedOn, 'Visit booked', 'booking', when, vendor);
+  if (vendor && when && PHASE_OF[stage] >= 2) add(mine.chosen ? TODAY_LABEL : bookedOn, 'Visit booked', 'booking', when, b.outside ? 'You' : vendor);
   if (vendor && known?.trust.license && known.trust.insurance && PHASE_OF[stage] === 2 && !b.outside && b.stage === stage) add(mine.chosen ? TODAY_LABEL : bookedOn, 'Checked their license and insurance are still good', 'note', 'And put the visit on your calendar', 'Your agent');
   if (PHASE_OF[stage] >= 3 && !mine.work?.started) add(b.stage === 'in-progress' ? 'Today' : stage === 'done' && !mine.signedOff ? (b.paidOn ?? '') : 'Nov 17', 'Pro arrived', 'work', undefined, vendor);
   if (proDoneAll && !mine.work?.finished) add(stage === 'done' ? (b.paidOn ?? '') : 'Yesterday', 'Pro marked the work done', 'work', `${scope.length} checklist items, with photos`, vendor);
@@ -790,7 +820,9 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     closed,
     upkeep: b.upkeep,
     added: !!b.added,
-    outside: !!b.outside,
+    outside,
+    joined,
+    payDirect,
     description: b.details.description,
     room: b.details.room,
     category: b.details.category,
@@ -898,7 +930,7 @@ export function applyProjectState(row: TenantJob, s?: ProjectState): TenantJob {
   const vendor = j.vendor ?? s.chosen;
   if (!s.signedOff && !(s.problem && !s.fixed) && (s.work?.finished || (s.fixed && !s.signedOff))) return { ...j, vendor, status: 'Check the work', tone: 'warning', kind: 'open', stage: 'sign-off', next: 'Done today', when: 'Today' };
   if (!s.signedOff && !s.problem && s.work?.started) return { ...j, vendor, status: 'Pro on site', tone: 'info', kind: 'open', stage: 'in-progress', next: 'On site now', when: 'Today' };
-  if (s.signedOff) return { ...j, vendor, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: 'Signed off and paid today', when: 'Today' };
+  if (s.signedOff) return { ...j, vendor, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: s.doneDirect ? 'Marked done by you today' : 'Signed off and paid today', when: 'Today' };
   if (s.problem) return { ...j, vendor, status: 'Problem reported', tone: 'danger', kind: 'open', stage: 'disputed', next: 'Payment frozen' };
   if (s.chosen && !j.vendor) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', vendor: s.chosen, next: s.booked?.when ?? 'Visit booked', when: s.booked?.when, href: undefined };
   if (s.booked && (j.kind === 'visit' || j.stage === 'needs-access')) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', next: s.booked.when, when: s.booked.when };

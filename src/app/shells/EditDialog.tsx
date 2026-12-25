@@ -2,7 +2,7 @@ import { Fragment, createContext, useContext, useEffect, useRef, useState, type 
 import { createPortal } from 'react-dom';
 import { Button } from '../../components/Button/Button';
 import { Icon } from '../../components/Icon/Icon';
-import { Input } from '../../components/Input/Input';
+import { Input, RequiredMark } from '../../components/Input/Input';
 import { Select } from '../../components/Select/Select';
 import { DatePicker } from '../../components/DatePicker/DatePicker';
 import { usePrototype } from '../prototype/PrototypeContext';
@@ -25,8 +25,9 @@ export type FormDialogField = {
   key: string;
   label: string;
   field: EditField;
-  /** Optional fields may be left empty; required ones show "Enter a value." / "Choose an option." Review change: in a
-   * dialog with more than one field the required ones get an asterisk; optional ones are no longer labelled "(optional)" */
+  /** Optional fields may be left empty; required ones show "Enter a value." / "Choose an option." Review change: every
+   * required one gets a red asterisk after its label, in a dialog with one field too (a `custom` field shows its own, or
+   * its section does); optional ones are no longer labelled "(optional)" */
   optional?: boolean | ((values: Record<string, string>) => boolean);
   /** Review change: what to say when a required field is left empty (default: Enter a value. / Choose an option.) */
   missingText?: string;
@@ -86,7 +87,7 @@ type FormDialogProps = {
   /** Web width: default 440px; "wide" 600px for longer forms (e.g. a person with permissions); "xwide" 880px (sections side by side) */
   width?: 'default' | 'wide' | 'xwide';
   /** Review change: headed groups of fields (FormDialogField.section), side by side on the web, one after the other on a phone */
-  sections?: { id: string; title: string; /** Review change (cards): a line under its title, from the values so far */ hint?: string | ((values: Record<string, string>) => string | undefined) }[];
+  sections?: { id: string; title: string; /** Its one question has no label of its own and must be answered: a red asterisk after the title */ required?: (values: Record<string, string>) => boolean; /** Review change (cards): a line under its title, from the values so far */ hint?: string | ((values: Record<string, string>) => string | undefined) }[];
   /** Review change: "cards": each section in its own card, one under another, each with its title and hint; a section
    *  with nothing showing is left out (e.g. Add Task: What, Who and Where, Linked To, When, More) */
   sectionsLayout?: 'columns' | 'cards';
@@ -239,7 +240,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             <DatePicker
               key={f.key}
               label={titleCase(f.label)}
-              required={!isOptional(f, draft) && shown.length > 1}
+              required={!isOptional(f, draft)}
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}
               onValueChange={change(f.key)}
@@ -250,7 +251,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             <div key={f.key} className="hc-edit-dialog__select">
               <Select
                 label={titleCase(f.label)}
-                required={!isOptional(f, draft) && shown.length > 1}
+                required={!isOptional(f, draft)}
                 placeholder={draft[f.key] ? '' : 'Choose…'}
                 options={f.field.options.map((o) => ({ value: o, label: titleCase(o) }))}
                 value={draft[f.key] ?? ''}
@@ -273,7 +274,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
             <Input
               key={f.key}
               label={titleCase(f.label)}
-              required={!isOptional(f, draft) && shown.length > 1}
+              required={!isOptional(f, draft)}
               type={f.field.kind}
               placeholder={f.field.placeholder}
               value={draft[f.key] ?? ''}
@@ -322,6 +323,7 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
                         <div className="hc-edit-dialog__card-head">
                           <h3 id={`hc-edit-dialog-card-${sec.id}`} className="hc-h3">
                             {sec.title}
+                            {sec.required?.(draft) && <RequiredMark />}
                           </h3>
                           {hint && <p className="hc-small hc-muted">{hint}</p>}
                         </div>
@@ -334,7 +336,10 @@ export function FormDialog({ title, description, titleAside, fields, values, sub
               <div className="hc-edit-dialog__sections">
                 {sections.map((sec) => (
                   <section key={sec.id} className="hc-edit-dialog__section" aria-label={sec.title}>
-                    <h3 className="hc-small-semibold hc-edit-dialog__section-title">{sec.title}</h3>
+                    <h3 className="hc-small-semibold hc-edit-dialog__section-title">
+                      {sec.title}
+                      {sec.required?.(draft) && <RequiredMark />}
+                    </h3>
                     {shown.filter((f) => f.section === sec.id).map(renderField)}
                   </section>
                 ))}

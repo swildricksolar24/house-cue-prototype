@@ -1,6 +1,6 @@
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { FormDialog } from '../../shells/EditDialog';
 import '../../standing/standing.css';
@@ -54,7 +54,10 @@ export function AgentFeedbackDialog({ p, on: target, onDone, onCancel }: { p: Pr
             kind: 'custom',
             render: (value, onChange, _v, error) => (
               <div className="hc-feedback">
-                <p className="hc-medium-semibold">{ask}</p>
+                <p className="hc-medium-semibold">
+                  {ask}
+                  <RequiredMark />
+                </p>
                 <div className="hc-feedback" role="radiogroup" aria-label={ask}>
                   <OptionCard title="Helpful" description="It told me what I needed to know." selected={value === 'good'} onClick={() => onChange('good')} />
                   <OptionCard title="Not Quite Right" description="Something was wrong, missing or hard to follow." selected={value === 'off'} onClick={() => onChange('off')} />
@@ -79,7 +82,10 @@ export function AgentFeedbackDialog({ p, on: target, onDone, onCancel }: { p: Pr
               const on = read(value);
               return v.kind === 'off' ? (
                 <div className="hc-feedback">
-                  <p className="hc-medium-semibold">What was off? Pick any that fit.</p>
+                  <p className="hc-medium-semibold">
+                    What was off? Pick any that fit.
+                    <RequiredMark />
+                  </p>
                   <ChipGroup role="group" aria-label="What was off">
                     {off.map((r) => (
                       <Chip key={r} size="small" selected={on.includes(r)} onClick={() => onChange((on.includes(r) ? on.filter((x) => x !== r) : [...on, r]).join('|'))}>

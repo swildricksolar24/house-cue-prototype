@@ -128,7 +128,7 @@ function Compliance({ v }: { v: Vendor }) {
           {rejecting ? (
             <div className="hc-ad05-reject">
               <RadioList
-                legend="Why are you rejecting them?"
+                legend="Why are you rejecting them?" required
                 name="ad05-reason"
                 value={reason}
                 onChange={setReason}

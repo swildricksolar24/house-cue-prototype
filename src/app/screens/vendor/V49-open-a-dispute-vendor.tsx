@@ -4,7 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { Select } from '../../../components/Select/Select';
@@ -94,14 +94,14 @@ function OpenADisputeVendor(_: ScreenProps) {
         {openedBanner}
         <Select
           label="Issue"
-          hideLabel
-          placeholder="Issue"
+          required
+          placeholder="Choose an issue"
           options={ISSUES.map((i) => ({ value: i.value, label: i.phone }))}
           value={issue ?? ''}
           onValueChange={(v) => setIssue(v as Issue)}
           disabled={opened}
         />
-        <Input label="What happened" value={details} onValueChange={setDetails} readOnly={opened} />
+        <Input label="What happened" required value={details} onValueChange={setDetails} readOnly={opened} />
         {added && <ListRow title="Your file" description="Added just now" />}
         <div className="hc-pro-buttons">
           <Button variant="secondary" disabled={added || opened} onClick={() => setAdded(true)}>
@@ -126,7 +126,7 @@ function OpenADisputeVendor(_: ScreenProps) {
       {openedBanner}
       <div className="hc-web__cols">
         <div className="hc-web__col hc-v49-web__issues">
-          <ProCard title="Issue">
+          <ProCard title={<>Issue<RequiredMark /></>}>
             <div className="hc-v49-options" role="radiogroup" aria-label="Issue">
               {ISSUES.map((i) => (
                 <OptionCard
@@ -142,7 +142,7 @@ function OpenADisputeVendor(_: ScreenProps) {
         </div>
         <div className="hc-web__col">
           <ProCard title="Details">
-            <Input label="What happened" value={details} onValueChange={setDetails} readOnly={opened} />
+            <Input label="What happened" required value={details} onValueChange={setDetails} readOnly={opened} />
             <ImagePlaceholder label="Evidence" height={110} />
             <Input label="Outcome you want" value={outcome} onValueChange={setOutcome} readOnly={opened} />
             <div className="hc-pro-buttons">

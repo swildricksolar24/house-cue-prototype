@@ -141,6 +141,7 @@ export default function ChooseYourPlan(_: ScreenProps) {
               <Input label="CVC" required type="password" placeholder="•••" value={cvc} onValueChange={setCvc} autoComplete="off" />
             </div>
             <Checkbox
+              required
               label="I accept the 3-month minimum. It ends Mar 4, 2027."
               checked={accepted}
               onChange={(e) => setAccepted(e.target.checked)}

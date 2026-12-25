@@ -91,7 +91,7 @@ export default function SuspensionOrRemovalProposal(_: ScreenProps) {
         </Card>
         <Card className="hc-support__side" gap={3}>
           <RadioList
-            legend="Proposal"
+            legend="Proposal" required
             name="ss21-action"
             value={sent ? '' : action}
             onChange={setAction}
@@ -104,14 +104,14 @@ export default function SuspensionOrRemovalProposal(_: ScreenProps) {
           />
           {action === 'suspend' && !sent && (
             <Select
-              label="How long"
+              label="How long" required
               value={days}
               onValueChange={setDays}
               options={['7 days', '14 days', '30 days'].map((d) => ({ value: d, label: d }))}
             />
           )}
-          <Input label="Reason" value={reason} onValueChange={setReason} disabled={!!sent} />
-          <Input label="Evidence summary" value={evidence} onValueChange={setEvidence} disabled={!!sent} />
+          <Input label="Reason" required value={reason} onValueChange={setReason} disabled={!!sent} />
+          <Input label="Evidence summary" required value={evidence} onValueChange={setEvidence} disabled={!!sent} />
           <dl className="hc-support-kv">
             {conversion.map(([k, v]) => (
               <div key={k}>

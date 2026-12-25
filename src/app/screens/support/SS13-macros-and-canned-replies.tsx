@@ -130,8 +130,8 @@ export default function MacrosAndCannedReplies(_: ScreenProps) {
               {note}
             </Banner>
           )}
-          <Input label="English" type="multiline" value={en} onValueChange={setEn} />
-          <Input label="Spanish" type="multiline" value={es} onValueChange={setEs} />
+          <Input label="English" required type="multiline" value={en} onValueChange={setEn} />
+          <Input label="Spanish" required type="multiline" value={es} onValueChange={setEs} />
           {macro.esOutdated && (
             <Banner tone="warning" title="Spanish out of date">
               English changed Nov 6. Update the Spanish before agents use it.

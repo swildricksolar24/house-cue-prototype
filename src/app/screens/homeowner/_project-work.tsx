@@ -42,7 +42,7 @@ export function RightCard({ p, padding }: { p: Project; padding: Pad }) {
   const [text, setText] = useState('');
   const list = rightChecks(p);
   const on = p.mine.right ?? [];
-  const ready = p.phase >= 4;
+  const ready = p.phase >= 4 || p.outside;
   const signed = p.stage === 'done';
   const goals = (checks: string[]) => setProjectState(p.id, (s) => ({ ...s, goals: { ...s.goals, checks } }));
   const own = p.mine.goals?.checks ?? [];
@@ -262,7 +262,7 @@ export function PriceCard({ p, padding, onLimit, onFeedback }: { p: Project; pad
               </li>
             ))}
           </ul>
-          <p className="hc-small hc-muted">{p.outside ? 'Agree any extra with them in writing before they start it.' : 'None of these can be charged without your OK.'}</p>
+          <p className="hc-small hc-muted">{p.payDirect ? 'Agree any extra with them in writing before they start it.' : 'None of these can be charged without your OK.'}</p>
           <FeedbackLine p={p} on="raise" onFeedback={onFeedback} />
         </div>
       )}

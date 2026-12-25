@@ -57,19 +57,11 @@ export default function YourProfile(_: ScreenProps) {
     flow.go('C04');
   };
 
-  const required = (text: string) => (
-    <>
-      {text}
-      <span className="hc-c94-required" aria-hidden>
-        {' '}*
-      </span>
-    </>
-  );
   const form = (
     <>
       <p className="hc-medium hc-muted">This is how your agent and pros will know you. You can change it any time in Account.</p>
       <Input
-        label={required('Full name')}
+        label="Full name"
         value={name}
         onValueChange={setName}
         autoComplete="name"

@@ -129,7 +129,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
       {picking === doc.id ? (
         <>
           <Select
-            label="Which item is it for?"
+            label="Which item is it for?" required
             placeholder="Choose an item"
             options={homeItems.filter((i) => i.id !== doc.guess).map((i) => ({ value: i.id, label: `${i.name} (${i.where.toLowerCase()})` }))}
             value={picked}

@@ -4,7 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Icon } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
@@ -160,7 +160,10 @@ function RateTheHomeowner(_: ScreenProps) {
       )}
       {QUESTIONS.map((q) => (
         <div key={q.key} className="hc-v57-question">
-          <p className="hc-medium-semibold">{q.label}</p>
+          <p className="hc-medium-semibold">
+            {q.label}
+            <RequiredMark />
+          </p>
           <p className="hc-small hc-muted">{q.hint}</p>
           <Stars
             label={q.label}

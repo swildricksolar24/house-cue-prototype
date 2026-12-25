@@ -415,7 +415,7 @@ export function ShareDialog({ docs, onShare, onClose }: { docs: DocView[]; onSha
         </Section>
         <Section id="hc-doc-share-email" title="Someone Else">
           <Input
-            label="Email"
+            label="Email" required={!picked.length}
             type="email"
             placeholder="name@example.com"
             value={email}

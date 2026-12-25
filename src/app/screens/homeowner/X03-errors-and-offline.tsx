@@ -116,7 +116,7 @@ export default function ErrorsAndOffline(_: ScreenProps) {
             .
           </Banner>
           <Input
-            label="Card number"
+            label="Card number" required
             inputMode="numeric"
             autoComplete="cc-number"
             value={card}

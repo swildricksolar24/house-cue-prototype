@@ -5,7 +5,7 @@ import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { Icon } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -268,7 +268,10 @@ function JobOverrides({ p, payouts }: { p: PayoutNow; payouts: PayoutNow[] }) {
         <p className="hc-small hc-muted">{p.why}</p>
       </Card>
       <Card gap={3}>
-        <h2 className="hc-large-bold">Override</h2>
+        <h2 className="hc-large-bold">
+          Override
+          {!done && <RequiredMark />}
+        </h2>
         {done ? (
           <p className="hc-medium hc-muted">Released: nothing left to override on this job.</p>
         ) : (
@@ -291,7 +294,7 @@ function JobOverrides({ p, payouts }: { p: PayoutNow; payouts: PayoutNow[] }) {
             </div>
             {form.option === 'extend' && (
               <DatePicker
-                label="Until"
+                label="Until" required
                 value={form.until}
                 onValueChange={(v) => setForm({ ...form, until: v })}
                 today={ADMIN_TODAY}
@@ -299,7 +302,7 @@ function JobOverrides({ p, payouts }: { p: PayoutNow; payouts: PayoutNow[] }) {
                 disabled={confirming}
               />
             )}
-            <Input label="Reason (required)" value={form.reason} onValueChange={(v) => setForm({ ...form, reason: v })} disabled={confirming} />
+            <Input label="Reason" required value={form.reason} onValueChange={(v) => setForm({ ...form, reason: v })} disabled={confirming} />
             {confirming ? (
               <ConfirmStep
                 title={

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { NumberStepper } from '../../../components/NumberStepper/NumberStepper';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { plural } from '../../format';
@@ -50,7 +50,7 @@ export function windowFields({ section, showIf = () => true }: { section?: strin
         kind: 'custom',
         render: (value, onChange, v, error, set) => (
           <div className="hc-alert-other">
-            <Input label="How Long" inputMode="numeric" value={value} error={error} onValueChange={(x) => onChange(x.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 2))} />
+            <Input label="How Long" required inputMode="numeric" value={value} error={error} onValueChange={(x) => onChange(x.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 2))} />
             <ChipGroup role="radiogroup" aria-label="Hours, days or weeks" className="hc-task-chips hc-rq-units">
               {UNITS.map((u) => (
                 <Chip key={u} size="small" role="radio" aria-checked={v.windowUnit === u} selected={v.windowUnit === u} onClick={() => set?.('windowUnit', u)}>
@@ -73,13 +73,19 @@ export const MIN_TOP = 3;
 export const topMissing = 'Pick at least your top 3.';
 export const topError = (v: string) => (readTop(v).length < MIN_TOP ? topMissing : undefined);
 
-/** Numbered in the order you tap them, three or more; tap one again to take it off */
-export function WhatMatters({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+/** Numbered in the order you tap them, three or more (`any`: as many as you like); tap one again to take it off */
+export function WhatMatters({ value, onChange, error, any = false, label }: { /** On its own, with no title above it: its label, with the required mark */ label?: string; value: string; onChange: (v: string) => void; error?: string; any?: boolean }) {
   const top = readTop(value);
   const toggle = (f: string) => onChange((top.includes(f) ? top.filter((x) => x !== f) : [...top, f]).join('|'));
   return (
     <div className="hc-task-field">
-      <ChipGroup role="group" aria-label="What matters most, at least three in order" aria-invalid={!!error || undefined} tabIndex={error ? -1 : undefined} className="hc-task-chips">
+      {label && (
+        <span className="hc-input__label">
+          {label}
+          <RequiredMark />
+        </span>
+      )}
+      <ChipGroup role="group" aria-label={any ? 'What matters most, in order' : 'What matters most, at least three in order'} aria-invalid={!!error || undefined} tabIndex={error ? -1 : undefined} className="hc-task-chips">
         {QUOTE_FACTORS.map((f) => {
           const at = top.indexOf(f);
           return (
@@ -100,7 +106,7 @@ export function WhatMatters({ value, onChange, error }: { value: string; onChang
         </p>
       ) : (
         <p className="hc-small hc-muted" aria-live="polite">
-          {top.length === 0 ? 'Tap the most important first.' : top.length < MIN_TOP ? `Pick ${MIN_TOP - top.length} more.` : top.length > MIN_TOP ? 'Your top 3 count the most. Tap one to take it off.' : 'That’s your top 3. Add more if they matter too, or tap one to take it off.'}
+          {top.length === 0 ? 'Tap the most important first.' : any ? 'Your agent keeps an eye on your top 3. Tap one to take it off.' : top.length < MIN_TOP ? `Pick ${MIN_TOP - top.length} more.` : top.length > MIN_TOP ? 'Your top 3 count the most. Tap one to take it off.' : 'That’s your top 3. Add more if they matter too, or tap one to take it off.'}
         </p>
       )}
     </div>
@@ -158,7 +164,7 @@ export function QuoteChoiceRows() {
   const custom = (key: string, render: (value: string, onChange: (v: string) => void) => ReactNode): FormDialogField => ({ key, label: TITLES[key as Editing], optional: true, field: { kind: 'custom', render } });
   const fields: Record<Editing, FormDialogField[]> = {
     window: windowFields(),
-    top: [{ key: 'top', label: TITLES.top, missingText: topMissing, validate: topError, field: { kind: 'custom', render: (value, onChange, _v, error) => <WhatMatters value={value} onChange={onChange} error={error} /> } }],
+    top: [{ key: 'top', label: TITLES.top, missingText: topMissing, validate: topError, field: { kind: 'custom', render: (value, onChange, _v, error) => <WhatMatters label="Your Top 3 or More" value={value} onChange={onChange} error={error} /> } }],
     agent: [custom('agent', (value, onChange) => <WhoHandles value={value} onChange={onChange} />)],
   };
   const save = (v: V) => {

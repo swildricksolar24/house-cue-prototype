@@ -53,7 +53,11 @@ export type OwnerJob = {
   added?: boolean;
   /** Its vendor isn't on HouseCue: you typed their name (and how to reach them), and pay them directly */
   outside?: boolean;
+  /** How to reach them: a phone number or an email at least (`contact`: either one, as saved before they were separate) */
   contact?: string;
+  contactName?: string;
+  phone?: string;
+  email?: string;
   /** Review change (simpler Request Quotes): the kind of work, what matters most (at least 3 of QUOTE_FACTORS, in order;
    *  vendors see them), what it's linked to, a budget, what to know before a visit, and notes and files (readExtras) */
   category?: string;

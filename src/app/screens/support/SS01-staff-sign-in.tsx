@@ -82,7 +82,7 @@ export default function StaffSignIn(_: ScreenProps) {
           </p>
           <Input
             key={backup ? 'backup' : 'app'}
-            label={backup ? 'Backup code' : '6-digit code'}
+            label={backup ? 'Backup code' : '6-digit code'} required
             type={backup ? 'text' : 'code'}
             placeholder={backup ? 'XXXX-XXXX' : '••••••'}
             value={code}
@@ -133,7 +133,7 @@ export default function StaffSignIn(_: ScreenProps) {
           }}
         >
           <Input
-            label="Username or email"
+            label="Username or email" required
             value={user}
             onValueChange={(v) => {
               setUser(v);
@@ -142,7 +142,7 @@ export default function StaffSignIn(_: ScreenProps) {
             autoComplete="username"
             error={userError ?? undefined}
           />
-          <Input label="Password" type="password" value={password} onValueChange={setPassword} />
+          <Input label="Password" required type="password" value={password} onValueChange={setPassword} />
           <Button type="submit" variant="secondary" className="hc-ss01-sso" disabled={!user.trim() || !password}>
             Sign in
           </Button>

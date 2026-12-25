@@ -523,7 +523,7 @@ export default function ServiceCatalogAndMaintenanceTemplates(_: ScreenProps) {
         ) : (
           <>
             <Input
-              label="Reason"
+              label="Reason" required
               value={reasons[c.id] ?? ''}
               onValueChange={(r) => {
                 setReasons({ ...reasons, [c.id]: r });
@@ -573,7 +573,7 @@ export default function ServiceCatalogAndMaintenanceTemplates(_: ScreenProps) {
           </ul>
           <p className="hc-small hc-muted">These revert in tonight’s run. Rolled-back tasks revert on homeowners’ calendars.</p>
           <Input
-            label="Reason"
+            label="Reason" required
             value={nightForm.reason}
             onValueChange={(r) => setNightForm({ reason: r, error: false })}
             error={nightForm.error ? 'Add a reason to roll back' : undefined}
@@ -737,7 +737,7 @@ export default function ServiceCatalogAndMaintenanceTemplates(_: ScreenProps) {
             {fields.includes('parts') && (
               <Input label="Parts" value={form.values.parts ?? ''} onValueChange={(v) => setServiceForm({ ...form, values: { ...form.values, parts: v } })} />
             )}
-            <Input label="Reason (required)" type="multiline" placeholder="Why this changes" value={form.reason} onValueChange={(r) => setServiceForm({ ...form, reason: r })} />
+            <Input label="Reason" required type="multiline" placeholder="Why this changes" value={form.reason} onValueChange={(r) => setServiceForm({ ...form, reason: r })} />
             <p className="hc-small hc-muted">Applies in tonight’s run with no pre-publish approval · logged to the System audit log.</p>
             <div className="hc-ad13-form__actions">
               {!changed.length && <p className="hc-small hc-muted">Change a value to save.</p>}
@@ -853,7 +853,7 @@ export default function ServiceCatalogAndMaintenanceTemplates(_: ScreenProps) {
             />
           ))}
         </fieldset>
-        <Input label="Reason (required)" type="multiline" placeholder="Why this changes" value={form.reason} onValueChange={(r) => setTemplateForm({ ...form, reason: r })} />
+        <Input label="Reason" required type="multiline" placeholder="Why this changes" value={form.reason} onValueChange={(r) => setTemplateForm({ ...form, reason: r })} />
         <p className="hc-small hc-muted">{t.homes} homes use this template. Their calendars update in tonight’s run.</p>
         <div className="hc-ad13-form__actions">
           {!changed && <p className="hc-small hc-muted">Tick or untick a task to save.</p>}

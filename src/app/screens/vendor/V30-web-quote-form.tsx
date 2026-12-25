@@ -186,7 +186,7 @@ export default function WebQuoteForm(_: ScreenProps) {
           {emergency && <StatusPill label="12 min left" tone="danger" />}
         </div>
         <Input
-          label="Your price"
+          label="Your price" required
           type="number"
           placeholder={`e.g. ${lead.price}`}
           value={price}
@@ -204,7 +204,7 @@ export default function WebQuoteForm(_: ScreenProps) {
           />
         )}
         <Input
-          label="Earliest slot"
+          label="Earliest slot" required
           placeholder={`e.g. ${SLOT}`}
           value={slot}
           onValueChange={setSlot}
@@ -253,7 +253,7 @@ export default function WebQuoteForm(_: ScreenProps) {
             <ProCard title="Your quote">
               <div className="hc-v30-pair">
                 <Input
-                  label="Price"
+                  label="Price" required
                   type="number"
                   placeholder={`e.g. ${lead.price}`}
                   value={price}
@@ -270,7 +270,7 @@ export default function WebQuoteForm(_: ScreenProps) {
                 />
               </div>
               <Input
-                label="Scope"
+                label="Scope" required
                 placeholder={`e.g. ${lead.scope}`}
                 value={scope}
                 onValueChange={setScope}
@@ -278,7 +278,7 @@ export default function WebQuoteForm(_: ScreenProps) {
               />
               <div className="hc-v30-pair">
                 <Input
-                  label="Earliest slot"
+                  label="Earliest slot" required
                   placeholder={`e.g. ${SLOT}`}
                   value={slot}
                   onValueChange={setSlot}
@@ -293,9 +293,11 @@ export default function WebQuoteForm(_: ScreenProps) {
                 />
               </div>
               <div className="hc-v30-pair">
-                <Input label="Business name" placeholder="Your business" value={business} onValueChange={setBusiness} disabled={readOnly} />
+                <Input label="Business name" required placeholder="Your business" value={business} onValueChange={setBusiness} disabled={readOnly} />
                 <Input
                   label="Phone"
+                  required={!email.trim()}
+                  helper="A phone number or an email is enough."
                   type="phone"
                   placeholder="520-555-0100"
                   value={phone}
@@ -303,7 +305,7 @@ export default function WebQuoteForm(_: ScreenProps) {
                   disabled={readOnly}
                 />
               </div>
-              <Input label="Email" type="email" placeholder="you@example.com" value={email} onValueChange={setEmail} disabled={readOnly} />
+              <Input label="Email" required={!phone.trim()} type="email" placeholder="you@example.com" value={email} onValueChange={setEmail} disabled={readOnly} />
               <Checkbox label="Text me about future leads" checked={texts} onChange={(e) => setTexts(e.target.checked)} disabled={readOnly} />
               <Checkbox label="HouseCue’s AI may call me" checked={calls} onChange={(e) => setCalls(e.target.checked)} disabled={readOnly} />
               {!readOnly && (

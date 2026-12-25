@@ -77,9 +77,9 @@ export default function PrivacyAndOptOutLog(_: ScreenProps) {
         <Card gap={3}>
           <h2 className="hc-large-bold">Log an opt-out</h2>
           <div className="hc-support__grid3">
-            <Select label="Type" value={form.type} onValueChange={(v) => setForm({ ...form, type: v })} options={TYPES.map((v) => ({ value: v, label: v }))} />
-            <Select label="Person" value={form.person} onValueChange={(v) => setForm({ ...form, person: v })} options={PEOPLE.map((v) => ({ value: v, label: v }))} />
-            <Select label="Source" value={form.source} onValueChange={(v) => setForm({ ...form, source: v })} options={SOURCES.map((v) => ({ value: v, label: v }))} />
+            <Select label="Type" required value={form.type} onValueChange={(v) => setForm({ ...form, type: v })} options={TYPES.map((v) => ({ value: v, label: v }))} />
+            <Select label="Person" required value={form.person} onValueChange={(v) => setForm({ ...form, person: v })} options={PEOPLE.map((v) => ({ value: v, label: v }))} />
+            <Select label="Source" required value={form.source} onValueChange={(v) => setForm({ ...form, source: v })} options={SOURCES.map((v) => ({ value: v, label: v }))} />
           </div>
           <div className="hc-support-actions">
             <Button

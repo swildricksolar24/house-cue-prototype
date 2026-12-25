@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
+import { RequiredMark } from '../../../components/Input/Input';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
@@ -64,7 +65,10 @@ function capOf(ids: string[], all: PortfolioProperty[]): number {
 function PropertyPicker({ all, selected, onChange, error }: { all: PortfolioProperty[]; selected: string[]; onChange: (ids: string[]) => void; error?: string }) {
   return (
     <fieldset className="hc-c88-picker">
-      <legend className="hc-medium-semibold">Properties</legend>
+      <legend className="hc-medium-semibold">
+        Properties
+        <RequiredMark />
+      </legend>
       {all.map((p) => (
         <Checkbox
           key={p.id}

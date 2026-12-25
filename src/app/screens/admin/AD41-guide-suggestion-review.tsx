@@ -411,7 +411,7 @@ export default function GuideSuggestionReview(_: ScreenProps) {
 
         {isEditing && (
           <div className="hc-ad41-edit">
-            <Input label="Proposed wording" type="multiline" value={editing.text} onValueChange={(text) => setEditing({ id: s.id, text })} helper="This is the text that publishes on the step." />
+            <Input label="Proposed wording" required type="multiline" value={editing.text} onValueChange={(text) => setEditing({ id: s.id, text })} helper="This is the text that publishes on the step." />
             <div className="hc-support-actions">
               <Button
                 size="small"
@@ -471,7 +471,7 @@ export default function GuideSuggestionReview(_: ScreenProps) {
         ) : (
           <>
             <Select
-              label="Reject reason (shown to the contributor)"
+              label="Reject reason (shown to the contributor)" required
               placeholder="Choose a reason"
               options={REASONS.map((r) => ({ value: r, label: r }))}
               value={reasons[s.id] ?? ''}

@@ -4,7 +4,7 @@ import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { StatTile } from '../../../components/StatTile/StatTile';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
@@ -180,6 +180,7 @@ export default function ScoreInputCorrection(_: ScreenProps) {
         <Card gap={2}>
           <h2 className="hc-large-bold" id="hc-ad36-decision">
             Decision
+            <RequiredMark />
           </h2>
           <div role="radiogroup" aria-labelledby="hc-ad36-decision" className="hc-ad36-options">
             <OptionCard
@@ -190,7 +191,7 @@ export default function ScoreInputCorrection(_: ScreenProps) {
             />
             <OptionCard title="Reject" selected={decision === 'reject'} onClick={() => setDecision('reject')} />
           </div>
-          <Input label="Reason (required)" placeholder="Why, for the pro and the audit log" value={reason} onValueChange={setReason} />
+          <Input label="Reason" required placeholder="Why, for the pro and the audit log" value={reason} onValueChange={setReason} />
           {decision && (
             <dl className="hc-support-kv">
               <div>

@@ -166,7 +166,8 @@ export function LateNote({ p, onYes, onOther }: { p: Project; onYes: () => void;
 
 export function PlanCard({ p, padding, late, onGoals }: { p: Project; padding: Pad; late: ReactNode; onGoals: () => void }) {
   const h = healthOf(p);
-  const matters = mattersOn(p);
+  // How they're holding up isn't something your agent can see when the vendor isn't on HouseCue
+  const matters = p.outside ? [] : mattersOn(p);
   const limit = spendLimit(p);
   return (
     <Card padding={padding} gap={4} aria-labelledby="hc-pa-plan">
@@ -181,7 +182,7 @@ export function PlanCard({ p, padding, late, onGoals }: { p: Project; padding: P
         </div>
         {!p.closed && (
           <Button variant="secondary" size="small" leadingIcon="flag" onClick={onGoals}>
-            {p.needBy || limit !== undefined ? 'Change Goals' : 'Set Goals'}
+            {p.outside ? 'Set Deadline and Limit' : p.needBy || limit !== undefined ? 'Change Goals' : 'Set Goals'}
           </Button>
         )}
       </div>
@@ -440,7 +441,7 @@ export function SayDialog({ p, say, onSend, onCancel }: { p: Project; say: Say; 
           key: 'words',
           label: 'Message',
           missingText: 'Write a message.',
-          field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="Message" type="multiline" rows={4} value={value} onValueChange={onChange} error={error} /> },
+          field: { kind: 'custom', render: (value, onChange, _v, error) => <Input label="Message" required type="multiline" rows={4} value={value} onValueChange={onChange} error={error} /> },
         },
       ]}
       values={{ words: say.words }}
@@ -455,19 +456,19 @@ export function GoalsDialog({ p, onDone, onCancel }: { p: Project; onDone: (mess
   const limit = spendLimit(p);
   return (
     <FormDialog
-      title="Your Goals"
-      description={`${p.selfRun ? 'What you’re holding this project to.' : 'What your agent holds this project to.'} ${canWrite(p) ? `${p.pro!.name} is told the date, never the limit.` : ''}`}
+      title={p.outside ? 'Deadline and Limit' : 'Your Goals'}
+      description={p.outside ? 'Kept here for you. The vendor doesn’t see them.' : `${p.selfRun ? 'What you’re holding this project to.' : 'What your agent holds this project to.'} ${canWrite(p) ? `${p.pro!.name} is told the date, never the limit.` : ''}`}
       fields={[
         { key: 'needBy', label: 'Finish by', optional: true, field: { kind: 'date', placeholder: 'No date' } },
         { key: 'limit', label: 'Spend no more than', optional: true, field: { kind: 'number', placeholder: p.price ? `e.g. ${Math.ceil((p.price * 1.2) / 10) * 10}` : 'e.g. 250' }, validate: (v) => (v && !(Number(v) > 0) ? 'Enter an amount above 0.' : undefined) },
       ]}
       values={{ needBy: p.needBy ?? '', limit: limit === undefined ? '' : String(limit) }}
-      submitLabel="Save Goals"
+      submitLabel={p.outside ? 'Save' : 'Save Goals'}
       onSave={(v) => {
         const next = v.limit ? Number(v.limit) : undefined;
         const told = saveDeadline(p, v.needBy);
         if (next !== limit) record(p, { by: 'you', title: next ? `Set a limit of ${money(next)}` : 'Took the spending limit off', detail: 'Only you and your agent see this' }, (s) => ({ ...s, goals: { ...s.goals, limit: next } }));
-        onDone(told || 'Goals saved.');
+        onDone(told || (p.outside ? 'Saved.' : 'Goals saved.'));
       }}
       onCancel={onCancel}
     />

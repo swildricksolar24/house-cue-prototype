@@ -132,7 +132,7 @@ export default function ReviewsAndPerformance(_: ScreenProps) {
       <>
         {current === 'draft' ? (
           <Input
-            label="Your public reply"
+            label="Your public reply" required
             placeholder={review.reply ? `e.g. ${review.reply}` : undefined}
             value={drafts[review.id]}
             onValueChange={(v) => setDrafts((d) => ({ ...d, [review.id]: v }))}

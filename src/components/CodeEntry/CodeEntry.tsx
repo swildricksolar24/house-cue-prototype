@@ -14,6 +14,8 @@ export type CodeEntryProps = {
   onValueChange?: (value: string) => void;
   /** Called once the code reaches `length` digits */
   onComplete?: (code: string) => void;
+  /** Review change: a code is always needed, so the red asterisk shows unless this is false */
+  required?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
   name?: string;
@@ -31,6 +33,7 @@ export function CodeEntry({
   defaultValue,
   onValueChange,
   onComplete,
+  required = true,
   disabled,
   autoFocus,
   name = 'code',
@@ -54,6 +57,7 @@ export function CodeEntry({
       type="code"
       size="large"
       label={label}
+      required={required}
       helper={helper}
       error={error}
       value={current}

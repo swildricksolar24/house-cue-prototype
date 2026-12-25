@@ -56,10 +56,10 @@ export function EditableRow(props: EditableRowProps) {
   return (
     <div className="hc-editable-row">
       {props.kind === 'select' ? (
-        <Select label={label} options={props.options} value={draft} onValueChange={setDraft} onKeyDown={onKeyDown} autoFocus />
+        <Select label={label} required options={props.options} value={draft} onValueChange={setDraft} onKeyDown={onKeyDown} autoFocus />
       ) : (
         <Input
-          label={label}
+          label={label} required
           type={props.kind}
           value={draft}
           onValueChange={setDraft}

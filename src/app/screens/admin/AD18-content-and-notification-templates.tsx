@@ -244,7 +244,7 @@ export default function ContentAndNotificationTemplates(_: ScreenProps) {
 
   const field = (f: Form, lang: Lang, key: 'subject' | 'body', label: string, multiline: boolean) => (
     <Input
-      label={label}
+      label={label} required
       type={multiline ? 'multiline' : 'text'}
       rows={multiline ? 5 : undefined}
       value={f[lang][key] ?? ''}

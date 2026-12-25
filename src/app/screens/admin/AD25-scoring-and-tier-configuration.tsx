@@ -245,7 +245,7 @@ export default function ScoringAndTierConfiguration(_: ScreenProps) {
       {changed && (
         <Card gap={3}>
           <h2 className="hc-large-bold">Save changes</h2>
-          <Input label="Reason (required)" type="multiline" placeholder="Why the weights or tier lines change" value={reason} onValueChange={setReason} />
+          <Input label="Reason" required type="multiline" placeholder="Why the weights or tier lines change" value={reason} onValueChange={setReason} />
           <p className="hc-small hc-muted">Logged to the system audit log with the before and after.</p>
           <div className="hc-ad25-save">
             {missing && <p className="hc-small hc-muted">{missing}</p>}

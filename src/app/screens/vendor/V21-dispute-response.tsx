@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { ListRow } from '../../../components/ListRow/ListRow';
 import { OptionCard } from '../../../components/OptionCard/OptionCard';
 import { screenPath } from '../../prototype/journeys';
@@ -185,6 +185,10 @@ function DisputeResponse(_: ScreenProps) {
           {invoice ? 'Invoice attached' : 'Attach invoice'}
         </Button>
       </div>
+      <span className="hc-input__label">
+        Your offer
+        <RequiredMark />
+      </span>
       <div className="hc-v21-options" role="radiogroup" aria-label="Your offer">
         <OptionCard title="Offer a fix" description="Return visit at no charge" selected={offer === 'fix'} disabled={locked} onClick={() => setOffer('fix')} />
         <OptionCard
@@ -197,7 +201,7 @@ function DisputeResponse(_: ScreenProps) {
       </div>
       {offer === 'refund' && (
         <Input
-          label="Refund amount"
+          label="Refund amount" required
           type="number"
           placeholder="e.g. $100"
           value={refund}

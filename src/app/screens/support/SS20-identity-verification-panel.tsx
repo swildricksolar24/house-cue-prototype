@@ -112,8 +112,8 @@ export default function IdentityVerificationPanel(_: ScreenProps) {
           {!outcome && (
             <>
               <div className="hc-support__grid2">
-                <Input label="New verified email" type="email" value={email} onValueChange={setEmail} />
-                <Input label="New recovery phone" type="phone" value={phone} onValueChange={setPhone} />
+                <Input label="New verified email" required type="email" value={email} onValueChange={setEmail} />
+                <Input label="New recovery phone" required type="phone" value={phone} onValueChange={setPhone} />
               </div>
               <div className="hc-support-actions">
                 <Button

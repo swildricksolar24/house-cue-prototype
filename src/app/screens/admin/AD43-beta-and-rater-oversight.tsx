@@ -271,7 +271,7 @@ export default function BetaAndRaterOversight(_: ScreenProps) {
         {flagging ? (
           <div className="hc-ad43-flag">
             <Input
-              label="Home address"
+              label="Home address" required
               placeholder="Street, city"
               value={address}
               onValueChange={setAddress}

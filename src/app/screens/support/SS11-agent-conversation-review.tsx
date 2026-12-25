@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
+import { RequiredMark } from '../../../components/Input/Input';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Select } from '../../../components/Select/Select';
@@ -233,7 +234,10 @@ export default function AgentConversationReview(_: ScreenProps) {
             ) : (
               <>
                 <fieldset className="hc-ss11-verdicts">
-                  <legend className="hc-medium-semibold">Verdict</legend>
+                  <legend className="hc-medium-semibold">
+                    Verdict
+                    <RequiredMark />
+                  </legend>
                   {VERDICTS.map((v) => (
                     <label key={v.value} className={`hc-ss11-verdict hc-ss11-verdict--${v.value}${verdict === v.value ? ' is-selected' : ''}`}>
                       <input type="radio" name="ss11-verdict" value={v.value} checked={verdict === v.value} onChange={() => setVerdict(v.value)} />
@@ -243,7 +247,7 @@ export default function AgentConversationReview(_: ScreenProps) {
                   ))}
                 </fieldset>
                 <div className="hc-ss11-meta">
-                  <Select label="Category" value={category} onValueChange={setCategory} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
+                  <Select label="Category" required value={category} onValueChange={setCategory} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
                   <Checkbox label="Save as a labeled example" checked={example} onChange={(e) => setExample(e.target.checked)} />
                 </div>
               </>

@@ -178,7 +178,7 @@ export default function RoutingRulesAndSlaTargets(_: ScreenProps) {
               </li>
             ))}
           </ul>
-          <Input label="Reason (required)" type="multiline" placeholder="Why the rules change" value={confirm} onValueChange={setConfirm} />
+          <Input label="Reason" required type="multiline" placeholder="Why the rules change" value={confirm} onValueChange={setConfirm} />
           <p className="hc-small hc-muted">Applies to new tickets. Logged to the System audit log with your reason.</p>
           <div className="hc-support-actions hc-ad32-end">
             <Button variant="secondary" onClick={() => setConfirm(null)}>
@@ -326,13 +326,13 @@ function RuleEditor({
   return (
     <div className="hc-ad32-editor">
       <h3 className="hc-large-bold">{editing.isNew ? 'New rule' : r.type}</h3>
-      {editing.isNew && <Input label="Ticket type" placeholder="e.g. Warranty claim" value={r.type} onValueChange={(type) => set({ type })} />}
+      {editing.isNew && <Input label="Ticket type" required placeholder="e.g. Warranty claim" value={r.type} onValueChange={(type) => set({ type })} />}
       <div className="hc-support__grid3">
-        <Select label="Queue" placeholder="Choose" options={opts(QUEUES)} value={r.queue} onValueChange={(v) => set({ queue: v as Queue })} />
-        <Select label="Priority" placeholder="Choose" options={opts(['P1', 'P2', 'P3'])} value={r.priority} onValueChange={(v) => set({ priority: v as Priority })} />
-        <Select label="Resolution" placeholder="Choose" options={opts(RESOLUTION_TARGETS)} value={r.resolution} onValueChange={(resolution) => set({ resolution })} />
-        <Select label="First reply · chat" placeholder="Choose" options={opts(CHAT_TARGETS)} value={r.chat} onValueChange={(chat) => set({ chat })} />
-        <Select label="First reply · email" placeholder="Choose" options={opts(EMAIL_TARGETS)} value={r.email} onValueChange={(email) => set({ email })} />
+        <Select label="Queue" required placeholder="Choose" options={opts(QUEUES)} value={r.queue} onValueChange={(v) => set({ queue: v as Queue })} />
+        <Select label="Priority" required placeholder="Choose" options={opts(['P1', 'P2', 'P3'])} value={r.priority} onValueChange={(v) => set({ priority: v as Priority })} />
+        <Select label="Resolution" required placeholder="Choose" options={opts(RESOLUTION_TARGETS)} value={r.resolution} onValueChange={(resolution) => set({ resolution })} />
+        <Select label="First reply · chat" required placeholder="Choose" options={opts(CHAT_TARGETS)} value={r.chat} onValueChange={(chat) => set({ chat })} />
+        <Select label="First reply · email" required placeholder="Choose" options={opts(EMAIL_TARGETS)} value={r.email} onValueChange={(email) => set({ email })} />
       </div>
       <div className="hc-ad32-editor__bar">
         <p className="hc-small hc-muted">Apply, then Save at the top to make it live.</p>

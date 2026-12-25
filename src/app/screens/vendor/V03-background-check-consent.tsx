@@ -79,7 +79,7 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
         </ProCard>
         {nameInput}
         {dobInput}
-        <Checkbox label="I’ve read the disclosure and authorize the check" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+        <Checkbox required label="I’ve read the disclosure and authorize the check" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         <p className="hc-small hc-muted">After you choose a plan, you pay the vetting fee at the provider’s cost. The check starts once it’s paid.</p>
       </ProMobilePage>
     );
@@ -117,6 +117,7 @@ export default function BackgroundCheckConsent(_: ScreenProps) {
           <Input label="SSN" required type="password" placeholder="•••-••-••••" value={ssn} onValueChange={setSsn} />
           <Input label="Home address" required placeholder="Street, city, state, ZIP" value={address} onValueChange={setAddress} />
           <Checkbox
+            required
             label="I’ve read the disclosure and authorize the background check"
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}

@@ -229,7 +229,7 @@ export default function MetroAndCoverageManager(_: ScreenProps) {
         )}
         {changed && (
           <>
-            <Input label="Reason (required)" type="multiline" placeholder="Why booking changes in this metro" value={reason} onValueChange={setReason} />
+            <Input label="Reason" required type="multiline" placeholder="Why booking changes in this metro" value={reason} onValueChange={setReason} />
             <p className="hc-small hc-muted">Change is logged to the system audit log.</p>
             <div className="hc-ad12-actions">
               {!reason.trim() && <p className="hc-small hc-muted">Add a reason to save.</p>}

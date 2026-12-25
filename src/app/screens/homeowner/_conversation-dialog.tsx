@@ -111,7 +111,7 @@ export function ConversationDialog({
       </div>
       <Input
         type="multiline"
-        label="Message"
+        label="Message" required
         rows={3}
         value={message}
         onValueChange={(v) => {

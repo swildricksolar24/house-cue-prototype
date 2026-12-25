@@ -124,7 +124,7 @@ export default function FirstSuperAdminBootstrap(_: ScreenProps) {
               }}
             >
               <Input
-                label="Username or email"
+                label="Username or email" required
                 value={user}
                 onValueChange={(v) => {
                   setUser(v);
@@ -133,7 +133,7 @@ export default function FirstSuperAdminBootstrap(_: ScreenProps) {
                 autoComplete="username"
                 error={userError ?? undefined}
               />
-              <Input label="Password" type="password" value={password} onValueChange={setPassword} />
+              <Input label="Password" required type="password" value={password} onValueChange={setPassword} />
               <Button type="submit" variant="secondary" className="hc-ad29-start" disabled={!user.trim() || !password}>
                 Sign in
               </Button>
@@ -155,7 +155,7 @@ export default function FirstSuperAdminBootstrap(_: ScreenProps) {
               {SETUP_KEY}
             </p>
             <Input
-              label="6-digit code"
+              label="6-digit code" required
               type="code"
               placeholder="••••••"
               value={code}

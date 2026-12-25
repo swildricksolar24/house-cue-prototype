@@ -69,7 +69,7 @@ export function useStanding(name: string, trade: string, isNew = false): Standin
   const peers = usePeers(name, trade, fresh);
   const base = isNew ? null : baseFor(name);
   if (!base) return null;
-  const mine = readReviews(fresh).filter((r) => r.isNew && isTheirs(r, name));
+  const mine = readReviews(fresh).filter((r) => r.isNew && !r.private && isTheirs(r, name));
   const kind = peers.kind === 'Other' ? 'similar' : /^[A-Z]{2}/.test(peers.kind) ? peers.kind : peers.kind.toLowerCase();
   return { score: scoreOf(base, mine), average: peers.average, place: peers.order.indexOf(name) + 1, of: peers.order.length, kind };
 }
@@ -258,7 +258,7 @@ const chips = (a: Answers = {}) =>
 export function ProReviews({ name, trade, n, isNew }: { name: string; trade: string; n: number; isNew?: boolean }) {
   const fresh = useNewUser() === 'homeowner';
   reviewsChanged.useChanges();
-  const mine = readReviews(fresh).filter((r) => isTheirs(r, name));
+  const mine = readReviews(fresh).filter((r) => !r.private && isTheirs(r, name));
   const kind = vendorFacts(name, trade, fresh).kind;
   const jobs = WORK[kind] ?? ['A repair', 'A small job', 'An install', 'A follow-up visit', 'Yearly upkeep'];
   const start = hash(name);

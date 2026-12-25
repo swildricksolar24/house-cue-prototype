@@ -33,7 +33,7 @@ const NEXT_MAX = 3;
 /** What it costs, and where the money is now */
 function priceOf(p: Project): [string, string?] {
   if (!p.price) return p.budget ? [p.budget, 'Budget'] : [p.closed ? 'Not recorded' : 'Not set yet'];
-  if (p.outside) return [money(p.total), 'You pay them directly'];
+  if (p.payDirect) return [money(p.total), 'You pay them directly'];
   if (p.money.frozen) return [money(p.total), `${money(p.money.held)} frozen until it’s fixed`];
   if (p.stage === 'done') return [money(p.total), p.money.holdback ? `${money(p.money.holdback.amount)} still held, until ${p.money.holdback.until}` : 'Paid'];
   return [money(p.total), p.money.held ? `${p.money.held === p.total ? 'Held' : `${money(p.money.held)} held`}, not paid yet` : undefined];
@@ -78,9 +78,9 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
       </GlanceHead>
 
       {watch ? (
-        <GlanceCard title="Your Agent’s Update">
+        <GlanceCard title={p.outside ? 'Tracking Only' : 'Your Agent’s Update'}>
           <div className="hc-proj-agent hc-proj-agent--plain">
-            <Icon name="agent" size={24} />
+            <Icon name={p.outside ? 'information' : 'agent'} size={24} />
             <div>
               <p className="hc-medium-semibold">{watch.title}</p>
               <p className="hc-medium">{watch.body}</p>
@@ -110,7 +110,7 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
           <Fact label="Visit" value={p.visit?.when ?? 'Not booked'} sub={p.visit?.was ? `Was ${p.visit.was}` : /Done|On site/.test(p.visit?.status ?? '') ? undefined : p.visit?.status} />
           <Fact label="Price" value={price} sub={priceSub} />
           {(p.needBy || !p.closed) && <Fact label="Finish By" value={p.needBy ? shortDay(p.needBy) : <span className="hc-muted">Not set</span>} />}
-          {p.scope.length > 0 && p.phase >= 2 && <Fact label="Work" value={`${done} of ${p.scope.length} items done`} />}
+          {p.scope.length > 0 && p.phase >= 2 && !p.outside && !p.mine.doneDirect && <Fact label="Work" value={`${done} of ${p.scope.length} items done`} />}
           {p.warranty && <Fact label="Warranty" value={p.warranty.label} sub={`${coverEnded(p) ? 'Ended' : 'Until'} ${p.warranty.until}`} />}
           {p.description && p.description !== p.title && <Fact wide label="What It’s About" value={p.description} />}
         </dl>

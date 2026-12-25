@@ -3,7 +3,7 @@ import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { DatePicker } from '../../../components/DatePicker/DatePicker';
 import { Icon } from '../../../components/Icon/Icon';
-import { Input } from '../../../components/Input/Input';
+import { Input, RequiredMark } from '../../../components/Input/Input';
 import { Segments } from './_repeat-picker';
 import { addDays, ALERT_UNITS, alertText, dayLabel, STANDARD_ALERTS, TODAY, WEEKDAYS_SHORT, type AlertUnit, type TaskPriority } from './_tasks';
 import './_task-fields.css';
@@ -22,12 +22,13 @@ import './_task-fields.css';
  */
 
 /** `name`, `placeholder` and `missing`: its words on another form (Request Quotes) */
-export function TitleField({ value, onChange, error, name = 'What needs doing', placeholder = 'What needs doing?', missing = 'Say what needs doing.' }: { value: string; onChange: (v: string) => void; error?: string; name?: string; placeholder?: string; missing?: string }) {
+export function TitleField({ value, onChange, error, name = 'Task Name', placeholder = 'What needs doing?', missing = 'Say what needs doing.' }: { value: string; onChange: (v: string) => void; error?: string; name?: string; placeholder?: string; missing?: string }) {
   const id = useId();
   return (
     <div className="hc-task-title">
-      <label htmlFor={id} className="hc-visually-hidden">
+      <label htmlFor={id} className="hc-input__label">
         {name}
+        <RequiredMark />
       </label>
       <input
         id={id}
@@ -35,6 +36,7 @@ export function TitleField({ value, onChange, error, name = 'What needs doing', 
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        aria-required
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
         autoComplete="off"
@@ -146,7 +148,10 @@ export function DueChips({ value, onChange, helper, short, label = 'Due', needed
   const on = (id: string) => (id === 'pick' ? picking : id === 'someday' ? !picking && !value : !picking && matched?.id === id);
   return (
     <div className="hc-task-field">
-      <span className="hc-input__label">{label}</span>
+      <span className="hc-input__label">
+        {label}
+        {needed && <RequiredMark />}
+      </span>
       <ChipGroup role="radiogroup" aria-label={label} className="hc-task-chips">
         {quick.map((q) => (
           <Chip key={q.id} size="small" role="radio" aria-checked={on(q.id)} selected={on(q.id)} title={longDay(q.day)} onClick={() => pick(short && !needed && on(q.id) ? '' : q.day)}>
@@ -277,7 +282,7 @@ export function AlertChips({ value, onChange, hasDate, label = 'Alerts', keepOne
       {other && (
         <div id={`${id}-other`} className="hc-alert-other">
           <Input
-            label="How many"
+            label="How many" required
             inputMode="numeric"
             value={n}
             error={error}

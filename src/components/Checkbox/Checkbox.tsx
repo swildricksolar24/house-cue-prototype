@@ -1,4 +1,5 @@
 import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { RequiredMark } from '../Input/Input';
 import './Checkbox.css';
 
 export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> & {
@@ -10,6 +11,8 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' |
   indeterminate?: boolean;
   /** Error = 2px danger box; pair it with an error message nearby */
   error?: boolean;
+  /** Review change: must be ticked: a red asterisk after the label (Input's RequiredMark) and aria-required */
+  required?: boolean;
   className?: string;
 };
 
@@ -19,6 +22,7 @@ export function Checkbox({
   hideLabel = false,
   indeterminate = false,
   error = false,
+  required = false,
   className,
   disabled,
   ...props
@@ -48,11 +52,17 @@ export function Checkbox({
         type="checkbox"
         className="hc-checkbox__input"
         disabled={disabled}
+        aria-required={required || undefined}
         aria-invalid={error || undefined}
         aria-checked={indeterminate ? 'mixed' : undefined}
       />
       <span className="hc-checkbox__box" aria-hidden />
-      {label != null && <span className={hideLabel ? 'hc-checkbox__label hc-checkbox__label--hidden' : 'hc-checkbox__label'}>{label}</span>}
+      {label != null && (
+        <span className={hideLabel ? 'hc-checkbox__label hc-checkbox__label--hidden' : 'hc-checkbox__label'}>
+          {label}
+          {required && <RequiredMark />}
+        </span>
+      )}
     </label>
   );
 }

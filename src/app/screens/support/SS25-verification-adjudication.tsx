@@ -226,7 +226,7 @@ export default function VerificationAdjudication(_: ScreenProps) {
               ))}
             </div>
             <RadioList
-              legend="Decision"
+              legend="Decision" required
               name="ss25-decision"
               value={decision}
               onChange={setDecision}

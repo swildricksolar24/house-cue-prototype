@@ -217,7 +217,7 @@ function JobCompletion(_: ScreenProps) {
   const partialCard = partial && submitted === null && (
     <ProCard title="Partial completion">
       <Input
-        label="Reason"
+        label="Reason" required
         placeholder={`e.g. ${PARTIAL_REASON}`}
         value={partialReason}
         onValueChange={setPartialReason}

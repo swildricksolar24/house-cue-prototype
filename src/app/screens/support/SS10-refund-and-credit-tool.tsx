@@ -167,10 +167,10 @@ export default function RefundAndCreditTool(_: ScreenProps) {
         <Card gap={4}>
           <h2 className="hc-large-bold">New request</h2>
           <div className="hc-support__grid2">
-            <Select label="Type" value={form.type} onValueChange={(v) => setForm({ ...form, type: v })} options={TYPES.map((v) => ({ value: v, label: v }))} />
-            <Select label="Ticket" value={form.for} onValueChange={(v) => setForm({ ...form, for: v })} options={FOR.map((v) => ({ value: v, label: v }))} />
-            <Input label="Amount" value={form.amount} onValueChange={(v) => setForm({ ...form, amount: v })} helper={`Seniors approve up to $${SENIOR_LIMIT}; finance above`} />
-            <Input label="Reason" value={form.reason} onValueChange={(v) => setForm({ ...form, reason: v })} />
+            <Select label="Type" required value={form.type} onValueChange={(v) => setForm({ ...form, type: v })} options={TYPES.map((v) => ({ value: v, label: v }))} />
+            <Select label="Ticket" required value={form.for} onValueChange={(v) => setForm({ ...form, for: v })} options={FOR.map((v) => ({ value: v, label: v }))} />
+            <Input label="Amount" required value={form.amount} onValueChange={(v) => setForm({ ...form, amount: v })} helper={`Seniors approve up to $${SENIOR_LIMIT}; finance above`} />
+            <Input label="Reason" required value={form.reason} onValueChange={(v) => setForm({ ...form, reason: v })} />
           </div>
           <div className="hc-support-actions">
             <Button

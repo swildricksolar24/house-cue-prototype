@@ -138,7 +138,7 @@ export default function ReviewAProofSpec(_: ScreenProps) {
             {isSuggesting ? (
               <>
                 <Input
-                  label="Your suggestion"
+                  label="Your suggestion" required
                   type="multiline"
                   rows={3}
                   placeholder={example ? `e.g. ${example}` : undefined}

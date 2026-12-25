@@ -213,7 +213,7 @@ export default function CustomerScoreParameters(_: ScreenProps) {
           {PARAM_ROWS.map((r) =>
             editingRow?.id === r.id ? (
               <div key={r.id} className="hc-ad38-edit">
-                <Input label={r.label} type="multiline" rows={2} value={editingRow.value} onValueChange={(value) => setEditingRow({ id: r.id, value })} />
+                <Input label={r.label} required type="multiline" rows={2} value={editingRow.value} onValueChange={(value) => setEditingRow({ id: r.id, value })} />
                 <div className="hc-support-actions hc-ad38-edit__actions">
                   <Button size="small" variant="secondary" onClick={() => setEditingRow(null)}>
                     Cancel
@@ -325,7 +325,7 @@ export default function CustomerScoreParameters(_: ScreenProps) {
               <p className="hc-small hc-muted">Change a parameter above to preview how many homeowners move.</p>
             )}
             {changed.length > 0 && <p className="hc-medium">Changing: {changed.join(' · ')}</p>}
-            <Input label="Reason for change (required)" placeholder="e.g. Beta data: payment penalty too harsh" value={reason} onValueChange={setReason} />
+            <Input label="Reason for change" required placeholder="e.g. Beta data: payment penalty too harsh" value={reason} onValueChange={setReason} />
             <DetailRow label="Effective date" value={`${EFFECTIVE} · open requests keep the score already shown`} />
             <div className="hc-support-actions">
               <Button disabled={!changed.length || !reason.trim() || !!editingRow} onClick={saveVersion}>
@@ -438,17 +438,17 @@ function CorrectionForm({
     <div className="hc-ad38-correct">
       <h3 className="hc-medium-semibold">Correct an input</h3>
       <div className="hc-support__grid2">
-        <Input label="Homeowner" placeholder="e.g. H-1093" value={value.homeowner} onValueChange={(homeowner) => onChange({ ...value, homeowner })} />
-        <Input label="Job" placeholder="e.g. J-4418" value={value.job} onValueChange={(job) => onChange({ ...value, job })} />
+        <Input label="Homeowner" required placeholder="e.g. H-1093" value={value.homeowner} onValueChange={(homeowner) => onChange({ ...value, homeowner })} />
+        <Input label="Job" required placeholder="e.g. J-4418" value={value.job} onValueChange={(job) => onChange({ ...value, job })} />
         <Select
-          label="Input"
+          label="Input" required
           placeholder="Choose an input"
           options={INPUTS.map((i) => ({ value: i.value, label: i.label }))}
           value={value.input}
           onValueChange={(input) => onChange({ ...value, input })}
         />
         <Select
-          label="Correction"
+          label="Correction" required
           placeholder="Void or restore"
           options={[
             { value: 'void', label: 'Void the input' },
@@ -459,7 +459,7 @@ function CorrectionForm({
         />
       </div>
       <Input
-        label="Reason (required)"
+        label="Reason" required
         type="multiline"
         placeholder="e.g. SW25 escalation #T-2291"
         helper="The score is recomputed at once and both steps are logged."

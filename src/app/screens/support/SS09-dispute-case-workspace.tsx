@@ -225,7 +225,7 @@ function CaseView({ c }: { c: DisputeCase }) {
             </Banner>
           )}
           <RadioList
-            legend="Your recommendation"
+            legend="Your recommendation" required
             name="ss09-rec"
             value={sent ? (sent.split('|')[0] as Rec) : rec}
             onChange={setRec}
@@ -237,7 +237,7 @@ function CaseView({ c }: { c: DisputeCase }) {
             ]}
           />
           <Input
-            label="Reasoning"
+            label="Reasoning" required
             type="multiline"
             placeholder="Both photos show the same blockage point…"
             value={sent ? sent.split('|')[1] : reasoning}
