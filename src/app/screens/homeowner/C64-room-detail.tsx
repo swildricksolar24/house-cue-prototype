@@ -99,7 +99,11 @@ export default function RoomDetail(_: ScreenProps) {
   const [addingTask, setAddingTask] = useState(false);
   const { tasks: allTasks } = useTasks();
   const itemNames = items.map((i) => i.name.toLowerCase());
-  const ownTasks = allTasks.filter((t) => t.type !== 'Upkeep' && !t.off && !!t.system && itemNames.includes(t.system.toLowerCase()));
+  // Review change (rooms): and any task linked to the room itself (its Linked To)
+  const ownTasks = allTasks.filter((t) => {
+    const ours = !!t.system && itemNames.includes(t.system.toLowerCase());
+    return !t.off && ((t.type !== 'Upkeep' && ours) || (!ours && t.links.some((l) => l.kind === 'Room' && l.id === room?.id)));
+  });
   const done = room ? roomHistory(items) : [];
   const name = room?.name ?? 'Room';
   const history = room ? loadRoomHistory(fresh, room.id) : [];
@@ -397,11 +401,11 @@ export default function RoomDetail(_: ScreenProps) {
       icon: <Icon name={t.type === 'Reminder' ? 'notification' : t.type === 'Follow-up' ? 'chat' : 'tasks'} size={24} />,
       title: t.title,
       sub: TASK_WORD[t.type],
-      cells: [t.system, when],
-      mobileSub: [t.system, when].join(' · '),
+      cells: [t.system || name, when],
+      mobileSub: [t.system || name, when].join(' · '),
       status: t.status,
       pill: <StatusPill label={t.status} tone={t.tone} />,
-      onClick: () => setRecord({ view: { kind: 'task', title: t.title, when, tag: t.status, for: t.system, taskId: t.id } }),
+      onClick: () => setRecord({ view: { kind: 'task', title: t.title, when, tag: t.status, for: t.system || name, taskId: t.id } }),
     };
   });
   const projectCount = upcoming.filter((u) => u.kind === 'project').length;
@@ -531,11 +535,12 @@ export default function RoomDetail(_: ScreenProps) {
     />
   );
   const undoRow = <UndoRow note={note} top={top} onUndo={undo} />;
-  // Review change: Add Task from the Upcoming tab (the Tasks page's pop-up); the new task shows on Upcoming when it's for
-  // one of the room's appliances, and on Tasks either way
+  // Review change: Add Task from the Upcoming tab (the Tasks page's pop-up); it starts linked to the room, and shows on
+  // Upcoming while it's linked to it or one of its appliances, and on Tasks either way
   const taskDialog = addingTask && (
     <AddTaskDialog
       fresh={fresh}
+      room={room?.id}
       onSaved={(_, title) => {
         setAddingTask(false);
         setNote(`${title} added to Tasks`);

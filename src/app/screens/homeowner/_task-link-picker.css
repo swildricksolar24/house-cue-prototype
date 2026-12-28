@@ -26,6 +26,9 @@
 .hc-tlink-picker__n { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: 0.7; }
 .hc-tlink-picker__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); padding-top: var(--hc-space-2); border-top: var(--hc-hairline); }
 
+/* under a link's title: an appliance's room, then its model */
+.hc-tlink-detail__place { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; color: var(--hc-text); }
+
 /* the links made: as the task page's Links card */
 .hc-tlinks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-self: stretch; }
 .hc-tlinks__row { display: flex; align-items: flex-start; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }

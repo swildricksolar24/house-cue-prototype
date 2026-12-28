@@ -22,7 +22,7 @@ import { CalendarView } from './_month-calendar';
 import { glanceNav } from './_glance';
 import { AddTaskDialog, TaskTile } from './_task-dialogs';
 import { TaskFlyout } from './_task-flyout';
-import { completeTask, dayLabel, dueSoonText, linkType, stepsProgress, typeLabel, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
+import { completeTask, dayLabel, dueSoonText, linkPlace, linkType, stepsProgress, typeLabel, PRIORITY_RANK, repeatLabel, shownDue, SOURCE_ICON, SOURCE_SHORT, toDate, TODAY, useTasks, type Task } from './_tasks';
 import { PriorityMark } from './_task-fields';
 import { dateRanges } from '../../dateRanges';
 import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
@@ -288,7 +288,7 @@ function TasksScreen(_: ScreenProps) {
         return l ? (
           <span className="hc-c11-linked" title={l.title}>
             <span>{linkType(l)}</span>
-            {l.ref && <span className="hc-small hc-muted">{l.ref}</span>}
+            {(l.ref || l.kind === 'Room') && <span className="hc-small hc-muted">{l.ref ?? l.title}</span>}
           </span>
         ) : (
           <span className="hc-muted">—</span>
@@ -378,7 +378,7 @@ function TasksScreen(_: ScreenProps) {
       rowKey={(t) => t.id}
       onRowClick={open}
       onShownChange={setFound}
-      searchText={(t) => `${kidsOf(t).map((k) => `${k.ref} ${k.title}`).join(' ')} ${t.ref} ${t.system} ${typeLabel(t.type)} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
+      searchText={(t) => `${kidsOf(t).map((k) => `${k.ref} ${k.title}`).join(' ')} ${t.ref} ${t.system} ${typeLabel(t.type)} ${t.links.map((l) => `${linkType(l)} ${l.ref ?? ''} ${l.title} ${linkPlace(l) ?? ''} ${l.detail ?? ''}`).join(' ')} ${dueText(t)}`}
       wrapClassName="hc-c40-table-wrap"
       tableClassName="hc-c40-table hc-c40-table--tenant hc-c40-table--when-in-job hc-c11-plan-table"
       columns={columns}

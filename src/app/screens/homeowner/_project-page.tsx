@@ -42,6 +42,7 @@ import {
   ActionsCard,
   Field,
   initials,
+  linksShown,
   messagePro,
   NextCard,
   projectPath,
@@ -1024,7 +1025,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <EditProjectDialog
             id={p.id}
             fresh={fresh}
-            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, description: p.description, homeTimes: (edit?.homeTimes !== undefined ? edit.homeTimes : getOwnerJob(p.id)?.homeTimes) ?? undefined, extras: edit?.extras ?? p.extras ?? '' }}
+            start={{ title: p.title, category: p.category, priority: p.priority, needBy: p.needBy ?? '', room: p.room === '—' ? '' : p.room, links: linksShown(p), description: p.description, homeTimes: (edit?.homeTimes !== undefined ? edit.homeTimes : getOwnerJob(p.id)?.homeTimes) ?? undefined, extras: edit?.extras ?? p.extras ?? '' }}
             price={p.added ? { value: p.price ? String(p.price) : '', onChange: (n) => updateOwnerJob(p.id, { price: n }) } : undefined}
             onDone={(m) => {
               close();

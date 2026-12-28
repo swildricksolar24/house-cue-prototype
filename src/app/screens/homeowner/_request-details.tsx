@@ -8,11 +8,12 @@ import { getOwnerJob } from '../../prototype/ownerJobs';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { ageText, type Project } from './_project-data';
 import type { ProjectEdit } from './_project-edits';
-import { Field, quoteAppliance } from './_project-parts';
+import { Field, linksShown } from './_project-parts';
 import { windowText } from './_quote-choices';
 import { shortDay } from './_request-changes';
 import { readExtras } from './_task-attachments';
 import { PriorityMark } from './_task-fields';
+import { linkLine } from './_tasks';
 
 /**
  * Review change (quote page, Details; also Details in the Quotes list's flyout, _quote-flyout.tsx): Your Request, with everything Request Quotes asks, in the form's own order and
@@ -42,7 +43,7 @@ export function RequestDetails({ p, edit, mobile, vendors, expires, onEdit }: Pr
   const media = p.photos.filter((ph) => ph.phase === 'Reported');
   const sound = edit?.request?.photos ? edit.request.sound : job?.sound;
   const window = edit?.request?.quoteWindow !== undefined ? edit.request : job;
-  const appliance = !p.links.length && quoteAppliance(p);
+  const links = linksShown(p);
   const age = ageText(p.reported);
   const count = Math.max(p.quotes.length, p.quotesAsked);
   const section = (title: string, children: ReactNode) => (
@@ -101,16 +102,16 @@ export function RequestDetails({ p, edit, mobile, vendors, expires, onEdit }: Pr
             wide
             label="Linked To"
             value={
-              p.links.length ? (
+              links.length ? (
                 <span className="hc-rq-links">
-                  {p.links.map((l) => (
+                  {links.map((l) => (
                     <Button key={`${l.kind}:${l.id}`} variant="link" onClick={() => navigate(l.to)}>
-                      {[l.ref, l.title].filter(Boolean).join(' · ')}
+                      {linkLine(l)}
                     </Button>
                   ))}
                 </span>
               ) : (
-                appliance || <None>Nothing linked</None>
+                <None>Nothing linked</None>
               )
             }
           />

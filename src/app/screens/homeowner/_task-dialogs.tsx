@@ -18,7 +18,6 @@ import {
   editTask,
   iconForSystem,
   linkKey,
-  linkLabel,
   linkTask,
   money,
   unlinkTask,
@@ -46,7 +45,6 @@ import {
   type FollowWho,
   type ReminderAbout,
   type WaitingOn,
-  type LinkKind,
   type TaskLink,
   type Task,
   type TaskAttachment,
@@ -58,11 +56,12 @@ import { readRepeat, repeatValue, RepeatPicker } from './_repeat-picker';
 import { AlertChips, ChoiceChips, DueChips, MultiChips, PriorityButtons, PriorityMark, readAlerts, TitleField, TypeButtons } from './_task-fields';
 import { Input } from '../../../components/Input/Input';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
-import { LINK_KINDS, LinkPicker, LinkRows } from './_task-link-picker';
+import { LinksField, linksOf } from './_job-fields';
+import { linkChoices } from './_task-link-picker';
 
 /**
  * Review change: the Tasks pop-ups (docs/tasks-and-projects.md): Add task (on Tasks), and on a task's page Snooze, Skip
- * this time, Change schedule, Turn off and Link to…. All use the shared FormDialog (web: a centred dialog; phone: a
+ * this time, Change schedule and Turn off (linking is Linked To, on the page). All use the shared FormDialog (web: a centred dialog; phone: a
  * bottom sheet). Also the task's icon tile, used by the lists and the Calendar. Not a screen.
  */
 
@@ -165,9 +164,10 @@ const { isOpen, Block: DetailBlock } = details;
 const projectNeeded = (v: Record<string, string>) => v.type === 'Follow-up';
 /** "Water heater replacement" → "water heater replacement" (an acronym like "HVAC care" keeps its capitals) */
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+/** The shared Linked To field (_job-fields.tsx), which also fills in a reminder's day and a follow-up's details */
 function TaskLinksField({ value, onChange, options, error, values, setValue }: { value: string; onChange: (v: string) => void; options: TaskLink[]; error?: string; values: Record<string, string>; setValue?: (k: string, v: string) => void }) {
   const keys = readLinks(value);
-  const chosen = keys.map((k) => options.find((o) => linkKey(o) === k)).filter((l): l is TaskLink => !!l);
+  const chosen = linksOf(value, options);
   const set = (next: string[]) => {
     onChange(writeLinks(next));
     if (!setValue) return;
@@ -191,15 +191,7 @@ function TaskLinksField({ value, onChange, options, error, values, setValue }: {
   };
   const filled = filledNote(values);
   return (
-    <div className="hc-task-links">
-      <LinkPicker
-        inline
-        title={<span className="hc-input__label">Links{chosen.length > 0 && ` (${chosen.length})`}</span>}
-        options={options}
-        chosen={keys}
-        onToggle={(l, on) => set(on ? [...keys, linkKey(l)] : keys.filter((k) => k !== linkKey(l)))}
-      />
-      <LinkRows links={chosen} onRemove={(l) => set(keys.filter((k) => k !== linkKey(l)))} />
+    <LinksField value={value} onChange={(v) => set(readLinks(v))} options={options} words={`${values.title ?? ''} ${readExtras(values.extras).notes}`}>
       {filled && chosen.some((l) => l.kind === 'Quote' || l.kind === 'Project') && (
         <p className="hc-small hc-task-filled">
           <Icon name="sparkle" size={16} />
@@ -211,7 +203,7 @@ function TaskLinksField({ value, onChange, options, error, values, setValue }: {
           {error}
         </p>
       )}
-    </div>
+    </LinksField>
   );
 }
 /** The details a task already uses start open */
@@ -242,7 +234,7 @@ const TASK_SECTIONS = [
         ? 'The quote or project you’re following up on. Linking it fills in the rest.'
         : v.type === 'Reminder'
           ? 'A policy, warranty or rebate. Its end date becomes the reminder’s day.'
-          : 'An appliance, quote, project, plan or document. It shows on both.',
+          : 'An appliance, room, quote, project or document. It shows on both.',
   },
   { id: 'follow', title: 'The Follow-up', hint: 'What you need from the pro, and how to get it.' },
   { id: 'reminder', title: 'The Reminder', hint: 'What it’s about.' },
@@ -539,12 +531,6 @@ const readRemindBy = (v: Record<string, string>) => (v.type === 'Reminder' || v.
 
 /* ---------- Add task (Tasks page) ---------- */
 
-/** What a task can be linked to from Links (its appliance has its own field) */
-const linkChoices = (all: Record<LinkKind, TaskLink[]>, already: TaskLink[] = []) => {
-  const list = LINK_KINDS.flatMap((k) => all[k]);
-  return [...already.filter((l) => !list.some((x) => linkKey(x) === linkKey(l))), ...list];
-};
-
 const TYPES: Record<string, TaskType> = { Task: 'Your task', Reminder: 'Reminder', 'Follow-up': 'Follow-up' };
 /** "$1,840" / "95.50" → 1840 / 95.5; '' → undefined; anything else → null */
 function readAmount(v: string): number | undefined | null {
@@ -582,11 +568,11 @@ export const AGENT_VERB: Record<FollowBy, string> = { Text: 'texts', Call: 'call
 /** Review change: `system` starts Appliance or System on that appliance (Add Task on an appliance's Upcoming tab).
  *  Review change (subtasks): `parent` makes it Add Subtask, the same form, starting with the parent's appliance, property,
  *  priority and date. `project` makes it Convert to Task (_convert-project.tsx), filled in from the project and linked to it */
-export type FromProject = { title: string; due: string; priority: TaskPriority; notes: string; attachments: TaskAttachment[]; link: TaskLink; /** What happens to the pro's visit */ note: string };
-export function AddTaskDialog({ fresh, system, parent, project, onSaved, onCancel }: { fresh: boolean; system?: string; parent?: Task; project?: FromProject; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
+export type FromProject = { title: string; due: string; priority: TaskPriority; notes: string; attachments: TaskAttachment[]; link: TaskLink; /** What the project was linked to, which comes along */ links: TaskLink[]; /** What happens to the pro's visit */ note: string };
+export function AddTaskDialog({ fresh, system, room, parent, project, onSaved, onCancel }: { fresh: boolean; system?: string; /** Add Task on a room's page starts linked to that room (its id) */ room?: string; parent?: Task; project?: FromProject; onSaved: (id: string, title: string) => void; onCancel: () => void }) {
   const forSystem = system ?? parent?.system;
   const linkables = useLinkables(parent?.id);
-  const linkOptions = linkChoices(linkables, project && [project.link]);
+  const linkOptions = linkChoices(linkables, project && [project.link, ...project.links]);
   const typeHelp = useExplainer('field-task-type');
   const priorityHelp = useExplainer('field-task-priority');
   const dueHelp = useExplainer('field-due');
@@ -596,7 +582,7 @@ export function AddTaskDialog({ fresh, system, parent, project, onSaved, onCance
   // Review change (simpler Add Task): the name and when, then details as you need them (taskFields); on an appliance's
   // Upcoming tab that appliance starts in Links
   const forLink = forSystem ? linkOptions.find((l) => l.kind === 'Appliance' && l.title.toLowerCase() === forSystem.toLowerCase()) : undefined;
-  const linked = [forLink, project?.link].filter((l): l is TaskLink => !!l);
+  const linked = [forLink, linkOptions.find((l) => l.kind === 'Room' && l.id === room), project?.link, ...(project?.links ?? [])].filter((l, i, all): l is TaskLink => !!l && all.findIndex((x) => x && linkKey(x) === linkKey(l)) === i);
   const start = { title: project?.title ?? '', type: 'Task', links: linked.length ? writeLinks(linked.map(linkKey)) : '', due: (parent && shownDue(parent)) || project?.due || '', remind: '1d', remindBy: 'In the App', priority: parent?.priority ?? project?.priority ?? 'Normal', priorityPicked: project ? '1' : '', extras: project ? JSON.stringify({ notes: project.notes, attachments: project.attachments }) : '', repeat: repeatValue(null), waitingOn: '', waitingOther: '', followBy: 'Portal message', followWho: 'Me', about: '', aboutOther: '', alerts: '1w,0d', amount: '', dueFrom: '', property: parent?.property ?? home, who: 'Me', steps: '' };
   return (
     <FormDialog
@@ -786,7 +772,7 @@ export function CostDialog({ task, onSave, onCancel }: { task: Task; onSave: (co
   );
 }
 
-export type TaskDialogKind = 'snooze' | 'skip' | 'schedule' | 'off' | 'link';
+export type TaskDialogKind = 'snooze' | 'skip' | 'schedule' | 'off';
 
 export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: TaskDialogKind; task: Task; fresh: boolean; onDone: (message: string) => void; onCancel: () => void }) {
   const dueHelp = useExplainer('field-due');
@@ -825,37 +811,35 @@ export function TaskDialog({ kind, task, fresh, onDone, onCancel }: { kind: Task
         onCancel={onCancel}
       />
     );
-  if (kind === 'off')
-    return task.off ? (
-      <FormDialog
-        title="Turn On This Task?"
-        description="It goes back on your list with its schedule."
-        fields={[]}
-        values={{}}
-        submitLabel="Turn On"
-        onSave={() => {
-          setTaskOff(fresh, task, false);
-          onDone('Turned on. It’s back on your list.');
-        }}
-        onCancel={onCancel}
-      />
-    ) : (
-      <FormDialog
-        title="Turn Off This Task?"
-        description={`It stops ${task.repeat ? 'repeating' : 'reminding you'} and shows as Turned off at the end of your list. Its history stays, and you can turn it back on.`}
-        fields={[]}
-        values={{}}
-        submitLabel="Turn Off"
-        submitVariant="destructive"
-        after={safetyNote(task)}
-        onSave={() => {
-          setTaskOff(fresh, task, true);
-          onDone('Turned off.');
-        }}
-        onCancel={onCancel}
-      />
-    );
-  return <LinkDialog task={task} fresh={fresh} onDone={onDone} onCancel={onCancel} />;
+  return task.off ? (
+    <FormDialog
+      title="Turn On This Task?"
+      description="It goes back on your list with its schedule."
+      fields={[]}
+      values={{}}
+      submitLabel="Turn On"
+      onSave={() => {
+        setTaskOff(fresh, task, false);
+        onDone('Turned on. It’s back on your list.');
+      }}
+      onCancel={onCancel}
+    />
+  ) : (
+    <FormDialog
+      title="Turn Off This Task?"
+      description={`It stops ${task.repeat ? 'repeating' : 'reminding you'} and shows as Turned off at the end of your list. Its history stays, and you can turn it back on.`}
+      fields={[]}
+      values={{}}
+      submitLabel="Turn Off"
+      submitVariant="destructive"
+      after={safetyNote(task)}
+      onSave={() => {
+        setTaskOff(fresh, task, true);
+        onDone('Turned off.');
+      }}
+      onCancel={onCancel}
+    />
+  );
 }
 
 const SNOOZE: Record<string, number> = { '3 days': 3, '1 week': 7, '2 weeks': 14, '1 month': 30 };
@@ -882,44 +866,6 @@ function SnoozeDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: bo
         const days = SNOOZE[v.for] ?? Number(v.days);
         const until = snoozeTask(fresh, task, days);
         onDone(`Snoozed to ${dayLabel(until, true)}.`);
-      }}
-      onCancel={onCancel}
-    />
-  );
-}
-
-const KIND_ORDER: LinkKind[] = ['Quote', 'Project', 'Service plan', 'Appliance', 'Document', 'Budget item', 'Task'];
-function LinkDialog({ task, fresh, onDone, onCancel }: { task: Task; fresh: boolean; onDone: (m: string) => void; onCancel: () => void }) {
-  const linkables = useLinkables(task.id);
-  const linked = new Set(task.links.map(linkKey));
-  const open = Object.fromEntries(KIND_ORDER.map((k) => [k, linkables[k].filter((l) => !linked.has(linkKey(l)))])) as Record<LinkKind, typeof linkables.Project>;
-  const kinds = KIND_ORDER.filter((k) => open[k].length);
-  const fieldKey = (k: LinkKind) => `item-${k.replace(' ', '-')}`;
-  return (
-    <FormDialog
-      title="Link To…"
-      description="Link this task to a quote, project, service plan, appliance, document or budget item. It shows on both."
-      width="wide"
-      fields={[
-        { key: 'kind', label: 'What Kind', field: { kind: 'select', options: kinds } },
-        ...kinds.map(
-          (k): FormDialogField => ({
-            key: fieldKey(k),
-            label: k,
-            field: { kind: 'select', options: open[k].map(linkLabel) },
-            showIf: (v) => v.kind === k,
-          }),
-        ),
-      ]}
-      values={{ kind: kinds[0] ?? '' }}
-      submitLabel="Link"
-      onSave={(v) => {
-        const k = v.kind as LinkKind;
-        const link = open[k]?.find((l) => linkLabel(l) === v[fieldKey(k)]);
-        if (link) {
-          linkTask(fresh, task.id, link, task.title);
-          onDone(`Linked to ${linkLabel(link)}.`);
-        } else onCancel();
       }}
       onCancel={onCancel}
     />

@@ -12,13 +12,14 @@ import { ensureQuoteConvo, PARTIES, registerParty } from '../../messages/store';
 import { vendorId } from '../../questions/store';
 import { propertyAddressNow } from '../../prototype/homeNickname';
 import { screenPath } from '../../prototype/journeys';
+import { isNewUser } from '../../prototype/newUser';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { homeTab, propertiesPath } from './_home-links';
 import { proDetails, projectMoney as money, type HistoryEvent, type Project, type ProjectQuote } from './_project-data';
 import type { ProjectEdit } from './_project-edits';
 import { readExtras } from './_task-attachments';
 import { PriorityMark } from './_task-fields';
-import { dayLabel } from './_tasks';
+import { applianceLink, dayLabel, linkLine, linkPlace } from './_tasks';
 import './_project-page.css';
 import './_request-quotes.css';
 
@@ -94,8 +95,18 @@ export function withEdit(raw: Project, edit?: ProjectEdit): Project {
 
 /* ---------------- Small helpers ---------------- */
 
-/** The appliance a quote is about ('' when it's only a room: quotes don't show rooms) */
-export const quoteAppliance = (p: Project) => homeItemsFor(false).find((i) => i.name === p.room)?.name ?? '';
+/** The appliance a sample quote or project is about, from where it is: "Kitchen · disposal" is the Garbage Disposal, "Bedroom ·
+ *  AC" the AC / Heat Pump ('' when it's only a room) */
+export const quoteAppliance = (p: Pick<Project, 'room'>) => {
+  const places = p.room.split(' · ').map((x) => x.trim().toLowerCase()).filter((x) => x && x !== '—');
+  const items = homeItemsFor(isNewUser('homeowner'));
+  return (items.find((i) => places.includes(i.name.toLowerCase())) ?? items.find((i) => places.some((x) => i.name.toLowerCase().split(' / ').some((n) => n === x || n.endsWith(` ${x}`)))))?.name ?? '';
+};
+/** Review change (rooms): what it's linked to; a sample with no links of its own is linked to that appliance */
+export const linksShown = (p: Pick<Project, 'room' | 'links'>): Project['links'] => {
+  const about = p.links.length ? undefined : applianceLink(quoteAppliance(p), isNewUser('homeowner'));
+  return about ? [about] : p.links;
+};
 
 export const initials = (name: string) =>
   name
@@ -328,6 +339,10 @@ export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: 
   const navigate = useNavigate();
   const mine = readExtras(extras ?? p.extras);
   const reported = p.photos.filter((ph) => ph.phase === 'Reported');
+  const links = linksShown(p);
+  // Where it is, unless its links already say it (the appliance, and the room it's in)
+  const said = links.flatMap((l) => [l.title, linkPlace(l)]);
+  const where = p.room !== '—' && !p.room.split(' · ').every((x) => said.includes(x)) && p.room;
   return (
     <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-about">
       <div className="hc-proj-card-head">
@@ -340,8 +355,7 @@ export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: 
       </div>
       <dl className="hc-proj-fields">
         <Field label="What’s wrong or wanted" value={p.description} wide />
-        {/* A request of yours says what it's linked to instead */}
-        {(!p.links.length || p.added) && p.room !== '—' && !p.links.some((l) => l.title === p.room) && <Field label="Where" value={p.room} />}
+        {where && <Field label="Where" value={where} />}
         <Field label="Kind of work" value={p.category} />
         <Field
           label="Priority"
@@ -373,15 +387,15 @@ export function AboutCard({ p, title, explainer, number, extras, mobile }: { p: 
             }
           />
         )}
-        {p.links.length > 0 && (
+        {links.length > 0 && (
           <Field
             wide
             label="Linked To"
             value={
               <span className="hc-rq-links">
-                {p.links.map((l) => (
+                {links.map((l) => (
                   <Button key={`${l.kind}:${l.id}`} variant="link" onClick={() => navigate(l.to)}>
-                    {[l.ref, l.title].filter(Boolean).join(' · ')}
+                    {linkLine(l)}
                   </Button>
                 ))}
               </span>

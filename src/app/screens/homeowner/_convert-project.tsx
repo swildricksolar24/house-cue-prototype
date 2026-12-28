@@ -1,7 +1,7 @@
 import { screenPath } from '../../prototype/journeys';
 import { getOwnerJob } from '../../prototype/ownerJobs';
 import { FormDialog } from '../../shells/EditDialog';
-import { homeItemsFor } from './_items';
+import { quoteAppliance } from './_project-parts';
 import type { Project } from './_project-data';
 import { setProjectState, withLog, withUpdate } from './_project-state';
 import { readExtras } from './_task-attachments';
@@ -46,9 +46,7 @@ export function ConvertProjectDialog({ p, fresh, onDone, onCancel }: { p: Projec
         onCancel={onCancel}
       />
     );
-  // "Kitchen · disposal" is about the Garbage Disposal, "Bedroom · AC" the AC / Heat Pump
-  const places = p.room.split(' · ').map((x) => x.trim().toLowerCase()).filter((x) => x && x !== '—');
-  const system = homeItemsFor(fresh).find((i) => places.some((x) => i.name.toLowerCase().split(' / ').some((n) => n === x || n.endsWith(` ${x}`))))?.name;
+  const system = quoteAppliance(p) || undefined;
   const extras = readExtras(p.extras);
   const link: TaskLink = { kind: 'Project', id: p.id, ref: p.ref, title: p.title, detail: [p.pro?.name, 'Cancelled'].filter(Boolean).join(' · '), to: `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(p.id)}&from=jobs` };
   return (
@@ -62,6 +60,7 @@ export function ConvertProjectDialog({ p, fresh, onDone, onCancel }: { p: Projec
         notes: [p.description !== p.title && p.description, extras.notes].filter(Boolean).join('\n\n'),
         attachments: extras.attachments,
         link,
+        links: p.links,
         note: ending(p),
       }}
       onSaved={close}

@@ -4,7 +4,7 @@ import { getOwnerJobs } from '../../prototype/ownerJobs';
 import { AddProjectDialog, type FromTask } from './_add-project-dialog';
 import { homeItemsFor } from './_items';
 import { ownerJobHref } from './_owner-jobs';
-import { linkLabel, taskSteps, type Task } from './_tasks';
+import { taskSteps, type Task } from './_tasks';
 
 /**
  * Review change: a task becomes work for a vendor, from its page (C12) or its flyout (_task-flyout.tsx): Request Quotes
@@ -16,10 +16,9 @@ const startedDraft = (id: string) => getOwnerJobs().find((j) => j.task === id &&
 function jobFromTask(t: Task, fresh: boolean, carry: string): FromTask['job'] {
   const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === (t.system || '').toLowerCase());
   const steps = taskSteps(fresh, t.id);
-  // Every link but the task's own appliance
-  const others = t.links.filter((l) => !(l.kind === 'Appliance' && !!t.system && l.title.toLowerCase() === t.system.toLowerCase()));
-  const description = [steps.length > 0 && `Steps:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`, t.notes, others.length > 0 && `Linked: ${others.map(linkLabel).join('; ')}`].filter(Boolean).join('\n\n');
-  return { title: t.title, item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: t.id, base: `task=${t.id}${carry}`, needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft' };
+  const description = [steps.length > 0 && `Steps:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`, t.notes].filter(Boolean).join('\n\n');
+  // Review change (rooms): what the task is linked to is what the project is linked to (not a quote it asked for before)
+  return { title: t.title, links: t.links.filter((l) => l.kind !== 'Quote'), item: t.system, icon: t.icon, description, room: item?.where ?? '', roomItem: item?.id ?? '', task: t.id, base: `task=${t.id}${carry}`, needBy: t.due ?? '', home: [], urgency: 0, quoteWindow: 0, stage: 'draft' };
 }
 
 /** Opens Request Quotes filled in from the task; a draft already started for it opens again */

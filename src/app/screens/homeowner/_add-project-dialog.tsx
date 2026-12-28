@@ -4,20 +4,20 @@ import { Button } from '../../../components/Button/Button';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Input } from '../../../components/Input/Input';
 import { Icon } from '../../../components/Icon/Icon';
-import { itemPlaces } from '../../data/sample';
 import { plural } from '../../format';
 import { useNewUser } from '../../prototype/newUser';
 import { saveOwnerJob, type OwnerJob } from '../../prototype/ownerJobs';
 import { keepTyped } from '../../prototype/requestQuotes';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
 import { ListPicker, makeDetails } from './_form-details';
-import { hasMedia, jobMediaOf, keepMedia, KindChips, kindsIn, LINKS, LinksField, linksOf, MediaField, readList, readMedia, suggestKind } from './_job-fields';
+import { hasMedia, jobMediaOf, keepMedia, KindChips, kindsIn, LinksField, linksOf, MediaField, readList, readMedia, suggestKind } from './_job-fields';
 import { categoryOf, knownVendors, vendorOptions } from './_known-vendors';
 import { contactFields, sendInvite, TRACKING_NOTE } from './_project-outside';
 import { saveProjectEdit, type ProjectEdit } from './_project-edits';
 import { readTop, WhatMatters } from './_quote-choices';
 import { NotesAndAttachments } from './_task-attachments';
 import { ChoiceChips, DueChips, PriorityButtons, TitleField } from './_task-fields';
+import { linkChoices } from './_task-link-picker';
 import { writeLinks } from './_task-smart';
 import { dayLabel, iconForSystem, linkKey, useLinkables, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
 import { OTHER_KIND } from './_work-kinds';
@@ -35,6 +35,7 @@ import './_add-project-dialog.css';
  * the task, and the project stays linked to it.
  * Review change (Tracking Only): Vendor Not Listed? asks for the business name, who to ask for, and a phone number or an
  * email, says what you don't get with a vendor who isn't on HouseCue, and offers to invite them (_project-outside.tsx).
+ * Review change (no Room): it doesn't ask for a room, and an appliance or a room is only ever an optional link (Linked To).
  * `item` (an appliance's Upcoming) starts it linked to that appliance.
  */
 export type FromTask = {
@@ -46,13 +47,12 @@ export type FromTask = {
 /** What Convert to Project asks */
 const TASK_FIELDS = ['own', 'vendor', 'contactName', 'phone', 'email', 'tracking', 'invite', 'date', 'time', 'price', 'needBy', 'limit'];
 type V = Record<string, string>;
-type Detail = 'limit' | 'top' | 'visit' | 'priority' | 'room' | 'extras';
+type Detail = 'limit' | 'top' | 'visit' | 'priority' | 'extras';
 const details = makeDetails<Detail>([
   { key: 'limit', label: 'Spending Limit', cleared: '' },
   { key: 'top', label: 'What Matters Most', cleared: '' },
   { key: 'visit', label: 'Before They Visit', cleared: '' },
   { key: 'priority', label: 'Priority', cleared: 'Normal' },
-  { key: 'room', label: 'Room', cleared: '' },
   { key: 'extras', label: 'Notes & Files', cleared: '' },
 ]);
 const { isOpen, Block } = details;
@@ -61,6 +61,7 @@ const open = (k: Detail) => (v: V) => isOpen(v, k);
 const ownVendor = (v: V) => v.own === '1';
 const SECTIONS = [
   { id: 'job', title: 'The Job', hint: 'What’s being done. Photos from before the work help if something comes up later.' },
+  { id: 'links', title: 'Linked To', hint: 'Optional: an appliance or room it’s about, or a quote, document or task that goes with it.' },
   { id: 'who', title: 'Vendor and Visit', hint: 'Who’s doing it, and when they’re coming if you know.' },
   { id: 'terms', title: 'Price and Deadline', hint: (v: V) => (ownVendor(v) ? 'What you agreed with them, and when you want it done.' : 'What you agreed. With a deadline, your agent can tell you if it’s running late.') },
   { id: 'more', title: 'More', hint: 'Optional: anything else worth keeping with the project.' },
@@ -104,7 +105,7 @@ export function AddProjectDialog({ task, item = '', onAdded, onQuotes, onCancel 
   const vendors = knownVendors(fresh);
   const options = vendorOptions(fresh);
   const linkables = useLinkables();
-  const links = LINKS.flatMap((k) => linkables[k]);
+  const links = linkChoices(linkables);
   const [about] = useState(() => links.find((l) => l.kind === 'Appliance' && l.title === item));
   const tradeOf = (name: string) => categoryOf(vendors.find((x) => x.name === name)?.trade);
 
@@ -151,7 +152,7 @@ export function AddProjectDialog({ task, item = '', onAdded, onQuotes, onCancel 
       field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Input label="Details" type="multiline" rows={3} placeholder="What’s being done, and anything you agreed on" value={value} onValueChange={(x) => (onChange(x), suggestKind(v, set, `${v.title} ${x}`))} /> },
     },
     { key: 'media', label: 'Photos, Video and Sound', section: 'job', optional: true, field: { kind: 'custom', render: (value, onChange) => <MediaField label="Photos, Video and Sound" value={value} onChange={onChange} /> } },
-    { key: 'links', label: 'Linked To', section: 'job', optional: true, field: { kind: 'custom', render: (value, onChange, v) => <LinksField label="Linked To" value={value} onChange={onChange} options={links} words={`${v.title} ${v.description}`} /> } },
+    { key: 'links', label: 'Links', section: 'links', optional: true, field: { kind: 'custom', render: (value, onChange, v) => <LinksField value={value} onChange={onChange} options={links} words={`${v.title} ${v.description}`} /> } },
     // Set by the vendor field; no control of its own
     { key: 'own', label: 'Own vendor', optional: true, field: { kind: 'custom', render: () => null } },
     {
@@ -267,21 +268,6 @@ export function AddProjectDialog({ task, item = '', onAdded, onQuotes, onCancel 
     { key: 'visit', label: 'Before They Visit', section: 'more', optional: true, showIf: open('visit'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="visit" values={v} set={set}><Input label="Before They Visit" type="multiline" rows={2} placeholder="Parking, pets, stairs, tight spaces" value={value} onValueChange={onChange} /></Block> } },
     { key: 'priority', label: 'Priority', section: 'more', optional: true, showIf: open('priority'), field: { kind: 'custom', render: (value, onChange, v, _e, set) => <Block k="priority" values={v} set={set}><PriorityButtons value={value} onChange={onChange} chips /></Block> } },
     {
-      key: 'room',
-      label: 'Room',
-      section: 'more',
-      optional: true,
-      showIf: open('room'),
-      field: {
-        kind: 'custom',
-        render: (value, onChange, v, _e, set) => (
-          <Block k="room" values={v} set={set}>
-            <ListPicker k="room" label="Room" search="Search rooms" options={itemPlaces.map((p) => ({ value: p, label: p }))} value={value} onChange={onChange} />
-          </Block>
-        ),
-      },
-    },
-    {
       key: 'extras',
       label: 'Notes & Files',
       section: 'more',
@@ -309,9 +295,8 @@ export function AddProjectDialog({ task, item = '', onAdded, onQuotes, onCancel 
       sectionsLayout="cards"
       summary={task ? undefined : summary}
       fields={task ? fields.filter((f) => TASK_FIELDS.includes(f.key) && !(f.key === 'needBy' && task.job.needBy)) : fields}
-      values={{ title: '', category: '', description: '', media: '', links: about ? writeLinks([linkKey(about)]) : '', own: '', vendor: '', contactName: '', phone: '', email: '', invite: '1', date: '', time: '', price: '', needBy: '', limit: task?.job.budget?.match(/^Up to \$([\d,]+)/)?.[1] ?? '', top: '', visit: '', priority: 'Normal', room: '', extras: '', more: '' }}
+      values={{ title: '', category: '', description: '', media: '', links: about ? writeLinks([linkKey(about)]) : '', own: '', vendor: '', contactName: '', phone: '', email: '', invite: '1', date: '', time: '', price: '', needBy: '', limit: task?.job.budget?.match(/^Up to \$([\d,]+)/)?.[1] ?? '', top: '', visit: '', priority: 'Normal', extras: '', more: '' }}
       onSave={(v) => {
-        const room = v.room === 'None' ? '' : (v.room ?? '');
         // A name typed in that's one of ours is that vendor
         const listed = vendors.find((x) => x.name.toLowerCase() === v.vendor.trim().toLowerCase());
         const media = readMedia(v.media);
@@ -326,7 +311,6 @@ export function AddProjectDialog({ task, item = '', onAdded, onQuotes, onCancel 
                 title: v.title,
                 item: appliance,
                 icon: appliance ? iconForSystem(appliance, fresh) : undefined,
-                room,
                 description: v.description ?? '',
                 needBy: v.needBy ?? '',
                 category: kinds[0],

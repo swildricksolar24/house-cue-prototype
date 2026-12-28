@@ -1,13 +1,16 @@
 import { Fragment, useState } from 'react';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Input } from '../../../components/Input/Input';
-import { itemPlaces } from '../../data/sample';
+import { getOwnerJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
-import { ListPicker, makeDetails } from './_form-details';
+import { makeDetails } from './_form-details';
+import { LinksField, linksOf } from './_job-fields';
 import { getProjectEdit, saveProjectEdit, type ProjectEdit } from './_project-edits';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
 import { DueChips, PriorityButtons, PriorityMark, TitleField } from './_task-fields';
-import { dayLabel, SYSTEM_NAMES, WEEKDAYS_SHORT, type TaskPriority } from './_tasks';
+import { linkChoices } from './_task-link-picker';
+import { writeLinks } from './_task-smart';
+import { dayLabel, iconForSystem, linkKey, useLinkables, WEEKDAYS_SHORT, type TaskLink, type TaskPriority } from './_tasks';
 import { HomeTimesField, readHomeTimes, sentHomeTimes, writeHomeTimes } from './_home-times';
 import type { HomeTimes } from '../../prototype/availability';
 import { useKindChips } from './_kind-chips';
@@ -15,17 +18,17 @@ import { OTHER_KIND, WORK_KINDS } from './_work-kinds';
 
 /**
  * Review change (Edit Project): the project page's Edit, laid out like Add Task: the name as a headline, then Category,
- * Priority and Needed By as small chips (always showing), then "Add Details (optional)": Room or Appliance (a search box
- * over the list), Details, When You're Home and Notes & Files, each opening in place with Remove.
+ * Priority and Needed By as small chips (always showing), what it's linked to (the same field as Add Project; it
+ * was one Room or Appliance), then "Add Details (optional)": Details, When You're Home and Notes & Files, each opening in
+ * place with Remove.
  */
 export const PROJECT_CATEGORIES = WORK_KINDS;
 
 /** "$1,250" as a number */
 const toNumber = (s: string) => Number(s.replace(/[$,\s]/g, ''));
 
-type Detail = 'room' | 'description' | 'home' | 'extras';
+type Detail = 'description' | 'home' | 'extras';
 const details = makeDetails<Detail>([
-  { key: 'room', label: 'Room or Appliance', cleared: '' },
   { key: 'description', label: 'Details', cleared: '' },
   { key: 'home', label: 'When You’re Home', cleared: '' },
   { key: 'extras', label: 'Notes & Files', cleared: '' },
@@ -82,25 +85,24 @@ function summary(v: Record<string, string>) {
   ));
 }
 
-export type ProjectStart = { title: string; category: string; priority: TaskPriority; needBy: string; room: string; description: string; homeTimes?: HomeTimes; extras: string };
+export type ProjectStart = { title: string; category: string; priority: TaskPriority; needBy: string; room: string; links: TaskLink[]; description: string; homeTimes?: HomeTimes; extras: string };
 
 export function EditProjectDialog({ id, start, fresh, price, onDone, onCancel }: { id: string; start: ProjectStart; fresh: boolean; /** Added with a vendor you'd picked (Add Project): its agreed price can be set or changed */ price?: { value: string; onChange: (n: number | undefined) => void }; onDone: (message: string) => void; onCancel: () => void }) {
   const categories = PROJECT_CATEGORIES.includes(start.category) || !start.category ? PROJECT_CATEGORIES : [...PROJECT_CATEGORIES, start.category];
-  const places = [...itemPlaces, ...SYSTEM_NAMES(fresh)];
-  const roomOptions = (start.room && !places.includes(start.room) ? [start.room, ...places] : places).map((p) => ({ value: p, label: p }));
+  const linkOptions = linkChoices(useLinkables(), start.links, id);
   const values = {
     title: start.title,
     category: start.category,
     priority: start.priority,
     needBy: start.needBy,
     price: price?.value ?? '',
-    room: start.room,
+    links: writeLinks(start.links.map(linkKey)),
     description: start.description,
     home: writeHomeTimes(start.homeTimes),
     extras: start.extras,
   };
   const x = readExtras(values.extras);
-  const more = details.used({ room: !!values.room, description: !!values.description.trim(), home: !!values.home, extras: !!x.notes.trim() || x.attachments.length > 0 });
+  const more = details.used({ description: !!values.description.trim(), home: !!values.home, extras: !!x.notes.trim() || x.attachments.length > 0 });
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   const fields: FormDialogField[] = [
     { key: 'title', label: 'Project Name', field: { kind: 'custom', render: (value, onChange, _v, error) => <TitleField value={value} onChange={onChange} error={error} name="Project Name" placeholder="e.g. Fix the patio door" missing="Enter a name for the project." /> } },
@@ -108,20 +110,7 @@ export function EditProjectDialog({ id, start, fresh, price, onDone, onCancel }:
     { key: 'priority', label: 'Priority', field: { kind: 'custom', render: (value, onChange) => <PriorityButtons value={value} onChange={onChange} chips /> } },
     { key: 'needBy', label: 'Want Project Completed By', optional: true, field: { kind: 'custom', render: (value, onChange) => <DueChips value={value} onChange={onChange} short label="Want Project Completed By" /> } },
     ...(price ? [{ key: 'price', label: 'Agreed Price', optional: true, validate: (s: string) => (toNumber(s) > 0 ? undefined : 'Enter an amount, like 250.'), field: { kind: 'text', placeholder: 'e.g. $250' } } as FormDialogField] : []),
-    {
-      key: 'room',
-      label: 'Room or Appliance',
-      optional: true,
-      showIf: open('room'),
-      field: {
-        kind: 'custom',
-        render: (value, onChange, v, _e, set) => (
-          <Block k="room" values={v} set={set}>
-            <ListPicker k="room" label="Room or Appliance" search="Search rooms and appliances" options={roomOptions} value={value} onChange={onChange} />
-          </Block>
-        ),
-      },
-    },
+    { key: 'links', label: 'Linked To', optional: true, field: { kind: 'custom', render: (value, onChange, v) => <LinksField label="Linked To" value={value} onChange={onChange} options={linkOptions} words={`${v.title} ${v.description}`} /> } },
     {
       key: 'description',
       label: 'Details',
@@ -149,18 +138,27 @@ export function EditProjectDialog({ id, start, fresh, price, onDone, onCancel }:
       values={{ ...values, more }}
       summary={summary}
       onSave={(v) => {
+        const links = linksOf(v.links, linkOptions);
+        const relinked = (v.links ?? '') !== values.links;
+        const was = getProjectEdit(id);
         const edit: ProjectEdit = {
-          ...getProjectEdit(id),
+          ...was,
           title: (v.title ?? '').trim() || start.title,
           category: v.category,
           priority: (v.priority || 'Normal') as TaskPriority,
           needBy: v.needBy ?? '',
-          room: !v.room || v.room === 'None' ? '' : v.room,
+          // Where it is goes with the appliance it was about, once that's taken off
+          ...(relinked && { request: { ...was?.request, links }, ...(start.links.some((l) => l.kind === 'Appliance' && !links.some((x) => linkKey(x) === linkKey(l))) && { room: '' }) }),
           description: (v.description ?? '').trim(),
           homeTimes: v.home ? (sentHomeTimes(readHomeTimes(v.home)) ?? null) : null,
           extras: v.extras ?? '',
         };
         saveProjectEdit(id, edit);
+        // One you made keeps them on its own record too, so its rooms and appliances list it
+        if (relinked && getOwnerJob(id)) {
+          const item = links.find((l) => l.kind === 'Appliance')?.title ?? '';
+          updateOwnerJob(id, { links, item, icon: item ? iconForSystem(item, fresh) : undefined });
+        }
         price?.onChange(v.price ? toNumber(v.price) : undefined);
         onDone('Saved your changes.');
       }}

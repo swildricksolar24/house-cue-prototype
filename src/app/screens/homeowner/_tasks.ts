@@ -1,16 +1,17 @@
 import { QUOTE_REQUESTS } from '../../data/quotes';
 import { homeItems, planTaskDetails } from '../../data/sample';
 import { screenPath } from '../../prototype/journeys';
-import { useNewUser } from '../../prototype/newUser';
+import { isNewUser, useNewUser } from '../../prototype/newUser';
 import { markTaskDone, useOwnerJobs, type OwnerJob } from '../../prototype/ownerJobs';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
-import { homeTab, itemPath } from './_home-links';
+import { homeTab, itemPath, roomPath } from './_home-links';
 import { homeItemsFor } from './_items';
 import { OWNER_STAGE_LABEL, ownerJobHref } from './_owner-jobs';
 import { MONTH_INDEX, usePlanTasks, yearOf, type PlanTask } from './_plan-tasks';
 import { getProjectState } from './_project-state';
 import { projectRefOf, quoteRefOf } from './_record-refs';
 import { findPlanTask } from './_saved-tasks';
+import { itemsInRoomOf, loadRooms, type Room } from './_rooms';
 import { OWNER_PAST_JOBS } from './_tenant-jobs';
 import type { TaskIconKind } from './_task-icon';
 
@@ -143,8 +144,9 @@ export function alertsLabel(list: string[] | undefined) {
 }
 export const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 export type TaskStatus = 'To do' | 'Due soon' | 'Overdue' | 'Snoozed' | 'Getting quotes' | 'With a pro' | 'Someday' | 'Turned off';
-/** Review change: 'Task': another task (shown on both); 'Quote': a quote request (Q-####), until its vendor is chosen */
-export type LinkKind = 'Appliance' | 'Quote' | 'Project' | 'Service plan' | 'Document' | 'Budget item' | 'Task';
+/** Review change: 'Task': another task (shown on both); 'Quote': a quote request (Q-####), until its vendor is chosen;
+ *  'Room': a room of the home */
+export type LinkKind = 'Appliance' | 'Room' | 'Quote' | 'Project' | 'Service plan' | 'Document' | 'Budget item' | 'Task';
 /** `type`: what the record is, in a word, when the kind alone says too little (a Document is a Manual, Warranty…) */
 export type TaskLink = { kind: LinkKind; id: string; ref?: string; title: string; detail?: string; to: string; added?: boolean; type?: string };
 /** Review change (task page): edits, notes, files and links are logged too, so History is the task's whole story */
@@ -379,10 +381,17 @@ const BUDGET_ITEMS: TaskLink[] = [
   { kind: 'Budget item', type: 'Replacement', id: 'replace-water-heater', title: 'Water heater replacement', detail: 'Coming replacement · about 2028', to: homeTab('budget') },
 ].map((b): TaskLink => ({ ...b, kind: 'Budget item', ref: refNumber('B', b.id) }));
 
-const applianceLink = (name: string, fresh: boolean): TaskLink | undefined => {
+export const applianceLink = (name: string, fresh: boolean): TaskLink | undefined => {
   const item = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === name.toLowerCase());
-  return item && { kind: 'Appliance', id: item.id, ref: refNumber('A', item.id), title: item.name, detail: item.model === 'Not added' ? item.where : `${item.model} · ${item.where}`, to: itemPath(item.id) };
+  return item && { kind: 'Appliance', id: item.id, ref: refNumber('A', item.id), title: item.name, detail: item.model === 'Not added' ? undefined : item.model, to: itemPath(item.id) };
 };
+/** Review change (rooms): a room, with how many appliances are in it */
+const roomLink = (r: Room, fresh: boolean): TaskLink => {
+  const n = itemsInRoomOf(r, fresh).length;
+  return { kind: 'Room', id: r.id, title: r.name, detail: n ? `${n} ${n === 1 ? 'appliance' : 'appliances'}` : undefined, to: roomPath(r.id) };
+};
+/** Review change (rooms): where a linked appliance is ("Garage"), read as it is now, so it follows the appliance if it moves */
+export const linkPlace = (l: Pick<TaskLink, 'kind' | 'id'>) => (l.kind === 'Appliance' ? homeItemsFor(isNewUser('homeowner')).find((i) => i.id === l.id)?.where || undefined : undefined);
 const pastProject = (id: string): TaskLink | undefined => {
   const j = OWNER_PAST_JOBS.find((x) => x.id === id);
   return j && { kind: 'Project', id: j.id, ref: projectRefOf(j.id), title: j.title, detail: j.vendor, to: jobPage(j.id) };
@@ -417,6 +426,7 @@ export function useLinkables(except?: string): Record<LinkKind, TaskLink[]> {
   return {
     Task: tasks.filter((t) => t.id !== except).map(taskLinkOf),
     Appliance: homeItemsFor(fresh).map((i) => applianceLink(i.name, fresh)!).filter(Boolean),
+    Room: loadRooms(fresh).map((r) => roomLink(r, fresh)),
     Quote: requests.filter((l) => l.kind === 'Quote'),
     Project: [
       ...requests.filter((l) => l.kind === 'Project'),
@@ -431,6 +441,8 @@ export const linkKey = (l: Pick<TaskLink, 'kind' | 'id'>) => `${l.kind}:${l.id}`
 /** Review change: what a link is, in a word: Project, Service Plan, Appliance, or the document's or budget item's type */
 export const linkType = (l: TaskLink) => l.type ?? (l.kind === 'Service plan' ? 'Service Plan' : l.kind === 'Budget item' ? 'Budget' : l.kind);
 export const linkLabel = (l: TaskLink) => [l.ref, l.title].filter(Boolean).join(' · ');
+/** A link on one line, an appliance with its room: "A-8342 · Water Heater (Garage)" */
+export const linkLine = (l: TaskLink) => `${linkLabel(l)}${linkPlace(l) ? ` (${linkPlace(l)})` : ''}`;
 
 /* ---------- the sample tasks' extra facts ---------- */
 
@@ -860,6 +872,8 @@ export function useTasks() {
   // Review change: a linked quote reads as its project once a vendor is chosen (and as a quote again if it's reopened)
   const isRecord = (l: TaskLink) => l.kind === 'Quote' || l.kind === 'Project';
   const liveLink = (l: TaskLink): TaskLink => {
+    // A renamed room keeps its links, under its name now
+    if (l.kind === 'Room') return ((r) => (r ? { ...roomLink(r, fresh), added: l.added } : l))(loadRooms(fresh).find((r) => r.id === l.id));
     if (!isRecord(l)) return l;
     const own = jobs.find((j) => j.id === l.id);
     return own ? ownerProject(own) : QUOTE_REQUESTS.some((r) => r.id === l.id) ? requestLink(l.id) : l;

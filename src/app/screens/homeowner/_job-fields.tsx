@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { RequiredMark } from '../../../components/Input/Input';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
@@ -10,7 +10,7 @@ import { useKindChips } from './_kind-chips';
 import { MediaAttachments, PhotoDialog, SoundDialog, VideoDialog, type MediaKind, type MediaPhoto, type MediaSound, type MediaVideo } from './_media-dialogs';
 import { LinkPicker, LinkRows } from './_task-link-picker';
 import { readLinks, writeLinks } from './_task-smart';
-import { linkKey, type LinkKind, type TaskLink } from './_tasks';
+import { linkKey, linkPlace, type TaskLink } from './_tasks';
 import { OTHER_KIND as OTHER, ownKinds, WORK_KINDS } from './_work-kinds';
 import './_request-quotes.css';
 
@@ -22,8 +22,6 @@ import './_request-quotes.css';
 type V = Record<string, string>;
 export type Media = { photos: MediaPhoto[]; video?: MediaVideo; sound?: MediaSound };
 
-/** What a job can be linked to (not other quotes or your budget) */
-export const LINKS: LinkKind[] = ['Appliance', 'Document', 'Project', 'Service plan', 'Task'];
 /** A comma list in the form's values */
 export const readList = (v?: string) => (v ? v.split(',') : []);
 
@@ -175,11 +173,21 @@ export function MediaField({ value, onChange, jobId, label = 'Show or Tell Them'
 
 /* ---------- links ---------- */
 
-export function LinksField({ value, onChange, options, words, label = 'Links' }: { value: string; onChange: (v: string) => void; options: TaskLink[]; /** What's written so far: an appliance named in it is offered */ words: string; label?: string }) {
+/**
+ * Review change (rooms): Linked To, the same field on Add Task, Edit Task, Request Quotes, Add Project and Edit Project: the
+ * same list, the same rows, and an appliance or room named in the words is offered under it.
+ */
+export function LinksField({ value, onChange, options, words, label = 'Links', children }: { value: string; onChange: (v: string) => void; options: TaskLink[]; /** What's written so far: an appliance or room named in it is offered */ words: string; label?: string; /** Under the links (a task's notes on them) */ children?: ReactNode }) {
   const keys = readLinks(value);
   const chosen = keys.map((k) => options.find((o) => linkKey(o) === k)).filter((l): l is TaskLink => !!l);
-  const text = words.toLowerCase();
-  const named = options.filter((o) => o.kind === 'Appliance' && o.title.length > 3 && text.includes(o.title.toLowerCase()) && !keys.includes(linkKey(o))).slice(0, 2);
+  // Whole words only: "dishwasher" isn't the Washer
+  const plain = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  const text = plain(words);
+  const apps = options.filter((o) => o.kind === 'Appliance' && o.title.length > 3 && text.includes(plain(o.title)));
+  // A room named on its own: not in an appliance's name ("Garage Door Opener"), nor where a linked appliance already is
+  const rest = apps.reduce((t, a) => t.split(plain(a.title)).join(' '), text).replace(/garage doors?/g, ' ');
+  const rooms = options.filter((o) => o.kind === 'Room' && o.title.length > 3 && plain(rest).includes(plain(o.title)) && !chosen.some((c) => linkPlace(c)?.toLowerCase() === o.title.toLowerCase()));
+  const named = [...apps, ...rooms].filter((o) => !keys.includes(linkKey(o))).slice(0, 3);
   const add = (l: TaskLink) => onChange(writeLinks([...keys, linkKey(l)]));
   return (
     <div className="hc-task-links">
@@ -201,6 +209,7 @@ export function LinksField({ value, onChange, options, words, label = 'Links' }:
           ))}
         </ChipGroup>
       )}
+      {children}
     </div>
   );
 }

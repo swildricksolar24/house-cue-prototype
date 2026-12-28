@@ -4,22 +4,30 @@ import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { linkKey, linkLabel, linkType, type LinkKind, type TaskLink } from './_tasks';
+import { linkKey, linkLabel, linkPlace, linkType, type LinkKind, type TaskLink } from './_tasks';
 import './_task-link-picker.css';
 
 /**
  * Review change (tasks): Link, a button that opens a searchable list of what a task can be linked to (projects, service
- * plans, documents, budget items), grouped by kind; review change: buttons across the top show one kind at a time (All,
+ * plans, documents, budget items, appliances, rooms), grouped by kind; review change: buttons across the top show one kind at a time (All,
  * Projects, Service Plans…), with how many of each. Pick as many as you like: each one picked is ticked and listed under
- * it (LinkRows), with × to remove it. Used by Add Task and Edit Task, and by the Links card on a task's page. On a page it
+ * it (LinkRows), with × to remove it. Used by Add Task and Edit Task, Request Quotes, Add Project and Edit
+ * Project (LinksField, _job-fields.tsx), and by Linked To on a task's page. On a page it
  * drops down under the button; in a pop-up it opens in place (so it isn't cut off). Not a screen.
  */
-export const LINK_ICON: Record<LinkKind, IconName> = { Appliance: 'devices', Quote: 'quote', Project: 'orders', 'Service plan': 'service', Document: 'document', 'Budget item': 'dollar-sign', Task: 'tasks' };
+export const LINK_ICON: Record<LinkKind, IconName> = { Appliance: 'devices', Room: 'house', Quote: 'quote', Project: 'orders', 'Service plan': 'service', Document: 'document', 'Budget item': 'dollar-sign', Task: 'tasks' };
 /** The kinds a task links to here, in this order (its appliance has its own field) */
 // Review change: Appliances can be linked too (any number, each removable), first in the list
 // Review change: other tasks too, last
-export const LINK_KINDS: LinkKind[] = ['Appliance', 'Quote', 'Project', 'Service plan', 'Document', 'Budget item', 'Task'];
-const KIND_HEAD: Record<LinkKind, string> = { Quote: 'Quotes', Project: 'Projects', 'Service plan': 'Service Plans', Document: 'Documents', 'Budget item': 'Budget Items', Appliance: 'Appliances', Task: 'Tasks' };
+// Review change (rooms): and rooms, after the appliances in them. Tasks, quotes and projects all link to the same kinds
+export const LINK_KINDS: LinkKind[] = ['Appliance', 'Room', 'Quote', 'Project', 'Service plan', 'Document', 'Budget item', 'Task'];
+const KIND_HEAD: Record<LinkKind, string> = { Quote: 'Quotes', Project: 'Projects', 'Service plan': 'Service Plans', Document: 'Documents', 'Budget item': 'Budget Items', Appliance: 'Appliances', Room: 'Rooms', Task: 'Tasks' };
+
+/** Everything to link to, in one list, with the links already made first when they aren't in it; `except`: the record itself */
+export const linkChoices = (all: Record<LinkKind, TaskLink[]>, already: TaskLink[] = [], except?: string) => {
+  const list = LINK_KINDS.flatMap((k) => all[k]).filter((l) => l.id !== except || (l.kind !== 'Quote' && l.kind !== 'Project'));
+  return [...already.filter((l) => !list.some((x) => linkKey(x) === linkKey(l))), ...list];
+};
 
 export function LinkPicker({
   title,
@@ -61,7 +69,7 @@ export function LinkPicker({
   }, [open]);
 
   const q = query.trim().toLowerCase();
-  const matches = (o: TaskLink) => !q || `${linkLabel(o)} ${o.detail ?? ''} ${linkType(o)}`.toLowerCase().includes(q);
+  const matches = (o: TaskLink) => !q || `${linkLabel(o)} ${linkPlace(o) ?? ''} ${o.detail ?? ''} ${linkType(o)}`.toLowerCase().includes(q);
   const kinds = LINK_KINDS.filter((k) => options.some((o) => o.kind === k));
   const countOf = (k: LinkKind | 'all') => options.filter((o) => (k === 'all' || o.kind === k) && matches(o)).length;
   const groups = LINK_KINDS.filter((k) => only === 'all' || k === only)
@@ -85,7 +93,7 @@ export function LinkPicker({
       </div>
       {open && (
         <div id={`${id}-panel`} className="hc-tlink-picker__panel" role="group" aria-label="Link to">
-          <Input type="search" label="Search what to link" hideLabel placeholder="Search appliances, quotes, projects, documents, tasks…" value={query} onValueChange={setQuery} />
+          <Input type="search" label="Search what to link" hideLabel placeholder="Search appliances, rooms, projects, documents, tasks…" value={query} onValueChange={setQuery} />
           {kinds.length > 1 && (
             <ChipGroup role="radiogroup" aria-label="Show" className="hc-tlink-picker__kinds">
               {(['all', ...kinds] as const).map((k) => (
@@ -96,7 +104,7 @@ export function LinkPicker({
             </ChipGroup>
           )}
           {groups.length === 0 ? (
-            <p className="hc-small hc-muted hc-tlink-picker__empty">{options.length ? (q ? `Nothing matches “${query.trim()}”${only === 'all' ? '' : ` in ${KIND_HEAD[only]}`}.` : `No ${KIND_HEAD[only as LinkKind]} to link.`) : 'Nothing to link yet: no appliances, quotes, projects, service plans, documents, budget items or tasks.'}</p>
+            <p className="hc-small hc-muted hc-tlink-picker__empty">{options.length ? (q ? `Nothing matches “${query.trim()}”${only === 'all' ? '' : ` in ${KIND_HEAD[only]}`}.` : `No ${KIND_HEAD[only as LinkKind]} to link.`) : 'Nothing to link yet: no appliances, rooms, quotes, projects, service plans, documents, budget items or tasks.'}</p>
           ) : (
             <div className="hc-tlink-picker__list">
               {groups.map((g) => (
@@ -111,7 +119,7 @@ export function LinkPicker({
                         <Icon name={LINK_ICON[o.kind]} size={20} />
                         <span className="hc-tlink-picker__text">
                           <span className="hc-medium">{linkLabel(o)}</span>
-                          {o.detail && <span className="hc-small hc-muted">{o.detail}</span>}
+                          <LinkDetail l={o} />
                         </span>
                         <span className="hc-tlink-picker__tick" aria-hidden>
                           {on && <Icon name="check" size={16} />}
@@ -173,7 +181,25 @@ function LinkText({ l }: { l: TaskLink }) {
         {l.ref ? ` · ${l.ref}` : ''}
       </span>
       <span className="hc-medium-semibold">{l.title}</span>
-      {l.kind === 'Quote' && l.detail === 'Draft' ? <StatusPill label="Draft" tone="neutral" /> : l.detail && <span className="hc-small hc-muted">{l.detail}</span>}
+      {l.kind === 'Quote' && l.detail === 'Draft' ? <StatusPill label="Draft" tone="neutral" /> : <LinkDetail l={l} />}
     </>
+  );
+}
+
+/** Review change (rooms): the line under a link's title: an appliance's room first, then its model */
+function LinkDetail({ l }: { l: TaskLink }) {
+  const place = linkPlace(l);
+  if (!place && !l.detail) return null;
+  return (
+    <span className="hc-small hc-muted">
+      {place && (
+        <span className="hc-tlink-detail__place">
+          <Icon name="house" size={16} />
+          {place}
+        </span>
+      )}
+      {place && l.detail && ' · '}
+      {l.detail}
+    </span>
   );
 }

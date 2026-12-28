@@ -26,7 +26,7 @@ import { favorites, PROS } from './_find-pro-views';
 import { makeDetails } from './_form-details';
 import { homeItemsFor } from './_items';
 import { categoryOf, knownVendors } from './_known-vendors';
-import { hasMedia, jobMediaOf, keepMedia, KindChips, kindsIn, LINKS, LinksField, linksOf, MediaField, readList, readMedia, suggestKind, type Media } from './_job-fields';
+import { hasMedia, jobMediaOf, keepMedia, KindChips, kindsIn, LinksField, linksOf, MediaField, readList, readMedia, suggestKind, type Media } from './_job-fields';
 import { HomeTimesField, homeTimesFromWords, readHomeTimes, sentHomeTimes, writeHomeTimes } from './_home-times';
 import { homeTimesText, homeWords, quotesDueText } from './_owner-jobs';
 import { setProjectState, type Project } from './_project-data';
@@ -40,9 +40,10 @@ import { VendorPicker } from './_vendor-picker';
 import { findPlanTask } from './_saved-tasks';
 import { NotesAndAttachments, readExtras } from './_task-attachments';
 import { ChoiceChips, DueChips, PriorityButtons, TitleField } from './_task-fields';
+import { linkChoices } from './_task-link-picker';
 import { readLinks, writeLinks } from './_task-smart';
 import { OTHER_KIND as OTHER, ownKinds, WORK_KINDS } from './_work-kinds';
-import { addDays, dayLabel, iconForSystem, linkKey, taskSteps, TODAY, useLinkables, useTasks, WEEKDAYS_SHORT, type TaskLink, type TaskPriority } from './_tasks';
+import { addDays, dayLabel, iconForSystem, linkKey, linkPlace, taskSteps, TODAY, useLinkables, useTasks, WEEKDAYS_SHORT, type TaskLink, type TaskPriority } from './_tasks';
 import './_request-quotes.css';
 
 /**
@@ -267,7 +268,7 @@ function summary(v: V, editing: boolean, /** Editing: how many vendors hear abou
 
 const SECTIONS = [
   { id: 'what', title: 'What You Need', hint: 'Name it and tell vendors what’s going on. Photos get you closer prices.' },
-  { id: 'links', title: 'Linked To', hint: 'The appliance it’s about, or a document, project or task that helps. Vendors see its details.' },
+  { id: 'links', title: 'Linked To', hint: 'The appliance or room it’s about, or a project, document or task that helps. Vendors see its details, never your budget or other quotes.' },
   {
     id: 'ask',
     title: 'A Few Questions From Your Agent',
@@ -409,15 +410,16 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
   const task = taskId ? all.find((t) => t.id === taskId) : undefined;
   const planTask = findPlanTask(taskId ?? null);
 
-  // The links offered, with the ones already on the draft or the task whatever their kind
+  // The links offered, with the ones already on the draft or the task. A task's own quotes don't come along: this is another
   const linkables = useLinkables(taskId);
-  const linked = ((saved?.links as TaskLink[] | undefined) ?? task?.links ?? []).filter((l) => l.kind !== 'Quote' && l.kind !== 'Budget item');
-  const every = LINKS.flatMap((k) => linkables[k]).filter((l) => l.id !== saved?.id);
-  const options = [...linked.filter((l) => !every.some((x) => linkKey(x) === linkKey(l))), ...every];
+  const linked = (saved?.links as TaskLink[] | undefined) ?? (task?.links ?? []).filter((l) => l.kind !== 'Quote');
+  const options = linkChoices(linkables, linked, project?.id ?? saved?.id);
 
   const [start] = useState<V>(() => {
     const appliance = (name?: string) => (name ? options.find((l) => l.kind === 'Appliance' && l.title.toLowerCase() === name.toLowerCase()) : undefined);
     const named = appliance(params.get('item') ? homeItemsFor(fresh).find((i) => i.id === params.get('item'))?.name : project ? !edit?.request?.links && !project.links.length && quoteAppliance(project) || undefined : task?.system || planTask?.item.split(' · ')[0]);
+    // Asked for on a room's page: it starts linked to that room
+    const room = params.get('room') && !saved ? options.find((l) => l.kind === 'Room' && l.title === params.get('room')) : undefined;
     const describe = params.get('describe') ?? '';
     const steps = task ? taskSteps(tasksFresh, task.id) : (planTask?.steps ?? []);
     const brief = [steps.length > 0 && `What it involves:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`, planTask?.part && `Part: ${planTask.part.name}, ${planTask.part.price}.`, task?.notes].filter(Boolean).join('\n\n');
@@ -453,7 +455,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
       ownKind: own.join(', '),
       description,
       media: JSON.stringify(media),
-      links: writeLinks([...new Set([...(named && (editing || !saved) ? [linkKey(named)] : []), ...linked.map(linkKey)])]),
+      links: writeLinks([...new Set([...(named && (editing || !saved) ? [linkKey(named)] : []), ...(room ? [linkKey(room)] : []), ...linked.map(linkKey)])]),
       top: (saved?.priorities ?? (asIs ? [] : usual.top)).join('|'),
       priority: saved?.priority ?? task?.priority ?? 'Normal',
       // Yours: an answer to your agent doesn't change it
@@ -629,7 +631,7 @@ export function RequestQuotesDialog({ search = '', project, onSent, onDraft, onS
     const found = askedCount(v, to) - to.length;
     const home = sentHomeTimes(readHomeTimes(v.home));
     const x = readExtras(shownIn(v, 'extras'));
-    const links = readLinks(v.links).flatMap((k) => options.find((l) => linkKey(l) === k)?.title ?? []);
+    const links = linksOf(v.links, options).map((l) => `${l.title}${linkPlace(l) ? ` (${linkPlace(l)})` : ''}`);
     return (
       <div className="hc-rq-reviews">
         <ReviewPart

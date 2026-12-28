@@ -14,7 +14,8 @@ import { applyDocEdits } from './_doc-edits';
 /**
  * Review change: what a room's page (C64) lists besides its materials: the documents and jobs of the room, gathered
  * from its appliances (each item's documents and the jobs in its history, _item-details.ts, plus what was added on the
- * item's page) and from the room itself (documents added on the room's Documents tab, jobs asked for in this room).
+ * item's page) and from the room itself (documents added on the room's Documents tab, jobs asked for in this room or
+ * linked to it).
  */
 
 /** A document on the room's Documents tab; `itemId` when it belongs to one of the room's appliances (it opens that item) */
@@ -60,8 +61,8 @@ export type RoomJobRow =
 export function roomJobs(room: Room, items: HomeItem[]): RoomJobRow[] {
   const names = items.map((i) => i.name.toLowerCase());
   const open = getOwnerJobs()
-    .filter((j) => roomNames(room).includes(j.room) || (j.item && names.includes(j.item.toLowerCase())))
-    .map<RoomJobRow>((j) => ({ key: j.id, open: true, job: j, for: j.item || room.name }));
+    .filter((j) => roomNames(room).includes(j.room) || (j.item && names.includes(j.item.toLowerCase())) || j.links?.some((l) => l.kind === 'Room' && l.id === room.id))
+    .map<RoomJobRow>((j) => ({ key: j.id, open: true, job: j, for: (names.includes((j.item ?? '').toLowerCase()) && j.item) || room.name }));
   const past = items.flatMap((i) =>
     (itemDetails[i.id]?.history ?? [])
       .filter((h) => h.kind === 'Project')

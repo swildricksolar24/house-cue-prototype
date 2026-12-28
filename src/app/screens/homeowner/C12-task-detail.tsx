@@ -67,7 +67,7 @@ import { PriorityMark, TYPES as TYPE_CHOICES } from './_task-fields';
 import { AttachmentsEditor, fromFile } from './_task-attachments';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { useGuides } from './_task-guides';
-import { LINK_KINDS, LinkPicker, LinkRows } from './_task-link-picker';
+import { linkChoices, LinkPicker, LinkRows } from './_task-link-picker';
 import { AddTaskDialog, asksCost, CostDialog, type EditFocus, EditTaskDialog, TaskDialog, type TaskDialogKind } from './_task-dialogs';
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
@@ -526,7 +526,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const applianceValue = t.system;
   // Every link but the appliance (it has its own field): the project first, as the task's project comes with it
   const allLinks = [...(t.project && !t.links.some((l) => linkKey(l) === linkKey(t.project!)) ? [t.project] : []), ...t.links.filter((l) => l !== applianceLink)];
-  const linkOptions = [...allLinks.filter((l) => !LINK_KINDS.flatMap((k) => linkables[k]).some((x) => linkKey(x) === linkKey(l))), ...LINK_KINDS.flatMap((k) => linkables[k])];
+  const linkOptions = linkChoices(linkables, allLinks);
   const location = homeItemsFor(fresh).find((i) => i.name.toLowerCase() === applianceValue.toLowerCase())?.where;
   const locationRoom = location ? loadRooms(fresh).find((r) => r.name.toLowerCase() === location.toLowerCase()) : undefined;
   // Review change: a follow-up's Details: the pro, the project, what you're waiting on and their last reply; their answer
@@ -707,7 +707,7 @@ function TaskPage({ t }: { t: TaskT }) {
         <LinkPicker
           title={
             <h3 id="hc-c12-links-title" className="hc-medium-semibold">
-              Links{allLinks.length > 0 && <span className="hc-muted"> ({allLinks.length})</span>}
+              Linked To{allLinks.length > 0 && <span className="hc-muted"> ({allLinks.length})</span>}
             </h3>
           }
           inline={mobile}
@@ -722,7 +722,7 @@ function TaskPage({ t }: { t: TaskT }) {
           }}
         />
         {allLinks.length === 0 ? (
-          <p className="hc-small hc-muted">Link an appliance, project, service plan, document or budget item. It shows on both.</p>
+          <p className="hc-small hc-muted">Link an appliance, room, quote, project, document or another task. It shows on both.</p>
         ) : (
           <LinkRows
             links={allLinks}

@@ -12,7 +12,7 @@ import { findPlanTask } from './_saved-tasks';
 import { asksCost, CostDialog, TaskDialog, TaskTile } from './_task-dialogs';
 import { PriorityMark } from './_task-fields';
 import { msgDay, useFollowUp } from './_task-kinds';
-import { alertsLabel, completeTask, dayLabel, dueSoonText, linkKey, linkType, money, reopenTask, repeatLabel, shownDue, taskSteps, typeLabel, useStepsDone, useTask, useTasks, type Task } from './_tasks';
+import { alertsLabel, completeTask, dayLabel, dueSoonText, linkKey, linkPlace, linkType, money, reopenTask, repeatLabel, shownDue, taskSteps, typeLabel, useStepsDone, useTask, useTasks, type Task } from './_tasks';
 
 /**
  * Review change: a task at a glance, in a flyout over the list it's on (shells/Flyout.tsx): when it's due, what you'd do
@@ -174,7 +174,7 @@ function Glance({ t, fresh, nav, carry, onOpen, onPage, onClose }: Props & { t: 
                     <Icon name="link" size={20} />
                     <span>
                       <span className="hc-medium-semibold">{l.title}</span>
-                      <span className="hc-small hc-muted">{[linkType(l), l.ref].filter(Boolean).join(' · ')}</span>
+                      <span className="hc-small hc-muted">{[linkType(l), l.ref, linkPlace(l)].filter(Boolean).join(' · ')}</span>
                     </span>
                   </button>
                 </li>
