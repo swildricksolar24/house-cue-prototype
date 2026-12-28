@@ -14,6 +14,7 @@ import { screenPath } from '../../prototype/journeys';
 import { useCompanyName } from '../../prototype/portfolio';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useTenantInvite } from '../../prototype/tenantInvite';
+import { tenantLandlordConvo } from '../../messages/viewer';
 import { addTenantRequest, requestTitle } from '../../prototype/tenantRequests';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
@@ -94,6 +95,8 @@ function TenantReport() {
     const from = fromJobs ? 'jobs' : fromAgent ? 'agent' : 'home';
     const attachments = files ? `${plural(files.length, 'file')}` : sampleFiles ? '3 photos · 1 video' : 'None';
     const r = addTenantRequest({ tenantId: persona.tenantId, title: requestTitle(issue, room), description: issue.trim(), room: room.trim(), category, attachments, from });
+    // The report starts its own conversation with the landlord (Messages)
+    tenantLandlordConvo(persona, { job: { id: r.id, title: r.title }, opening: { from: persona.tenantId, text: r.description || r.title } });
     navigate(`${screenPath('C18')}?request=${r.id}&from=${from}`, { replace: true });
   };
 

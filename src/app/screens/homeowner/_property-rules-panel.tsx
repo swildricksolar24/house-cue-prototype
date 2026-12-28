@@ -45,6 +45,7 @@ export function PropertyRulesPanel({ property: p, unit }: { property: PortfolioP
   const [emergency, setEmergency] = useState(own?.emergency ?? p.rules.emergency);
   const [allowed, setAllowed] = useState<string[]>(own?.allowed ?? DEFAULT_ALLOWED);
   const [showCosts, setShowCosts] = useState(own?.showCosts ?? false);
+  const [tenantPros, setTenantPros] = useState(own?.tenantPros ?? true);
   const [emergencyRules, setEmergencyRules] = useState(own?.emergencyRules ?? true);
   const [saved, setSaved] = useState<'saved' | 'defaults' | null>(null);
   const edit = <T,>(fn: (v: T) => void) => (v: T) => {
@@ -60,11 +61,12 @@ export function PropertyRulesPanel({ property: p, unit }: { property: PortfolioP
     setEmergency(600);
     setAllowed(DEFAULT_ALLOWED);
     setShowCosts(false);
+    setTenantPros(true);
     setEmergencyRules(true);
     setSaved('defaults');
   };
   const save = () => {
-    setPropertyRules(key, { routine, emergency, emergencyRules, allowed, showCosts });
+    setPropertyRules(key, { routine, emergency, emergencyRules, allowed, showCosts, tenantPros });
     setSaved('saved');
   };
 
@@ -124,6 +126,20 @@ export function PropertyRulesPanel({ property: p, unit }: { property: PortfolioP
             </div>
             <p className="hc-small hc-muted">Costs are read-only. Quote comparisons always stay with you. Vendors are told the setting (VW8).</p>
             </div>
+        </section>
+        {/* Review change: whether tenants can message the pros coming to their home, and look for pros themselves */}
+        <section className="hc-rules__part" aria-labelledby="hc-rules-pros">
+          <h4 id="hc-rules-pros" className="hc-medium-semibold">
+            Tenants and pros
+          </h4>
+          <div className="hc-rules__body">
+            <SettingRow
+              title="Tenants can message pros"
+              description="About visits to their home, and see Your Pro Network. When it’s off they message you instead, and chats they already have with pros become read-only"
+              checked={tenantPros}
+              onCheckedChange={edit(setTenantPros)}
+            />
+          </div>
         </section>
       </div>
       <div className="hc-rules__actions">

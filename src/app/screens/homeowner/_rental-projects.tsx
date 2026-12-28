@@ -24,6 +24,8 @@ import {
   type RequestUrgency,
   type Turnover,
 } from '../../prototype/rentals';
+import { openConvoDock } from '../../messages/dockStore';
+import { ensureConvo, OWNER, PARTIES, registerParty, sendMessage } from '../../messages/store';
 import { FormDialog } from '../../shells/EditDialog';
 import './_rental-projects.css';
 
@@ -48,6 +50,14 @@ const CLEANING: Record<Turnover['status'], { label: string; tone: StatusTone }> 
   booked: { label: 'Booked', tone: 'info' },
   done: { label: 'Done', tone: 'success' },
 };
+/** A tenant's id in Messages, by name; one not met yet is added for the visit */
+function tenantId(name: string): string {
+  const known = Object.entries(PARTIES).find(([, p]) => p.name === name);
+  if (known) return known[0];
+  const id = `renter-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  registerParty(id, { name, role: 'tenant', sub: 'Tenant' });
+  return id;
+}
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 export const fromIso = (iso: string) =>
   iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -84,6 +94,7 @@ export function RentalProjects({ fresh }: { fresh: boolean }) {
       status === 'booked' ? 'Booked a turnover cleaning' : 'Finished a turnover',
     );
   // Waiting first, then the rest in their order
+  const askTenant = (q: RentalRequest) => ensureConvo({ kind: 'rental', people: [OWNER, tenantId(q.from)], title: q.title, property: home.id, job: { kind: 'job', id: `rental-${q.id}`, label: q.title } });
   const requests = [...rental.requests].sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting'));
   const turnovers = rental.turnovers ?? [];
 
@@ -178,16 +189,30 @@ export function RentalProjects({ fresh }: { fresh: boolean }) {
               Quote {money(q.quote)}
               {waiting ? `, over your ${money(rental.limit)} approval limit` : ''}
             </p>
-            {waiting && (
-              <div className="hc-rental__actions">
+            <div className="hc-rental__actions">
+              {/* Review change: this request's conversation with the tenant (Messages), docked on the page */}
+              <Button
+                variant="tertiary"
+                size="small"
+                leadingIcon="chat"
+                onClick={() => {
+                  const { chatId, convoId } = askTenant(q);
+                  openConvoDock(chatId, convoId);
+                }}
+              >
+                Message {q.from.split(' ')[0]}
+              </Button>
+              {waiting && (
+                <>
                 <Button variant="secondary" size="small" onClick={() => setDeclining(q)}>
                   Decline
                 </Button>
                 <Button size="small" onClick={() => setRequest(q.id, 'approved')}>
                   Approve
                 </Button>
-              </div>
-            )}
+                </>
+              )}
+            </div>
           </div>
         );
       })}
@@ -244,8 +269,10 @@ export function RentalProjects({ fresh }: { fresh: boolean }) {
           values={{ note: '' }}
           submitLabel="Decline"
           countsAsEdit={false}
-          onSave={() => {
+          onSave={(v) => {
             setRequest(declining.id, 'declined');
+            const { chatId, convoId } = askTenant(declining);
+            sendMessage(chatId, convoId, OWNER, `I’m not able to approve “${declining.title}”.${v.note.trim() ? ` ${v.note.trim()}` : ''}`);
             setDeclining(null);
           }}
           onCancel={() => setDeclining(null)}

@@ -1,7 +1,6 @@
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { portfolioTasks } from '../../data/sample';
 import type { KnownVendorTrade } from './_known-vendor-dialog';
-import type { JobMessage } from './_conversation-dialog';
 
 /**
  * Review change: the portfolio's jobs (tenant reports, planned maintenance and the other jobs), their statuses and the
@@ -203,48 +202,14 @@ export const OTHER_JOBS: OtherJob[] = [
 ];
 
 /** A job as a property's page lists it: title, unit, status and its "when" line, as they start on the Jobs page */
-export type JobSummary = { id: string; title: string; property: string; stage: Stage; when: string; tag: { tone: StatusTone; title: string }; hasThread: boolean };
+export type JobSummary = { id: string; title: string; property: string; stage: Stage; when: string; tag: { tone: StatusTone; title: string } };
 export const portfolioJobs = (): JobSummary[] => [
-  ...reports.map((r) => ({ id: r.id, title: r.title, property: r.property, stage: (r.id === 'fan' ? 'waiting-tenant' : 'approval') as Stage, when: r.id === 'fan' ? 'Asked 1 day ago' : r.waiting, tag: { tone: URGENCY[r.urgency].tone, title: URGENCY[r.urgency].label }, hasThread: !!INITIAL_THREADS[r.id] })),
-  ...portfolioTasks.map((t) => ({ id: t.id, title: t.title, property: t.property, stage: 'planned' as Stage, when: t.due, tag: { tone: 'neutral' as StatusTone, title: 'Upkeep task' }, hasThread: !!INITIAL_THREADS[t.id] })),
-  ...OTHER_JOBS.map((j) => ({ id: j.id, title: j.title, property: j.property, stage: j.stage, when: j.when, tag: { tone: 'neutral' as StatusTone, title: STAGES[j.stage].label }, hasThread: !!INITIAL_THREADS[j.id] })),
+  ...reports.map((r) => ({ id: r.id, title: r.title, property: r.property, stage: (r.id === 'fan' ? 'waiting-tenant' : 'approval') as Stage, when: r.id === 'fan' ? 'Asked 1 day ago' : r.waiting, tag: { tone: URGENCY[r.urgency].tone, title: URGENCY[r.urgency].label } })),
+  ...portfolioTasks.map((t) => ({ id: t.id, title: t.title, property: t.property, stage: 'planned' as Stage, when: t.due, tag: { tone: 'neutral' as StatusTone, title: 'Upkeep task' } })),
+  ...OTHER_JOBS.map((j) => ({ id: j.id, title: j.title, property: j.property, stage: j.stage, when: j.when, tag: { tone: 'neutral' as StatusTone, title: STAGES[j.stage].label } })),
 ];
 /** "1418 E Roosevelt · A" → its address prefix "1418 E Roosevelt" and unit "A" */
 export const jobPlace = (property: string) => {
   const [street, unit] = property.split(' · ');
   return { street, unit };
-};
-
-/** Review change: messages with the tenant about a job (Ask the tenant); moved here from C86 Jobs */
-export const INITIAL_THREADS: Record<string, JobMessage[]> = {
-  // Review change: the question Lou hasn't answered yet (the fan job is Waiting on tenant)
-  fan: [{ from: 'you', text: 'Hi Sam, does the buzzing happen with the light off too, or only when the fan runs?', time: 'Yesterday 4:10 PM' }],
-  sink: [
-    {
-      from: 'you',
-      text: 'Hi Clara, thanks for reporting the leak. Could you send a closer photo of the pipe under the sink (the P-trap)? It helps me get the right plumber.',
-      time: 'Today 9:12 AM',
-    },
-    {
-      from: 'tenant',
-      text: 'Sure, here it is. It drips about once a minute, more when the dishwasher runs. There’s a towel under it for now.',
-      time: 'Today 9:40 AM',
-      attachment: 'Photo · under-sink.jpg',
-    },
-  ],
-  // Review change: a long conversation (12 messages) to show the Conversation dialog scrolling
-  outlet: [
-    { from: 'you', text: 'Hi Goldie, please don’t use that outlet until it’s fixed. Which room is it in, and has the breaker tripped?', time: 'Yesterday 6:05 PM' },
-    { from: 'tenant', text: 'It’s the one in the kitchen by the fridge. The breaker hasn’t tripped. We unplugged the toaster as soon as it sparked.', time: 'Yesterday 6:21 PM' },
-    { from: 'you', text: 'Good call. Is the cover plate warm, or is there any burn mark around it?', time: 'Yesterday 6:24 PM' },
-    { from: 'tenant', text: 'A little brown mark on the top-left corner of the plate. It’s not warm now. Photo attached.', time: 'Yesterday 6:40 PM', attachment: 'Photo · outlet-plate.jpg' },
-    { from: 'you', text: 'Thanks, that helps. Can you switch off the kitchen breaker until the electrician comes? It should be labelled “Kitchen counters”.', time: 'Yesterday 6:45 PM' },
-    { from: 'tenant', text: 'Done. The fridge is on a different circuit, so it’s still running.', time: 'Yesterday 7:02 PM' },
-    { from: 'you', text: 'Perfect. I’m getting a quote from an electrician tonight. Are you home tomorrow morning?', time: 'Yesterday 7:05 PM' },
-    { from: 'tenant', text: 'I leave at 8:30 but my partner is home all day.', time: 'Yesterday 7:18 PM' },
-    { from: 'you', text: 'Great. What’s the best number for them, in case the electrician calls ahead?', time: 'Yesterday 7:20 PM' },
-    { from: 'tenant', text: 'Same as mine is fine, I’ll pass it along. Should we stay off the other kitchen outlets too?', time: 'Yesterday 7:31 PM' },
-    { from: 'you', text: 'Yes, please. They’re on the same breaker anyway. Thanks for being careful, Goldie.', time: 'Yesterday 7:34 PM' },
-    { from: 'tenant', text: 'No problem. One more thing: it smelled a bit like burnt plastic this morning, but it’s gone now.', time: 'Today 7:48 AM' },
-  ],
 };

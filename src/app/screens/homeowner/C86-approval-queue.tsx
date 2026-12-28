@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ActionCard } from '../../../components/ActionCard/ActionCard';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -20,8 +20,12 @@ import { AskTenantDialog } from './_ask-tenant-dialog';
 import { DeclineDialog } from './_decline-dialog';
 import { GetQuotesDialog } from './_get-quotes-dialog';
 import { KnownVendorDialog } from './_known-vendor-dialog';
-import { INITIAL_THREADS, OTHER_JOBS, reports, SECTIONS, STAGES, URGENCY, type Report, type Section, type Stage } from './_jobs';
-import { ConversationDialog, tenantName, type JobMessage } from './_conversation-dialog';
+import { openConvoDock } from '../../messages/dockStore';
+import { jobPlaceLabel } from '../../messages/rentalSample';
+import { convosForJob, convoState, getConvo, messagesOf, reopenConversation, replyLater, sendMessage, timeLabel, useMessagesChanged } from '../../messages/store';
+import { currentViewer, landlordTenantConvo, messagePro, rentersAt } from '../../messages/viewer';
+import { screenPath } from '../../prototype/journeys';
+import { OTHER_JOBS, reports, SECTIONS, STAGES, URGENCY, type Report, type Section, type Stage } from './_jobs';
 import { plural } from '../../format';
 import './C86-approval-queue.css';
 
@@ -31,31 +35,8 @@ import './C86-approval-queue.css';
  * risk, fix when convenient (the slow P-trap leak, "not urgent" in the agent's triage).
  */
 
-/**
- * Review change: messages with the tenant about a job (Ask the tenant), shown in the job's details. Invented example:
- * the sink leak already has your question and Clara's reply with a photo. Sending a message with Ask the tenant adds it
- * here; a few seconds later the tenant's (canned) reply arrives. (Review change: no New reply tag on the rows.)
- */
-type Message = JobMessage;
-/** The first reply each tenant sends a few seconds after you ask (prototype only); later ones use FOLLOW_UPS */
-const CANNED_REPLIES: Record<string, Omit<Message, 'from' | 'time'>> = {
-  sink: { text: 'Tomorrow morning works. I’ll be home and will clear out the cabinet under the sink.' },
-  outlet: { text: 'It’s the one in the kitchen by the fridge. The breaker hasn’t tripped, and we’ve stopped using it.' },
-  dishwasher: { text: 'Yes, about an inch of water is still sitting in there. Photo of the filter attached.', attachment: 'Photo · dishwasher-filter.jpg' },
-  'hvac-filters': { text: 'Unit 2: 10 AM–noon works. Unit 1 says after 1 PM is better. Unit 3 is fine any time.' },
-  'smoke-alarms': { text: 'Thursday after 5 works, I’ll be home.' },
-  fan: { text: 'Only when the fan runs on high. On low it’s quiet, and the light is fine.' },
-  'water-heater': { text: 'I’m back Friday. 1–3 PM works, or I can leave a key with my neighbor in 2B.' },
-};
-/** Replies to your later messages on the same job, in turn */
-const FOLLOW_UPS: Omit<Message, 'from' | 'time'>[] = [
-  { text: 'Okay, sounds good. Thanks for the update.' },
-  { text: 'That works for me. Just text me before anyone comes over.' },
-  { text: 'Will do, thanks!' },
-];
-/** How long the tenant takes to "reply" in the prototype */
-const REPLY_MS = 4000;
-const nowLabel = () => `Today ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+/** "Clara Clayton · Unit A" → "Clara Clayton" */
+const tenantName = (tenant: string) => tenant.split(' · ')[0];
 
 /** One row of the web jobs table (a tenant report or a maintenance task) and what its details show */
 type JobRow = {
@@ -106,6 +87,7 @@ export function JobsBoard({
   const fresh = useNewUser() === 'landlord';
   const screenState = fresh && rawState === 'default' ? 'empty' : rawState;
   const flow = useFlow();
+  const navigate = useNavigate();
   /**
    * Review change: every job's status (tenant reports start Needs approval, Sam's fan report Waiting on tenant,
    * maintenance Planned, the other jobs as listed), and a short "when" line that changes with it
@@ -154,50 +136,52 @@ export function JobsBoard({
    */
   const [expandedId, setExpandedId] = useState<string | null>(() => params.get('job'));
   /** Review change: Ask the tenant dialog (who, about what, the drafted message) */
-  const [asking, setAsking] = useState<{ id: string; tenant: string; title: string; draft: string } | null>(null);
-  // Review change: each job's messages with the tenant, and which have a reply you haven't opened
-  const [threads, setThreads] = useState<Record<string, Message[]>>(INITIAL_THREADS);
-  const replyTimers = useRef<number[]>([]);
-  useEffect(() => () => replyTimers.current.forEach((t) => window.clearTimeout(t)), []);
-  /** Review change: the job whose Conversation dialog is open (the row's message icon) */
-  const [talking, setTalking] = useState<{ id: string; tenant: string; title: string } | null>(null);
-  const talkingId = useRef<string | null>(null);
-  talkingId.current = talking?.id ?? null;
-  /** Jobs whose tenant is "writing" a reply */
-  const [typing, setTyping] = useState<string[]>([]);
-  /** How many replies each tenant has sent this visit (picks the canned reply) */
-  // The outlet job's seeded conversation already had Goldie's first answer, so her next reply is a follow-up
-  const replyCount = useRef<Record<string, number>>({ outlet: 1 });
-
-  const openConversation = (job: { id: string; tenant: string; label: string }) => {
-    setTalking({ id: job.id, tenant: job.tenant, title: job.label });
-  };
-
+  const [asking, setAsking] = useState<{ id: string; property: string; tenant: string; title: string; draft: string } | null>(null);
   /**
-   * Review change: your message joins the job's conversation; in the prototype the tenant replies a few seconds later
-   * (canned reply). If you're not in that conversation, a notice names who replied.
+   * Review change: a job's messages with its tenant are the ones in Messages (messages/store.ts): one conversation about
+   * the job in the chat with each tenant there (the whole building's, for its upkeep). Ask the tenant starts it; it opens
+   * docked on this page.
    */
-  const send = (id: string, tenant: string, title: string, message: string) => {
-    setThreads((t) => ({ ...t, [id]: [...(t[id] ?? []), { from: 'you', text: message, time: nowLabel() }] }));
-    const n = replyCount.current[id] ?? 0;
-    replyCount.current[id] = n + 1;
-    const reply = n === 0 && CANNED_REPLIES[id] ? CANNED_REPLIES[id] : FOLLOW_UPS[(n - (CANNED_REPLIES[id] ? 1 : 0)) % FOLLOW_UPS.length];
-    const name = /^Units?\b/.test(tenant) ? 'The tenants' : tenantName(tenant);
-    setTyping((t) => [...t, id]);
-    replyTimers.current.push(
-      window.setTimeout(() => {
-        setTyping((t) => t.filter((x) => x !== id));
-        setThreads((t) => ({ ...t, [id]: [...(t[id] ?? []), { from: 'tenant', ...reply, time: nowLabel() }] }));
-        // Review change: a report waiting on the tenant goes back to Awaiting Approval once they reply; a missed visit gets
-        // rebooked for the time the tenant gave
-        setStages((s) => (s[id] === 'waiting-tenant' ? { ...s, [id]: 'approval' } : s[id] === 'needs-access' ? { ...s, [id]: 'scheduled' } : s));
-        setWhenNotes((w) => ({ ...w, [id]: id === 'water-heater' ? 'Fri Nov 21, 1–3 PM' : 'Replied just now' }));
-        if (talkingId.current === id) return;
-        setNotice({ title: `${name} replied`, body: `${title}: “${reply.text}”` });
-      }, REPLY_MS),
-    );
-    return name;
+  useMessagesChanged();
+  const viewer = currentViewer();
+  const convosOn = (id: string) => convosForJob(id, viewer, 'rental');
+  const messagesOn = (id: string) => convosOn(id).flatMap((c) => messagesOf(c.chatId, viewer).filter((m) => m.convoId === c.id && m.from !== 'system'));
+  const openConversation = (id: string, title: string) => {
+    const convos = convosOn(id);
+    if (convos.length === 1) openConvoDock(convos[0].chatId, convos[0].id);
+    // Several tenants were asked: Messages, with just their chats
+    else if (convos.length) navigate(`${screenPath('C19', 'landlord')}?q=${encodeURIComponent(title)}`);
   };
+  /** Sends a message about a job to its tenant (or each of them); returns who, as the banner names them */
+  const send = (id: string, property: string, tenant: string, title: string, message: string, wantsReply = true) => {
+    for (const renter of rentersAt(viewer, property)) {
+      const { chatId, convoId } = landlordTenantConvo(viewer, renter, { job: { id, title } });
+      if (!convoState(getConvo(convoId)!).active) reopenConversation(convoId, 'question', '', viewer);
+      sendMessage(chatId, convoId, viewer, message);
+      if (wantsReply) replyLater(chatId, convoId, renter.id);
+    }
+    return /^Units?\b/.test(tenant) ? 'the tenants' : tenantName(tenant);
+  };
+  const askPro = (id: string, title: string, property: string) => {
+    const pro = OTHER_JOBS.find((j) => j.id === id)?.facts.find(([label]) => label === 'Pro')?.[1];
+    if (pro) messagePro(viewer, pro, { id, title }, jobPlaceLabel(property));
+    else note(`Message the pro: ${title}`, 'Your chat with them opens once they confirm the visit.');
+  };
+  // A tenant answered: a report waiting on them is back in Awaiting Approval, and a missed visit gets a new time
+  const answered = [...reports, ...portfolioTasks, ...OTHER_JOBS].map((j) => [j.id, messagesOn(j.id).filter((m) => m.from !== viewer).length] as const);
+  const answeredKey = answered.map(([id, n]) => `${id}:${n}`).join();
+  const seen = useRef<Record<string, number> | null>(null);
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = Object.fromEntries(answered);
+    if (!before) return;
+    for (const [id, n] of answered) {
+      if (n <= (before[id] ?? 0)) continue;
+      setStages((s) => (s[id] === 'waiting-tenant' ? { ...s, [id]: 'approval' } : s[id] === 'needs-access' ? { ...s, [id]: 'scheduled' } : s));
+      setWhenNotes((w) => ({ ...w, [id]: id === 'water-heater' ? 'Fri Nov 21, 1–3 PM' : 'Replied just now' }));
+    }
+    // answeredKey stands for `answered`, which is new each time
+  }, [answeredKey]);
   /** Review change: the last confirmation shown above the table (message sent, task done, quotes requested) */
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   /** Review change: Closed starts collapsed */
@@ -220,21 +204,21 @@ export function JobsBoard({
   const note = (title: string, body: string) => setNotice({ title, body });
   /**
    * Review change: when a job already has messages with the tenant, its "Ask the tenant" button becomes
-   * "View conversation" and opens the Conversation dialog instead of starting a new question
+   * "View conversation" and opens it instead of starting a new question
    */
-  const askOrView = (id: string, tenant: string, title: string, draft: string) =>
-    (threads[id] ?? []).length > 0 ? (
-      <Button size="small" variant="secondary" onClick={() => openConversation({ id, tenant, label: title })}>
+  const askOrView = (id: string, property: string, tenant: string, title: string, draft: string) =>
+    convosOn(id).length > 0 ? (
+      <Button size="small" variant="secondary" onClick={() => openConversation(id, title)}>
         View conversation
       </Button>
     ) : (
-      <Button size="small" variant="secondary" onClick={() => setAsking({ id, tenant, title, draft })}>
+      <Button size="small" variant="secondary" onClick={() => setAsking({ id, property, tenant, title, draft })}>
         Ask the tenant
       </Button>
     );
   const stageActions = (id: string, title: string, property: string, tenant: string, askDraft?: string, isReport = false): ReactNode => {
     const who = tenantName(tenant);
-    const ask = askDraft ? askOrView(id, tenant, title, askDraft) : null;
+    const ask = askDraft ? askOrView(id, property, tenant, title, askDraft) : null;
     const end = (...children: ReactNode[]) => (
       <div className="hc-c86-details__group hc-c86-details__group--end">
         {children.map((c, i) => (
@@ -274,7 +258,7 @@ export function JobsBoard({
         );
       case 'waiting-tenant':
         return end(
-          <Button key="nudge" size="small" variant="secondary" onClick={() => { send(id, tenant, title, 'Just checking in, when you have a second: does it buzz on low speed too?'); note(`Nudge sent to ${who}`, 'Their reply shows in this project’s conversation; the project moves back to Awaiting Approval.'); }}>
+          <Button key="nudge" size="small" variant="secondary" onClick={() => { send(id, property, tenant, title, 'Just checking in, when you have a second: does it buzz on low speed too?'); note(`Nudge sent to ${who}`, 'Their reply shows in this project’s conversation; the project moves back to Awaiting Approval.'); }}>
             Nudge
           </Button>,
         );
@@ -286,7 +270,7 @@ export function JobsBoard({
         );
       case 'scheduled':
         return end(
-          <Button key="msg" size="small" variant="secondary" onClick={() => note(`Message sent to the pro: ${title}`, 'Their reply shows in your messages.')}>
+          <Button key="msg" size="small" variant="secondary" onClick={() => askPro(id, title, property)}>
             Message pro
           </Button>,
           <Button key="resched" size="small" variant="secondary" onClick={() => note(`Asked for new times: ${title}`, 'The pro will offer other visit windows; the tenant is told once one is picked.')}>
@@ -295,7 +279,7 @@ export function JobsBoard({
         );
       case 'in-progress':
         return end(
-          <Button key="msg" size="small" variant="secondary" onClick={() => note(`Message sent to the pro: ${title}`, 'Their reply shows in your messages.')}>
+          <Button key="msg" size="small" variant="secondary" onClick={() => askPro(id, title, property)}>
             Message pro
           </Button>,
           <Button key="track" size="small" variant="secondary" onClick={() => note(`Live tracker: ${title}`, 'Arrived 9:41 AM · work started 9:50 AM · no parts needed so far.')}>
@@ -345,7 +329,7 @@ export function JobsBoard({
         Decline
       </Button>
       <div className="hc-c86-details__group hc-c86-details__group--end">
-        {askOrView(r.id, r.tenant, r.title, r.askDraft)}
+        {askOrView(r.id, r.property, r.tenant, r.title, r.askDraft)}
         <Button size="small" variant="secondary" onClick={() => setApproving(r)}>
           Approve a known vendor
         </Button>
@@ -534,7 +518,7 @@ export function JobsBoard({
       className: 'hc-c86-table__chat-cell hc-c86-table__chat-cell--details',
       render: (r) => {
         const isOpen = r.id === expandedId;
-        const thread = threads[r.id] ?? [];
+        const thread = messagesOn(r.id);
         return (
           <>
             <span className="hc-c86-table__chat-slot">
@@ -548,7 +532,7 @@ export function JobsBoard({
                   title="View conversation"
                   onClick={(e) => {
                     e.stopPropagation();
-                    openConversation(r);
+                    openConversation(r.id, r.label);
                   }}
                 />
               )}
@@ -580,7 +564,7 @@ export function JobsBoard({
                     <div className="hc-c86-thread">
                       <span className="hc-small hc-muted">
                         {plural(thread.length, 'message')} with {tenantName(r.tenant)}
-                        {typing.includes(r.id) ? ' · typing…' : ` · last ${thread[thread.length - 1].time.replace(/^Today /, '')}`}
+                        {` · last ${timeLabel(Math.max(...thread.map((m) => m.at)))}`}
                       </span>
                     </div>
                   )}
@@ -618,10 +602,10 @@ export function JobsBoard({
               report={asking.title}
               draft={asking.draft}
               onSend={(message) => {
-                const name = send(asking.id, asking.tenant, asking.title, message);
+                const name = send(asking.id, asking.property, asking.tenant, asking.title, message);
                 // Review change: a report you asked about waits on the tenant (Active) until they reply
                 if (stages[asking.id] === 'approval') move(asking.id, 'waiting-tenant', 'Asked just now');
-                setNotice({ title: `Message sent to ${name}`, body: 'Their reply shows in this project’s conversation (the message icon on its row).' });
+                setNotice({ title: `Message sent to ${name}`, body: 'Their reply shows in this project’s conversation (the message icon on its row) and in Messages.' });
                 setAsking(null);
               }}
               onCancel={() => setAsking(null)}
@@ -636,6 +620,8 @@ export function JobsBoard({
               onDecline={({ reason, tellTenant }) => {
                 const r = declining;
                 decline(r.id);
+                // The tenant hears it in the project's conversation
+                if (tellTenant) send(r.id, r.property, r.tenant, r.title, `I’m not able to approve “${r.title}”.${reason ? ` ${reason}.` : ''}`, false);
                 setNotice({
                   title: `Declined: ${r.title}`,
                   body: `${r.property}${reason ? ` · ${reason}` : ''}.${tellTenant ? ` ${tenantName(r.tenant)} gets a message that it was declined.` : ''} It’s under Recently Closed.`,
@@ -689,17 +675,6 @@ export function JobsBoard({
                 setExpandedId(null);
               }}
               onCancel={() => setApproving(null)}
-            />
-          )}
-          {/* Review change: the row's message icon opens the conversation */}
-          {talking && (
-            <ConversationDialog
-              tenant={talking.tenant}
-              job={talking.title}
-              messages={threads[talking.id] ?? []}
-              typing={typing.includes(talking.id)}
-              onSend={(message) => send(talking.id, talking.tenant, talking.title, message)}
-              onClose={() => setTalking(null)}
             />
           )}
           {notice && (

@@ -9,13 +9,16 @@ import { Input } from '../../components/Input/Input';
 import { StatusPill } from '../../components/StatusPill/StatusPill';
 import type { LinkGroup } from '../screens/homeowner/_linked-docs';
 import { MessageQuestions } from '../questions/Questions';
+import { useChatLocked } from './allowed';
 import { ConvoQuestions } from '../screens/homeowner/_convo-questions';
 import {
   addMember,
   asSeenBy,
   canUndoNotSelected,
+  chatPlace,
   chatSub,
   chatTitle,
+  closeConversation,
   closeReopened,
   convoState,
   convosOf,
@@ -26,15 +29,19 @@ import {
   moveMessage,
   needsAsk,
   newConversation,
+  linksOf,
   OWNER,
   PARTIES,
   partyName,
   propertyLabel,
   reopenConversation,
   replyLater,
+  responder,
   sendMessage,
   setCurrent,
   setLinks,
+  shortName as short,
+  sideOf,
   timeLabel,
   undoNotSelected,
   useMessagesChanged,
@@ -46,7 +53,8 @@ import { AddPeopleDialog, ChooseConversationDialog, ConvoPill, EditLinksDialog, 
 import './messages.css';
 
 /**
- * Review change: Messages, the same for the homeowner (C19) and the pro (V15). The web shows the chats on the left (a
+ * Review change: Messages, the same for the homeowner (C19), the pro (V15), and a landlord and a tenant (their C19,
+ * screens/homeowner/_rental-messages.tsx). The web shows the chats on the left (a
  * search above them) and the open chat on the right; the phone shows the list, then the chat. A chat has its people
  * (Add People), its conversations as filters at the top (All, then each one with its status), the selected
  * conversation's links (shared ones, then yours as a path: property › room › appliance; Edit Links) and what can be done
@@ -56,16 +64,18 @@ import './messages.css';
 
 export type MessagesViewProps = {
   viewer: string;
-  side: 'customer' | 'pro';
   chats: Chat[];
   chatId: string | null;
   /** The conversation picked at the top (null: All) */
   convoId: string | null;
   onOpen: (chatId: string | null, convoId?: string | null) => void;
   /** What your own links can point to */
-  groups: LinkGroup[];
+  groups: LinkGroup[] | ((chat: Chat) => LinkGroup[]);
   fresh: boolean;
   mobile: boolean;
+  /** The search box starts with this (a link to every chat about something) */
+  startQuery?: string;
+  searchHint?: string;
   /** The pro's tools under the message box (Call, Translate, Report) */
   tools?: (chat: Chat, convo: Conversation | undefined) => ReactNode;
   /** Show incoming messages in Spanish where there is a translation */
@@ -73,7 +83,7 @@ export type MessagesViewProps = {
   /** More about a conversation (a change order waiting) */
   convoExtra?: (convo: Conversation) => ReactNode;
   /** A rule shown above the message box (pay only in HouseCue) */
-  rule?: ReactNode;
+  rule?: ReactNode | ((chat: Chat) => ReactNode);
   /** When there are no chats */
   empty: ReactNode;
   /** Phone: where the message box goes, between the page and the tab bar (MobileShell aboveBottom), so it stays in
@@ -91,20 +101,33 @@ const initials = (name: string) =>
 
 export function MessagesView(props: MessagesViewProps) {
   useMessagesChanged();
-  const { viewer, chats, chatId, mobile, onOpen, empty } = props;
-  const [query, setQuery] = useState('');
+  const { viewer, chats, chatId, mobile, onOpen, empty, startQuery = '', searchHint = 'Search by name, quote or project' } = props;
+  const [query, setQuery] = useState(startQuery);
+  // Tenants (or your landlord) and pros, when you have both
+  const [who, setWho] = useState<'all' | 'rental' | 'pro'>('all');
+  const both = chats.some((c) => c.kind === 'rental') && chats.some((c) => c.kind === 'pro');
   const chat = chats.find((c) => c.id === chatId) ?? (mobile ? undefined : chats[0]);
 
   if (!chats.length) return <>{empty}</>;
 
   const q = query.trim().toLowerCase();
   const shown = chats.filter(
-    (c) => !q || `${chatTitle(c, viewer)} ${convosOf(c.id).map((x) => `${x.title} ${x.quote ?? ''} ${x.project ?? ''}`).join(' ')}`.toLowerCase().includes(q),
+    (c) => (!both || who === 'all' || c.kind === who) &&
+      (!q || `${chatTitle(c, viewer)} ${chatPlace(c)} ${convosOf(c.id).map((x) => `${x.title} ${x.quote ?? ''} ${x.project ?? ''}`).join(' ')}`.toLowerCase().includes(q)),
   );
 
   const list = (
     <div className="hc-msgs__list">
-      <Input label="Search messages" hideLabel placeholder="Search by name, quote or project" value={query} onValueChange={setQuery} leadingIcon="search" />
+      <Input label="Search messages" hideLabel placeholder={searchHint} value={query} onValueChange={setQuery} leadingIcon="search" />
+      {both && (
+        <ChipGroup aria-label="Show">
+          {(['all', 'rental', 'pro'] as const).map((k) => (
+            <Chip key={k} size="small" selected={who === k} onClick={() => setWho(k)}>
+              {k === 'all' ? 'All' : k === 'pro' ? 'Pros' : sideOf(viewer) === 'tenant' ? 'Landlord' : 'Tenants'}
+            </Chip>
+          ))}
+        </ChipGroup>
+      )}
       <ul className="hc-msgs__chats" aria-label="Chats">
         {shown.map((c) => {
           const msgs = messagesOf(c.id, viewer);
@@ -131,14 +154,15 @@ export function MessagesView(props: MessagesViewProps) {
                     {last ? `${last.from === viewer ? 'You: ' : last.from === 'system' ? '' : `${short(last.from)}: `}${asSeenBy(last.text, viewer)}` : 'No messages yet'}
                   </span>
                   <span className="hc-small hc-muted">
-                    {open} open · {convosOf(c.id).length} {convosOf(c.id).length === 1 ? 'conversation' : 'conversations'}
+                    {chatPlace(c) && `${chatPlace(c)} · `}
+                    {open} open{!chatPlace(c) && ` · ${convosOf(c.id).length} ${convosOf(c.id).length === 1 ? 'conversation' : 'conversations'}`}
                   </span>
                 </span>
               </button>
             </li>
           );
         })}
-        {!shown.length && <li className="hc-small hc-muted hc-msgs__none">No chats match “{query}”.</li>}
+        {!shown.length && <li className="hc-small hc-muted hc-msgs__none">{q ? `No chats match “${query}”.` : 'No chats here yet.'}</li>}
       </ul>
     </div>
   );
@@ -152,12 +176,19 @@ export function MessagesView(props: MessagesViewProps) {
   );
 }
 
-/** The first name, or the company */
-const short = (id: string) => (id === 'agent' ? 'Agent' : PARTIES[id]?.role === 'pro' ? partyName(id) : partyName(id).split(' ')[0]);
+/** In place of the message box when a chat can't be written in (a tenant's with a pro, once the landlord turns those off) */
+export const LockedNote = ({ text }: { text: string }) => (
+  <div className="hc-msgs__closed" role="status">
+    <p className="hc-small">{text}</p>
+  </div>
+);
 
 type Layer = { kind: 'choose'; text?: string } | { kind: 'new'; text?: string } | { kind: 'links' } | { kind: 'reopen' } | { kind: 'add' } | null;
 
-function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, tools, spanish, convoExtra, rule, composerSlot }: MessagesViewProps & { chat: Chat }) {
+function ChatPane({ viewer, chat, convoId, onOpen, groups: groupsFor, fresh, mobile, tools, spanish, convoExtra, rule, composerSlot }: MessagesViewProps & { chat: Chat }) {
+  const side = sideOf(viewer);
+  const locked = useChatLocked(chat, viewer);
+  const groups = typeof groupsFor === 'function' ? groupsFor(chat) : groupsFor;
   const convos = convosOf(chat.id);
   const picked = convoId ? convos.find((c) => c.id === convoId) : undefined;
   const current = getConvo(chat.current);
@@ -183,9 +214,9 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
     const c = getConvo(id);
     sendMessage(chat.id, id, viewer, text);
     setDraft('');
-    // The other side answers in the prototype (a pro, to the homeowner)
-    const other = chat.members.find((m) => m.id !== viewer && PARTIES[m.id]?.role === 'pro')?.id;
-    if (side === 'customer' && other && c && convoState(c).active) replyLater(chat.id, id, other);
+    // The other side answers in the prototype (not a customer, to the pro)
+    const other = responder(chat, viewer);
+    if (other && c && convoState(c).active) replyLater(chat.id, id, other);
   };
   const send = (e?: FormEvent) => {
     e?.preventDefault();
@@ -212,6 +243,11 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
           <Button variant="secondary" size="small" leadingIcon="link" onClick={() => setLayer({ kind: 'links' })}>
             Edit Links
           </Button>
+          {picked.status === 'open' && !locked && (
+            <Button variant="secondary" size="small" onClick={() => (closeConversation(picked.id, viewer), setNote('Closed. Reopen it any time.'))}>
+              Close Conversation
+            </Button>
+          )}
           {picked.reopened && (
             <Button variant="secondary" size="small" onClick={() => (closeReopened(picked.id, viewer), setNote('Closed again.'))}>
               Close Again
@@ -219,19 +255,20 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
           )}
         </div>
       </div>
-      {(picked.quote || picked.project) && (
+      {/* A tenant never sees a price */}
+      {(picked.quote || picked.project || (picked.price && side === 'landlord')) && side !== 'tenant' && (
         <p className="hc-small">
           {[picked.quote && `Quote ${picked.quote}`, picked.project && `Project ${picked.project}`, picked.price && `$${picked.price.toLocaleString()}`].filter(Boolean).join(' · ')}
         </p>
       )}
-      {side === 'customer' ? (
-        <LinkPaths links={picked.links.customer} property={picked.property} fresh={fresh} />
+      {side !== 'pro' ? (
+        <LinkPaths links={linksOf(picked, viewer)} property={picked.property} fresh={fresh} />
       ) : (
-        <LinkPaths links={[]} property={[propertyLabel(picked.property), ...picked.links.pro.map((l) => l.label)].filter(Boolean).join(' › ') || undefined} fresh={fresh} />
+        <LinkPaths links={[]} property={[propertyLabel(picked.property), ...linksOf(picked, viewer).map((l) => l.label)].filter(Boolean).join(' › ') || undefined} fresh={fresh} />
       )}
       {picked.status === 'not-selected' && picked.reason && (
         <p className="hc-small">
-          <span className="hc-small hc-msgs-strong">{side === 'customer' ? 'Reason you sent: ' : 'Their reason: '}</span>“{picked.reason}”
+          <span className="hc-small hc-msgs-strong">{side === 'pro' ? 'Their reason: ' : 'Reason you sent: '}</span>“{picked.reason}”
         </p>
       )}
       {convoExtra?.(picked)}
@@ -272,15 +309,15 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
     </ol>
   );
 
-  const inactive = readOnly && (
+  const inactive = locked ? <LockedNote text={locked} /> : readOnly && (
     <div className="hc-msgs__closed" role="status">
       <p className="hc-small">
         {readOnly.status === 'not-selected'
-          ? `${side === 'customer' ? 'You' : 'The customer'} ${readOnly.declined ? 'declined this quote' : 'chose another pro'}, so this conversation is read-only.${readOnly.declined && side === 'customer' ? ' Undo it on the quote.' : ''}`
+          ? `${side === 'pro' ? 'The customer' : 'You'} ${readOnly.declined ? 'declined this quote' : 'chose another pro'}, so this conversation is read-only.${readOnly.declined && side !== 'pro' ? ' Undo it on the quote.' : ''}`
           : `${convoState(readOnly).note ?? 'This conversation is inactive'}. It’s read-only until it’s reopened.`}
       </p>
       {readOnly.status === 'not-selected'
-        ? side === 'customer' &&
+        ? side !== 'pro' &&
           canUndoNotSelected(readOnly) && (
             <Button variant="secondary" size="small" onClick={() => (undoNotSelected(readOnly.id), setNote('This quote is open again.'))}>
               Undo Not Selected
@@ -295,9 +332,9 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
   );
 
   const vendor = chat.members.find((m) => PARTIES[m.id]?.role === 'pro')?.id;
-  const composer = !readOnly && (
+  const composer = !readOnly && !locked && (
     <div className="hc-msgs__compose">
-      {side === 'customer' && writingIn && vendor && <ConvoQuestions key={writingIn.id} convo={writingIn} vendor={vendor} />}
+      {viewer === OWNER && chat.kind === 'pro' && writingIn && vendor && <ConvoQuestions key={writingIn.id} convo={writingIn} vendor={vendor} />}
       <button type="button" className="hc-msgs__in" onClick={() => setLayer({ kind: 'choose' })}>
         <span className="hc-small hc-muted">Writing in</span>
         <span className="hc-small hc-msgs-strong">{writingIn ? writingIn.title : 'Choose a conversation'}</span>
@@ -339,9 +376,11 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
           <span className={`hc-msgs__dot hc-msgs__dot--${convoState(c).tone}`} aria-label={convoState(c).label} />
         </Chip>
       ))}
-      <Chip size="small" onClick={() => setLayer({ kind: 'new' })}>
-        <Icon name="plus" size={16} /> New
-      </Chip>
+      {!locked && (
+        <Chip size="small" onClick={() => setLayer({ kind: 'new' })}>
+          <Icon name="plus" size={16} /> New
+        </Chip>
+      )}
     </ChipGroup>
   );
 
@@ -366,7 +405,7 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
           property={property}
           onCancel={() => setLayer(null)}
           onSave={(title, links) => {
-            const id = newConversation(chat.id, viewer, title || 'New conversation', links, side);
+            const id = newConversation(chat.id, viewer, title || 'New conversation', links);
             if (layer.text) writeTo(id, layer.text);
             setLayer(null);
             onOpen(chat.id, id);
@@ -376,12 +415,12 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
       {layer?.kind === 'links' && picked && (
         <EditLinksDialog
           convo={picked}
-          side={side}
+          viewer={viewer}
           groups={groups}
           fresh={fresh}
           onCancel={() => setLayer(null)}
           onSave={(title, links) => {
-            setLinks(picked.id, side, links, title);
+            setLinks(picked.id, viewer, links, title);
             setLayer(null);
             setNote('Saved the links.');
           }}
@@ -390,7 +429,7 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
       {layer?.kind === 'reopen' && readOnly && (
         <ReopenDialog
           convo={readOnly}
-          side={side}
+          viewer={viewer}
           onCancel={() => setLayer(null)}
           onSave={(why, text) => {
             const claim = reopenConversation(readOnly.id, why, text, viewer);
@@ -426,7 +465,7 @@ function ChatPane({ viewer, side, chat, convoId, onOpen, groups, fresh, mobile, 
           {note}
         </p>
       )}
-      {rule}
+      {typeof rule === 'function' ? rule(chat) : rule}
       {inactive}
       {mobile && composerSlot ? composer && createPortal(<div className="hc-msgs__dock">{composer}</div>, composerSlot) : composer}
       {tools?.(chat, picked ?? current)}
@@ -469,7 +508,7 @@ export function MessageRow({ m, viewer, spanish, moving, others, onMoveOpen, onM
   if (m.from === 'agent')
     return (
       <div className="hc-msgs__row">
-        <AgentCard name={viewer === OWNER ? 'Your agent · only you see this' : 'HouseCue agent · only you see this'}>{body}</AgentCard>
+        <AgentCard name={sideOf(viewer) === 'pro' ? 'HouseCue agent · only you see this' : 'Your agent · only you see this'}>{body}</AgentCard>
         {move}
       </div>
     );

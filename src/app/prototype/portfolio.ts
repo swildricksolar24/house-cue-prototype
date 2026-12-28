@@ -151,7 +151,7 @@ export const BILLING_START_OPTIONS = [
  * detail page. Kept for the visit; a property with none saved uses the rules in the sample data.
  */
 /** Review change: allowed (report categories) and showCosts are saved too, from the rules on the property page */
-type PropertyRules = { routine: number; emergency: number; emergencyRules: boolean; allowed?: string[]; showCosts?: boolean };
+type PropertyRules = { routine: number; emergency: number; emergencyRules: boolean; allowed?: string[]; showCosts?: boolean; /** Tenants can message pros and see Your Pro Network (on unless turned off) */ tenantPros?: boolean };
 const RULES_KEY = 'hc-property-rules';
 
 function getRulesMap(): Record<string, PropertyRules> {

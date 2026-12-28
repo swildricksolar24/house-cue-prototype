@@ -54,13 +54,18 @@ export type TopTool = { key: string; label: string; icon: IconName; to: string; 
  * Review change: the side menu's top row, above the HouseCue logo, in the same icon style as the bottom row: Dashboard,
  * Agent, Messages, Calendar and Search (they were the first menu items, bottom icons and a search bar). A line under it
  * starts the menu. Folded to icons, they stack under the account, with the line after Search. The role decides which it has
- * (WebShell): a landlord's Dashboard is Portfolio, a tenant has no Messages or Calendar yet. Messages and Calendar show
+ * (WebShell): a landlord's Dashboard is Portfolio, a landlord and a tenant have no Calendar yet. Messages and Calendar show
  * a red dot when there's something new (navNews.ts). No collapse button here: that stays at the bottom.
  */
 export function SideNavTop({ tools, after }: { tools: TopTool[]; /** After the icons (the Search button) */ after?: ReactNode }) {
   const navigate = useNavigate();
-  const fresh = useNewUser() === 'homeowner';
-  const unseen = { messages: useUnseen('messages', fresh), calendar: useUnseen('calendar', fresh) };
+  const fresh = !!useNewUser();
+  const unseen: Record<NewsKey, boolean> = {
+    messages: useUnseen('messages', fresh),
+    'messages-landlord': useUnseen('messages-landlord', fresh),
+    'messages-tenant': useUnseen('messages-tenant', fresh),
+    calendar: useUnseen('calendar', fresh),
+  };
   return (
     <div className="hc-side-nav__head-row" role="group" aria-label="Main pages">
       {tools.map((t) => (

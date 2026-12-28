@@ -15,6 +15,10 @@ import { FormDialog } from '../../shells/EditDialog';
 import { TenantAccessForm } from './_tenants-access-dialog';
 import { PropertyDetailsEditor } from './_property-details';
 import { PropertyRulesPanel } from './_property-rules-panel';
+import { openConvoDock } from '../../messages/dockStore';
+import { convosForJob } from '../../messages/store';
+import { currentViewer } from '../../messages/viewer';
+import { MessageTenant } from './_message-tenant';
 import { isUpkeepTask, jobPlace, portfolioJobs, SECTIONS, STAGES } from './_jobs';
 import './C86-approval-queue.css';
 import { JobsBoard } from './C86-approval-queue';
@@ -427,7 +431,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
                     width: '36px',
                     className: 'hc-c86-table__chat-cell',
                     render: (j) =>
-                      j.hasThread && (
+                      convosForJob(j.id, currentViewer(), 'rental').length > 0 && (
                         <Button
                           size="tiny"
                           variant="secondary"
@@ -437,7 +441,8 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
                           title="View conversation"
                           onClick={(e) => {
                             e.stopPropagation();
-                            flow.go('C86', `?job=${j.id}`);
+                            const [c] = convosForJob(j.id, currentViewer(), 'rental');
+                            openConvoDock(c.chatId, c.id);
                           }}
                         />
                       ),
@@ -477,6 +482,7 @@ function PropertyDetail({ property: p, saved }: { property: Property; saved: str
         </Banner>
       )}
       {!soleTenant && <p className="hc-medium hc-muted">No one lives at {p.short} right now. Invite the tenant so they can report issues and set access times.</p>}
+      {soleTenant && <MessageTenant property={p} tenant={soleTenant} />}
       <TenantAccessForm
         key={soleTenant?.id ?? 'new'}
         property={p}

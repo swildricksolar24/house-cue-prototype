@@ -12,6 +12,7 @@
 .hc-msgs__chat--on { background: var(--hc-tint); box-shadow: inset 3px 0 0 var(--hc-primary); }
 .hc-msgs__chat-text { display: flex; flex-direction: column; flex: 1 1 auto; gap: 2px; min-width: 0; }
 .hc-msgs__chat-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--hc-space-2); min-width: 0; }
+.hc-msgs__chat-top > :last-child:not(:first-child) { flex-shrink: 0; white-space: nowrap; }
 .hc-msgs__ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .hc-msgs__none { padding: var(--hc-space-4); }
 .hc-msgs__avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--hc-radius-pill); background: var(--hc-tint); color: var(--hc-text); font: 600 14px/1 var(--hc-font); }

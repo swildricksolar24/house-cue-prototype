@@ -1,6 +1,8 @@
 import { createSignal, loadJson, saveJson } from '../prototype/store';
 import { openChat } from '../prototype/agentChats';
-import { chatsFor, convosOf, getChat, OWNER, partyName } from './store';
+import { getActiveUser, type UserKey } from '../prototype/journeys';
+import { chatsFor, convosOf, getChat, isMember, OWNER, partyName, PRO } from './store';
+import { currentViewer } from './viewer';
 
 /**
  * Review change: the conversation dock (ConvoDock.tsx). Opening or reopening a conversation from any page (a room's or an
@@ -9,7 +11,7 @@ import { chatsFor, convosOf, getChat, OWNER, partyName } from './store';
  * between pages, until it's closed. One at a time, and not with the agent's chat (opening one closes the other). Kept
  * for the visit (sessionStorage).
  */
-export type DockState = { chatId: string; convoId: string; side: 'customer' | 'pro' };
+export type DockState = { chatId: string; convoId: string; /** Who's reading it, and the pages it shows on (theirs only) */ viewer: string; user: UserKey };
 
 const KEY = 'hc-convo-dock';
 const signal = createSignal();
@@ -22,15 +24,18 @@ export function openConvoDock(chatId: string, convoId?: string | null, side: 'cu
   const convos = convosOf(chatId);
   const id = convoId ?? chat?.current ?? convos.at(-1)?.id;
   if (!chat || !id) return false;
+  // The signed-in user, or, on a page shared with the homeowner, whoever the chat belongs to
+  const me = currentViewer();
+  const viewer = isMember(chat, me) ? me : side === 'pro' ? PRO : OWNER;
   openChat(null);
-  saveJson('session', KEY, { chatId, convoId: id, side } satisfies DockState);
+  saveJson('session', KEY, { chatId, convoId: id, viewer, user: getActiveUser() } satisfies DockState);
   signal.emit();
   return true;
 }
 
-const proChat = (pro: string) => chatsFor(OWNER).find((c) => c.kind === 'pro' && c.members.some((m) => m.id === pro || partyName(m.id) === pro));
+const proChat = (pro: string) => chatsFor(currentViewer()).find((c) => c.kind === 'pro' && c.members.some((m) => m.id === pro || partyName(m.id) === pro));
 export const hasProChat = (pro: string) => !!proChat(pro);
-/** Opens the homeowner's chat with a pro (by id or name) in the dock; false when there's no chat with them yet */
+/** Opens your chat with a pro (by id or name) in the dock; false when there's no chat with them yet */
 export function openProChat(pro: string) {
   const chat = proChat(pro);
   return chat ? openConvoDock(chat.id) : false;

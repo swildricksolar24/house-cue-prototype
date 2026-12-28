@@ -4,10 +4,12 @@ import { loadRooms, roomNames, type Room } from '../screens/homeowner/_rooms';
 import { TODAY } from '../screens/homeowner/_tasks';
 import type { LinkTarget } from '../screens/homeowner/_linked-docs';
 import { accountHomes } from '../data/sample';
+import { isLandlordId, LANDLORD_REPLIES, RENTAL_PARTIES, rentalSample, TENANT_ANSWERS, TENANT_REPLIES, VISIT_REPLIES } from './rentalSample';
 
 /**
  * Review change: Messages, one model for everyone (the homeowner's Messages, C19; the pro's, V15; the chat with a pro
- * on Finding pros and a pro's page; an appliance's and a room's Conversations). Not a screen.
+ * on Finding pros and a pro's page; an appliance's and a room's Conversations; a landlord's and a tenant's Messages).
+ * Not a screen.
  *
  * - A **chat** is a set of people, as in Teams: with a pro it's one chat per pro (the relationship); a pro's team has
  *   its own. Anyone in it can add people, choosing the history they get: all of it, the current conversation (from its
@@ -19,6 +21,8 @@ import { accountHomes } from '../data/sample';
  * - A quote's life: Quoted → Hired (the others Not selected, with the reason the homeowner confirmed) → Closed: open
  *   while the warranty in the quote lasts, then Inactive until either side reopens it (a question, a warranty claim or a
  *   service issue).
+ * - A landlord and a tenant have a chat too (kind 'rental'): a conversation per project on the unit, or a topic. The
+ *   project is a shared link; the landlord's upkeep tasks are their own. Either can close a conversation and reopen it.
  * - Links are kept as the most specific thing (the water heater); its room and property follow from it when shown
  *   (2218 W Palm Ln › Garage › Water Heater), so moving the appliance moves its conversations.
  *
@@ -46,6 +50,8 @@ export const PARTIES: Record<string, Party> = {
   dana: { name: 'Dana Whitfield', role: 'homeowner', sub: 'Homeowner · 918 W Coolidge St' },
   corinne: { name: 'Corinne V.', role: 'landlord', sub: 'Property manager (payer) · 1418 E Roosevelt St' },
 };
+// The landlord and the tenants. Object.assign or a spread would freeze the landlord's name, which is worked out
+for (const id of Object.keys(RENTAL_PARTIES)) PARTIES[id] = RENTAL_PARTIES[id];
 export const partyName = (id: string) => PARTIES[id]?.name ?? id;
 /** A line about the chat, as the viewer reads it: their own name becomes You (or you) */
 export const asSeenBy = (text: string, viewer: string) => {
@@ -57,20 +63,25 @@ export const asSeenBy = (text: string, viewer: string) => {
 export const OWNER = 'marty';
 export const PRO = 'copperwick';
 
-/** Who can be added to a chat, by the side adding them: the homeowner's household, the pro's team */
-export const ADDABLE: Record<string, string[]> = { marty: ['jennifer'], copperwick: ['dee', 'luis'] };
+/** Which side of a chat someone is on, by who they are; it decides whose own links they see and how things are worded */
+export type Side = 'customer' | 'pro' | 'landlord' | 'tenant';
+export function sideOf(viewer: string): Side {
+  const role = PARTIES[viewer]?.role;
+  return role === 'pro' || role === 'employee' ? 'pro' : role === 'landlord' || role === 'tenant' ? role : 'customer';
+}
 
 export type History = 'all' | 'current' | 'none';
 export type Member = { id: string; history: History; joined: number; /** With `current`: the conversation they see, from its start */ since?: string };
-export type Chat = { id: string; kind: 'pro' | 'team'; members: Member[]; /** The conversation new messages join */ current?: string; /** When someone last chose or confirmed it */ confirmed?: number };
+export type Chat = { id: string; kind: 'pro' | 'team' | /** a landlord and a tenant, the landlord first */ 'rental'; members: Member[]; /** The conversation new messages join */ current?: string; /** When someone last chose or confirmed it */ confirmed?: number };
 
 export type ConvoStatus = 'quoted' | 'hired' | 'not-selected' | 'closed' | 'open';
-export type ReopenWhy = 'question' | 'warranty' | 'service' | 'follow-up';
+export type ReopenWhy = 'question' | 'warranty' | 'service' | 'follow-up' | 'again';
 export const REOPEN_LABEL: Record<ReopenWhy, string> = {
   question: 'A question or clarification',
   warranty: 'A warranty claim',
   service: 'A service issue',
   'follow-up': 'A follow-up on this job',
+  again: 'The problem is back',
 };
 
 export type Conversation = {
@@ -82,8 +93,9 @@ export type Conversation = {
   project?: string;
   /** The property, by id (the homeowner's) or as an address (a pro's customer) */
   property?: string;
-  /** Each side's own links: the customer's (rooms, appliances, projects, tasks) and the pro's (their jobs) */
-  links: { customer: LinkTarget[]; pro: LinkTarget[] };
+  /** Each side's own links: the customer's (rooms, appliances, projects, tasks), the pro's (their jobs), the landlord's
+   * (upkeep tasks) and the tenant's. Shared: the rental project a conversation is about, which everyone in it sees */
+  links: Record<'customer' | 'pro', LinkTarget[]> & Partial<Record<'shared' | 'landlord' | 'tenant', LinkTarget[]>>;
   status: ConvoStatus;
   /** The quote's price and how long it's good for (YYYY-MM-DD) */
   price?: number;
@@ -124,7 +136,7 @@ export type Message = {
 type State = { v: number; chats: Chat[]; convos: Conversation[]; messages: Message[]; /** Pros met this visit (Finding pros) */ parties?: Record<string, Party> };
 
 const KEY = 'hc-messages';
-const VERSION = 4;
+const VERSION = 5;
 const signal = createSignal();
 export const useMessagesChanged = () => signal.useChanges();
 
@@ -267,7 +279,8 @@ function sample(): State {
     { id: 'corinne', kind: 'pro', members: members('corinne', PRO), current: 'corinne-sink' },
     { id: 'team', kind: 'team', members: members(PRO, 'dee', 'luis'), current: 'team-week' },
   ];
-  return { v: VERSION, chats, convos, messages };
+  const rental = rentalSample({ at, msg, members });
+  return { v: VERSION, chats: [...chats, ...rental.chats], convos: [...convos, ...rental.convos], messages: [...messages, ...rental.messages] };
 }
 
 /* ---------------- Reading ---------------- */
@@ -277,7 +290,8 @@ function state(): State {
   if (cache) return cache;
   const saved = loadJson<State | null>('session', KEY, null);
   cache = saved && saved.v === VERSION ? saved : sample();
-  Object.assign(PARTIES, cache.parties ?? {});
+  // Never over a sample party (the landlord's name is worked out)
+  for (const [id, p] of Object.entries(cache.parties ?? {})) PARTIES[id] ??= p;
   return cache;
 }
 function save(next: State) {
@@ -315,21 +329,29 @@ export function chatsFor(viewer: string): Chat[] {
     .sort((a, b) => (lastMessage(b.id, viewer)?.at ?? 0) - (lastMessage(a.id, viewer)?.at ?? 0));
 }
 
-/** The other side of a chat, as its name: the pro for the homeowner, the customer for the pro, the team's name */
-export function chatTitle(chat: Chat, viewer: string): string {
-  if (chat.kind === 'team') return `${partyName(PRO)} team`;
-  const other = chat.members.find((m) => m.id !== viewer && PARTIES[m.id]?.role !== 'employee' && PARTIES[m.id]?.role !== 'household');
-  return partyName(other?.id ?? chat.members[0].id);
+/** The other side of a chat: the pro for whoever hired them, the customer for the pro, the tenant or the landlord */
+function otherSide(chat: Chat, viewer: string): string {
+  const others = chat.members.map((m) => m.id).filter((id) => id !== viewer);
+  const pick =
+    chat.kind === 'rental'
+      ? others[0]
+      : ((sideOf(viewer) !== 'pro' && others.find((id) => PARTIES[id]?.role === 'pro')) || others.find((id) => PARTIES[id]?.role !== 'employee' && PARTIES[id]?.role !== 'household'));
+  return pick ?? chat.members[0].id;
 }
+/** The other side of a chat, as its name; a pro's team chat has the team's */
+export const chatTitle = (chat: Chat, viewer: string): string => (chat.kind === 'team' ? `${partyName(PRO)} team` : partyName(otherSide(chat, viewer)));
+/** The rental a landlord and a tenant's chat is about */
+export const chatPlace = (chat: Chat) => (chat.kind === 'rental' ? propertyLabel(convosOf(chat.id).find((c) => c.property)?.property) : '');
 export function chatSub(chat: Chat, viewer: string): string {
   if (chat.kind === 'team') return `${chat.members.length} people`;
-  const other = chat.members.find((m) => m.id !== viewer && PARTIES[m.id]?.role !== 'employee' && PARTIES[m.id]?.role !== 'household');
-  return PARTIES[other?.id ?? '']?.sub ?? '';
+  const other = otherSide(chat, viewer);
+  if (chat.kind === 'rental') return [other === chat.members[0].id ? 'Landlord' : 'Tenant', chatPlace(chat)].filter(Boolean).join(' · ');
+  return PARTIES[other]?.sub ?? '';
 }
 
 /** Where a conversation stands: its pill, and whether it takes new messages */
 export function convoState(c: Conversation): { label: string; tone: 'info' | 'success' | 'neutral' | 'warning'; active: boolean; note?: string } {
-  if (c.reopened) return { label: 'Reopened', tone: 'warning', active: true, note: `Reopened for ${REOPEN_LABEL[c.reopened.why].replace(/^A /, 'a ').toLowerCase()}` };
+  if (c.reopened) return { label: 'Reopened', tone: 'warning', active: true, note: c.reopened.why === 'again' ? 'The problem is back' : `Reopened for ${REOPEN_LABEL[c.reopened.why].replace(/^A /, 'a ').toLowerCase()}` };
   switch (c.status) {
     case 'quoted':
       return { label: c.price ? 'Quoted' : 'Quote request', tone: 'info', active: true, note: c.validUntil ? `Quote valid until ${dayShort(c.validUntil)}` : undefined };
@@ -340,6 +362,8 @@ export function convoState(c: Conversation): { label: string; tone: 'info' | 'su
     case 'open':
       return { label: 'Open', tone: 'info', active: true };
     case 'closed':
+      // A rental project or a topic has no quote, so no warranty: closed is closed
+      if (!c.quote) return { label: 'Closed', tone: 'neutral', active: false, note: c.closedOn ? `Closed ${dayShort(c.closedOn)}` : 'This conversation is closed' };
       return c.warranty?.until && c.warranty.until >= TODAY
         ? { label: 'Under warranty', tone: 'success', active: true, note: `${c.warranty.label} warranty until ${dayShort(c.warranty.until, true)}` }
         : { label: 'Inactive', tone: 'neutral', active: false, note: c.warranty?.until ? `Its ${c.warranty.label} warranty ended ${dayShort(c.warranty.until, true)}` : 'No warranty on this job' };
@@ -377,6 +401,14 @@ export function needsAsk(chat: Chat, viewer: string): boolean {
 
 /* ---------------- Links ---------------- */
 
+/** The links someone sees on a conversation: the shared ones, then their own side's */
+export const linksOf = (c: Conversation, viewer: string): LinkTarget[] => [...(c.links.shared ?? []), ...(c.links[sideOf(viewer)] ?? [])];
+/** A landlord's or tenant's picks: a project is shared with everyone in the conversation, the rest is their own */
+const splitLinks = (side: Side, links: LinkTarget[], shared: LinkTarget[] = []): Partial<Conversation['links']> =>
+  side === 'landlord' || side === 'tenant'
+    ? { shared: links.filter((l) => l.kind === 'job'), [side]: links.filter((l) => l.kind !== 'job') }
+    : { [side]: links.filter((l) => !shared.some((s) => s.kind === l.kind && s.id === l.id)) };
+
 /** A property's address, from its id (the homeowner's homes) or as written (a pro's customer) */
 export const propertyLabel = (p?: string) => (p ? (accountHomes.find((h) => h.id === p)?.address ?? p) : '');
 
@@ -401,15 +433,25 @@ function placeOf(l: LinkTarget, fresh: boolean): { room?: string; itemId?: strin
   return { room: it?.where ?? l.room, itemId: it?.id };
 }
 
+/** The homeowner's own conversations: the ones in chats they're in (not a pro's other customers', or a landlord's) */
+const ownerConvos = () => state().convos.filter((c) => isMember(getChat(c.chatId)!, OWNER));
+
+/** The conversations someone is in about a rental project (its id on the landlord's list, or a tenant's request) */
+export const convosForJob = (jobId: string, viewer: string, kind?: Chat['kind']) =>
+  state().convos.filter((c) => {
+    const chat = getChat(c.chatId);
+    return !!chat && isMember(chat, viewer) && (!kind || chat.kind === kind) && !!c.links.shared?.some((l) => l.kind === 'job' && l.id === jobId);
+  });
+
 /** The homeowner's conversations about an appliance (linked to it, or to a project or task on it) */
 export const convosForItem = (itemId: string, fresh: boolean) =>
-  fresh ? [] : state().convos.filter((c) => c.links.customer.some((l) => placeOf(l, fresh).itemId === itemId));
+  fresh ? [] : ownerConvos().filter((c) => c.links.customer.some((l) => placeOf(l, fresh).itemId === itemId));
 
 /** Review change (task page): the homeowner's conversations about a task: linked to it, its project or its appliance */
 export const convosForTask = (taskId: string, fresh: boolean, itemId?: string, projectId?: string) =>
   fresh
     ? []
-    : state().convos.filter((c) =>
+    : ownerConvos().filter((c) =>
         c.links.customer.some((l) => (l.kind === 'task' && l.id === taskId) || (!!projectId && l.kind === 'job' && l.id === projectId) || (!!itemId && placeOf(l, fresh).itemId === itemId)),
       );
 
@@ -417,14 +459,14 @@ export const convosForTask = (taskId: string, fresh: boolean, itemId?: string, p
 export const convosForProject = (ref: string, quoteId: string | undefined, fresh: boolean) =>
   fresh
     ? // A new homeowner has only the conversations started from their own requests
-      state().convos.filter((c) => c.project === ref || (!!quoteId && c.quote === quoteId))
-    : state().convos.filter((c) => c.chatId !== 'pat' && c.chatId !== 'dana' && (c.project === ref || (!!quoteId && c.quote === quoteId) || c.links.customer.some((l) => l.kind === 'job' && l.id === ref)));
+      ownerConvos().filter((c) => c.project === ref || (!!quoteId && c.quote === quoteId))
+    : ownerConvos().filter((c) => (c.project === ref || (!!quoteId && c.quote === quoteId) || c.links.customer.some((l) => l.kind === 'job' && l.id === ref)));
 
 /** The homeowner's conversations about a room: linked to it, or to one of its appliances, projects or tasks */
 export function convosForRoom(room: Room, fresh: boolean) {
   if (fresh) return [];
   const names = roomNames(room).map((n) => n.toLowerCase());
-  return state().convos.filter((c) =>
+  return ownerConvos().filter((c) =>
     c.links.customer.some((l) => (l.kind === 'room' ? l.id === room.id : names.includes((placeOf(l, fresh).room ?? '').toLowerCase()))),
   );
 }
@@ -466,12 +508,12 @@ export function setCurrent(chatId: string, convoId: string) {
 }
 
 /** Starts a conversation in a chat, with its links; new messages join it */
-export function newConversation(chatId: string, by: string, title: string, links: LinkTarget[], side: 'customer' | 'pro', property?: string): string {
+export function newConversation(chatId: string, by: string, title: string, links: LinkTarget[], property?: string): string {
   const id = newId('c');
   put((s) => {
     const chat = s.chats.find((c) => c.id === chatId);
     const prop = property ?? s.convos.find((c) => c.chatId === chatId && c.property)?.property;
-    s.convos.push({ id, chatId, title, property: prop, links: { customer: side === 'customer' ? links : [], pro: side === 'pro' ? links : [] }, status: 'open' });
+    s.convos.push({ id, chatId, title, property: prop, links: { customer: [], pro: [], ...splitLinks(sideOf(by), links) }, status: 'open' });
     if (chat) (chat.current = id), (chat.confirmed = Date.now());
     sys(s, chatId, id, `${partyName(by)} started “${title}”.`);
     return s;
@@ -487,12 +529,12 @@ export const moveMessage = (msgId: string, convoId: string) =>
     return s;
   });
 
-/** Changes one side's own links on a conversation (the other side's stay as they are) */
-export const setLinks = (convoId: string, side: 'customer' | 'pro', links: LinkTarget[], title?: string) =>
+/** Changes someone's own side's links on a conversation (the other side's stay as they are) */
+export const setLinks = (convoId: string, viewer: string, links: LinkTarget[], title?: string) =>
   put((s) => {
     const c = s.convos.find((x) => x.id === convoId);
     if (c) {
-      c.links[side] = links;
+      Object.assign(c.links, splitLinks(sideOf(viewer), links, c.links.shared));
       if (title?.trim()) c.title = title.trim();
     }
     return s;
@@ -527,9 +569,11 @@ export function reopenConversation(convoId: string, why: ReopenWhy, note: string
   put((s) => {
     const c = s.convos.find((x) => x.id === convoId);
     if (!c) return s;
-    claim = why === 'warranty' || why === 'service' ? `CL-${5000 + Math.floor(Math.random() * 4000)}` : undefined;
-    c.reopened = { why, on: TODAY, by, ...(claim ? { claim } : {}) };
-    sys(s, c.chatId, c.id, `${partyName(by)} reopened this conversation: ${REOPEN_LABEL[why].replace(/^A /, 'a ').toLowerCase()}.${claim ? ` Claim ${claim} is open on ${c.project}.` : ''}`);
+    claim = c.project && (why === 'warranty' || why === 'service') ? `CL-${5000 + Math.floor(Math.random() * 4000)}` : undefined;
+    // With no quote there's no warranty to track, so it's simply open again
+    if (c.quote) c.reopened = { why, on: TODAY, by, ...(claim ? { claim } : {}) };
+    else (c.status = 'open'), delete c.closedOn;
+    sys(s, c.chatId, c.id, `${partyName(by)} reopened this conversation: ${(why === 'follow-up' && !c.quote ? 'A follow-up' : REOPEN_LABEL[why]).replace(/^A /, 'a ').replace(/^The /, 'the ').toLowerCase()}.${claim ? ` Claim ${claim} is open on ${c.project}.` : ''}`);
     if (note.trim()) s.messages.push({ id: newId('m'), chatId: c.chatId, convoId: c.id, from: by, text: note.trim(), at: Date.now() + 1 });
     const chat = s.chats.find((x) => x.id === c.chatId);
     if (chat) (chat.current = c.id), (chat.confirmed = Date.now());
@@ -537,6 +581,17 @@ export function reopenConversation(convoId: string, why: ReopenWhy, note: string
   });
   return claim;
 }
+
+/** Closes an open topic or rental conversation: read-only until someone reopens it */
+export const closeConversation = (convoId: string, by: string, why = '') =>
+  put((s) => {
+    const c = s.convos.find((x) => x.id === convoId);
+    if (!c || c.status === 'closed') return s;
+    c.status = 'closed';
+    c.closedOn = TODAY;
+    sys(s, c.chatId, c.id, `${partyName(by)} closed this conversation.${why ? ` ${why}` : ''}`);
+    return s;
+  });
 
 /** Closes a reopened conversation again (back to Inactive, or Under warranty) */
 export const closeReopened = (convoId: string, by: string) =>
@@ -556,7 +611,41 @@ export function registerParty(id: string, party: Party) {
 }
 
 /** The quote's conversations on a request, one per pro (Q-3104: the AC) */
-export const quoteConvos = (quote: string) => state().convos.filter((c) => c.quote === quote && c.chatId !== 'pat' && c.chatId !== 'dana');
+export const quoteConvos = (quote: string) => ownerConvos().filter((c) => c.quote === quote);
+
+/**
+ * The conversation between two people about something, made when it's first needed: a landlord and a tenant ('rental',
+ * the landlord first), or one of them and a pro. With a project it's that project's; without one, the chat's current.
+ */
+export function ensureConvo(o: { kind: 'rental' | 'pro'; people: [string, string]; title: string; property?: string; job?: LinkTarget; status?: ConvoStatus; price?: number; opening?: { from: string; text: string; photo?: string }; /** Always a new one, not the chat's current */ fresh?: boolean }): { chatId: string; convoId: string } {
+  const [a, b] = o.people;
+  const s0 = state();
+  const chat = s0.chats.find((c) => c.kind === o.kind && isMember(c, a) && isMember(c, b));
+  const mine = chat ? s0.convos.filter((c) => c.chatId === chat.id) : [];
+  const found = o.fresh ? undefined : o.job ? mine.find((c) => c.links.shared?.some((l) => l.id === o.job!.id)) : (mine.find((c) => c.id === chat?.current) ?? mine[0]);
+  if (chat && found) return { chatId: chat.id, convoId: found.id };
+  const chatId = chat?.id ?? newId('chat');
+  const convoId = newId('c');
+  put((s) => {
+    if (!chat) s.chats.push({ id: chatId, kind: o.kind, members: members(a, b), current: convoId });
+    s.convos.push({ id: convoId, chatId, title: o.title, property: o.property ?? mine[0]?.property, links: { shared: o.job ? [o.job] : [], customer: [], pro: [] }, status: o.status ?? 'open', ...(o.price ? { price: o.price } : {}) });
+    if (o.opening) s.messages.push({ id: newId('m'), chatId, convoId, at: Date.now(), ...o.opening });
+    const c = s.chats.find((x) => x.id === chatId)!;
+    (c.current = convoId), (c.confirmed = Date.now());
+    return s;
+  });
+  return { chatId, convoId };
+}
+
+/** A new landlord or tenant starts over: the chats an earlier one had this visit go */
+export const forgetParty = (id: string) =>
+  put((s) => {
+    const gone = new Set(s.chats.filter((c) => c.members.some((m) => m.id === id)).map((c) => c.id));
+    s.chats = s.chats.filter((c) => !gone.has(c.id));
+    s.convos = s.convos.filter((c) => !gone.has(c.chatId));
+    s.messages = s.messages.filter((m) => !gone.has(m.chatId));
+    return s;
+  });
 
 /** The conversation with a pro about a request, made when it's first needed (Message on Finding pros) */
 export function ensureQuoteConvo(pro: string, quote: string, title: string, opening: { from: string; text: string }[], /** A project's own pro, already hired */ hired?: { project: string }): { chatId: string; convoId: string } {
@@ -679,5 +768,20 @@ export function playJobDay(convoId: string) {
 const REPLIES = ['Thanks, that helps.', 'Got it. I’ll bring what’s needed just in case.', 'Thanks! I’ll update my quote if anything changes.', 'Sounds good, see you then.'];
 let replyAt = 0;
 export function replyLater(chatId: string, convoId: string, from: string) {
-  window.setTimeout(() => sendMessage(chatId, convoId, from, REPLIES[replyAt++ % REPLIES.length]), 900);
+  window.setTimeout(() => {
+    const convo = getConvo(convoId);
+    const chat = getChat(chatId);
+    if (!convo || !chat || !convoState(convo).active) return;
+    const said = state().messages.filter((m) => m.convoId === convoId && m.from === from);
+    // A tenant answers about the project first (its own answer, once), then in general
+    const answer = chat.kind === 'rental' && from !== chat.members[0].id ? TENANT_ANSWERS[convo.links.shared?.[0]?.id ?? ''] : undefined;
+    if (answer && !said.some((m) => m.text === answer.text)) return sendMessage(chatId, convoId, from, answer.text, answer.photo ? { photo: answer.photo } : {});
+    const pool =
+      chat.kind === 'rental' ? (from === chat.members[0].id ? LANDLORD_REPLIES : TENANT_REPLIES) : chat.members.some((m) => PARTIES[m.id]?.role === 'tenant') ? VISIT_REPLIES : REPLIES;
+    sendMessage(chatId, convoId, from, pool[replyAt++ % pool.length]);
+  }, 900);
 }
+/** Who answers what someone writes in a chat, in the prototype: the pro, or the landlord or tenant on the other side */
+export const responder = (chat: Chat, viewer: string) => (sideOf(viewer) === 'pro' || chat.kind === 'team' ? undefined : otherSide(chat, viewer));
+/** The landlord's business, or a pro, goes by its full name; people by their first */
+export const shortName = (id: string) => (id === 'agent' ? 'Agent' : PARTIES[id]?.role === 'pro' || isLandlordId(id) ? partyName(id) : partyName(id).split(' ')[0]);

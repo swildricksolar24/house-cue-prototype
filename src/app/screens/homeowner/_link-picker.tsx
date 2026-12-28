@@ -10,7 +10,7 @@ import './_link-picker.css';
  * It opens in place (pushing the buttons down) so it isn't cut off by the pop-up. Esc closes the list, not the pop-up.
  * Not a screen.
  */
-export function LinkPicker({ groups, value, onChange }: { groups: LinkGroup[]; value: LinkTarget[]; onChange: (links: LinkTarget[]) => void }) {
+export function LinkPicker({ groups, value, onChange, what = 'Rooms, Appliances or Projects', none = `the ${linkedLabel([]).toLowerCase()}` }: { groups: LinkGroup[]; value: LinkTarget[]; onChange: (links: LinkTarget[]) => void; /** What can be picked */ what?: string; /** What nothing picked means */ none?: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -44,7 +44,7 @@ export function LinkPicker({ groups, value, onChange }: { groups: LinkGroup[]; v
           aria-controls={`${id}-list`}
           onClick={() => setOpen((o) => !o)}
         >
-          <span id={`${id}-value`}>{value.length ? `${value.length} selected` : 'Rooms, Appliances or Projects'}</span>
+          <span id={`${id}-value`}>{value.length ? `${value.length} selected` : what}</span>
         </button>
         <span className="hc-select__chevron" aria-hidden />
       </div>
@@ -52,7 +52,7 @@ export function LinkPicker({ groups, value, onChange }: { groups: LinkGroup[]; v
         <div className="hc-link-picker__list" id={`${id}-list`} role="group" aria-labelledby={`${id}-label`}>
           <label className="hc-link-picker__search">
             <Icon name="search" size={20} />
-            <input type="search" placeholder="Search" aria-label="Search rooms, appliances and projects" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+            <input type="search" placeholder="Search" aria-label={`Search ${what.toLowerCase().replace(/ or /, ' and ')}`} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
           </label>
           {shown.map((g) => (
             <fieldset key={g.group} className="hc-link-picker__group">
@@ -68,7 +68,7 @@ export function LinkPicker({ groups, value, onChange }: { groups: LinkGroup[]; v
               ))}
             </fieldset>
           ))}
-          {shown.length === 0 && <p className="hc-small hc-muted hc-link-picker__none">Nothing matches “{query}”.</p>}
+          {shown.length === 0 && <p className="hc-small hc-muted hc-link-picker__none">{q ? `Nothing matches “${query}”.` : 'Nothing to link here yet.'}</p>}
           <button type="button" className="hc-link-picker__done hc-small-semibold" onClick={() => setOpen(false)}>
             Done
           </button>
@@ -86,7 +86,7 @@ export function LinkPicker({ groups, value, onChange }: { groups: LinkGroup[]; v
           ))}
         </ul>
       ) : (
-        <p className="hc-input__helper">Leave empty for the {linkedLabel([]).toLowerCase()}. Pick as many as you like.</p>
+        <p className="hc-input__helper">Leave empty for {none}. Pick as many as you like.</p>
       )}
     </div>
   );

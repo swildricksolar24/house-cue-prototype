@@ -200,7 +200,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
   // Review change: Dashboard, Agent, Messages and Calendar are icons in a row above the logo (SideNavTop); Help and
   // Account are icons at the bottom (SideNavTools: Help, Explainer, Settings, Dark). The ☰ menu at phone width keeps them
   // all. A landlord's Dashboard is Portfolio; a tenant sees Your Pro Network only when their landlord allows it.
-  const topKeys: string[] = r === 'landlord' ? ['portfolio'] : ['home', 'agent', 'messages', 'calendar'];
+  const topKeys: string[] = r === 'landlord' ? ['portfolio', 'messages'] : ['home', 'agent', 'messages', 'calendar'];
   const bottomKeys = ['help', 'account'];
   const tenantPros = useTenantPros();
   const hidden = (k: string) => topKeys.includes(k) || bottomKeys.includes(k) || (r === 'tenant' && !tenantPros && PRO_NETWORK_KEYS.includes(k));
@@ -381,7 +381,7 @@ export function WebShell<R extends AppRole = 'homeowner'>({
                 icon: i.icon,
                 to: (menuPaths as Record<string, string>)[i.key],
                 on: i.key === highlight,
-                news: i.key === 'messages' || i.key === 'calendar' ? (i.key as NewsKey) : undefined,
+                news: i.key === 'messages' && r !== 'homeowner' ? (`messages-${r}` as NewsKey) : i.key === 'messages' || i.key === 'calendar' ? (i.key as NewsKey) : undefined,
                 disabled: disabledNav.includes(i.key),
                 note: disabledNav.includes(i.key) ? disabledTitle : undefined,
               }))}

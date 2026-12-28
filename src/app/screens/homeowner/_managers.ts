@@ -85,7 +85,7 @@ const KEY = 'hc-property-managers';
 const NEW_KEY = 'hc-new-user-managers';
 const keyFor = () => (isNewUser('landlord') ? NEW_KEY : KEY);
 const signal = createSignal();
-const getManagers = () => loadJson<Manager[]>('session', keyFor(), keyFor() === NEW_KEY ? [] : START);
+export const getManagers = () => loadJson<Manager[]>('session', keyFor(), keyFor() === NEW_KEY ? [] : START);
 
 function save(list: Manager[]) {
   saveJson('session', keyFor(), list);

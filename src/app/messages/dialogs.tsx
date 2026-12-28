@@ -4,15 +4,18 @@ import { StatusPill } from '../../components/StatusPill/StatusPill';
 import { FormDialog } from '../shells/EditDialog';
 import { LinkPicker } from '../screens/homeowner/_link-picker';
 import type { LinkGroup, LinkTarget } from '../screens/homeowner/_linked-docs';
+import { addableTo } from './people';
 import {
-  ADDABLE,
   convoState,
   convosOf,
+  getChat,
   linkPath,
-  PARTIES,
+  linksOf,
   partyName,
   propertyLabel,
+  registerParty,
   REOPEN_LABEL,
+  sideOf,
   type Chat,
   type Conversation,
   type History,
@@ -88,17 +91,21 @@ export function LinkPaths({ links, property, fresh, className }: { links: LinkTa
 }
 
 /** A new conversation: its name and links (the room and property come with an appliance) */
+/** A rental has no rooms or appliances to pick (projects, and the landlord's upkeep tasks), and neither has a pro (jobs) */
+const rentalWords = (groups: LinkGroup[]) =>
+  groups.some((g) => g.options.some((o) => o.kind === 'item' || o.kind === 'room')) ? {} : { what: groups.map((g) => g.group).join(' or ') || 'Projects', none: 'the whole property' };
+
 export function NewConversationDialog({ groups, fresh, property, onSave, onCancel }: { groups: LinkGroup[]; fresh: boolean; property?: string; onSave: (title: string, links: LinkTarget[]) => void; onCancel: () => void }) {
   const [links, setLinks] = useState<LinkTarget[]>([]);
   return (
     <FormDialog
       title="New Conversation"
-      description="A conversation keeps messages about one thing together. Link it to the most specific thing; its room and property come with it."
+      description="A conversation keeps messages about one thing together. Link it to the most specific thing; its property comes with it."
       fields={[{ key: 'title', label: 'Name', field: { kind: 'text', placeholder: 'e.g. Dishwasher leak' } }]}
       values={{ title: '' }}
       after={
         <div className="hc-msgs-linkfield">
-          <LinkPicker groups={groups} value={links} onChange={setLinks} />
+          <LinkPicker groups={groups} value={links} onChange={setLinks} {...rentalWords(groups)} />
           {links.length > 0 && <LinkPaths links={links} property={property} fresh={fresh} />}
         </div>
       }
@@ -110,25 +117,33 @@ export function NewConversationDialog({ groups, fresh, property, onSave, onCance
 }
 
 /** A conversation's name and your own links; the shared ones (quote, project, property) are shown, not changed */
-export function EditLinksDialog({ convo, side, groups, fresh, onSave, onCancel }: { convo: Conversation; side: 'customer' | 'pro'; groups: LinkGroup[]; fresh: boolean; onSave: (title: string, links: LinkTarget[]) => void; onCancel: () => void }) {
-  const [links, setLinks] = useState<LinkTarget[]>(convo.links[side]);
+export function EditLinksDialog({ convo, viewer, groups, fresh, onSave, onCancel }: { convo: Conversation; viewer: string; groups: LinkGroup[]; fresh: boolean; onSave: (title: string, links: LinkTarget[]) => void; onCancel: () => void }) {
+  const [links, setLinks] = useState<LinkTarget[]>(linksOf(convo, viewer));
+  const side = sideOf(viewer);
+  const rental = getChat(convo.chatId)?.kind === 'rental';
   const shared = [convo.quote && `Quote ${convo.quote}`, convo.project && `Project ${convo.project}`, convo.property && propertyLabel(convo.property)].filter(Boolean).join(' · ');
   return (
     <FormDialog
       title="Edit Links"
-      description={side === 'customer' ? 'Your links are only yours: the pro sees the quote, project and property, not how you organize your home.' : 'Your links are only yours: the customer sees the quote, project and property.'}
+      description={
+        side === 'pro'
+          ? 'Your links are only yours: the customer sees the quote, project and property.'
+          : side !== 'customer'
+            ? `Everyone in this conversation sees the property and the project it’s linked to.${side === 'landlord' ? ' Your upkeep tasks are only yours.' : ''}`
+            : `Your links are only yours: ${rental ? 'your tenant sees the property and the project' : 'the pro sees the quote, project and property'}, not how you organize your home.`
+      }
       fields={[{ key: 'title', label: 'Name', field: { kind: 'text' } }]}
       values={{ title: convo.title }}
       after={
         <div className="hc-msgs-linkfield">
           {shared && (
             <div>
-              <span className="hc-input__label">Shared With Both Sides</span>
+              <span className="hc-input__label">Shared With Everyone Here</span>
               <p className="hc-small">{shared}</p>
             </div>
           )}
-          <LinkPicker groups={groups} value={links} onChange={setLinks} />
-          {side === 'customer' && <LinkPaths links={links} property={convo.property} fresh={fresh} />}
+          <LinkPicker groups={groups} value={links} onChange={setLinks} {...rentalWords(groups)} />
+          {side !== 'pro' && <LinkPaths links={links} property={convo.property} fresh={fresh} />}
         </div>
       }
       submitLabel="Save Links"
@@ -139,13 +154,15 @@ export function EditLinksDialog({ convo, side, groups, fresh, onSave, onCancel }
 }
 
 /** Reopen an inactive conversation: why (a claim or service issue also opens a claim on the project), and a note */
-export function ReopenDialog({ convo, side, onSave, onCancel }: { convo: Conversation; side: 'customer' | 'pro'; onSave: (why: ReopenWhy, note: string) => void; onCancel: () => void }) {
-  const whys: ReopenWhy[] = side === 'customer' ? ['question', 'warranty', 'service'] : ['question', 'follow-up'];
+export function ReopenDialog({ convo, viewer, onSave, onCancel }: { convo: Conversation; viewer: string; onSave: (why: ReopenWhy, note: string) => void; onCancel: () => void }) {
+  const side = sideOf(viewer);
+  // A rental project or a topic has no quote, so no warranty to claim on
+  const whys: ReopenWhy[] = !convo.quote ? ['question', 'again', 'follow-up'] : side !== 'pro' ? ['question', 'warranty', 'service'] : ['question', 'follow-up'];
   const st = convoState(convo);
   return (
     <FormDialog
       title={`Reopen ${convo.title}`}
-      description={side === 'customer' ? `${st.note ?? 'This conversation is inactive'}. Reopening lets you and the pro message here again.` : 'You can reopen it only about this job.'}
+      description={side === 'pro' ? 'You can reopen it only about this job.' : `${st.note ?? 'This conversation is inactive'}. Reopening lets you and ${convo.quote ? 'the pro' : 'everyone in the chat'} message here again.`}
       fields={[
         {
           key: 'why',
@@ -159,7 +176,7 @@ export function ReopenDialog({ convo, side, onSave, onCancel }: { convo: Convers
                 onChange={set}
                 options={whys.map((w) => ({
                   id: w,
-                  title: REOPEN_LABEL[w],
+                  title: w === 'follow-up' && !convo.quote ? 'A follow-up' : REOPEN_LABEL[w],
                   description: w === 'warranty' ? `Opens a warranty claim on ${convo.project}` : w === 'service' ? `Opens a service claim on ${convo.project}` : undefined,
                 }))}
               />
@@ -182,10 +199,11 @@ const HISTORY: { id: History; title: string; description: string }[] = [
   { id: 'none', title: 'None', description: 'Only messages sent from now on' },
 ];
 
-/** Add someone to a chat (your household; a pro's team), and the history they get */
+/** Add someone to a chat (people.ts decides who), and the history they get */
 export function AddPeopleDialog({ chat, viewer, current, onSave, onCancel }: { chat: Chat; viewer: string; current?: Conversation; onSave: (party: string, history: History) => void; onCancel: () => void }) {
-  const can = (ADDABLE[viewer] ?? []).filter((p) => !chat.members.some((m) => m.id === p));
-  const names = can.map((p) => `${PARTIES[p].name} · ${PARTIES[p].sub.split(' · ')[0]}`);
+  const can = addableTo(chat, viewer);
+  // A tenant goes by their unit, everyone else by what they do
+  const names = can.map(({ party }) => `${party.name} · ${party.role === 'tenant' ? party.sub.replace(/^Tenant · /, '') : party.role === 'pro' ? party.sub : party.sub.split(' · ')[0]}`);
   return (
     <FormDialog
       title="Add People"
@@ -215,7 +233,12 @@ export function AddPeopleDialog({ chat, viewer, current, onSave, onCancel }: { c
       values={{ who: names[0] ?? '', history: 'current' }}
       submitLabel={can.length ? 'Add to Chat' : 'Done'}
       cancelLabel={can.length ? 'Cancel' : null}
-      onSave={(v) => (can.length ? onSave(can[names.indexOf(v.who)] ?? can[0], v.history as History) : onCancel())}
+      onSave={(v) => {
+        const p = can[names.indexOf(v.who)] ?? can[0];
+        if (!p) return onCancel();
+        registerParty(p.id, p.party);
+        onSave(p.id, v.history as History);
+      }}
       onCancel={onCancel}
     />
   );

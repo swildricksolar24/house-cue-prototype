@@ -63,6 +63,8 @@ export const homeownerPaths: Record<HomeownerNavKey, string> = paths({
  */
 export const landlordPaths: Record<LandlordNavKey, string> = paths({
   portfolio: 'C79',
+  // Review change: the landlord's chats with tenants and pros (_rental-messages.tsx)
+  messages: 'C19',
   jobs: 'C86',
   // Review change: Managers opens Property managers and permissions (C88)
   managers: 'C88',
@@ -113,6 +115,7 @@ export const logoPaths = {
 export const tenantPaths: Record<TenantNavKey, string> = paths({
   home: 'C84',
   agent: 'C09',
+  messages: 'C19',
   jobs: 'C40',
   account: 'C34',
   ...proNetworkCodes,

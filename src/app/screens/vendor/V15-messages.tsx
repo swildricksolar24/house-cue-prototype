@@ -147,7 +147,6 @@ function Messages(_: ScreenProps) {
   const view = (
     <MessagesView
       viewer={PRO}
-      side="pro"
       chats={chatsFor(PRO)}
       chatId={chatId}
       convoId={convoId}

@@ -26,8 +26,8 @@ export type ProNetworkKey = 'findPro' | 'pros' | 'quotes';
 
 /** Review change: no Home or Plan for the landlord (Portfolio is their home base); they were disabled items. Review
  * change: Managers (property managers and permissions) added after Jobs */
-export type LandlordNavKey = 'portfolio' | 'jobs' | 'managers' | 'account' | ProNetworkKey;
-export type TenantNavKey = 'home' | 'agent' | 'jobs' | 'account' | ProNetworkKey;
+export type LandlordNavKey = 'portfolio' | 'messages' | 'jobs' | 'managers' | 'account' | ProNetworkKey;
+export type TenantNavKey = 'home' | 'agent' | 'messages' | 'jobs' | 'account' | ProNetworkKey;
 
 /**
  * Review change: Your Pro Network (web side menu only): Find a Pro (search pros by any of their details; Recommend a Pro
@@ -86,6 +86,9 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   ],
   landlord: [
     { key: 'portfolio', label: 'Portfolio', icon: 'dashboard', to: '/landlord/portfolio' },
+    // Review change: a landlord's messages with their tenants and pros; a tenant's with their landlord (and pros). On the
+    // phone's tab bar too, since neither has another way to it there
+    { key: 'messages', label: 'Messages', icon: 'chat', to: '/landlord/messages' },
     { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/landlord/jobs' },
     { key: 'managers', label: 'Managers', icon: 'users', to: '/landlord/managers' },
     ...proNetworkItems,
@@ -94,6 +97,7 @@ export const roleNavItems: { [R in AppRole]: NavItem<RoleNavKey[R]>[] } = {
   tenant: [
     { key: 'home', label: 'Dashboard', icon: 'home', to: '/tenant/home' },
     { key: 'agent', label: 'Agent', icon: 'agent', to: '/tenant/agent' },
+    { key: 'messages', label: 'Messages', icon: 'chat', to: '/tenant/messages' },
     { key: 'jobs', label: 'Projects', icon: 'tasks', to: '/tenant/jobs' },
     // Review change: only when the landlord lets the tenant work with pros (WebShell drops them otherwise)
     ...proNetworkItems,

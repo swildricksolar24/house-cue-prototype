@@ -848,7 +848,7 @@ export function RequestQuotesHost() {
   }, [pathname]);
   // A link to the old page lands here with what it asked for
   // (not on the pro's pages, where ?request= is the request they were sent)
-  const asked = pathname.startsWith('/pro/') ? null : query.get('request');
+  const asked = pathname.startsWith('/pro/') || pathname.startsWith('/tenant/') ? null : query.get('request');
   useEffect(() => {
     if (asked == null) return;
     // One that's been sent has its own page

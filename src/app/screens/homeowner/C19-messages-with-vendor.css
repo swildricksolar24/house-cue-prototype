@@ -82,3 +82,7 @@
   padding: 0;
   list-style: none;
 }
+
+/* Title, with New Message at its right (a landlord's and a tenant's Messages) */
+.hc-c19-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hc-space-3); }
+.hc-c19-head h1 { margin: 0; }

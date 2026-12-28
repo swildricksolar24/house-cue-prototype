@@ -4,6 +4,8 @@ import { setPendingInvite } from './accounts';
 import { resetNewUser } from './newUser';
 import { createSignal, loadText, saveText } from './store';
 import { startNewTenant } from './tenantInvite';
+import { NEW_LANDLORD } from '../messages/rentalSample';
+import { forgetParty } from '../messages/store';
 
 /**
  * Review change: which group of the shortcuts panel's users was used last: New users (New homeowner … New pro) start
@@ -59,11 +61,15 @@ function startPath(role: DemoRole, as: DemoUserKind): string {
   if (as === 'new') {
     if (role === 'tenant') {
       startNewTenant();
+      forgetParty('new-tenant');
       // Review change: the new tenant signs in first, as from the landlord's invite email: Sign in with the invite's
       // email filled in, the 6-digit code, then the welcome (C83). Was straight to the welcome, no sign-in.
       setPendingInvite('tenant', true);
       return `${screenPath('C02', 'tenant')}?state=signin`;
-    } else resetNewUser(role);
+    } else {
+      resetNewUser(role);
+      if (role === 'landlord') forgetParty(NEW_LANDLORD);
+    }
   }
   return demoStartPath(role, as);
 }

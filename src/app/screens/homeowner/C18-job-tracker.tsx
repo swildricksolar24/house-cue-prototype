@@ -14,7 +14,10 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { DialogClose, focusOnMount } from '../../shells/DialogClose';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
-import { playJobDay } from '../../messages/store';
+import { useTenantPros } from '../../messages/allowed';
+import { unitPlace } from '../../messages/rentalSample';
+import { closeConversation, convosForJob, playJobDay } from '../../messages/store';
+import { messageLandlord, messagePro } from '../../messages/viewer';
 import { openConvoDock } from '../../messages/dockStore';
 import type { ScreenProps } from '../registry';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
@@ -489,11 +492,11 @@ function BidList({ bids, price }: { bids: { pro: string; status: BidStatus; open
 }
 
 /** The pro and the visit, or who did the work once the job is closed */
-function VisitCard({ pro, closed, when }: { pro: string; closed: boolean; when: string }) {
+function VisitCard({ pro, closed, when, onMessage }: { pro: string; closed: boolean; when: string; /** The tenant's chat with the pro, when the landlord allows it */ onMessage?: () => void }) {
   return (
     <Card {...COMPACT}>
       <h2 className="hc-large-bold">{closed ? 'Who did the work' : 'Visit'}</h2>
-      <DetailRow label="Pro" value={pro} />
+      <DetailRow label="Pro" value={pro} actionLabel={onMessage && 'Message'} onAction={onMessage} />
       <DetailRow label="Contact" value={proLine(pro, PRO_INFO[pro]?.phone) || '—'} />
       <DetailRow label={closed ? 'When' : 'Visit'} value={when} />
     </Card>
@@ -590,6 +593,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
     request && request.stage === 'sent'
       ? () => {
           cancelTenantRequest(request.id);
+          convosForJob(request.id, persona.tenantId).forEach((c) => closeConversation(c.id, persona.tenantId, 'The request was cancelled.'));
           navigate(screenPath(from.code), { replace: true });
         }
       : undefined;
@@ -612,6 +616,14 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
       };
   const closed = job.kind === 'closed';
   const upkeep = isUpkeep(d);
+  // Review change: Message Landlord opens this project's conversation in Messages, docked on the page
+  const allowsPros = useTenantPros();
+  const about = { id: job.id, title: job.title };
+  const askLandlord = (
+    <Button variant="secondary" leadingIcon="chat" onClick={() => messageLandlord(persona, { job: about })}>
+      Message Landlord
+    </Button>
+  );
 
   // Review change: "Did this fix it?" for the tenant who reported the job, once the pro marks it done (Confirm it's fixed)
   const askConfirm = stage === 'sign-off' && !job.answer && !upkeep;
@@ -670,7 +682,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
   );
 
   const showVisit = !!job.vendor && ['scheduled', 'in-progress', 'needs-access', 'sign-off', 'done', 'disputed'].includes(stage);
-  const visit = showVisit && job.vendor && <VisitCard pro={job.vendor} closed={closed} when={job.when ?? job.next} />;
+  const visit = showVisit && job.vendor && <VisitCard pro={job.vendor} closed={closed} when={job.when ?? job.next} onMessage={!closed && allowsPros ? () => messagePro(persona.tenantId, job.vendor!, about, unitPlace(persona.short, persona.unit)) : undefined} />;
 
   const windows = me?.windows && me.windows !== 'Not set yet' ? me.windows : 'Not set yet';
   const entry = me?.entry ?? (persona.tenantId === 'clara' ? 'Allowed · lockbox' : 'Ask me first');
@@ -703,6 +715,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
         }
       >
         <StatusLine pill={pill} text={summary} small />
+        {askLandlord}
         {confirmCard}
         <Timeline steps={steps} />
         {reported}
@@ -728,6 +741,7 @@ function TenantJobDetailsPage({ job, openedFrom }: { job: TenantJob; openedFrom:
               Cancel request
             </Button>
           )}
+          {askLandlord}
           <Button onClick={backTo}>Back to {from.label}</Button>
         </header>
         {confirmCard}

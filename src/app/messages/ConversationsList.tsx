@@ -54,7 +54,7 @@ export function ConversationsList({ convos, empty }: { convos: Conversation[]; e
       {reopening && (
         <ReopenDialog
           convo={reopening}
-          side="customer"
+          viewer={OWNER}
           onCancel={() => setReopening(null)}
           onSave={(why, note) => {
             reopenConversation(reopening.id, why, note, OWNER);

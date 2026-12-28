@@ -4,6 +4,7 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { useFlow } from '../../prototype/flow';
+import { getActiveUser } from '../../prototype/journeys';
 import { useNewUser } from '../../prototype/newUser';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { MobileShell } from '../../shells/MobileShell';
@@ -15,6 +16,7 @@ import { chatsFor, chatTitle, convosOf, getChat, OWNER, useMessagesChanged } fro
 import { PropertyScopeBar, usePropertyScope } from './_property-scope';
 import { usePropertyMenu } from './_property-menu';
 import { linkGroups, type LinkGroup } from './_linked-docs';
+import { RentalMessages } from './_rental-messages';
 import { useTasks } from './_tasks';
 import { homeItemsFor } from './_items';
 import type { ScreenProps } from '../registry';
@@ -31,7 +33,13 @@ import './C19-messages-with-vendor.css';
  * messages and the change order now live in the AC conversation with Zephyrline, once you've hired them.
  */
 
-export default function MessagesWithVendor(_: ScreenProps) {
+/** The landlord's and the tenant's Messages are the same view with their own chats (_rental-messages.tsx) */
+export default function Messages(_: ScreenProps) {
+  const user = getActiveUser();
+  return user === 'landlord' || user === 'tenant' ? <RentalMessages key={user} role={user} /> : <OwnerMessages />;
+}
+
+function OwnerMessages() {
   useMessagesChanged();
   const { device } = usePrototype();
   const mobile = device === 'mobile';
@@ -80,7 +88,6 @@ export default function MessagesWithVendor(_: ScreenProps) {
   const view = (
     <MessagesView
       viewer={OWNER}
-      side="customer"
       chats={chats}
       chatId={chatId}
       convoId={params.get('c')}
@@ -90,7 +97,8 @@ export default function MessagesWithVendor(_: ScreenProps) {
       mobile={mobile}
       empty={empty}
       composerSlot={slot}
-      rule={<p className="hc-small hc-muted">Pay only in HouseCue: your hold, warranty and dispute help cover payments made in the app.</p>}
+      // Not in the chat with someone renting a home from you
+      rule={(c) => (c.kind === 'rental' ? null : <p className="hc-small hc-muted">Pay only in HouseCue: your hold, warranty and dispute help cover payments made in the app.</p>)}
       convoExtra={(c) =>
         c.id === 'zephyrline-ac' && c.status === 'hired' ? (
           <DetailRow label="Change order" value="+$185 · waiting for you" actionLabel="Review" onAction={() => flow.go('C18')} />

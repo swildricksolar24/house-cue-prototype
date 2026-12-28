@@ -698,6 +698,10 @@
         "label": "Property managers and permissions",
         "mobile": "263:7358",
         "web": "263:7359"
+      },
+      {
+        "code": "C19",
+        "label": "Messages (landlord)"
       }
     ]
   },
@@ -748,6 +752,10 @@
         "label": "Confirm completion (tenant)",
         "mobile": "272:34551",
         "web": "272:35731"
+      },
+      {
+        "code": "C19",
+        "label": "Messages (tenant)"
       }
     ]
   },

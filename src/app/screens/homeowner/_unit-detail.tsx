@@ -16,6 +16,7 @@ import { JobsBoard } from './C86-approval-queue';
 import { jobPlace, portfolioJobs, STAGES } from './_jobs';
 import { revokeTenant, saveTenant, setDetails, useDetails, useTenants } from '../../prototype/portfolio';
 import { PeriodHead, SpendCell } from './C79-portfolio-dashboard';
+import { MessageTenant } from './_message-tenant';
 import { PageTabs, type PageTab } from './_page-tabs';
 import { NoticesList, useNotices, useVendors, VendorsList } from './_property-alerts-vendors';
 import { PropertyDetailsEditor } from './_property-details';
@@ -84,6 +85,7 @@ export function UnitDetail({ property: p, unit }: { property: Property; unit: st
     <Card className="hc-c79-card hc-c79-unit__tenant hc-c79-tabcard" aria-label="Tenant">
       {/* Review change: the tenant's Tenants & access form right here (was read-only details and an Edit dialog) */}
       {!tenant && <p className="hc-medium hc-muted">No one lives in {name} right now. Invite the tenant so they can report issues and set access times.</p>}
+      {tenant && <MessageTenant property={p} tenant={tenant} />}
       <TenantAccessForm
         key={tenant?.id ?? 'new'}
         property={p}

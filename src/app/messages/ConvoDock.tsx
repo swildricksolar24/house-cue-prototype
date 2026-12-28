@@ -5,11 +5,12 @@ import { Icon } from '../../components/Icon/Icon';
 import { ImagePlaceholder } from '../../components/ImagePlaceholder/ImagePlaceholder';
 import { Input } from '../../components/Input/Input';
 import { Select } from '../../components/Select/Select';
-import { screenPath } from '../prototype/journeys';
+import { getActiveUser, screenPath } from '../prototype/journeys';
 import { useNewUser } from '../prototype/newUser';
 import { closeConvoDock, openConvoDock, openDock, useConvoDockChanged, type DockState } from './dockStore';
 import { ConvoPill, LinkPaths, ReopenDialog } from './dialogs';
-import { MessageRow } from './MessagesView';
+import { LockedNote, MessageRow } from './MessagesView';
+import { useChatLocked } from './allowed';
 import { ConvoQuestions } from '../screens/homeowner/_convo-questions';
 import {
   canUndoNotSelected,
@@ -20,14 +21,16 @@ import {
   getChat,
   getConvo,
   messagesOf,
+  linksOf,
   OWNER,
   PARTIES,
   partyName,
-  PRO,
   propertyLabel,
   reopenConversation,
   replyLater,
+  responder,
   sendMessage,
+  sideOf,
   timeLabel,
   undoNotSelected,
   useMessagesChanged,
@@ -49,12 +52,14 @@ export function ConvoDock({ mobile = false }: { mobile?: boolean }) {
   const { pathname } = useLocation();
   const state = openDock();
   // Not over Messages itself, which shows every chat
-  const onMessages = [screenPath('C19', 'homeowner'), screenPath('V15', 'pro')].some((p) => p.split('?')[0] === pathname);
-  // Yours as a homeowner isn't there on the pro's pages, or the other way round
-  const theirs = state && (state.side === 'pro') !== pathname.startsWith('/pro/');
+  const onMessages = !!state && allMessagesPath(state) === pathname;
+  // Yours as a homeowner isn't there on the pro's, a landlord's or a tenant's pages, or the other way round
+  const theirs = !!state && state.user !== getActiveUser();
   if (onMessages || !state || theirs || !getChat(state.chatId) || !getConvo(state.convoId)) return null;
   return <DockPanel key={state.convoId} state={state} mobile={mobile} />;
 }
+
+const allMessagesPath = (s: DockState) => screenPath(s.user === 'pro' ? 'V15' : 'C19', s.user);
 
 const initials = (name: string) =>
   name
@@ -69,12 +74,13 @@ const URL_RE = /https?:\/\/[^\s)]+|www\.[^\s)]+/gi;
 function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
   const navigate = useNavigate();
   const fresh = useNewUser() === 'homeowner';
-  const { side } = state;
-  const viewer = side === 'customer' ? OWNER : PRO;
+  const { viewer } = state;
+  const side = sideOf(viewer);
   const chat = getChat(state.chatId)!;
   const convo = getConvo(state.convoId)!;
   const convos = convosOf(chat.id);
   const st = convoState(convo);
+  const locked = useChatLocked(chat, viewer);
   const [view, setView] = useState<'chat' | 'files'>('chat');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
@@ -106,13 +112,13 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
     if (!text) return;
     sendMessage(chat.id, convo.id, viewer, text);
     setDraft('');
-    // The other side answers in the prototype (a pro, to the homeowner)
-    const other = chat.members.find((m) => m.id !== viewer && PARTIES[m.id]?.role === 'pro')?.id;
-    if (side === 'customer' && other && st.active) replyLater(chat.id, convo.id, other);
+    // The other side answers in the prototype (not a customer, to the pro)
+    const other = responder(chat, viewer);
+    if (other && st.active) replyLater(chat.id, convo.id, other);
   };
   const allMessages = () => {
     closeConvoDock();
-    navigate(`${side === 'customer' ? screenPath('C19', 'homeowner') : screenPath('V15', 'pro')}?chat=${chat.id}&c=${convo.id}`);
+    navigate(`${allMessagesPath(state)}?chat=${chat.id}&c=${convo.id}`);
   };
 
   // What's been shared: photos, and web addresses in the messages' text
@@ -129,10 +135,10 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
         <h3 id="hc-dock-linked" className="hc-small-semibold">
           Linked to
         </h3>
-        {side === 'customer' ? (
-          <LinkPaths links={convo.links.customer} property={convo.property} fresh={fresh} />
+        {side !== 'pro' ? (
+          <LinkPaths links={linksOf(convo, viewer)} property={convo.property} fresh={fresh} />
         ) : (
-          <LinkPaths links={[]} property={[propertyLabel(convo.property), ...convo.links.pro.map((l) => l.label)].filter(Boolean).join(' › ') || undefined} fresh={fresh} />
+          <LinkPaths links={[]} property={[propertyLabel(convo.property), ...linksOf(convo, viewer).map((l) => l.label)].filter(Boolean).join(' › ') || undefined} fresh={fresh} />
         )}
         {(convo.quote || convo.project) && (
           <p className="hc-small">{[convo.quote && `Quote ${convo.quote}`, convo.project && `Project ${convo.project}`, convo.price && `$${convo.price.toLocaleString()}`].filter(Boolean).join(' · ')}</p>
@@ -153,7 +159,7 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
                   <span className="hc-msgs-strong">{quoteDoc}</span>
                   <span className="hc-muted">
                     {' '}
-                    · {side === 'customer' ? chatTitle(chat, viewer) : 'You'}
+                    · {side === 'pro' ? 'You' : chatTitle(chat, viewer)}
                     {convo.price ? ` · $${convo.price.toLocaleString()}` : ''}
                   </span>
                 </span>
@@ -217,11 +223,11 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
     <div className="hc-msgs__closed hc-dock__closed" role="status">
       <p className="hc-small">
         {convo.status === 'not-selected'
-          ? `${side === 'customer' ? 'You' : 'The customer'} ${convo.declined ? 'declined this quote' : 'chose another pro'}, so this conversation is read-only.${convo.declined && side === 'customer' ? ' Undo it on the quote.' : ''}`
+          ? `${side === 'pro' ? 'The customer' : 'You'} ${convo.declined ? 'declined this quote' : 'chose another pro'}, so this conversation is read-only.${convo.declined && side !== 'pro' ? ' Undo it on the quote.' : ''}`
           : `${st.note ?? 'This conversation is inactive'}. It’s read-only until it’s reopened.`}
       </p>
       {convo.status === 'not-selected' ? (
-        side === 'customer' &&
+        side !== 'pro' &&
         canUndoNotSelected(convo) && (
           <Button variant="secondary" size="small" onClick={() => (undoNotSelected(convo.id), setNote('This quote is open again.'))}>
             Undo Not Selected
@@ -277,7 +283,7 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
             hideLabel
             value={convo.id}
             options={convos.map((c) => ({ value: c.id, label: c.title }))}
-            onValueChange={(id) => openConvoDock(chat.id, id, side)}
+            onValueChange={(id) => openConvoDock(chat.id, id, side === 'pro' ? 'pro' : 'customer')}
           />
         ) : (
           <span className="hc-small hc-msgs-strong hc-dock__title">{convo.title}</span>
@@ -303,9 +309,9 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
           {note}
         </p>
       )}
-      {view === 'chat' && side === 'customer' && !readOnly && vendor && <ConvoQuestions key={convo.id} convo={convo} vendor={vendor} />}
+      {view === 'chat' && viewer === OWNER && chat.kind === 'pro' && !readOnly && vendor && <ConvoQuestions key={convo.id} convo={convo} vendor={vendor} />}
       {view === 'chat' &&
-        (readOnly || (
+        (locked ? <LockedNote text={locked} /> : readOnly || (
           <form className="hc-dock__compose" onSubmit={send}>
             <Input label="Message" hideLabel placeholder={`Message ${chatTitle(chat, viewer)}`} value={draft} onValueChange={setDraft} />
             <Button type="submit" disabled={!draft.trim()}>
@@ -320,7 +326,7 @@ function DockPanel({ state, mobile }: { state: DockState; mobile: boolean }) {
       {reopening && (
         <ReopenDialog
           convo={convo}
-          side={side}
+          viewer={viewer}
           onCancel={() => setReopening(false)}
           onSave={(why, text) => {
             const claim = reopenConversation(convo.id, why, text, viewer);

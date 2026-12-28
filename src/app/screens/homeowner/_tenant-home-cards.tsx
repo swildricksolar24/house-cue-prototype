@@ -6,6 +6,7 @@ import { useFlow } from '../../prototype/flow';
 import { stepPath } from '../../prototype/journeys';
 import { useCompanyName, useTenants } from '../../prototype/portfolio';
 import { useTenantInvite } from '../../prototype/tenantInvite';
+import { messageLandlord } from '../../messages/viewer';
 import { personaTenant } from './_tenant-jobs';
 import { TenantJobsList, useNoJobsYet } from './_tenant-jobs-list';
 import { Card } from '../../../components/Card/Card';
@@ -91,7 +92,7 @@ export function RentalAccessCard() {
       <div className="hc-c84-web__row">
         <div>
           {/* Review change: each row has an icon */}
-          <DetailRow icon={<Icon name="account" size={20} />} label="Landlord" value={company} />
+          <DetailRow icon={<Icon name="account" size={20} />} label="Landlord" value={company} actionLabel="Message" onAction={() => messageLandlord(persona)} />
           <DetailRow icon={<Icon name="calendar" size={20} />} label="Move-in" value={me && /^[A-Z][a-z]{2} \d/.test(me.since) ? me.since : persona.moveIn ?? 'Not set yet'} />
           <DetailRow icon={<Icon name="dollar-sign" size={20} />} label="Your costs" value="None. Your landlord pays for repairs." />
         </div>
