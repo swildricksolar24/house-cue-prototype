@@ -53,5 +53,8 @@ export const List: Story = {
   decorators: [(Story) => <div style={{ width: 360 }}><Story /></div>],
 };
 
+/** With closed rows (here, last year's): Active, Closed or All in Filter, and how many are left out under the rows */
+export const ClosedRows: Story = { args: { closed: { test: (r: Entry) => r.date.endsWith('2024') } } };
+
 /** A table that only ever has a row or two: no tools */
 export const NoTools: Story = { args: { tools: false, rows: ROWS.slice(0, 2) } };

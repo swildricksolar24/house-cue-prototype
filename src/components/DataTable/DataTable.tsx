@@ -15,6 +15,8 @@ import './DataTable.css';
  * - Filter: the columns marked `filter` get a section in the Filter menu, one chip per value, any number picked; a
  *   column with `ranges` (e.g. due dates: Next 7 days, Next 30 days…, which overlap) offers them instead, one at a time
  *   (Any time by default), each with its count, and the chosen one shows under the tools with an × to remove it
+ * - Active, Closed or All (when the screen gives `closed`): the first choice in the Filter menu, one at a time, starting
+ *   on Active. A line under the rows says how many closed ones are left out, with Show. Search looks through closed ones too.
  * - Reorder: drag a column header to a new place (or focus its header and press Alt + ← / →); the order is kept for the
  *   session per table `id`
  * - Select (when the screen gives bulkActions): a checkbox on each row and one in the header for every row found; once
@@ -83,6 +85,14 @@ export type DataTableColumn<R> = {
   width?: string;
 };
 
+/** Which rows a table with closed ones shows */
+export type DataTableView = 'active' | 'closed' | 'all';
+const VIEWS: { id: DataTableView; label: string }[] = [
+  { id: 'active', label: 'Active' },
+  { id: 'closed', label: 'Closed' },
+  { id: 'all', label: 'All' },
+];
+
 export type DataTableProps<R> = {
   /** Unique per table: keeps its column order for the session */
   id: string;
@@ -105,6 +115,9 @@ export type DataTableProps<R> = {
   tools?: boolean;
   /** Shown at the end of the tool row (e.g. an Add button) */
   actions?: ReactNode;
+  /** Review change: rows that are finished with (done, cancelled, declined) start out of the way: which ones they are, and
+   *  the choice when the screen keeps it (e.g. in the address); without `view` the table keeps it */
+  closed?: { test: (row: R) => boolean; view?: DataTableView; onView?: (view: DataTableView) => void };
   /** Review change: one line: the search across the row, then Filter, Sort and the actions (an Add button). The tools
    *  show from one row (not two); with none, just the actions. */
   compactTools?: boolean;
@@ -204,6 +217,7 @@ export function DataTable<R>({
   wrapClassName,
   tools = true,
   actions,
+  closed,
   compactTools = false,
   sortButton = false,
   leading,
@@ -220,6 +234,8 @@ export function DataTable<R>({
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   // Review change: the range picked per ranged column (by label); none: Any time
   const [ranged, setRanged] = useState<Record<string, string>>({});
+  const [ownView, setOwnView] = useState<DataTableView>('active');
+  const view: DataTableView = closed ? (closed.view ?? ownView) : 'all';
   const [filterOpen, setFilterOpen] = useState(false);
   // Review change: Sort is a button with a pop-over, like Filter (was a drop-down)
   const [sortOpen, setSortOpen] = useState(false);
@@ -269,12 +285,15 @@ export function DataTable<R>({
   };
 
   const filterCols = columns.filter((c) => c.filter && c.value);
+  // Active is where the list starts, not a filter someone picked, so a search looks through the closed ones too
+  const viewed = !closed || view === 'all' || (view === 'active' && query.trim()) ? rows : rows.filter((r) => closed.test(r) === (view === 'closed'));
+  // A value already picked stays, so it can be taken off
   const valuesOf = (c: DataTableColumn<R>) =>
-    [...new Set(rows.map((r) => asText(c.value!(r))).filter(Boolean))].sort((a, b) => compare(a, b));
+    [...new Set([...viewed.map((r) => asText(c.value!(r))), ...(filters[c.key] ?? [])].filter(Boolean))].sort((a, b) => compare(a, b));
 
-  const shown = useMemo(() => {
+  const { shown, closedOut } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = rows.filter((r) => {
+    const matches = (r: R) => {
       for (const [key, picked] of Object.entries(filters)) {
         if (!picked.length) continue;
         const col = columns.find((c) => c.key === key);
@@ -287,7 +306,8 @@ export function DataTable<R>({
       if (!q) return true;
       const text = [...columns.map((c) => (c.value ? asText(c.value(r)) : '')), searchText?.(r) ?? ''].join(' ').toLowerCase();
       return q.split(/\s+/).every((w) => text.includes(w));
-    });
+    };
+    let list = viewed.filter(matches);
     if (sort) {
       const col = columns.find((c) => c.key === sort.key);
       if (col?.value) list = [...list].sort((a, b) => {
@@ -299,8 +319,9 @@ export function DataTable<R>({
         return compare(va, vb) * sort.dir;
       });
     }
-    return list;
-  }, [rows, columns, filters, ranged, query, sort, searchText]);
+    // The closed ones a line under the rows offers to show (or hide)
+    return { shown: list, closedOut: closed && view !== 'closed' && !q ? rows.filter((r) => closed.test(r) && matches(r)).length : 0 };
+  }, [rows, columns, filters, ranged, query, sort, searchText, view, closed]);
 
   // Told when the rows found change (compared by key, so a new array with the same rows doesn't call it again)
   const shownKeys = shown.map(rowKey).join('\u0000');
@@ -340,12 +361,25 @@ export function DataTable<R>({
     setSort(next);
     setAnnounce(next ? `Sorted by ${c.label}, ${next.dir === 1 ? 'ascending' : 'descending'}` : 'Sort cleared');
   };
-  const filterCount = Object.values(filters).reduce((n, v) => n + v.length, 0) + Object.keys(ranged).length;
-  const active = !!query.trim() || filterCount > 0;
-  const clearAll = () => {
-    setQuery('');
+  const picks = Object.values(filters).reduce((n, v) => n + v.length, 0) + Object.keys(ranged).length;
+  const viewPicked = !!closed && view !== 'active';
+  const filterCount = picks + (viewPicked ? 1 : 0);
+  const active = !!query.trim() || picks > 0;
+  const setView = (v: DataTableView) => {
+    setOwnView(v);
+    closed?.onView?.(v);
+    // A value only the other rows have (e.g. Status: Done, back on Active) would leave nothing to see
+    const next = v === 'all' ? rows : rows.filter((r) => closed!.test(r) === (v === 'closed'));
+    setFilters((f) => Object.fromEntries(Object.entries(f).map(([key, vals]) => [key, vals.filter((x) => next.some((r) => asText(columns.find((c) => c.key === key)?.value?.(r)) === x))])));
+  };
+  const clearFilters = () => {
     setFilters({});
     setRanged({});
+    if (viewPicked) setView('active');
+  };
+  const clearAll = () => {
+    setQuery('');
+    clearFilters();
   };
   const pickRange = (key: string, choice: string | null) =>
     setRanged((r) => {
@@ -372,9 +406,10 @@ export function DataTable<R>({
       ) : (
         <span className="hc-dt__spacer" />
       )}
-      {controls && filterCols.length > 0 && (
+      {controls && (filterCols.length > 0 || closed) && (
         <div className="hc-dt__filter" ref={filterRef}>
           {/* Review change: an icon button (was a Filter text button); a dot with the count once filters are picked */}
+          <span className="hc-dt__btn">
           <Button
             variant="secondary"
             icon="filter"
@@ -391,8 +426,24 @@ export function DataTable<R>({
               {filterCount}
             </span>
           )}
+          </span>
           {filterOpen && (
             <div className="hc-dt__menu" role="dialog" aria-label={`Filter ${label}`} onKeyDown={(e) => e.key === 'Escape' && setFilterOpen(false)}>
+              {closed && (
+                <fieldset className="hc-dt__group">
+                  <legend className="hc-small-semibold">Show</legend>
+                  <ChipGroup aria-label="Show" role="radiogroup">
+                    {VIEWS.map((v) => {
+                      const n = v.id === 'all' ? rows.length : rows.filter((r) => closed.test(r) === (v.id === 'closed')).length;
+                      return (
+                        <Chip key={v.id} size="small" role="radio" aria-checked={view === v.id} selected={view === v.id} className={n ? undefined : 'hc-dt__chip--none'} onClick={() => setView(v.id)}>
+                          {v.label} <span className="hc-dt__chip-count">{n}</span>
+                        </Chip>
+                      );
+                    })}
+                  </ChipGroup>
+                </fieldset>
+              )}
               {filterCols.map((c) => (
                 <fieldset key={c.key} className="hc-dt__group">
                   <legend className="hc-small-semibold">{c.label}</legend>
@@ -403,7 +454,7 @@ export function DataTable<R>({
                       </Chip>
                       {c.ranges.map((x) => {
                         const on = ranged[c.key] === x.label;
-                        const n = rows.filter(x.test).length;
+                        const n = viewed.filter(x.test).length;
                         return (
                           <Chip key={x.label} size="small" role="radio" aria-checked={on} selected={on} className={n ? undefined : 'hc-dt__chip--none'} onClick={() => pickRange(c.key, x.label)}>
                             {x.label} <span className="hc-dt__chip-count">{n}</span>
@@ -432,10 +483,7 @@ export function DataTable<R>({
                     variant="secondary"
                     size="small"
                     className="hc-dt__clear"
-                    onClick={() => {
-                      setFilters({});
-                      setRanged({});
-                    }}
+                    onClick={clearFilters}
                   >
                     Clear
                   </Button>
@@ -479,6 +527,7 @@ export function DataTable<R>({
       {/* Review change: a Sort button (was a Sort by drop-down), where there are no column headers to click (or asked for) */}
       {controls && (layout === 'list' || sortButton || compactTools) && columns.some(sortable) && (
         <div className="hc-dt__filter" ref={sortRef}>
+          <span className="hc-dt__btn">
           <Button
             variant="secondary"
             icon="sort"
@@ -505,6 +554,7 @@ export function DataTable<R>({
               <Icon name="close-small" size={16} />
             </button>
           )}
+          </span>
           {sortOpen && (
             <div className="hc-dt__menu" role="dialog" aria-label={`Sort ${label}`} onKeyDown={(e) => e.key === 'Escape' && setSortOpen(false)}>
               <fieldset className="hc-dt__group">
@@ -557,7 +607,7 @@ export function DataTable<R>({
   );
   const status = showTools && (
     <p className="hc-small hc-muted hc-dt__count" aria-live="polite">
-      {active ? `Showing ${shown.length} of ${rows.length}` : ''}
+      {active ? `Showing ${shown.length} of ${viewed.length}` : ''}
       {active && (
         <Button variant="link" size="small" onClick={clearAll}>
           Clear
@@ -566,14 +616,29 @@ export function DataTable<R>({
       <span className="hc-dt__sr">{announce}</span>
     </p>
   );
-  const none = rows.length > 0 && shown.length === 0 && (
+  // Review change (closed): "14 closed projects · Show" under the rows, so what's left out is never a surprise
+  const closedLine = closedOut > 0 && (
+    <p className="hc-small hc-muted hc-dt__closed">
+      {closedOut} closed {closedOut === 1 ? label.replace(/s$/, '') : label}
+      <span aria-hidden>·</span>
+      <Button variant="link" size="small" aria-label={`${view === 'all' ? 'Hide' : 'Show'} closed ${label}`} onClick={() => setView(view === 'all' ? 'active' : 'all')}>
+        {view === 'all' ? 'Hide' : 'Show'}
+      </Button>
+    </p>
+  );
+  const none = rows.length > 0 && shown.length === 0 && (closed && !active ? (
+    <p className="hc-medium hc-muted hc-dt__none-yet">
+      No {view === 'all' ? '' : `${view} `}
+      {label} right now.
+    </p>
+  ) : (
     <div className="hc-dt__none">
       <p className="hc-medium">No {label} match.</p>
       <Button variant="secondary" size="small" onClick={clearAll}>
         Clear search and filters
       </Button>
     </div>
-  );
+  ));
 
   // The bar: shown once rows are picked (and on the phone for as long as Select is on, with Select all)
   const bulkBar = (selectedRows.length > 0 || pick) && (
@@ -592,8 +657,13 @@ export function DataTable<R>({
     </div>
   );
   // Review change: the range picked in a ranged filter, under the tools, with an × to go back to Any time
-  const rangeTags = Object.keys(ranged).length > 0 && (
+  const rangeTags = (viewPicked || Object.keys(ranged).length > 0) && (
     <div className="hc-dt__picked">
+      {viewPicked && (
+        <Chip size="small" selected className="hc-dt__picked-chip" aria-label={`Showing ${view}. Go back to active`} onClick={() => setView('active')}>
+          Show: {VIEWS.find((v) => v.id === view)!.label} <span aria-hidden>×</span>
+        </Chip>
+      )}
       {Object.entries(ranged).map(([key, choice]) => {
         const col = columns.find((c) => c.key === key);
         return (
@@ -626,6 +696,7 @@ export function DataTable<R>({
         {top}
         {bulkBar}
         {none || renderList(shown, pick)}
+        {closedLine}
       </div>
     );
 
@@ -769,6 +840,7 @@ export function DataTable<R>({
         </div>
       )}
       {!none && paged.after}
+      {closedLine}
     </div>
   );
 }

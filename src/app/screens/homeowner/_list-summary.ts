@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import type { DataTableView } from '../../../components/DataTable/DataTable';
 import type { SummaryTile } from '../../../components/SummaryTiles/SummaryTiles';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { plural } from '../../format';
@@ -29,6 +30,7 @@ export function useSummaryPick<R>(groups: SummaryGroup<R>[]) {
         const next = new URLSearchParams(prev);
         if (key) next.set('show', key);
         else next.delete('show');
+        next.delete('list');
         // A box opens as a list, not on the calendar
         if (key && next.get('view') === 'calendar') next.delete('view');
         return next;
@@ -36,6 +38,27 @@ export function useSummaryPick<R>(groups: SummaryGroup<R>[]) {
       { replace: true },
     );
   return { picked, pick };
+}
+
+/**
+ * Review change (Active, Closed or All on Quotes and Projects): the choice in Filter, kept in the address (?list=) so Back
+ * from a record returns to the same list. It starts on Active; a picked box has only active ones, so it has no choice.
+ */
+export function useClosedView<R>(test: (row: R) => boolean) {
+  const [params, setParams] = useSearchParams();
+  const list = params.get('list');
+  const view: DataTableView = list === 'closed' || list === 'all' ? list : 'active';
+  const onView = (v: DataTableView) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (v === 'active') next.delete('list');
+        else next.set('list', v);
+        return next;
+      },
+      { replace: true },
+    );
+  return { test, view, onView };
 }
 
 /* ---------------- Tasks ---------------- */

@@ -19,7 +19,7 @@ import { glanceNav } from './_glance';
 import { QuoteGlance } from './_quote-flyout';
 import { quoteRefOf } from './_record-refs';
 import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
-import { daysLeft, quoteSummaryGroups, useSummaryPick } from './_list-summary';
+import { daysLeft, quoteSummaryGroups, useClosedView, useSummaryPick } from './_list-summary';
 import { dateRanges } from '../../dateRanges';
 import { RecordCell, RecordRow, recordTable, TwoLines } from './_record-table';
 import { jobIconKind, type TaskIconKind } from './_task-icon';
@@ -135,6 +135,10 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
   // Review change (summary boxes): what needs doing, over the list; picking one shows only those
   const groups = quoteSummaryGroups(rows);
   const { picked, pick } = useSummaryPick(groups);
+  // Review change: Active (the default), Closed or All, in Filter: a chosen, declined or cancelled one is closed
+  const closed = useClosedView<QuoteRow>((r) => !r.open);
+  // Closed ones are faded beside the active ones, not on their own
+  const faded = (r: QuoteRow) => !r.open && closed.view !== 'closed';
   const summary = rows.length > 0 && <SummaryTiles label="Quote summary" tiles={groups} selected={picked?.key} onSelect={pick} />;
   const flow = useFlow();
   const navigate = useNavigate();
@@ -198,7 +202,7 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
   const list = (found: QuoteRow[]): ReactNode => (
     <div className="hc-c40-tenant-list">
       {found.map((r) => (
-        <RecordRow key={r.id} icon={r.icon} title={r.title} priority={r.priority} line={r.open ? `${quoteSummary(r)}${r.expires ? ` · expires ${r.expires}` : ''}` : r.about} pill={pill(r)} onOpen={() => open(r)} />
+        <RecordRow key={r.id} icon={r.icon} title={r.title} priority={r.priority} line={r.open ? `${quoteSummary(r)}${r.expires ? ` · expires ${r.expires}` : ''}` : r.about} pill={pill(r)} done={faded(r)} onOpen={() => open(r)} />
       ))}
     </div>
   );
@@ -212,6 +216,8 @@ export function QuotesView({ device, actions }: { device: 'web' | 'mobile'; /** 
       layout={device === 'mobile' ? 'list' : 'table'}
       renderList={device === 'mobile' ? list : undefined}
       rows={picked?.rows ?? rows}
+      closed={picked ? undefined : closed}
+      rowClassName={(r) => (faded(r) ? 'hc-c40-row--done' : undefined)}
       rowKey={(r) => r.id}
       // Review change: a click anywhere on the row opens the quote (was its name only)
       onRowClick={open}

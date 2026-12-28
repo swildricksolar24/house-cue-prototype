@@ -76,6 +76,7 @@ function ProjectsScreen(_: ScreenProps) {
         else next.delete('view');
         next.delete('quote');
         next.delete('show');
+        next.delete('list');
         return next;
       },
       { replace: true },

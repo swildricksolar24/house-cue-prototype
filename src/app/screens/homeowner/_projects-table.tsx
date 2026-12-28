@@ -5,6 +5,7 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { buildProject, findProjectBase, useProjectStates } from './_project-data';
 import { useProjectEdits } from './_project-edits';
+import { useClosedView } from './_list-summary';
 import { projectPath, withEdit } from './_project-parts';
 import { glanceNav } from './_glance';
 import { ProjectFlyout } from './_project-flyout';
@@ -17,8 +18,8 @@ import { useAllProjects, useOpenJob, vendorLine } from './_tenant-jobs-list';
 
 /**
  * Review change (one projects table): the homeowner's Projects, current and past in one table laid out like Tasks:
- * Project · Vendor · When · Status, the search line pinned. Current ones come first, then past ones, newest first and
- * faded; Filter has Progress (Current, Past). It was a card of current projects and a paged card of past ones.
+ * Project · Vendor · When · Status, the search line pinned. It starts on the active ones; Filter has Active, Closed or All
+ * (useClosedView, was Progress: Current, Past). With All, closed ones come after the active ones, newest first and faded. It was a card of current projects and a paged card of past ones.
  * The tenant's Projects and the Dashboard card keep TenantJobsList.
  */
 
@@ -69,6 +70,9 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
   const rows = only ? only.flatMap((id) => all.find((r) => r.id === id) ?? []) : all;
   const when = (r: Row) => r.when ?? r.next;
   const past = (r: Row) => tenantGroup(r) === 'past';
+  const closed = useClosedView<Row>(past);
+  // Closed ones are faded beside the active ones, not on their own
+  const faded = (r: Row) => past(r) && closed.view !== 'closed';
   const vendor = (r: Row) => r.vendor ?? 'Not booked yet';
   const icon = (r: Row) => r.icon ?? jobIconKind(r.title);
   const pill = (r: Row) => <StatusPill label={r.status} tone={groupTone(r)} />;
@@ -93,7 +97,6 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
       value: (r) => r.title,
       render: (r) => <RecordCell icon={icon(r)} title={r.title} priority={r.priority} line={[r.ref, r.about].filter(Boolean).join(' · ')} />,
     },
-    { key: 'progress', label: 'Progress', hidden: true, filter: true, sortable: false, value: (r) => (past(r) ? 'Past' : 'Current'), render: () => null },
     { key: 'priority', label: 'Priority', hidden: true, filter: true, value: (r) => r.priority, sortValue: (r) => (r.priority ? PRIORITY_RANK[r.priority] : null), render: () => null },
     {
       key: 'vendor',
@@ -143,15 +146,16 @@ export function ProjectsTable({ device, only, actions }: { device: 'web' | 'mobi
       renderList={(found) => (
         <div className="hc-c40-tenant-list">
           {found.map((r) => (
-            <RecordRow key={r.id} icon={icon(r)} title={r.title} priority={r.priority} line={[r.health && /Risk|Off|Needs/.test(r.health.label) && r.health.label, when(r), r.vendor].filter(Boolean).join(' · ')} pill={pill(r)} done={past(r)} onOpen={() => open(r)} />
+            <RecordRow key={r.id} icon={icon(r)} title={r.title} priority={r.priority} line={[r.health && /Risk|Off|Needs/.test(r.health.label) && r.health.label, when(r), r.vendor].filter(Boolean).join(' · ')} pill={pill(r)} done={faded(r)} onOpen={() => open(r)} />
           ))}
         </div>
       )}
       rows={rows}
+      closed={only ? undefined : closed}
       rowKey={(r) => r.id}
       onRowClick={open}
       onShownChange={(found) => setShownIds(found.filter((r) => r.id !== 'emergency').map((r) => r.id))}
-      rowClassName={(r) => (past(r) ? 'hc-c40-row--done' : undefined)}
+      rowClassName={(r) => (faded(r) ? 'hc-c40-row--done' : undefined)}
       searchText={(r) => [r.ref, r.about, when(r), vendorLine(r.vendor) ?? ''].join(' ')}
       columns={columns}
       actions={actions}

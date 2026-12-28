@@ -27,6 +27,8 @@
 .hc-dt__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .hc-dt__filter { position: relative; flex: none; }
+/* The button with its count or clear at its corner */
+.hc-dt__btn { position: relative; display: inline-flex; }
 .hc-dt__filter-btn--on { border-color: var(--hc-link); color: var(--hc-link); }
 .hc-dt__badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--hc-link); color: var(--hc-page); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; pointer-events: none; }
 /* Review change: the sort button's clear: the badge's blue circle with an X, clickable */
@@ -42,6 +44,9 @@
 
 .hc-dt__none { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-2); padding: var(--hc-space-4); border: 1px dashed var(--hc-border); border-radius: var(--hc-radius-md); }
 .hc-dt__none p { margin: 0; }
+/* Review change: nothing in this view, and the line under the rows for the closed ones left out */
+.hc-dt__none-yet { margin: 0; padding: var(--hc-space-4) 0; }
+.hc-dt__closed { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--hc-space-2); margin: 0; }
 
 /* Default table look, only for a table without the screen's own classes (tableClassName) */
 .hc-dt__wrap { overflow-x: auto; }
@@ -89,6 +94,10 @@
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools { gap: var(--hc-space-1); }
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools .hc-button--icon-only { padding: 10px; }
 .hc-mobile-shell .hc-dt--compact .hc-dt__search { min-width: 96px; }
+/* Review change: on the phone the Filter and Sort menus line up with the whole tool row, so they never run off its left edge */
+.hc-mobile-shell .hc-dt__tools { position: relative; }
+.hc-mobile-shell .hc-dt__filter { position: static; }
+.hc-mobile-shell .hc-dt__menu { width: min(340px, 100%); }
 /* On the phone a switch at the start (Calendar, By Room) gets its own line above the search line */
 /* Three or more buttons at the end (an appliance's Upcoming) don't fit beside the search: they get a line under it */
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools:has(> .hc-dt__actions > :nth-child(3)) { flex-wrap: wrap; row-gap: var(--hc-space-2); }

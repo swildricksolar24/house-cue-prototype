@@ -254,7 +254,7 @@ A **quote** (Q-####) is for deciding; a **project** (PR-####) is for the work. A
   - **Save Draft** keeps it under Quotes and on its task; its row opens it again. Its chip says **Draft** everywhere it's listed (Quotes, Plan, its task's Links, an appliance, a room, its summary pop-up) and beside the form's title when it's reopened, until it's sent (`OWNER_STAGE_LABEL` in _owner-jobs.ts). Edit Request on a sent one opens this same form, filled in, for a request you made or a sample one (`RequestQuotesDialog project`). Who Gets It lists the vendors already asked (they stay asked) and can add more; a request still waiting on your OK has no Who Gets It.
   - **Vendors hear about changes** (`_request-changes.tsx`): saving Edit Request, or a new Deadline, puts a line saying what changed in each asked vendor's conversation and in the pro's Notifications (V23, opens in Messages); one who has quoted is asked to check the quote still stands. Vendors you declined aren't told, and a changed budget or who handles it is never sent. It's logged under Confirmations. Once it's a project, its vendor is told about a new deadline.
   - **Changing a sent request doesn't change who was asked** (`OwnerJob.sentAs` keeps what it said when it went out).
-- **Tasks, Quotes and Projects are one look** (`_record-table.tsx`): the search, Filter, Sort and buttons stay pinned while the rows scroll; each row is an icon, the name, and its priority dot and number. Projects (`_projects-table.tsx`) is one table of current and past ones: current first, past ones faded, newest first; Filter has Progress (Current, Past).
+- **Tasks, Quotes and Projects are one look** (`_record-table.tsx`): the search, Filter, Sort and buttons stay pinned while the rows scroll; each row is an icon, the name, and its priority dot and number. Projects (`_projects-table.tsx`) is one table that starts on the active ones; closed ones come after them with Show: All, faded, newest first (see Active, Closed or All).
 - **Projects without a quote:** Add Project, Book Again with a pro you know (one confirmation), and service plan visits. They say "None · added by you" or "None · booked directly" where the quote would be.
 - **Follow-ups** can link to a quote or a project.
 - **Shared code:** numbers in `_record-refs.ts`, what was done this visit in `_project-state.ts` (`hc-project-state`), cards both pages use in `_project-parts.tsx`. C18 opens the quote or the project for `?job=<id>` (`&view=quote` shows the quote behind a project).
@@ -282,6 +282,16 @@ Four boxes over each list say what might need doing. Picking one filters the lis
 - **Projects:** Needs You, Next Visit, In Progress, Held on Your Card. They replace the All / Upcoming / Active chips on the homeowner's Projects pages. The tenant's list and the Dashboard card keep the chips.
 
 A property's Quotes page has no back arrow before its breadcrumb; its other pages keep theirs.
+
+## Active, Closed or All (December 28, 2026)
+
+The homeowner's Quotes and Projects lists start on what's active. **Show** (Active, Closed, All, each with its count) is the first choice in Filter, not a row of chips over the table (`useClosedView` in `_list-summary.ts`, DataTable `closed`).
+
+- **Closed quotes:** Vendor Chosen, Declined, Cancelled. **Closed projects:** Done, Cancelled. Everything else is active, including a draft and work waiting on you to confirm. There is no "Inactive": Status says why something closed.
+- **Nothing hides quietly:** a line under the rows says "5 closed quotes · Show" (then Hide). Closed or All shows as a chip under the tools, with an × back to Active, and counts on the Filter icon.
+- **Search** looks through closed ones too while the list is on Active. On Closed it stays with the closed ones.
+- Closed ones are faded beside the active ones, not on their own. The choice is kept in `?list=`, so Back from a record returns to it. A picked summary box has only active ones, so Show isn't there; picking a box goes back to Active.
+- The landlord's Projects keep their own Recently Closed section, and the tenant's list its Past projects.
 
 ## Reviews (December 22, 2026)
 
