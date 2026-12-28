@@ -23,7 +23,7 @@ import './_project-agent.css';
 
 /**
  * Review change (projects your agent watches, _project-watch.ts): your agent's update and what you're aiming for on
- * Overview; the plan (what's next, what moved, getting ready, questions for the pro) on Plan; and Updates, everything said
+ * Overview; the plan (what's next, what moved, getting ready, questions for the pro) on Plan; and Activity, everything
  * and done by you, your agent and the pro, with each message as it was sent.
  */
 type Pad = 'medium' | 'large';
@@ -242,6 +242,7 @@ export function ReadyCard({ p, padding, onAccess }: { p: Project; padding: Pad; 
           {n} of {list.length} done
         </span>
       </div>
+      {p.mine.plan?.prep && <p className="hc-small hc-muted">{p.pro?.name} keeps this list, so it can change before they come.</p>}
       <ul className="hc-pa-checks">
         {list.map((x) => (
           <li key={x.id}>
@@ -251,7 +252,7 @@ export function ReadyCard({ p, padding, onAccess }: { p: Project; padding: Pad; 
               label={
                 <span className="hc-pa-check">
                   {x.text}
-                  <span className="hc-small hc-muted">{x.why}</span>
+                  {x.why && <span className="hc-small hc-muted">{x.why}</span>}
                 </span>
               }
             />
@@ -374,11 +375,11 @@ export function AfterCard({ p, padding, onGood, onBack }: { p: Project; padding:
   );
 }
 
-/* ---------------- Updates ---------------- */
+/* ---------------- Activity ---------------- */
 
 const whoOf = (e: HistoryEvent) => (e.by === 'You' ? 'you' : e.by === 'Your agent' ? 'agent' : 'pro');
 /** Everything said and done, newest first, by anyone or one of you; and how your agent speaks for you */
-export function UpdatesTab({ p, padding }: { p: Project; padding: Pad }) {
+export function ActivityTab({ p, padding }: { p: Project; padding: Pad }) {
   const [who, setWho] = useState<'all' | 'agent' | 'pro' | 'you'>('all');
   const count = (w: typeof who) => (w === 'all' ? p.history.length : p.history.filter((e) => whoOf(e) === w).length);
   const list = p.history.filter((e) => who === 'all' || whoOf(e) === who);
@@ -386,15 +387,16 @@ export function UpdatesTab({ p, padding }: { p: Project; padding: Pad }) {
   const voice = (v: 'ask' | 'tell') => setProjectState(p.id, (s) => ({ ...s, voice: v }));
   return (
     <div className="hc-proj-stack">
-      <Card padding={padding} gap={3} aria-labelledby="hc-pa-updates">
+      <Card padding={padding} gap={3} aria-labelledby="hc-pa-activity">
         <div className="hc-proj-card-head">
-          <ExplainedTitle k="project-updates">
-            <h2 id="hc-pa-updates" className="hc-large-bold">
-              Everything Said and Done
+          <ExplainedTitle k="project-activity">
+            <h2 id="hc-pa-activity" className="hc-large-bold">
+              Activity Log
             </h2>
           </ExplainedTitle>
         </div>
-        <ChipGroup role="group" aria-label="Whose updates">
+        {!p.outside && p.pro && <p className="hc-small hc-muted">What each of you did, newest first. Your chats are in Conversations.</p>}
+        <ChipGroup role="group" aria-label="Whose activity">
           {(['all', 'agent', 'pro', 'you'] as const)
             .filter((w) => w === 'all' || count(w))
             .map((w) => (

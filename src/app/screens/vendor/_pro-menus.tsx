@@ -1,6 +1,7 @@
 import type { IconName } from '../../../components/Icon/Icon';
 import type { SectionNavConfig } from '../../../components/SectionNav/SectionNav';
 import type { VendorNavKey } from '../../../components/VendorTabBar/VendorTabBar';
+import { useSearchParams } from 'react-router-dom';
 import { useFlow } from '../../prototype/flow';
 import { useProLink } from './_pro-standing';
 
@@ -9,7 +10,8 @@ import { useProLink } from './_pro-standing';
  * Earnings and Account each list their pages, which were links and cards on the section's first page. A page that isn't
  * in the menu highlights the one it sits under (a job's pages under All Jobs, a payout setup under Payouts…).
  */
-type Entry = { code: string; label: string; icon: IconName; query?: string; also?: string[] };
+/** `view`: a page of its screen's (V11 ?view=templates), told apart from the screen's main page by the address */
+type Entry = { code: string; view?: string; label: string; icon: IconName; query?: string; also?: string[] };
 type Menu = { title: string; subtitle: string; icon: IconName; groups: { heading?: string; items: Entry[] }[] };
 
 const MENUS: Partial<Record<VendorNavKey, Menu>> = {
@@ -22,6 +24,7 @@ const MENUS: Partial<Record<VendorNavKey, Menu>> = {
         items: [
           { code: 'V11', label: 'All Jobs', icon: 'tasks', also: ['V12', 'V13', 'V33', 'V14', 'V34', 'V57', 'V32', 'V47'] },
           { code: 'V15', label: 'Messages', icon: 'chat' },
+          { code: 'V11', view: 'templates', label: 'Job Templates', icon: 'checklist' },
         ],
       },
       {
@@ -104,6 +107,7 @@ const MENUS: Partial<Record<VendorNavKey, Menu>> = {
 export function useProSectionMenu(active: VendorNavKey | 'help' | undefined): SectionNavConfig | null {
   const code = useFlow().step.code;
   const link = useProLink();
+  const view = useSearchParams()[0].get('view');
   const menu = active && active !== 'help' ? MENUS[active] : undefined;
   if (!menu) return null;
   return {
@@ -113,7 +117,7 @@ export function useProSectionMenu(active: VendorNavKey | 'help' | undefined): Se
     icon: menu.icon,
     groups: menu.groups.map((g) => ({
       heading: g.heading,
-      items: g.items.map((e) => ({ key: e.code, label: e.label, icon: e.icon, to: link(e.code, e.query), active: e.code === code || !!e.also?.includes(code) })),
+      items: g.items.map((e) => ({ key: e.view ?? e.code, label: e.label, icon: e.icon, to: link(e.code, e.view ? `view=${e.view}` : e.query), active: (e.code === code && (code !== 'V11' || (e.view ?? null) === view)) || !!e.also?.includes(code) })),
     })),
   };
 }

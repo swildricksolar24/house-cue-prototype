@@ -22,6 +22,11 @@ import {
 } from './_pro-signup';
 import './V11-job-list.css';
 import { ProPeoplePage } from './_pro-people';
+import { ProTemplatesPage } from './_pro-templates';
+import { useDemoActions } from '../../prototype/DemoTools';
+import { PRO_NAME } from '../../standing/store';
+import { setProjectState } from '../homeowner/_project-data';
+import { withLog } from '../homeowner/_project-state';
 import { useLiveRequests } from './_pro-live';
 
 type Tab = 'upcoming' | 'active' | 'completed';
@@ -76,7 +81,10 @@ const JOBS: Record<Tab, Job[]> = {
 /** Review change: a new pro who isn't live yet sees the tab empty (ProNotLivePage) instead of the sample data */
 export default function JobListScreen(props: ScreenProps) {
   // Review change: the menu's People (?view=people), everyone at the properties the pro works at
-  if (new URLSearchParams(window.location.search).get('view') === 'people') return <ProPeoplePage />;
+  const view = new URLSearchParams(window.location.search).get('view');
+  if (view === 'people') return <ProPeoplePage />;
+  // Review change: the Jobs menu's Job Templates (?view=templates, _pro-templates.tsx)
+  if (view === 'templates') return <ProTemplatesPage />;
   return inProSetup() ? <ProNotLivePage active="jobs" title="Jobs" subtitle="Not live yet" emptyTitle="No jobs yet" body="Once you go live, the jobs homeowners book with you show up here." /> : <JobList {...props} />;
 }
 
@@ -88,7 +96,8 @@ function JobList(_: ScreenProps) {
   const [tab, setTab] = useState<Tab>('upcoming');
   const mobile = device === 'mobile';
   // Review change: the requests this pro won from the homeowner's side come first
-  const won = useLiveRequests()
+  const live = useLiveRequests();
+  const won = live
     .filter((r) => r.state === 'won')
     .map((r): Job & { tab: Tab } => {
       const done = r.p.stage === 'done';
@@ -96,6 +105,22 @@ function JobList(_: ScreenProps) {
       const when = r.p.visit?.when ?? 'Visit not set';
       return { tab: done ? 'completed' : active ? 'active' : 'upcoming', when, job: r.p.title, area: 'Phoenix', status: done ? 'Signed off' : active ? { 'in-progress': 'Working', 'sign-off': 'Being checked', disputed: 'Needs a fix' }[r.p.stage as string] ?? 'Working' : 'Confirmed', tone: r.p.stage === 'disputed' ? 'warning' : 'success', payment: done ? 'Released' : 'Held', meta: `${when} · ${done ? 'signed off' : 'payment held'}`, code: 'V12', query: `job=${r.id}` };
     });
+  // Prototype: Marty chooses this pro for the water heater flush, so there's a job both sides share
+  const flush = live.find((r) => r.id === 'Q-3109' && r.state === 'quoted');
+  useDemoActions(
+    flush
+      ? [
+          {
+            label: 'Homeowner Chooses You',
+            onClick: () => {
+              const when = `${flush.mine.earliest}, 8–10 AM`;
+              setProjectState(flush.id, (s) => withLog({ ...s, chosen: PRO_NAME, booked: { when, method: 'Visa ending 4242' } }, `You chose ${PRO_NAME}`, `Visit ${when}`));
+              navigate(`${screenPath('V12', 'pro')}?${from ? `from=${from}&` : ''}job=${flush.id}&tab=plan`);
+            },
+          },
+        ]
+      : [],
+  );
   const jobs = [...won.filter((j) => j.tab === tab), ...JOBS[tab]];
   const upcoming = JOBS.upcoming.length + won.filter((j) => j.tab === 'upcoming').length;
   const jobTo = (j: Job) => {
@@ -150,6 +175,9 @@ function JobList(_: ScreenProps) {
   const more = !stateContent && (
     <ProCard title="More in Jobs">
       <div className="hc-pro-buttons">
+        <Button variant="secondary" onClick={() => navigate(`${screenPath('V11', 'pro')}?view=templates${from ? `&from=${from}` : ''}`)}>
+          Job templates
+        </Button>
         <Button variant="secondary" onClick={() => navigate(`${screenPath('V43', 'pro')}${keep}`)}>
           Plan subscribers
         </Button>

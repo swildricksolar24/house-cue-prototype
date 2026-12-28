@@ -93,6 +93,8 @@ export type ScopeItem = {
   photo?: boolean;
   /** Verified by you before this visit (a finished project) */
   verifiedOn?: string;
+  /** The pro put it on the list after you chose them, at no extra charge */
+  added?: boolean;
 };
 /** Extra work the pro asked for. `was`: its price before your agent questioned it; `reply`: what they said */
 export type ChangeOrder = { label: string; amount: number; status: 'Approved' | 'Waiting on you' | 'Declined'; why?: string; asked?: boolean; was?: number; reply?: string };
@@ -318,7 +320,7 @@ const SCOPES: [RegExp, string[]][] = [
   [/pest/i, ['Treat the outside perimeter', 'Treat entry points inside', 'Note anything that needs fixing']],
 ];
 const DEFAULT_SCOPE = ['Find the cause and confirm it with you', 'Make the repair', 'Test that it works', 'Clean up and take old parts away'];
-const scopeFor = (title: string) => SCOPES.find(([re]) => re.test(title))?.[1] ?? DEFAULT_SCOPE;
+export const scopeFor = (title: string) => SCOPES.find(([re]) => re.test(title))?.[1] ?? DEFAULT_SCOPE;
 
 /** What a quote covers and leaves out, by trade */
 const INCLUDES: [RegExp, { includes: string[]; excludes: string[]; duration: string }][] = [
@@ -694,6 +696,11 @@ export function buildProject(b: Base, mine: ProjectState): Project {
         photo: yours ? !!mine.myPhotos?.[`s${i}`] : mine.proof?.[`s${i}`] === 'sent' || (mine.work?.done?.[`s${i}`]?.photo ?? ((proDoneAll || stage === 'in-progress') && (i === 0 || i === all.length - 1 || i === 2))),
         verifiedOn: stage === 'done' && !mine.signedOff ? b.paidOn : undefined,
       }));
+  if (!yours)
+    for (const { id, text } of mine.plan?.items ?? []) {
+      const did = mine.work?.done?.[id];
+      scope.push({ id, text, added: true, proDone: did || proDoneAll ? 'Today' : undefined, photo: mine.proof?.[id] === 'sent' || !!did?.photo });
+    }
 
   // A change order on the front door: the pro found the top edge swollen
   const changeOrders: Project['changeOrders'] = [...(b.id === 'ra-front-door' ? [{ label: 'Plane and reseal the top edge', amount: 35, why: 'The top edge has swollen, and that’s where it rubs.' }] : []), ...(mine.extra ?? [])].map((c) => {

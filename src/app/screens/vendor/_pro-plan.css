@@ -1,0 +1,17 @@
+/* Review change (the plan both sides share): the pro's lists on a job and a template (_pro-plan-parts.tsx) */
+.hc-plan-tools { display: inline-flex; align-items: center; flex: none; margin-left: auto; }
+.hc-plan-up .hc-icon { transform: rotate(90deg); }
+/* The job's page: the cards sit on the page, as on the homeowner's project */
+.hc-live-job { display: flex; flex-direction: column; gap: var(--hc-space-4); min-width: 0; }
+.hc-live-job .hc-c79-tabpanel,
+.hc-mobile-shell .hc-live-job .hc-c79-tabpanel { padding: 0; border: 0; border-radius: 0; background: none; gap: var(--hc-space-4); }
+/* The pro's own steps on the plan: their tools under the date */
+.hc-plan-own { display: flex; flex-direction: column; align-items: flex-end; gap: var(--hc-space-1); }
+.hc-plan-access { padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-plan-access p, .hc-plan-adds p { margin: 0; }
+.hc-plan-adds { display: flex; flex-direction: column; gap: var(--hc-space-2); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-plan-adds ul { margin: 0; padding-left: var(--hc-space-5); }
+.hc-plan-offer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2) var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-info-bg); }
+.hc-plan-offer > div:first-child { flex: 1 1 220px; min-width: 0; }
+.hc-plan-offer p { margin: 0; }
+.hc-plan-tag { white-space: nowrap; }

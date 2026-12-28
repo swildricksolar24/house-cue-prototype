@@ -51,7 +51,7 @@ export const EXPLAINERS = {
   'project-tracking': 'The vendor isn’t on HouseCue, so this only keeps track: your dates, price, notes, photos and files. Messages, progress updates and payment protection start if they join and accept the job.',
   'project-plan': 'Every step from choosing the pro to the last payment, who does it, and what moved.',
   'project-right': 'What to try yourself before you sign off. Add anything that matters to you.',
-  'project-updates': 'Everything you, your agent and the pro said or did, with each message as it was sent.',
+  'project-activity': 'Everything you, your agent and the pro did on this project. It fills itself in.',
   'project-money': 'Your money never goes straight to the pro. It’s held on your card when you book, paid when you sign off, and the last 10% waits 30 days.',
   'quote-compare': 'Review Quote opens a quote in full. Tick up to 4 to see them side by side, with what matters most to you first. Best marks the strongest on each row.',
   'project-checklist': 'The work from the quote you chose. The pro marks each item done with a photo; you verify it or flag it. Payment waits until you sign off.',

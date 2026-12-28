@@ -29,7 +29,7 @@ import { WebShell } from '../../shells/WebShell';
 import { AgentFeedbackDialog, type FeedbackOn } from './_agent-feedback';
 import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
-import { AccessDialog, AfterCard, AgentUpdate, GoalsDialog, LateNote, PlanCard, ProjectAsk, ReadyCard, SayDialog, UpdatesTab } from './_project-agent';
+import { AccessDialog, AfterCard, AgentUpdate, GoalsDialog, LateNote, PlanCard, ProjectAsk, ReadyCard, SayDialog, ActivityTab } from './_project-agent';
 import { EditProjectDialog } from './_project-dialog';
 import { getProjectEdit, saveProjectEdit, useProjectEdits } from './_project-edits';
 import { DeadlineDialog, deadlineLine, shortDay, tellVendors, toldText } from './_request-changes';
@@ -99,7 +99,7 @@ import './C79-portfolio-dashboard.css';
  * everything else: Overview (what it's about, your pro and the quote you accepted, the work and the money at a glance,
  * notes, actions), Plan (goals, every step and what moved, getting ready, questions for the pro), Work (the pro marks each
  * item done with a photo, your agent looks at it, you verify it or flag it; how you'll know it was done right; extra
- * charges; then sign off), Payments (the price so far, where your money is, the invoice), Updates (everything said and done,
+ * charges; then sign off), Payments (the price so far, where your money is, the invoice), Activity (everything done,
  * word for word), Conversations and Documents (photos before, during and after; the quote, invoice, receipt, warranty).
  * Your agent watches it (_project-watch.ts, its cards in _project-agent.tsx and _project-work.tsx) and leads Overview with
  * its update. The pro moves the work along from their job page (vendor/_pro-live-work.tsx), or the helper menu does. A project booked directly (Book Again, a service plan) has no quote. If the vendor
@@ -170,7 +170,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const change = waitingChange(p);
   // Your agent writes to the pro: you see the message first, unless you told it to go ahead
   // It goes in the chat, which opens so you see it there
-  const sent = (s: Say, words?: string) => (sendSay(p, s, words), messageMain(), say(`${s.title}. It’s in Updates, word for word.`));
+  const sent = (s: Say, words?: string) => (sendSay(p, s, words), messageMain(), say(`${s.title}. It’s in Activity, word for word.`));
   const speak = (kind: Say['kind'], on?: string) => {
     const s = draftSay(p, kind, on);
     if (p.mine.voice === 'tell' && !p.selfRun) return sent(s);
@@ -230,7 +230,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     const left = p.quotes.some((q) => q.price && q.pro !== name && (q.status === 'not-chosen' || q.status === 'in'));
     set((s) =>
       withLog(
-        { ...s, requote: true, chosen: undefined, booked: undefined, cancelled: false, work: undefined, late: undefined, extra: undefined, pushed: undefined, changes: undefined, proof: undefined, checkin: undefined, movedFrom: undefined, verified: undefined, flags: undefined, right: undefined, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], invited: left ? s.invited : [...(s.invited ?? []), ...bestVendors(false, requestKinds(p), p.priorities, [...p.quotes.map((q) => q.pro), ...(name ? [name] : [])], 1).map((x) => ({ name: x.name, by: 'agent' as const }))] },
+        { ...s, requote: true, chosen: undefined, booked: undefined, cancelled: false, work: undefined, plan: undefined, late: undefined, extra: undefined, pushed: undefined, changes: undefined, proof: undefined, checkin: undefined, movedFrom: undefined, verified: undefined, flags: undefined, right: undefined, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], invited: left ? s.invited : [...(s.invited ?? []), ...bestVendors(false, requestKinds(p), p.priorities, [...p.quotes.map((q) => q.pro), ...(name ? [name] : [])], 1).map((x) => ({ name: x.name, by: 'agent' as const }))] },
         'You reopened the quote',
         name && `${name}’s visit was cancelled`,
       ),
@@ -676,6 +676,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
                     <p className="hc-small hc-muted">
                       {s.proDone ? `Pro marked it done ${s.proDone}` : p.phase >= 2 ? 'Not done yet' : 'When the pro does it'}
                       {ok ? ` · Verified by you ${s.verifiedOn ?? 'today'}` : ''}
+                      {s.added ? ` · Added by ${p.pro?.name ?? 'the pro'}, no extra charge` : ''}
                     </p>
                     {flag && (
                       <p className="hc-small hc-proj-item__flag">
@@ -965,11 +966,11 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     </div>
   );
 
-  /* ---- Updates (was History): everything said and done ---- */
-  const updatesTab = (
+  /* ---- Activity (was Updates): everything done ---- */
+  const activityTab = (
     <div className="hc-proj-stack">
       {p.outside && !p.closed && <OwnUpdate p={p} padding={pad} />}
-      <UpdatesTab p={p} padding={pad} />
+      <ActivityTab p={p} padding={pad} />
     </div>
   );
   const readyLeft = p.phase === 2 && p.pro ? readyFor(p).filter((r) => !p.mine.ready?.includes(r.id)).length : 0;
@@ -979,7 +980,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     ...(p.pro && p.phase >= 0 ? [{ id: 'plan', label: 'Plan', count: readyLeft || undefined, content: planTab }] : []),
     { id: 'work', label: 'Work', count: p.scope.length && !p.mine.doneDirect ? `${verifiedCount}/${p.scope.length}` : undefined, content: workTab },
     { id: 'payments', label: 'Payments', content: paymentsTab },
-    { id: 'updates', label: 'Updates', content: updatesTab },
+    { id: 'activity', label: 'Activity', content: activityTab },
     ...(!p.outside || convos.length ? [{ id: 'conversations', label: 'Conversations', count: convos.length || undefined, content: convoTab }] : []),
     { id: 'documents', label: 'Documents', count: p.files.length + p.photos.length || undefined, content: docsTab },
   ];

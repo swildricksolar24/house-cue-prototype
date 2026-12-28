@@ -9,8 +9,12 @@ import type { TaskAttachment } from './_tasks';
  * (sessionStorage) by the record's id. The two pages share one record, so a project always matches the quote it came from.
  */
 export type RecommendedPro = { name: string; trade: string; contact: string; why?: string; joined?: boolean };
-/** Something said or done on a project, for its Updates. `words`: the message itself, exactly as sent */
+/** Something said or done on a project, for its Activity. `words`: the message itself, exactly as sent */
 export type ProjectUpdate = { by: 'you' | 'agent' | 'pro'; title: string; detail?: string; words?: string };
+/** The pro's own steps on the plan, what they want ready before they come, and work they added to the checklist at no charge */
+export type PlanStep = { id: string; text: string; when: 'before' | 'after'; done?: boolean };
+export type PrepItem = { id: string; text: string; why: string };
+export type ProPlan = { steps?: PlanStep[]; /** Unset: HouseCue's list for this kind of work */ prep?: PrepItem[]; items?: { id: string; text: string }[]; /** The template offer was closed, or one was used */ offered?: boolean };
 export type ProjectState = {
   approved?: boolean;
   declined?: boolean;
@@ -61,6 +65,8 @@ export type ProjectState = {
   /* ---- Review change (projects your agent watches): the work itself, from both sides ---- */
   /** What the pro says from their job page (V12), or the helper menu for them */
   work?: { way?: boolean; started?: boolean; /** By the item's id */ done?: Record<string, { photo: boolean }>; finished?: boolean };
+  /** The plan, visit prep and checklist as the pro keeps them (vendor/_pro-plan.ts); both sides see one list */
+  plan?: ProPlan;
   /** They asked to come later; it's open until you answer */
   late?: { why: string; when: string };
   /** Extra work the pro asked for */
@@ -124,7 +130,7 @@ export function setProjectState(id: string, change: (s: ProjectState) => Project
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 export const useProjectStates = () => useSyncExternalStore(subscribe, readAll, readAll);
 
-/** Adds a line to the project's Updates */
+/** Adds a line to the project's Activity */
 export const withUpdate = (s: ProjectState, u: ProjectUpdate): ProjectState => ({ ...s, updates: [...(s.updates ?? []), u] });
 /** Adds a confirmation to the record's log */
 export const withLog = (s: ProjectState, title: string, detail?: string): ProjectState => ({ ...s, log: [...(s.log ?? []), { title, detail }] });

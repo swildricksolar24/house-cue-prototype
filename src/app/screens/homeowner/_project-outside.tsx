@@ -310,7 +310,7 @@ export function TrackingQuestions({ p, padding, onSay }: { p: Project; padding: 
   );
 }
 
-/* ---------------- Updates ---------------- */
+/* ---------------- Activity ---------------- */
 
 /** Nothing comes from the vendor, so what happened is yours to write down */
 export function OwnUpdate({ p, padding }: { p: Project; padding: Pad }) {

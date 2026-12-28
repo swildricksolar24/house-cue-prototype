@@ -4,7 +4,7 @@ import { ensureQuoteConvo, OWNER, sendMessage } from '../../messages/store';
 import { PRO_NAME } from '../../standing/store';
 import { parseLabel, projectMoney as money, PROJECT_TODAY, setProjectState, type ChangeOrder, type Project, type ScopeItem } from './_project-data';
 import { partyFor } from './_project-parts';
-import { withUpdate, type ProjectState, type ProjectUpdate } from './_project-state';
+import { withUpdate, type PrepItem, type ProjectState, type ProjectUpdate } from './_project-state';
 import { isQuiet, quietText, quietWord, withQuiet, type Quiet } from './_quiet';
 import type { Quietable } from './_quiet-ui';
 import { adviceFor } from './_quote-advice';
@@ -197,7 +197,9 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
       else {
         if (late) needs.push({ id: `deadline:${p.needBy}:${visit}`, leave: 'The visit and your deadline stay as they are.', text: 'Ask for an earlier visit, or move your deadline.', tab: 'plan', go: 'See Plan' });
         const left = readyFor(p).filter((r) => !p.mine.ready?.includes(r.id)).length;
-        if (left) needs.push({ id: 'ready', leave: 'The list stays on Plan.', text: `${plural(left, 'thing')} to get ready before they come.`, tab: 'plan', go: 'Get Ready' });
+        // A list the pro changed is a new ask, so one you ignored comes back
+        const list = p.mine.plan?.prep;
+        if (left) needs.push({ id: list ? `ready:${list.map((r) => r.text).join('|')}` : 'ready', leave: 'The list stays on Plan.', text: `${plural(left, 'thing')} to get ready before they come.`, tab: 'plan', go: 'Get Ready' });
       }
       return {
         health: h,
@@ -290,14 +292,24 @@ export function planOf(p: Project): Milestone[] {
   const past = (n: number) => p.phase > n;
   const done = p.scope.filter((s) => s.proDone).length;
   const confirmed = p.mine.checkin === 'answered';
+  // The pro's own steps, from their job page
+  const own = (when: 'before' | 'after'): Milestone[] =>
+    (p.mine.plan?.steps ?? [])
+      .filter((s) => s.when === when)
+      .map((s) => {
+        const ok = s.done || (when === 'before' && past(2));
+        return { key: s.id, title: s.text, when: ok ? 'Done' : when === 'before' ? 'Before the visit' : 'After the work', who: pro, state: ok ? 'done' : 'upcoming' };
+      });
   const out: Milestone[] = [
     { key: 'chosen', title: `${pro} chosen`, when: p.money.events[0]?.date ?? 'Done', who: 'You', state: 'done' },
     ...(canWrite(p) ? [{ key: 'confirm', title: 'Visit time confirmed', when: past(2) || confirmed ? 'Done' : day !== undefined ? (day - DAY <= NOW ? 'Today' : dayText(day - DAY)) : 'Once it’s booked', detail: past(2) || confirmed ? undefined : 'I ask them the day before, so you’re not left waiting', who: p.selfRun ? 'You' : 'Your agent', state: past(2) || confirmed ? ('done' as const) : ('upcoming' as const) }] : []),
+    ...own('before'),
     { key: 'visit', title: 'They come and start', when: p.visit?.when ?? 'Not booked', was: p.visit?.was, detail: past(2) ? undefined : q?.duration ? `Usually takes ${q.duration}` : undefined, who: pro, state: past(2) ? 'done' : at === 'needs-access' ? 'frozen' : 'now' },
     { key: 'work', title: 'Work finished', when: past(3) ? 'Done' : finishOf(p).label, detail: at === 'in-progress' ? `${done} of ${p.scope.length} items done` : undefined, who: pro, state: past(3) ? 'done' : at === 'in-progress' ? 'now' : 'upcoming' },
     ...(at === 'disputed' ? [{ key: 'fix', title: 'They come back and fix it', when: `By ${dayText(NOW + 2 * DAY)}`, detail: 'HouseCue support steps in if they don’t', who: pro, state: 'frozen' as const }] : []),
     { key: 'check', title: p.outside ? 'You check it and mark it done' : 'You check it and sign off', when: at === 'done' ? 'Done' : at === 'sign-off' ? 'Now' : 'After the work', detail: at === 'done' ? undefined : p.payDirect ? 'Try it all before you pay them' : 'No rush. Nothing is paid until you do', who: 'You', state: at === 'done' ? 'done' : at === 'sign-off' ? 'now' : 'upcoming' },
   ];
+  out.push(...own('after'));
   if (!p.payDirect && p.total) {
     const now = Math.round(p.total * 0.9);
     out.push(
@@ -319,9 +331,15 @@ const READY: [RegExp, { id: string; text: string; why: string }[]][] = [
   [/roof|gutter/i, [{ id: 'clear', text: 'Move cars and pots away from the walls', why: 'Ladders go there, and things fall.' }]],
   [/pest/i, [{ id: 'clear', text: 'Put away food and pet bowls', why: 'So nothing gets sprayed.' }]],
 ];
-export function readyFor(p: Project): { id: string; text: string; why: string }[] {
-  const own = READY.find(([re]) => re.test(`${p.title} ${p.description}`))?.[1] ?? [{ id: 'clear', text: 'Clear the space where they’ll work', why: 'It saves time on the day.' }];
-  return [...own, { id: 'pets', text: 'Keep pets in another room', why: 'Doors get left open.' }, { id: 'before', text: 'Take your own photo of how it looks now', why: 'It’s your proof if something gets damaged.' }];
+/** HouseCue's list for this kind of work, until the pro changes it */
+export function suggestedPrep(about: string): PrepItem[] {
+  const own = READY.find(([re]) => re.test(about))?.[1] ?? [{ id: 'clear', text: 'Clear the space where they’ll work', why: 'It saves time on the day.' }];
+  return [...own, { id: 'pets', text: 'Keep pets in another room', why: 'Doors get left open.' }];
+}
+export const prepOf = (p: Project): PrepItem[] => p.mine.plan?.prep ?? suggestedPrep(`${p.title} ${p.description}`);
+/** Your list: the pro's, then your own photo, which is your proof, so the pro doesn't see it or change it */
+export function readyFor(p: Project): PrepItem[] {
+  return [...prepOf(p), { id: 'before', text: 'Take your own photo of how it looks now', why: 'It’s your proof if something gets damaged.' }];
 }
 
 /* ---------------- Checking the work ---------------- */
@@ -404,7 +422,7 @@ export function draftSay(p: Project, kind: Say['kind'], on?: string): Say {
 const convoFor = (p: Project) => ensureQuoteConvo(partyFor(p.pro!.name, p.pro!.trade), p.quoteRef ?? p.ref, p.title, [], { project: p.ref });
 const change = (p: Project, f: (s: ProjectState) => ProjectState) => setProjectState(p.id, f);
 
-/** The pro says something: in Messages, and in the project's Updates */
+/** The pro says something: in Messages, and in the project's Activity */
 export function proSays(p: Project, title: string, words: string, f: (s: ProjectState) => ProjectState = (s) => s) {
   if (!p.pro) return;
   const { chatId, convoId } = convoFor(p);
@@ -412,7 +430,7 @@ export function proSays(p: Project, title: string, words: string, f: (s: Project
   change(p, (s) => withUpdate(f(s), { by: 'pro', title, words }));
 }
 
-/** Adds a line to its Updates, with whatever it changes */
+/** Adds a line to its Activity, with whatever it changes */
 export const record = (p: Project, u: ProjectUpdate, f: (s: ProjectState) => ProjectState = (s) => s) => change(p, (s) => withUpdate(f(s), u));
 
 /** What a sample pro says about a charge your agent questioned */

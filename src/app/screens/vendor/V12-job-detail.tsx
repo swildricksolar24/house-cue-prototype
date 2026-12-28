@@ -1,5 +1,5 @@
 import { liveRequest, useLiveRequests } from './_pro-live';
-import { LiveJobPage } from './_pro-live-pages';
+import { LiveJobPage } from './_pro-live-job';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { openConvoDock } from '../../messages/dockStore';
