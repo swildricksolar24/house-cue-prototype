@@ -317,7 +317,7 @@ HouseCue hasn't checked them, and its guarantees and payment protection don't ap
 
 - **The form** (Add Project and Convert to Project) says so before you save, and has Invite Them to HouseCue, ticked to start with. It doesn't point to other HouseCue vendors.
 - **You keep** dates, price, notes, files, Add an Update (on Updates) and Edit Vendor.
-- **Your agent still** suggests questions to copy and ask yourself, starting with license and insurance (Plan), and looks at photos you add (Work, Check the Work). It never writes to the vendor or says how it's going.
+- **Your agent still** suggests questions to copy and ask yourself, starting with license and insurance (Plan), and looks at photos you add (Work, Check the Work; each can be replaced or removed). It never writes to the vendor or says how it's going.
 - **Left out:** health (it reads Tracking Only on the page, the flyout and the list's On Track? column), the three goals, What Matters Most So Far, the stepper, Conversations, the hold, sign-off, disputes and support, and Book Again.
 - **Done** is yours to say: Mark the Work Done. There's no HouseCue invoice, receipt or warranty.
 - **Rating** is private: only you see it, it's marked so in My Reviews, and it never counts on a scorecard (`Review.private`).

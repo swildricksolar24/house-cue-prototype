@@ -187,7 +187,12 @@ export function TrackingCard({ p, padding, onTab, onInvite }: { p: Project; padd
 export function TrackingWork({ p, padding, mark }: { p: Project; padding: Pad; mark: (s: ScopeItem, verified: boolean) => ReactNode }) {
   const done = p.scope.filter((s) => p.mine.verified?.includes(s.id)).length;
   if (!p.scope.length) return null;
-  const addPhoto = (s: ScopeItem) => record(p, { by: 'you', title: `Added a photo: ${s.text}` }, (x) => ({ ...x, myPhotos: { ...x.myPhotos, [s.id]: (x.myPhotos?.[s.id] ?? 0) + 1 } }));
+  const addPhoto = (s: ScopeItem) => record(p, { by: 'you', title: `${p.mine.myPhotos?.[s.id] ? 'Replaced the photo' : 'Added a photo'}: ${s.text}` }, (x) => ({ ...x, myPhotos: { ...x.myPhotos, [s.id]: (x.myPhotos?.[s.id] ?? 0) + 1 } }));
+  const removePhoto = (s: ScopeItem) => {
+    record(p, { by: 'you', title: `Removed the photo: ${s.text}` }, (x) => ({ ...x, myPhotos: { ...x.myPhotos, [s.id]: 0 } }));
+    // The Remove button goes with the photo, so the keyboard moves to Add Photo
+    document.getElementById(`hc-po-photo-${s.id}`)?.focus();
+  };
   const tick = (s: ScopeItem, on: boolean) => record(p, { by: 'you', title: `${on ? 'Checked' : 'Unchecked'}: ${s.text}` }, (x) => ({ ...x, verified: on ? [...(x.verified ?? []), s.id] : (x.verified ?? []).filter((y) => y !== s.id) }));
   return (
     <Card padding={padding} gap={3} aria-labelledby="hc-po-work">
@@ -227,9 +232,14 @@ export function TrackingWork({ p, padding, mark }: { p: Project; padding: Pad; m
                 )}
               </div>
               <div className="hc-proj-item__actions">
-                <Button variant={photo ? 'tertiary' : 'secondary'} size="small" leadingIcon={photo ? undefined : 'plus'} onClick={() => addPhoto(s)} aria-label={`${photo ? 'Replace the photo' : 'Add a photo'}: ${s.text}`}>
+                <Button id={`hc-po-photo-${s.id}`} variant={photo ? 'tertiary' : 'secondary'} size="small" leadingIcon={photo ? undefined : 'plus'} onClick={() => addPhoto(s)} aria-label={`${photo ? 'Replace the photo' : 'Add a photo'}: ${s.text}`}>
                   {photo ? 'Replace Photo' : 'Add Photo'}
                 </Button>
+                {photo && (
+                  <Button variant="tertiary" size="small" onClick={() => removePhoto(s)} aria-label={`Remove the photo: ${s.text}`}>
+                    Remove
+                  </Button>
+                )}
                 <Button variant={ok ? 'tertiary' : 'secondary'} size="small" leadingIcon={ok ? undefined : 'check'} onClick={() => tick(s, !ok)} aria-label={`${ok ? 'Undo' : 'Looks good'}: ${s.text}`}>
                   {ok ? 'Undo' : 'Looks Good'}
                 </Button>
