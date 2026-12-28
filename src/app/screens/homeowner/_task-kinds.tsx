@@ -18,6 +18,8 @@ import {
   type Message,
 } from '../../messages/store';
 import { openConvoDock } from '../../messages/dockStore';
+import { getOwnerJob } from '../../prototype/ownerJobs';
+import { getProjectState } from './_project-state';
 import { alertDay, alertsLabel, dayLabel, daysBetween, docFacts, money, nudgeTask, TODAY, type DocFacts, type FollowBy, type Task, type TaskLink, type WaitingOn } from './_tasks';
 import './_task-kinds.css';
 
@@ -110,6 +112,9 @@ export const FOLLOW_PAST: Record<FollowBy, string> = { Text: 'texted', Call: 'ca
 export const FOLLOW_WORD: Record<FollowBy, string> = { Text: 'Text', Call: 'Call', Email: 'Email', 'Portal message': 'Message' };
 export const followByLabel = (b: FollowBy) => (b === 'Portal message' ? 'Portal Message' : b);
 
+/** Its vendor isn't on HouseCue (Tracking Only), so there's no conversation with them here */
+export const offHouseCue = (l: TaskLink) => l.kind === 'Project' && !!getOwnerJob(l.id)?.outside && getProjectState(l.id).network !== 'in';
+
 /** The pro behind a follow-up's project, their conversation about it, and sending them a message */
 export function useFollowUp(t: Task, fresh: boolean, applianceId?: string): FollowUp {
   useMessagesChanged();
@@ -139,7 +144,8 @@ export function useFollowUp(t: Task, fresh: boolean, applianceId?: string): Foll
     lastFromYou,
     quietDays: quiet ? daysSince(lastFromYou!) : null,
     replied: !!t.nudged && !!lastFromPro && !!lastFromYou && lastFromPro.at > lastFromYou.at,
-    by: t.followBy ?? 'Portal message',
+    // A pro on HouseCue is messaged here; a vendor who isn't is texted, called or emailed
+    by: project && offHouseCue(project) ? (t.followBy && t.followBy !== 'Portal message' ? t.followBy : 'Text') : 'Portal message',
     agent: t.followWho === 'The Agent',
     phone: fuPhone,
     agentText: '',

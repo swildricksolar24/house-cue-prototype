@@ -72,6 +72,7 @@ import { AddTaskDialog, asksCost, CostDialog, type EditFocus, EditTaskDialog, Ta
 import { Card } from '../../../components/Card/Card';
 import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
+import { ActionsColumn, PhoneActions, type ActionRow, type Rail, type RailAction } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
 import './C79-portfolio-dashboard.css';
 import { RecordSteps } from './_record-steps';
@@ -151,46 +152,6 @@ const HISTORY_ICON: Record<HistoryWhat, IconName> = {
   'Subtask deleted': 'delete',
   Reopened: 'schedule',
 };
-
-/** Review change (subtasks): `blocked`: why it can't be used yet; it's grayed out with that as a note ("2 subtasks pending") */
-type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean; blocked?: string };
-type MainAction = { label: string; onClick: () => void; blocked?: string };
-
-/** Review change (task page): Actions, every one in sight (was a More menu): Mark done first, then the rest, Turn off last */
-function ActionsCard({ main, rows, className, onBlocked }: { main?: MainAction; rows: ActionRow[]; className: string; onBlocked: () => void }) {
-  return (
-    <Card className={className} padding="large" gap={3} aria-labelledby="hc-c12-actions-title">
-      <ExplainedTitle k="task-actions">
-        <h2 id="hc-c12-actions-title" className="hc-large-bold">
-          Actions
-        </h2>
-      </ExplainedTitle>
-      {main && (
-        <div className="hc-c12-actions__main">
-          <Button fullWidth disabled={!!main.blocked} onClick={main.onClick}>
-            {main.label}
-          </Button>
-          {main.blocked && (
-            <Button variant="link" size="small" onClick={onBlocked}>
-              {main.blocked}
-            </Button>
-          )}
-        </div>
-      )}
-      <ul className="hc-c12-actions">
-        {rows.map((r) => (
-          <li key={r.label}>
-            <button type="button" className={['hc-c12-actions__row hc-focus-ring', r.danger && 'hc-c12-actions__row--danger'].filter(Boolean).join(' ')} disabled={!!r.blocked} onClick={r.onClick}>
-              <Icon name={r.icon} size={20} />
-              <span className="hc-medium">{r.label}</span>
-              {r.blocked && <span className="hc-small hc-c12-actions__note">{r.blocked}</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
 
 /** Review change (task page): Order Part: the part this task needs and its price; buy it from the partner, or copy its name */
 function OrderPartDialog({ part, onBuy, onCancel }: { part: { name: string; price: string }; onBuy: () => void; onCancel: () => void }) {
@@ -348,7 +309,7 @@ function TaskPage({ t }: { t: TaskT }) {
     fu.send(fu.agentText, { asAgent: true, channel: fu.by });
     setNote(`The Agent ${FOLLOW_PAST[fu.by]} ${fu.pro!.replace(/\.$/, '')} for you. You’ll see their answer here.`);
   };
-  let kindMain: { label: string; onClick: () => void } | null = null;
+  let kindMain: RailAction | null = null;
   let kindRows: ActionRow[] = [];
   if (t.type === 'Follow-up') {
     // Review change: the button follows how you follow up (Text, Call, Email or Message Pro…), or the Agent does it now
@@ -379,7 +340,7 @@ function TaskPage({ t }: { t: TaskT }) {
   // Review change (subtasks): Mark Done is grayed out while any subtask is open, with a note saying so (it opens Subtasks)
   const pending = t.subtasksOpen > 0 ? `${t.subtasksOpen} ${t.subtasksOpen === 1 ? 'subtask' : 'subtasks'} pending` : undefined;
   const showSubtasks = () => goTab('overview', '#hc-c12-subtasks-title');
-  const mainAction: MainAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : (kindMain ?? { label: 'Mark Done', onClick: markDone, blocked: pending });
+  const mainAction: RailAction = t.off ? { label: 'Turn On', onClick: () => setDialog('off') } : (kindMain ?? { label: 'Mark Done', onClick: markDone, blocked: pending });
   // Review change: Actions in the order you'd reach for them: the task itself (Snooze, Skip, Change Schedule, Link To),
   // then doing it yourself (Do It Myself, Start Check-Up, Order Part), then getting help (a
   // follow-up's or reminder's own help, Request Quotes, Convert to Project, Get a Service Plan); Turn Off last
@@ -393,7 +354,7 @@ function TaskPage({ t }: { t: TaskT }) {
       icon: 'link',
       onClick: () => {
         setLinkOpen(true);
-        document.getElementById('hc-c12-links-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        goTab('overview', '#hc-c12-links-title');
       },
     },
     ...(!t.off && d && d.steps.length > 0 ? [{ label: 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
@@ -625,7 +586,7 @@ function TaskPage({ t }: { t: TaskT }) {
             <h3 id="hc-c12-docfacts-title" className="hc-medium-semibold">
               From the {fact.link.title}
             </h3>
-            <Button variant="tertiary" size="small" onClick={() => navigate(fact.link.to)}>
+            <Button variant="secondary" size="small" onClick={() => navigate(fact.link.to)}>
               Open It
             </Button>
           </div>
@@ -897,7 +858,16 @@ function TaskPage({ t }: { t: TaskT }) {
       )}
     </Card>
   );
-  const actionsCard = <ActionsCard main={mobile ? undefined : mainAction} rows={actionRows} className={card('hc-c12-actions-card')} onBlocked={showSubtasks} />;
+  // Review change: Actions at the right of every tab, the phone's at the bottom (_actions-rail.tsx). The pro's conversation is a
+  // tap away when there's one, unless the main button already writes to them
+  const rail: Rail = {
+    main: mainAction,
+    message: fu.pro && fu.chatId && !(kindMain?.onClick === followUp && !fu.agent) ? { label: 'Message the Pro', icon: 'chat', onClick: () => openConvoDock(fu.chatId!, fu.convoId) } : undefined,
+    rows: actionRows,
+    tab: params.get('tab') ?? 'overview',
+    explainer: 'task-actions',
+    onBlocked: showSubtasks,
+  };
   // Review change: Notes as on rooms, appliances and projects (_record-notes.tsx); the task's own note is the first row
   const noteTarget = { kind: 'task' as const, id: t.id, name: t.title };
   const noteSeed = { text: t.notes ?? '', date: t.history.find((h) => h.what === 'Notes changed')?.date, onChange: (text: string) => setNotes(fresh, t, text) };
@@ -907,25 +877,13 @@ function TaskPage({ t }: { t: TaskT }) {
     {
       id: 'overview',
       label: 'Overview',
-      content: mobile ? (
+      content: (
         <div className="hc-c12-panel">
           {kindCard}
           {detailsCard}
           {stepsCard}
           {subtasksCard}
-          {actionsCard}
           {notesCard}
-        </div>
-      ) : (
-        <div className="hc-c12-overview">
-          <div className="hc-c12-panel">
-            {kindCard}
-            {detailsCard}
-            {stepsCard}
-            {subtasksCard}
-            {notesCard}
-          </div>
-          <aside className="hc-c12-overview__side">{actionsCard}</aside>
         </div>
       ),
     },
@@ -1060,7 +1018,7 @@ function TaskPage({ t }: { t: TaskT }) {
     ) : (
       dialog && <TaskDialog kind={dialog} task={t} fresh={fresh} onDone={done} onCancel={() => setDialog(null)} />
     );
-  const tabsEl = <PageTabs tabs={tabs} label="Task sections" />;
+  const tabsEl = <PageTabs tabs={tabs} label="Task sections" side={(panel) => <ActionsColumn rail={rail}>{panel}</ActionsColumn>} />;
   const pencil = (
     <Button variant="tertiary" size="small" icon="edit" aria-label="Edit task" title="Edit task" className="hc-c12-pencil" onClick={() => (setEditFocus(undefined), setDialog('edit'))} />
   );
@@ -1072,7 +1030,7 @@ function TaskPage({ t }: { t: TaskT }) {
           title: 'Task',
           action: pencil,
         }}
-        bottom={<BottomActions primaryLabel={mainAction.label} onPrimary={mainAction.onClick} primaryDisabled={!!mainAction.blocked} secondaryLabel={mainAction.blocked} onSecondary={showSubtasks} />}
+        bottom={<PhoneActions rail={rail} />}
       >
         <h1 className="hc-h3">{t.title}</h1>
         <div className="hc-c12-row hc-c12-row--between">
@@ -1297,7 +1255,7 @@ function DocumentsCard({ t, fresh, className, stepFiles, onStep }: { t: TaskT; f
             <h3 id="hc-c12-stepfiles-sub" className="hc-medium-semibold">
               From the Steps ({stepFiles.length})
             </h3>
-            <Button variant="tertiary" size="small" onClick={onStep}>
+            <Button variant="secondary" size="small" onClick={onStep}>
               Open Steps
             </Button>
           </div>

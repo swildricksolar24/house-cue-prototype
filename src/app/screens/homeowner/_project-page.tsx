@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
 import { RequiredMark } from '../../../components/Input/Input';
-import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Card } from '../../../components/Card/Card';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
@@ -28,6 +27,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { AgentFeedbackDialog, type FeedbackOn } from './_agent-feedback';
+import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
 import { AccessDialog, AfterCard, AgentUpdate, GoalsDialog, LateNote, PlanCard, ProjectAsk, ReadyCard, SayDialog, UpdatesTab } from './_project-agent';
 import { EditProjectDialog } from './_project-dialog';
@@ -39,7 +39,6 @@ import { useAllProjects } from './_tenant-jobs-list';
 import { findProjectBase, PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
 import {
   AboutCard,
-  ActionsCard,
   Field,
   initials,
   linksShown,
@@ -52,8 +51,8 @@ import {
   switchTo,
   TrustRow,
   withEdit,
-  type ActionRow,
   type Next,
+  type NextButton,
 } from './_project-parts';
 import { withLog, withUpdate } from './_project-state';
 import { isQuiet } from './_quiet';
@@ -170,7 +169,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const total = p.total;
   const change = waitingChange(p);
   // Your agent writes to the pro: you see the message first, unless you told it to go ahead
-  const sent = (s: Say, words?: string) => (sendSay(p, s, words), say(`${s.title}. It’s in Updates, word for word.`));
+  // It goes in the chat, which opens so you see it there
+  const sent = (s: Say, words?: string) => (sendSay(p, s, words), messageMain(), say(`${s.title}. It’s in Updates, word for word.`));
   const speak = (kind: Say['kind'], on?: string) => {
     const s = draftSay(p, kind, on);
     if (p.mine.voice === 'tell' && !p.selfRun) return sent(s);
@@ -216,10 +216,12 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const messageMain = () => p.pro && messagePro(p, p.pro.name, p.pro.trade);
   // A vendor not on HouseCue is phoned or emailed; the rest have a chat
   const canReach = !p.outside || !!(p.pro?.phone || p.pro?.email);
-  const contact = () => {
-    if (!p.outside) return messageMain();
-    window.location.href = p.pro?.phone ? `tel:${p.pro.phone}` : `mailto:${p.pro?.email}`;
-  };
+  const reach = [
+    ...(p.outside && p.pro?.phone ? [{ label: 'Call the Vendor', icon: 'phone' as IconName, onClick: () => (window.location.href = `tel:${p.pro!.phone}`) }] : []),
+    ...(p.outside && p.pro?.email ? [{ label: 'Email the Vendor', icon: 'email' as IconName, onClick: () => (window.location.href = `mailto:${p.pro!.email}`) }] : []),
+    ...(p.pro && !p.outside ? [{ label: 'Message the Pro', icon: 'chat' as IconName, onClick: () => messageMain() }] : []),
+  ];
+  const contact: NextButton | undefined = reach[0];
   const from = params.get('from') === 'property' ? 'property' : params.get('from') === 'home' ? 'home' : 'jobs';
   const seeQuote = () => navigate(switchTo(params, 'quote'));
   /** The vendor fell through: their booking comes off and the quote is open again, with the other quotes still in it */
@@ -254,7 +256,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             title: 'Set the visit time',
             body: <>Agree a time with {p.pro?.name ?? 'your vendor'}, then add it here so it’s on your calendar.</>,
             main: { label: 'Set the Visit Time', onClick: () => setDialog('reschedule') },
-            second: canReach ? { label: p.outside ? 'Contact the Vendor' : 'Message the Pro', onClick: contact } : undefined,
+            second: contact,
           };
         if (p.mine.late)
           return {
@@ -266,13 +268,13 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             main: { label: 'That Works', onClick: takeLater },
             second: { label: 'Pick Another Time', onClick: () => setDialog('reschedule') },
           };
-        if (p.mine.work?.way) return { icon: 'service', tone: 'wait', title: `${p.pro?.name} is on the way`, body: <>{p.mine.access ? `They have how to get in: ${p.mine.access.how.toLowerCase()}.` : 'Say how they get in, if you won’t be home.'}</>, main: { label: 'Message the Pro', onClick: messageMain }, second: p.mine.access ? undefined : { label: 'Say How They Get In', onClick: () => setDialog('access') } };
+        if (p.mine.work?.way) return { icon: 'service', tone: 'wait', title: `${p.pro?.name} is on the way`, body: <>{p.mine.access ? `They have how to get in: ${p.mine.access.how.toLowerCase()}.` : 'Say how they get in, if you won’t be home.'}</>, main: { label: 'Message the Pro', onClick: messageMain }, second: p.mine.access ? undefined : { label: 'Say How They Get In', icon: 'home', onClick: () => setDialog('access') } };
         return {
           icon: 'calendar',
           tone: 'wait',
           title: p.visit ? `Visit booked: ${p.visit.when}` : 'Visit booked',
           body: <>{p.pro?.name ?? 'Your pro'} {p.outside ? 'isn’t on HouseCue. Check the work yourself before you pay them.' : 'will mark each item done with a photo.'} {p.money.held ? `${money(p.money.held)} is held on your card, not charged.` : ''}</>,
-          main: canReach ? { label: p.outside ? 'Contact the Vendor' : 'Message the Pro', onClick: contact } : undefined,
+          main: contact,
           second: p.outside ? { label: 'Mark the Work Done', onClick: markDone } : { label: 'Reschedule', onClick: () => setDialog('reschedule') },
         };
       case 'needs-access':
@@ -285,7 +287,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             tone: 'action',
             title: change.amount ? `${p.pro?.name} wants to add ${money(change.amount)}` : `${p.pro?.name} can add this at no charge`,
             body: <>{change.label}. {change.why} Nothing extra starts until you answer.</>,
-            main: { label: 'Review Change', onClick: () => goTab('work') },
+            main: { label: 'Review Change', tab: 'work', onClick: () => goTab('work') },
             second: { label: 'Message the Pro', onClick: messageMain },
           };
         return {
@@ -293,7 +295,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           tone: 'wait',
           title: `${p.pro?.name ?? 'The pro'} is working on it`,
           body: <>{doneCount} of {p.scope.length} items done so far. You’ll check each one when they finish.</>,
-          main: { label: 'See the Work', onClick: () => goTab('work') },
+          main: { label: 'See the Work', tab: 'work', onClick: () => goTab('work') },
           second: { label: 'Message the Pro', onClick: messageMain },
         };
       case 'sign-off':
@@ -303,8 +305,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           tone: 'action',
           title: allVerified ? 'Everything is verified. Sign off to pay.' : `Check the work: ${verifiedCount} of ${p.scope.length} verified`,
           body: allVerified ? <>{money(total)} is paid from the hold on your card: 90% now, 10% in 30 days.</> : <>{p.scope.every((s) => s.photo) ? 'The pro marked every item done, with photos.' : 'The pro marked every item done, but not all have a photo.'} Verify each one, or flag what isn’t right. Nothing is paid until you sign off.</>,
-          main: allVerified ? { label: `Sign Off and Pay ${money(total)}`, onClick: () => setDialog('signoff') } : { label: 'Check the Work', onClick: () => goTab('work') },
-          second: { label: 'Something’s Wrong', onClick: () => setDialog('problem') },
+          main: allVerified ? { label: `Sign Off and Pay ${money(total)}`, onClick: () => setDialog('signoff') } : { label: 'Check the Work', tab: 'work', onClick: () => goTab('work') },
+          second: { label: 'Something’s Wrong', icon: 'warning', onClick: () => setDialog('problem') },
         };
       case 'disputed':
         return {
@@ -313,7 +315,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           tone: 'problem',
           title: 'Payment frozen while it’s sorted out',
           body: <>{p.mine.problem ? `You reported: “${p.mine.problem}”. ` : ''}{p.pro?.name ?? 'The pro'} has 2 days to come back and fix it. {money(p.money.held)} stays on hold.</>,
-          main: { label: 'See Fix Plan', onClick: () => goTab('work') },
+          main: { label: 'See Fix Plan', tab: 'work', onClick: () => goTab('work') },
           second: { label: 'Message the Pro', onClick: messageMain },
         };
       case 'done':
@@ -322,12 +324,12 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           tone: 'done',
           title: p.mine.rating ? `Done. You rated ${p.pro?.name} ${p.mine.rating} stars.` : p.mine.doneDirect ? 'Done' : 'Done and paid',
           body: p.mine.doneDirect ? <>You marked it done. Keep their invoice and warranty in Documents.</> : <>{p.warranty ? `Covered by ${p.warranty.label}, until ${p.warranty.until}.` : ''} {p.money.holdback ? `${money(p.money.holdback.amount)} goes to the pro on ${p.money.holdback.until}.` : ''}</>,
-          main: p.mine.rating || !p.pro ? { label: 'See Payments', onClick: () => goTab('payments') } : { label: `Rate ${p.pro.name}`, onClick: () => setDialog('rate') },
+          main: p.mine.rating || !p.pro ? { label: 'See Payments', tab: 'payments', onClick: () => goTab('payments') } : { label: `Rate ${p.pro.name}`, onClick: () => setDialog('rate') },
           second: p.pro && !p.outside && !p.joined ? { label: 'Book Again', onClick: () => setDialog('again') } : undefined,
         };
       // Cancelled (or declined): pick another vendor from its quote, or bring it back
       default: {
-        const back = { label: p.mine.cancelled ? 'Undo Cancel' : 'Reopen', onClick: () => set((s) => ({ ...s, declined: false, reopened: true, cancelled: false, toTask: undefined })) };
+        const back: NextButton = { label: p.mine.cancelled ? 'Undo Cancel' : 'Reopen', icon: 'schedule', onClick: () => set((s) => ({ ...s, declined: false, reopened: true, cancelled: false, toTask: undefined })) };
         if (p.mine.toTask) {
           // A task made for it is turned off again; one it came from stays on your list, with the pro on it
           const made = tasks.find((t) => t.id === p.mine.toTask && t.source === 'From a project');
@@ -337,7 +339,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             title: 'This is a task now, yours to do',
             body: <>{p.pro?.name ?? 'The pro'}’s visit is cancelled{p.payDirect || !p.price ? '' : ' and the hold on your card is released'}. The work is on your Tasks list.</>,
             main: { label: 'See the Task', onClick: () => navigate(`${screenPath('C12')}?task=${encodeURIComponent(p.mine.toTask!)}${from === 'property' ? '&from=property' : ''}`) },
-            second: { label: 'Bring Back the Project', onClick: () => (made && setTaskOff(fresh, made, true), back.onClick(), say(`The project is back${made ? `, and task ${made.ref} is turned off` : ''}.`)) },
+            second: { label: 'Bring Back the Project', icon: 'schedule', onClick: () => (made && setTaskOff(fresh, made, true), back.onClick(), say(`The project is back${made ? `, and task ${made.ref} is turned off` : ''}.`)) },
           };
         }
         return {
@@ -352,8 +354,6 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     }
   })();
 
-  // The phone's bottom button: the next step, unless it only opens the tab you're on
-  const bottomMain = params.get('tab') === 'work' && next.main && /^((See|Check) the Work|Review Change|See Fix Plan)$/.test(next.main.label) ? undefined : next.main;
 
   /* ---- Header pieces ---- */
   const pill = (
@@ -394,10 +394,12 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   // Review change (Snooze and Ignore): the step goes away with its ask, and what you just put away takes its place
   const watch = watchOn(p);
   const ask = watch?.needs.find((n) => n.id === next.ask);
+  // Message the Pro is always in Actions, so the next step doesn't repeat it
+  const inActions = (b?: NextButton) => (b && reach.some((r) => r.label === b.label) ? undefined : b);
   const nextCard = (
     <>
       {watch && <QuietList key={p.id} only="new" items={quietables(p, [...watch.needs, ...watch.quiet])} />}
-      {!(next.ask && isQuiet(p.mine.quiet?.[next.ask])) && <NextCard key={next.title} next={next} mobile={mobile} quiet={ask && ((q) => quietNeed(p, ask, q))} />}
+      {!(next.ask && isQuiet(p.mine.quiet?.[next.ask])) && <NextCard key={next.title} next={{ ...next, main: inActions(next.main), second: inActions(next.second) }} mobile={mobile} quiet={ask && ((q) => quietNeed(p, ask, q))} />}
     </>
   );
   const toastEl = toast && (
@@ -468,8 +470,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <TrustRow trust={p.pro.trust} inNetwork={p.pro.inNetwork} held={!p.payDirect} />
           <dl className="hc-proj-fields">
             {p.pro.contactName && <Field label="Contact Name" value={p.pro.contactName} />}
-            {p.pro.phone && <Field label="Phone" value={<a className="hc-link" href={`tel:${p.pro.phone}`}>{p.pro.phone}</a>} />}
-            {p.pro.email && <Field label="Email" value={<a className="hc-link" href={`mailto:${p.pro.email}`}>{p.pro.email}</a>} />}
+            {p.pro.phone && <Field label="Phone" value={p.pro.phone} />}
+            {p.pro.email && <Field label="Email" value={p.pro.email} />}
             <Field label="Jobs with you" value={p.pro.jobsWithYou ? `${p.pro.jobsWithYou} before this one` : 'This is the first'} />
             {p.pro.replies && <Field label="Replies" value={p.pro.replies} />}
             {/* The quote you accepted, or that there wasn't one */}
@@ -489,21 +491,14 @@ export function ProjectPage({ project: raw }: { project: Project }) {
               />
             )}
           </dl>
-          <div className="hc-proj-row">
-            <Button variant="secondary" size="small" leadingIcon="chat" onClick={messageMain}>
-              Message
-            </Button>
-            {p.pro.phone && (
-              <Button variant="secondary" size="small" leadingIcon="phone" onClick={() => (window.location.href = `tel:${p.pro!.phone}`)}>
-                Call
-              </Button>
-            )}
-            {p.quoteRef && (
-              <Button variant="tertiary" size="small" leadingIcon="quote" onClick={seeQuote}>
+          {/* Message is in Actions, on every tab */}
+          {p.quoteRef && (
+            <div className="hc-proj-row">
+              <Button variant="secondary" size="small" leadingIcon="quote" onClick={seeQuote}>
                 See the Quote
               </Button>
-            )}
-          </div>
+            </div>
+          )}
         </>
       ) : (
         <p className="hc-medium hc-muted">No pro on this one.</p>
@@ -525,7 +520,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         <h2 id="hc-proj-work-sum" className="hc-large-bold">
           The Work
         </h2>
-        <Button variant="tertiary" size="small" onClick={() => goTab('work')}>
+        <Button variant="secondary" size="small" onClick={() => goTab('work')}>
           See the Work
         </Button>
       </div>
@@ -560,7 +555,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           </ExplainedTitle>
         )}
         {p.money.events.length > 0 && (
-          <Button variant="tertiary" size="small" onClick={() => goTab('payments')}>
+          <Button variant="secondary" size="small" onClick={() => goTab('payments')}>
             See Payments
           </Button>
         )}
@@ -598,15 +593,17 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   );
 
   const actionRows: ActionRow[] = [
-    ...(p.pro && !p.outside ? [{ label: `Message ${p.pro.name}`, icon: 'chat' as IconName, onClick: messageMain }] : []),
+    ...reach.slice(1),
+    // The other thing to do now, unless it's a row of its own below
+    ...(next.second?.icon ? [next.second as ActionRow] : []),
     ...(p.quoteRef ? [{ label: `See Quote ${p.quoteRef}`, icon: 'quote' as IconName, onClick: seeQuote }] : []),
     ...(p.visit && p.phase < 4 ? [{ label: 'Reschedule the Visit', icon: 'calendar' as IconName, onClick: () => setDialog('reschedule') }] : []),
     // Nobody else says so while you pay them yourself: not on HouseCue, or joined with nothing on hold
     ...(underWay(p) && p.payDirect ? [{ label: 'Mark the Work Done', icon: 'check' as IconName, onClick: markDone }] : []),
     ...(p.outside && !p.closed && p.mine.network !== 'checking' ? [{ label: p.mine.network ? 'Send the Invite Again' : 'Invite Them to HouseCue', icon: 'share' as IconName, onClick: () => setDialog('invite') }] : []),
     ...(underWay(p) && p.pro && !p.selfRun ? [{ label: p.outside ? 'Set Deadline and Limit' : 'Set Goals', icon: 'flag' as IconName, onClick: () => setDialog('goals') }] : []),
-    ...(p.scope.length && (p.phase >= 3 || p.outside) && !p.mine.doneDirect ? [{ label: 'Check the Work', icon: 'checklist' as IconName, onClick: () => goTab('work') }] : []),
-    { label: 'Add Photos or Files', icon: 'document' as IconName, onClick: () => goTab('documents') },
+    ...(p.scope.length && (p.phase >= 3 || p.outside) && !p.mine.doneDirect ? [{ label: p.stage === 'done' ? 'See the Work' : 'Check the Work', icon: 'checklist' as IconName, tab: 'work', onClick: () => goTab('work') }] : []),
+    { label: 'Add Photos or Files', icon: 'document' as IconName, tab: 'documents', onClick: () => goTab('documents') },
     ...(!p.closed ? [{ label: 'Edit Project', icon: 'edit' as IconName, onClick: () => setDialog('edit') }] : []),
     ...(myReview ? [{ label: 'See or Edit Your Review', icon: 'star' as IconName, onClick: () => setDialog('rate') }] : []),
     ...(p.stage === 'done' && p.pro && !p.outside && !p.joined ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => setDialog('again') }] : []),
@@ -614,9 +611,9 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     ...(canBecomeTask(p) ? [{ label: 'Convert to Task…', icon: 'checklist' as IconName, onClick: () => setDialog('convert') }] : []),
     ...(!p.closed && p.phase === 2 ? [{ label: p.added ? 'Cancel the Project' : 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
   ];
-  const actionsCard = <ActionsCard main={mobile ? undefined : next.main} rows={actionRows.filter((r) => r.label !== next.second?.label && !(next.main?.label === 'Message the Pro' && r.icon === 'chat') && !(next.main?.label === 'Check the Work' && r.label === 'Check the Work'))} />;
+  const rail: Rail = { main: next.main, message: reach[0], rows: actionRows, tab: params.get('tab') ?? 'overview' };
 
-  const overview = mobile ? (
+  const overview = (
     <div className="hc-proj-stack">
       {agentCard}
       {afterCard}
@@ -625,21 +622,6 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       {workSummary}
       {moneySummary}
       {notesCard}
-      {/* The phone has them last (the main one is the bottom button): Reschedule, Edit, Cancel the Visit */}
-      {actionsCard}
-    </div>
-  ) : (
-    <div className="hc-proj-overview">
-      <div className="hc-proj-stack">
-        {agentCard}
-        {afterCard}
-        {detailsCard}
-        {vendorCard}
-        {workSummary}
-        {moneySummary}
-        {notesCard}
-      </div>
-      <div className="hc-proj-side">{actionsCard}</div>
     </div>
   );
 
@@ -774,7 +756,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
                 {p.visit.kind} · {p.visit.when}
               </p>
               <p className="hc-small hc-muted">
-                {p.pro?.name} · {p.outside ? 'Set by you' : p.visit.status === 'Booked' ? 'They’ll text when they’re on the way' : p.visit.status}
+                {p.pro?.name} · {p.outside ? 'Set by you' : p.visit.status === 'Booked' ? 'They’ll message you when they’re on the way' : p.visit.status}
               </p>
             </div>
             <StatusPill label={p.visit.status} tone={p.visit.status === 'Done' ? 'success' : p.visit.status === 'Missed' ? 'warning' : 'info'} />
@@ -874,7 +856,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
               Download Invoice
             </Button>
             {p.stage === 'done' && (
-              <Button variant="tertiary" size="small" leadingIcon="download" onClick={() => say('Downloaded the receipt.')}>
+              <Button variant="secondary" size="small" leadingIcon="download" onClick={() => say('Downloaded the receipt.')}>
                 Download Receipt
               </Button>
             )}
@@ -967,11 +949,6 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         <h2 id="hc-proj-convos" className="hc-large-bold">
           Conversations
         </h2>
-        {canWrite(p) && p.pro && (
-          <Button variant="secondary" size="small" leadingIcon="chat" onClick={messageMain}>
-            Message {p.pro.name}
-          </Button>
-        )}
       </div>
       <ConversationsList convos={convos} empty={p.pro ? `No messages yet. Message ${p.pro.name} about the visit or the work.` : 'No messages yet.'} />
     </Card>
@@ -992,7 +969,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const updatesTab = (
     <div className="hc-proj-stack">
       {p.outside && !p.closed && <OwnUpdate p={p} padding={pad} />}
-      <UpdatesTab p={p} padding={pad} message={canWrite(p) ? { label: `Message ${p.pro!.name}`, onClick: messageMain } : undefined} />
+      <UpdatesTab p={p} padding={pad} />
     </div>
   );
   const readyLeft = p.phase === 2 && p.pro ? readyFor(p).filter((r) => !p.mine.ready?.includes(r.id)).length : 0;
@@ -1006,7 +983,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     ...(!p.outside || convos.length ? [{ id: 'conversations', label: 'Conversations', count: convos.length || undefined, content: convoTab }] : []),
     { id: 'documents', label: 'Documents', count: p.files.length + p.photos.length || undefined, content: docsTab },
   ];
-  const tabsEl = <PageTabs tabs={tabs} label="Project sections" />;
+  const tabsEl = <PageTabs tabs={tabs} label="Project sections" side={(panel) => <ActionsColumn rail={rail}>{panel}</ActionsColumn>} />;
 
   /* ---- Pop-ups ---- */
   const close = () => (setDialog(null), setFlagging(null), setSaying(null));
@@ -1234,7 +1211,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
 
   if (mobile) {
     return (
-      <MobileShell className="hc-proj-host" header={{ title: 'Project', action: pencil || undefined }} bottom={bottomMain ? <BottomActions primaryLabel={bottomMain.label} onPrimary={bottomMain.onClick} /> : undefined}>
+      <MobileShell className="hc-proj-host" header={{ title: 'Project', action: pencil || undefined }} bottom={<PhoneActions rail={rail} />}>
         <h1 className="hc-h3">{p.title}</h1>
         <div className="hc-proj-row">
           {pill}

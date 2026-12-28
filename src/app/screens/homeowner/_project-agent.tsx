@@ -14,7 +14,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
 import { projectMoney as money, setProjectState, type HistoryEvent, type Project } from './_project-data';
-import { HistoryRow, partyFor, type NextButton } from './_project-parts';
+import { HistoryRow, partyFor } from './_project-parts';
 import { canWrite, coverEnded, effectOf, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, quietables, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
 import { QuietButtons, QuietList } from './_quiet-ui';
 import { answerOn, answerSoon, askQuestions, askRef, ideasFor } from './_quote-questions';
@@ -110,7 +110,7 @@ export function AgentUpdate({ p, padding, onTab, onCheckIn, onFeedback, onHandOv
                 <li key={n.id} className="hc-medium">
                   <span>{n.text}</span>
                   <div className="hc-need-foot">
-                    <Button variant="link" size="small" onClick={() => onTab(n.tab)}>
+                    <Button variant="secondary" size="small" onClick={() => onTab(n.tab)}>
                       {n.go}
                     </Button>
                     <QuietButtons item={quietables(p, [n])[0]} />
@@ -378,7 +378,7 @@ export function AfterCard({ p, padding, onGood, onBack }: { p: Project; padding:
 
 const whoOf = (e: HistoryEvent) => (e.by === 'You' ? 'you' : e.by === 'Your agent' ? 'agent' : 'pro');
 /** Everything said and done, newest first, by anyone or one of you; and how your agent speaks for you */
-export function UpdatesTab({ p, padding, message }: { p: Project; padding: Pad; message?: NextButton }) {
+export function UpdatesTab({ p, padding }: { p: Project; padding: Pad }) {
   const [who, setWho] = useState<'all' | 'agent' | 'pro' | 'you'>('all');
   const count = (w: typeof who) => (w === 'all' ? p.history.length : p.history.filter((e) => whoOf(e) === w).length);
   const list = p.history.filter((e) => who === 'all' || whoOf(e) === who);
@@ -393,11 +393,6 @@ export function UpdatesTab({ p, padding, message }: { p: Project; padding: Pad; 
               Everything Said and Done
             </h2>
           </ExplainedTitle>
-          {message && (
-            <Button variant="secondary" size="small" leadingIcon="chat" onClick={message.onClick}>
-              {message.label}
-            </Button>
-          )}
         </div>
         <ChipGroup role="group" aria-label="Whose updates">
           {(['all', 'agent', 'pro', 'you'] as const)

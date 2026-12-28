@@ -214,7 +214,7 @@ function Profile({ p, q, fresh, over, onReview, onFull }: { p: Project; q: Proje
           </div>
           <StatusPill label={word.label} tone={word.tone} />
           {quoted && (
-            <Button variant="link" size="small" onClick={() => onReview(q.pro)}>
+            <Button variant="secondary" size="small" onClick={() => onReview(q.pro)}>
               See the Full Quote
             </Button>
           )}
@@ -259,7 +259,7 @@ function Profile({ p, q, fresh, over, onReview, onFull }: { p: Project; q: Proje
         {!isNew && <h4 className="hc-medium-semibold hc-rep-latest">Latest from HouseCue Homeowners</h4>}
         <ProReviews name={q.pro} trade={q.trade} n={2} isNew={isNew} />
         {!isNew && (
-          <Button variant="link" size="small" onClick={() => onFull(q.pro)}>
+          <Button variant="secondary" size="small" onClick={() => onFull(q.pro)}>
             See More on Their Full Profile
           </Button>
         )}
@@ -323,7 +323,7 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, back,
             {q.rating ? `★ ${q.rating} (${q.reviews}) · ` : ''}
             {q.city}
           </p>
-          <Button variant="link" size="small" onClick={() => onProfile(q.pro)}>
+          <Button variant="secondary" size="small" onClick={() => onProfile(q.pro)}>
             See Their Profile
           </Button>
         </div>
@@ -421,7 +421,7 @@ export function QuoteFlyout({ p, names, name, pickName, estimate, actions, back,
         )}
         {canDecide && (
           <div className="hc-proj-row">
-            <Button variant="tertiary" size="small" leadingIcon="calendar" onClick={() => actions.onEstimate(q)}>
+            <Button variant="secondary" size="small" leadingIcon="calendar" onClick={() => actions.onEstimate(q)}>
               {estimate ? 'Change Estimate Visit' : 'Ask for an Estimate Visit'}
             </Button>
           </div>

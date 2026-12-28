@@ -1,0 +1,27 @@
+/* Review change: Actions at the right edge of every tab (_actions-rail.tsx) */
+.hc-railed { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--hc-space-4); align-items: start; }
+.hc-railed--slim { grid-template-columns: minmax(0, 1fr) 60px; }
+.hc-railed__main { min-width: 0; }
+/* It sticks below the sticky tabs (8px from the top, 42px tall). On a short window it scrolls inside itself, clear of the
+   agent icon at the bottom right */
+.hc-rail { --hc-rail-top: calc(var(--hc-space-2) + 42px + var(--hc-space-4)); --hc-rail-max: calc(100vh - var(--hc-rail-top) - 88px); position: sticky; top: var(--hc-rail-top); z-index: 15; }
+.hc-rail__card, .hc-rail__strip { max-height: var(--hc-rail-max); overflow-y: auto; overscroll-behavior: contain; }
+.hc-rail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
+.hc-rail__head h2 { margin: 0; }
+.hc-rail__main { display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-2); }
+/* A long name (Choose Copperwick Pipe Co.) takes two lines */
+.hc-rail__main .hc-button--full { height: auto; min-height: 44px; white-space: normal; }
+
+.hc-rail__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-rail__rows > li + li { border-top: var(--hc-hairline); }
+.hc-rail__row { display: flex; align-items: center; gap: var(--hc-space-3); width: 100%; min-height: 44px; padding: var(--hc-space-2) var(--hc-space-1); border: 0; border-radius: var(--hc-radius-sm); background: none; color: var(--hc-text); text-align: left; cursor: pointer; }
+.hc-rail__row .hc-icon { flex-shrink: 0; color: var(--hc-text-muted); }
+.hc-rail__row:hover { background: var(--hc-tint); }
+.hc-rail__row:disabled { color: var(--hc-text-muted); background: none; cursor: not-allowed; }
+.hc-rail__row--danger, .hc-rail__row--danger .hc-icon, .hc-rail__danger.hc-button { color: var(--hc-danger); }
+.hc-rail__note { margin-left: auto; color: var(--hc-text-muted); white-space: nowrap; }
+
+/* Icons only */
+.hc-rail__strip { display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-1); padding: var(--hc-space-2) 0; border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); }
+.hc-rail__strip > * { flex: none; }
+.hc-rail__over { position: absolute; top: 0; right: 0; width: 280px; border-radius: var(--hc-radius-lg); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }

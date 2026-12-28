@@ -121,7 +121,7 @@ export function TrackingCard({ p, padding, onTab, onInvite }: { p: Project; padd
     <li key={n.id} className="hc-medium">
       <span>{n.text}</span>
       <div className="hc-need-foot">
-        <Button variant="link" size="small" onClick={() => onTab(n.tab)}>
+        <Button variant="secondary" size="small" onClick={() => onTab(n.tab)}>
           {n.go}
         </Button>
         <QuietButtons item={quietables(p, [n])[0]} />

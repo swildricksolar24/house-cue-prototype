@@ -59,7 +59,7 @@ export function NeedsCard({ title = 'Needs Your Attention', items: all, calm }: 
                 {(a.go || a.quiet || a.onSnooze) && (
                   <div className="hc-need-foot">
                     {a.go && (
-                      <Button variant="link" size="small" onClick={a.onGo}>
+                      <Button variant="secondary" size="small" onClick={a.onGo}>
                         {a.go}
                       </Button>
                     )}

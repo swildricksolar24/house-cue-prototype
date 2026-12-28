@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
-import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
@@ -18,20 +17,20 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import { plural } from '../../format';
+import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
 import { projectMoney as money, QUOTE_PHASES, setProjectState, type Project } from './_project-data';
 import { saveProjectEdit, useProjectEdits } from './_project-edits';
 import {
-  ActionsCard,
   agentPick,
   HistoryCard,
+  messagePro,
   NextCard,
   recordOrigin,
   Steps,
   Strip,
   switchTo,
   withEdit,
-  type ActionRow,
   type Next,
 } from './_project-parts';
 import { withLog } from './_project-state';
@@ -173,7 +172,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
         title: 'Approve it so your agent can get quotes',
         body: <>Your agent will ask 3 trusted pros near you. {p.budget ? `${p.budget}. ` : ''}Nothing is booked or paid until you choose.</>,
         main: { label: 'Approve and Get Quotes', onClick: approve },
-        second: { label: 'Decline', onClick: () => setDialog('decline') },
+        second: { label: 'Decline', icon: 'close', onClick: () => setDialog('decline') },
       };
     if (!inQuotes.length)
       return {
@@ -195,12 +194,13 @@ export function QuotePage({ project: raw }: { project: Project }) {
       ) : (
         <>Compare them side by side and choose one.{waiting.length > 0 && ` Still waiting on ${waiting.length}${p.quotesDue ? `, due ${p.quotesDue}` : ''}.`}</>
       ),
-      main: { label: 'Compare Quotes', onClick: () => goTab('compare') },
-      second: pick && pick.pick.trust.background !== 'running' ? { label: `Choose ${pick.pick.pro}`, onClick: () => startChoose(pick.pick) } : undefined,
+      main: { label: 'Compare Quotes', tab: 'compare', onClick: () => goTab('compare') },
+      second: pick && pick.pick.trust.background !== 'running' ? { label: `Choose ${pick.pick.pro}`, icon: 'check', onClick: () => startChoose(pick.pick) } : undefined,
     };
   })();
-  const opensHere = params.get('tab') === 'compare' && next.main?.label === 'Compare Quotes';
-  const bottomMain = opensHere ? next.second : next.main;
+  // Comparing them already: choosing is the next step
+  const tab = params.get('tab') ?? 'request';
+  const main = next.main?.tab === tab ? next.second : next.main;
 
   /* ---- Top ---- */
   const status = chosen ? { label: 'Vendor Chosen', tone: 'success' as const } : { label: p.status, tone: p.tone };
@@ -239,17 +239,20 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const actionRows: ActionRow[] = open
     ? [
         ...(asked ? [{ label: 'Get More Quotes', icon: 'plus' as IconName, onClick: getMore }] : []),
-        ...(asked ? [{ label: 'Ask All Vendors a Question', icon: 'help' as IconName, onClick: () => setDialog('ask') }] : []),
+        ...(next.second?.icon && next.second !== main ? [next.second as ActionRow] : []),
         ...(asked ? [{ label: 'Recommend a Pro', icon: 'megaphone' as IconName, onClick: () => setDialog('recommend') }] : []),
         // Who handles it can change while it's open
         ...(asked ? [{ label: self ? 'Let My Agent Handle It' : 'Handle It Myself', icon: (self ? 'agent' : 'account') as IconName, onClick: () => (setAgent(self), say(self ? 'Your agent has it from here: it answers vendors, follows up and compares the quotes.' : 'It’s yours now. You answer the vendors and follow up; your agent stays out.')) }] : []),
-        ...(asked && !self ? [{ label: 'See the Agent’s Advice', icon: 'agent' as IconName, onClick: () => goTab('advice') }] : []),
-        ...(!p.mine.photo ? [{ label: 'Add a Photo', icon: 'plus' as IconName, onClick: () => (set((s) => ({ ...s, photo: true })), say('Photo added. The pros you asked can see it.')) }] : []),
+        ...(asked && !self ? [{ label: 'See the Agent’s Advice', icon: 'agent' as IconName, tab: 'advice', onClick: () => goTab('advice') }] : []),
+        ...(!p.mine.photo ? [{ label: 'Add a Photo', icon: 'document' as IconName, onClick: () => (set((s) => ({ ...s, photo: true })), say('Photo added. The pros you asked can see it.')) }] : []),
         ...(asked ? [{ label: 'Cancel Request', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
       ]
     : [];
   const advice = adviceFor(p.title, p.description);
-  const requestStack = (
+  // Many vendors while it's open, so it's a question to them all; then the one you chose. Compare needs the width
+  const message = chosen ? { label: 'Message the Pro', icon: 'chat' as IconName, onClick: () => messagePro(p, chosen.pro, chosen.trade) } : open && asked && p.quotes.length ? { label: 'Ask All Vendors', icon: 'chat' as IconName, onClick: () => setDialog('ask') } : undefined;
+  const rail: Rail = { main, message, rows: actionRows, tab, slim: tab === 'compare' };
+  const requestTab = (
     <div className="hc-proj-stack">
       {requestCard}
       {/* What the work involves, in your agent's words; not when you handle it yourself */}
@@ -257,21 +260,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
       {vendorsCard}
       <AskCard p={p} open={open} padding={mobile ? 'medium' : 'large'} onSay={say} onCompare={seeAnswers} />
       <RecordNotes target={noteTarget} explainer="record-notes" className="" />
-      {/* The phone has the actions last (the main one is the bottom button) */}
-      {mobile && actionRows.length > 0 && <ActionsCard rows={actionRows} />}
     </div>
   );
-  const requestTab =
-    mobile || !open ? (
-      requestStack
-    ) : (
-      <div className="hc-proj-overview">
-        {requestStack}
-        <div className="hc-proj-side">
-          <ActionsCard main={next.main} rows={actionRows} />
-        </div>
-      </div>
-    );
 
   /* ---- Quotes (the cards, then Compare) ---- */
   const compareTab = <CompareQuotes p={p} mobile={mobile} asked={asked} pickName={open || chosen ? pick?.pick.pro : undefined} estimates={estimates} actions={quoteActions} onProfile={(name) => setFly({ kind: 'pro', name })} onReview={(name, order) => setFly({ kind: 'quote', name, order })} onMore={getMore} onNudgeAll={nudge} onTakes={pick ? () => setFly({ kind: 'takes', name: '' }) : undefined} />;
@@ -364,10 +354,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
       {/* Review change (Snooze and Ignore): a step waiting on you can be snoozed, and its × ignores it on the list too */}
       <QuietList key={p.id} items={asks.map((a) => ({ id: a.id, text: a.text, leave: a.leave, now: a.now, set: (q) => quietQuote(p.id, [a], q) }))} />
       {p.mine.nextClosed !== next.title && !(asks.length && !asking.length) && (
-        <NextCard key={next.title} next={next} mobile={mobile} hideSecond={mobile && next.second === bottomMain} quiet={asking.length ? (q) => quietQuote(p.id, asking, q) : undefined} onClose={() => set((s) => ({ ...s, nextClosed: next.title }))} />
+        <NextCard key={next.title} next={next} mobile={mobile} hideSecond={mobile && next.second === main} quiet={asking.length ? (q) => quietQuote(p.id, asking, q) : undefined} onClose={() => set((s) => ({ ...s, nextClosed: next.title }))} />
       )}
       {mobile && strip}
-      <PageTabs tabs={tabs} label="Quote sections" />
+      <PageTabs tabs={tabs} label="Quote sections" side={(panel) => <ActionsColumn rail={rail}>{panel}</ActionsColumn>} />
     </>
   );
   // The Quotes list's order; a draft isn't a page. Not when it was opened from a task: that's one quote, not the list
@@ -411,7 +401,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
   );
   if (mobile)
     return (
-      <MobileShell className="hc-proj-host" header={{ title: 'Quote', action: pencil || undefined }} bottom={bottomMain ? <BottomActions primaryLabel={bottomMain.label} onPrimary={bottomMain.onClick} /> : undefined}>
+      <MobileShell className="hc-proj-host" header={{ title: 'Quote', action: pencil || undefined }} bottom={<PhoneActions rail={rail} />}>
         <h1 className="hc-h3">{p.title}</h1>
         <div className="hc-proj-row">
           {pill}

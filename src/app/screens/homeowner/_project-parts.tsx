@@ -265,7 +265,8 @@ export function Steps({ label, steps, at, finished, mobile }: { label: string; s
   );
 }
 
-export type NextButton = { label: string; onClick: () => void };
+/** `icon`: it's in Actions too, as a row; `tab`: it only opens that tab */
+export type NextButton = { label: string; onClick: () => void; icon?: IconName; tab?: string };
 export type Next = { /** The ask it's about (Need.id): it can be snoozed or ignored */ ask?: string; icon: IconName; title: string; body: ReactNode; main?: NextButton; second?: NextButton; tone: 'action' | 'wait' | 'done' | 'problem' };
 /** The one thing to do now. On the phone the main button is the page's bottom button, so the card leaves it out. `onClose` adds an ×; `quiet`, for
  *  something it asks of you, a clock to snooze it, and the × ignores it (_quiet.ts).
@@ -324,14 +325,15 @@ export function Field({ label, value, wide }: { label: string; value: ReactNode;
   );
 }
 
-/** How to reach a pro, as links; `given` is all we have for one you recommended (a phone or an email) */
+/** A pro's phone, website and email. Writing to one on HouseCue happens in the app, so their phone and email aren't links; `given` is all we
+ *  have for one you recommended (a phone or an email), who isn't on it yet: that one is */
 export function ContactFields({ name, given, children }: { name: string; given?: string; /** A short field to sit beside the phone */ children?: ReactNode }) {
   const d = proDetails(name);
   const phone = given === undefined ? d.phone : given.includes('@') ? '' : given;
   const email = given === undefined ? d.email : given.includes('@') ? given : '';
   return (
     <>
-      {phone && <Field label="Phone" value={<a className="hc-proj-link" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>} />}
+      {phone && <Field label="Phone" value={given === undefined ? phone : <a className="hc-proj-link" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>} />}
       {children}
       {given === undefined && (
         <Field
@@ -344,7 +346,7 @@ export function ContactFields({ name, given, children }: { name: string; given?:
           }
         />
       )}
-      {email && <Field wide label="Email" value={<a className="hc-proj-link" href={`mailto:${email}`}>{email}</a>} />}
+      {email && <Field wide label="Email" value={given === undefined ? email : <a className="hc-proj-link" href={`mailto:${email}`}>{email}</a>} />}
     </>
   );
 }
@@ -502,32 +504,6 @@ export function HistoryCard({ events, title, mobile }: { events: HistoryEvent[];
           <HistoryRow key={h.id} h={h} />
         ))}
       </ol>
-    </Card>
-  );
-}
-
-export type ActionRow = { label: string; icon: IconName; onClick: () => void; danger?: boolean };
-export function ActionsCard({ main, rows }: { main?: NextButton; rows: ActionRow[] }) {
-  return (
-    <Card padding="large" gap={3} aria-labelledby="hc-proj-actions" className="hc-proj-actions-card">
-      <h2 id="hc-proj-actions" className="hc-large-bold">
-        Actions
-      </h2>
-      {main && (
-        <Button fullWidth onClick={main.onClick}>
-          {main.label}
-        </Button>
-      )}
-      <ul className="hc-proj-actions">
-        {rows.filter((r) => r.label !== main?.label).map((r) => (
-          <li key={r.label}>
-            <button type="button" className={['hc-proj-actions__row hc-focus-ring', r.danger && 'hc-proj-actions__row--danger'].filter(Boolean).join(' ')} onClick={r.onClick}>
-              <Icon name={r.icon} size={20} />
-              <span className="hc-medium">{r.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
     </Card>
   );
 }

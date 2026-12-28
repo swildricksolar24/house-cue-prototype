@@ -16,8 +16,8 @@
 .hc-pa-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--hc-space-4) var(--hc-space-6); }
 .hc-pa-side { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
 .hc-pa-needs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); }
-.hc-pa-needs li { display: flex; flex-direction: column; align-items: flex-start; }
-.hc-pa-needs .hc-button { padding-inline: 0; }
+.hc-pa-needs li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--hc-space-1); }
+.hc-pa-needs .hc-button--link { padding-inline: 0; }
 
 /* The plan */
 .hc-pa-when { display: flex; flex-direction: column; align-items: flex-end; max-width: 150px; text-align: right; }
@@ -31,12 +31,11 @@
 .hc-pa-access > div { flex: 1 1 200px; min-width: 0; }
 
 /* The work */
-.hc-pa-see { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--hc-space-2); }
+.hc-pa-see { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-1) var(--hc-space-2); }
 .hc-pa-see > p { display: flex; align-items: flex-start; gap: var(--hc-space-1); }
 .hc-pa-see .hc-icon { flex: none; margin-top: 1px; color: var(--hc-text-muted); }
 .hc-pa-see--good .hc-icon { color: var(--hc-success); }
 .hc-pa-see--look .hc-icon { color: var(--hc-warning); }
-.hc-pa-see .hc-button { padding-inline: 0; }
 .hc-pa-add { display: flex; align-items: flex-end; gap: var(--hc-space-2); }
 .hc-pa-add > :first-child { flex: 1; min-width: 0; }
 .hc-pa-change { border-color: var(--hc-warning); }

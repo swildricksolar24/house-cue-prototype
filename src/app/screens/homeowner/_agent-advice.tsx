@@ -164,7 +164,7 @@ export function PickCard({ p, padding, open, chosen, actions, onTakes, onChange 
             </p>
           </div>
           {onChange && (
-            <Button variant="tertiary" size="small" leadingIcon="edit" onClick={onChange}>
+            <Button variant="secondary" size="small" leadingIcon="edit" onClick={onChange}>
               Change What Matters
             </Button>
           )}

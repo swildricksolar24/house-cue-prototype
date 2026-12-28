@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../Button/Button';
 import './BottomActions.css';
@@ -17,6 +18,8 @@ export type BottomActionsProps = {
    */
   backLabel?: string;
   onBack?: () => void;
+  /** Review change: icon buttons after the primary, on its row (Message, More Actions) */
+  trailing?: ReactNode;
   /** Optional text action under the button (link colour). Hidden when omitted */
   secondaryLabel?: string;
   secondaryTo?: string;
@@ -39,6 +42,7 @@ export function BottomActions({
   primarySubmit,
   backLabel,
   onBack,
+  trailing,
   secondaryLabel,
   secondaryTo,
   onSecondary,
@@ -65,6 +69,11 @@ export function BottomActions({
             {backLabel}
           </Button>
           {primary}
+        </div>
+      ) : trailing ? (
+        <div className="hc-bottom-actions__row hc-bottom-actions__row--trailing">
+          {primary}
+          {trailing}
         </div>
       ) : (
         primary

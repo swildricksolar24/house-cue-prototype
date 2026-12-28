@@ -5,7 +5,7 @@ import { propertyName } from '../../prototype/homeNickname';
 import { getPeople, usePeopleChanged } from '../../prototype/propertyPeople';
 import { isLongTermRental, tenantsOf } from '../../prototype/rentals';
 import { dayWords, filledNote, followUpDay, readLinks, SAFETY_WORDS, TEMPLATES, TitleHints, waitingFromProject, writeLinks } from './_task-smart';
-import { readList } from './_task-kinds';
+import { offHouseCue, readList } from './_task-kinds';
 import { makeDetails } from './_form-details';
 import { Banner } from '../../../components/Banner/Banner';
 import { Icon } from '../../../components/Icon/Icon';
@@ -256,6 +256,8 @@ const WHO_HELP = (who: string, tenants: string[]) =>
 
 type FormHomes = { homes: { id: string; name: string }[]; peopleFor: (homeId: string) => { people: string[]; tenants: string[] } };
 function taskFields({ fresh = false, subtask = false, linkOptions, typeHelp, priorityHelp, dueHelp, fromHelp, homes, peopleFor, except, onOpenTask }: { fresh?: boolean; subtask?: boolean; upkeep?: boolean; linkOptions: TaskLink[]; typeHelp: boolean; priorityHelp?: string; dueHelp?: string; fromHelp?: string; except?: string; onOpenTask?: (t: Task) => void } & FormHomes): FormDialogField[] {
+  // Its project's vendor isn't on HouseCue
+  const vendorOff = (v: Record<string, string>) => readLinks(v.links).some((k) => linkOptions.some((l) => linkKey(l) === k && offHouseCue(l)));
   const open = (k: Detail) => (v: Record<string, string>) => isOpen(v, k);
   return [
     {
@@ -390,10 +392,11 @@ function taskFields({ fresh = false, subtask = false, linkOptions, typeHelp, pri
         kind: 'custom',
         render: (value, onChange, v, _e, set) => (
           <div className="hc-task-pair">
-            <ChoiceChips label="Follow Up By" options={FOLLOW_BY} value={value} onChange={onChange} other={false} keep />
+            {/* A pro on HouseCue is messaged here, so there's nothing to choose; a vendor who isn't is texted, called or emailed */}
+            {vendorOff(v) && <ChoiceChips label="Follow Up By" options={FOLLOW_BY.filter((b) => b !== 'Portal message')} value={value === 'Portal message' ? 'Text' : value || 'Text'} onChange={onChange} other={false} keep />}
             <ChoiceChips label="Who Follows Up" options={FOLLOW_WHO} value={v.followWho || 'Me'} onChange={(w) => set?.('followWho', w)} other={false} keep />
             <p className="hc-small hc-muted hc-task-pair__note">
-              {v.followWho === 'The Agent' ? `The Agent ${AGENT_VERB[(value || 'Portal message') as FollowBy]} the pro for you when it’s due, and tells you what they say.` : 'You get a reminder, with the message written for you.'}
+              {v.followWho === 'The Agent' ? `The Agent ${AGENT_VERB[vendorOff(v) ? ((value && value !== 'Portal message' ? value : 'Text') as FollowBy) : 'Portal message']} the pro for you when it’s due, and tells you what they say.` : `You get a reminder, with the message written for you.${vendorOff(v) ? '' : ' It goes to your conversation on HouseCue.'}`}
             </p>
           </div>
         ),

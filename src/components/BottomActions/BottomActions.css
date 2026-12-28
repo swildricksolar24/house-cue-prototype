@@ -19,6 +19,11 @@
 .hc-bottom-actions__row > :first-child { flex: none; }
 .hc-bottom-actions__row > :last-child { flex: 1 1 auto; min-width: 0; }
 
+/* Icon buttons after the primary; a long label takes two lines rather than running out of its button */
+.hc-bottom-actions__row--trailing > *, .hc-bottom-actions__row--trailing > :last-child { flex: none; }
+.hc-bottom-actions__row--trailing > :first-child { flex: 1 1 0; min-width: 0; height: auto; min-height: 44px; padding-inline: var(--hc-space-3); white-space: normal; }
+.hc-bottom-actions__row--trailing { gap: var(--hc-space-2); }
+
 .hc-bottom-actions__secondary {
   padding: 0;
   border: 0;

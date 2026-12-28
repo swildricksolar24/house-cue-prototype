@@ -170,7 +170,7 @@ function Glance({ row, nav, from, onPage, onClose, p, edit }: Props & { p: Proje
         </p>
       )}
       {live.length > 1 && (
-        <Button variant="link" size="small" className="hc-apf-link" onClick={() => onPage('compare')}>
+        <Button variant="secondary" size="small" onClick={() => onPage('compare')}>
           Compare Side by Side
         </Button>
       )}

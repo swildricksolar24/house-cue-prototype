@@ -396,7 +396,9 @@ export function draftSay(p: Project, kind: Say['kind'], on?: string): Say {
     ? { kind, title: 'Asked how it’s going', words: 'How is it going? Are you still on track to finish today, at the price we agreed?' }
     : p.stage === 'disputed'
       ? { kind, title: 'Asked when they’re coming back', words: 'When can you come back to put this right? The payment is on hold until it’s fixed.' }
-      : { kind, title: 'Asked them to confirm the visit', words: `Can you confirm you’re still coming ${p.visit?.when ?? 'as planned'}? Please text when you’re on the way.` };
+      : p.stage === 'sign-off'
+        ? { kind, title: 'Asked if everything is finished', words: 'Is everything finished on your side? Is there anything I should know before I check the work?' }
+        : { kind, title: 'Asked them to confirm the visit', words: `Can you confirm you’re still coming ${p.visit?.when ?? 'as planned'}? Please message me here when you’re on the way.` };
 }
 
 const convoFor = (p: Project) => ensureQuoteConvo(partyFor(p.pro!.name, p.pro!.trade), p.quoteRef ?? p.ref, p.title, [], { project: p.ref });
@@ -447,7 +449,7 @@ export function sendSay(p: Project, say: Say, words = say.words) {
 export const sendProof = (p: Project, id: string) => proSays(p, 'Sent a photo', `Here’s the photo: ${p.scope.find((s) => s.id === id)?.text ?? 'the work'}.`, (s) => ({ ...s, proof: { ...s.proof, [id]: 'sent' } }));
 export const replyChange = (p: Project, c: ChangeOrder, a: { amount: number; reply: string }) => proSays(p, a.amount === c.amount ? `Kept the price of ${c.label}` : `Changed the price of ${c.label} to ${a.amount ? money(a.amount) : 'no charge'}`, a.reply, (s) => ({ ...s, pushed: { ...s.pushed, [c.label]: a } }));
 export const confirmVisit = (p: Project) =>
-  proSays(p, 'Answered your agent', p.stage === 'in-progress' ? 'Going well. We’ll finish today, at the price we agreed.' : p.stage === 'disputed' ? 'We can be there tomorrow, 9–11 AM. No charge.' : `Yes, we’re set for ${p.visit?.when ?? 'the visit'}. We’ll text on the way.`, (s) => ({ ...s, checkin: 'answered' }));
+  proSays(p, 'Answered your agent', p.stage === 'in-progress' ? 'Going well. We’ll finish today, at the price we agreed.' : p.stage === 'disputed' ? 'We can be there tomorrow, 9–11 AM. No charge.' : p.stage === 'sign-off' ? 'Yes, everything is finished. Let us know if anything doesn’t look right.' : `Yes, we’re set for ${p.visit?.when ?? 'the visit'}. We’ll message you on the way.`, (s) => ({ ...s, checkin: 'answered' }));
 
 export const onTheWay = (p: Project) => proSays(p, 'On the way', 'We’re on our way.', (s) => ({ ...s, work: { ...s.work, way: true } }));
 export const arrive = (p: Project) => record(p, { by: 'pro', title: 'Arrived and started work' }, (s) => ({ ...s, late: undefined, checkin: undefined, work: { ...s.work, started: true } }));

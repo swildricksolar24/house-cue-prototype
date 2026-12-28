@@ -15,7 +15,8 @@ export type PageTab = { id: string; label: string; count?: number | string; cont
  * chip fades in and the content fades up.
  */
 /** `menu`: the page's sections are also in its side menu (shells/SectionNav), which hides this row beside it on the web */
-export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string; menu?: boolean }) {
+/** `side`: puts something beside the chosen tab on the web, the same on every tab (Actions, _actions-rail.tsx) */
+export function PageTabs({ tabs, label, menu, side }: { tabs: PageTab[]; label: string; menu?: boolean; side?: (panel: ReactNode) => ReactNode }) {
   const [params, setParams] = useSearchParams();
   const mobile = usePrototype().device === 'mobile';
   const tab = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0];
@@ -89,7 +90,7 @@ export function PageTabs({ tabs, label, menu }: { tabs: PageTab[]; label: string
           );
         })}
       </div>
-      {panel}
+      {side ? side(panel) : panel}
     </>
   );
 }

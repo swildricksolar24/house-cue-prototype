@@ -149,7 +149,7 @@ export function AskCard({ p, open, padding, onSay, onCompare }: { p: Project; op
               {!out ? 'Add to Request' : inIt(p).length > 1 ? 'Ask All Vendors' : `Ask ${inIt(p)[0].pro}`}
             </Button>
             {!wanted && (
-              <Button size="small" variant="tertiary" leadingIcon="agent" onClick={() => setWanted(true)}>
+              <Button size="small" variant="secondary" leadingIcon="agent" onClick={() => setWanted(true)}>
                 Get Ideas From My Agent
               </Button>
             )}
@@ -380,7 +380,7 @@ export function VendorAnswers({ p, q, actions }: { p: Project; q: ProjectQuote; 
         <p className="hc-medium">{actions.open ? 'You haven’t asked anything yet. Ask every vendor the same thing, and their answers show here.' : 'You didn’t ask any questions.'}</p>
         {actions.open && (
           <div className="hc-proj-row">
-            <Button variant="tertiary" size="small" leadingIcon="help" onClick={() => actions.onAskAll()}>
+            <Button variant="secondary" size="small" leadingIcon="help" onClick={() => actions.onAskAll()}>
               Ask All Vendors
             </Button>
           </div>

@@ -29,7 +29,7 @@ export function AgentCheck({ p, s, onAskPhoto }: { p: Project; s: ScopeItem; onA
         <span>{c.text}</span>
       </p>
       {c.kind !== 'good' && canWrite(p) && p.mine.proof?.[s.id] !== 'asked' && (
-        <Button variant="link" size="small" onClick={onAskPhoto} aria-label={`Ask for a photo: ${s.text}`}>
+        <Button variant="secondary" size="small" onClick={onAskPhoto} aria-label={`Ask for a photo: ${s.text}`}>
           Ask for a Photo
         </Button>
       )}
@@ -193,7 +193,7 @@ export function FixCard({ p, padding, onFixed, onCheckIn, onSupport }: { p: Proj
           {p.mine.checkin === 'asked' ? 'Waiting for Their Reply' : 'Ask When They’re Coming'}
         </Button>
         {!p.mine.support && (
-          <Button variant="tertiary" onClick={onSupport}>
+          <Button variant="secondary" onClick={onSupport}>
             Get HouseCue Support
           </Button>
         )}

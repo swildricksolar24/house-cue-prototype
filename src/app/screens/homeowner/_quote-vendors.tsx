@@ -110,7 +110,7 @@ export function VendorsCard({ p, mobile, open, asked, estimates, onOpen, onRevie
         {open && asked && (
           <div className="hc-proj-row">
             {toNudge.length > 1 && (
-              <Button variant="tertiary" size="small" leadingIcon="notification" onClick={() => onNudge(toNudge)}>
+              <Button variant="secondary" size="small" leadingIcon="notification" onClick={() => onNudge(toNudge)}>
                 Nudge All ({toNudge.length})
               </Button>
             )}

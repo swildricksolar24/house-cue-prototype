@@ -341,12 +341,12 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
                     <span className={g.title === YOURS ? 'hc-cq-group__in' : undefined}>
                       {g.title}
                       {g.title === YOURS && open && asked && (
-                        <Button variant="tertiary" size="small" leadingIcon="plus" onClick={() => actions.onAskAll()}>
+                        <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => actions.onAskAll()}>
                           Ask All Vendors
                         </Button>
                       )}
                       {g.title === YOURS && asked && followUps > 0 && (
-                        <Button variant="tertiary" size="small" leadingIcon="agent" onClick={() => actions.onAskAll(true)}>
+                        <Button variant="secondary" size="small" leadingIcon="agent" onClick={() => actions.onAskAll(true)}>
                           {plural(followUps, 'Follow-Up')} From Your Agent
                         </Button>
                       )}
@@ -445,7 +445,7 @@ export function CompareQuotes({ p, mobile, asked, pickName, estimates, actions, 
               <strong>{plural(waiting.length, 'more quote')} could still come in</strong>
               {p.quotesDue ? `, due ${p.quotesDue}` : ''}.
             </p>
-            <Button variant="tertiary" size="small" disabled={!toNudge.length} onClick={() => onNudgeAll(toNudge)}>
+            <Button variant="secondary" size="small" disabled={!toNudge.length} onClick={() => onNudgeAll(toNudge)}>
               {toNudge.length ? (waiting.length > 1 ? 'Nudge All' : 'Nudge') : 'Nudged Today'}
             </Button>
           </div>
