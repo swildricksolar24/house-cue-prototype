@@ -71,6 +71,7 @@ export function AttachmentsEditor({
   link: linkWords = 'Add Link',
   top,
   lead,
+  extra,
   single = false,
   accept,
   onFiles,
@@ -84,6 +85,8 @@ export function AttachmentsEditor({
   top?: ReactNode;
   /** A button before Add Files (Add Task's Add Notes) */
   lead?: ReactNode;
+  /** A button after Add Link (agent feedback's From HouseCue) */
+  extra?: ReactNode;
   /**
    * Review change: one file or one link (a document): Add File and Add Link while it's empty; then Replace and Remove,
    * and a file dropped on the field takes its place
@@ -163,6 +166,7 @@ export function AttachmentsEditor({
           <Button variant="secondary" size="small" leadingIcon="link" onClick={() => setLinkOpen(true)} disabled={linkOpen}>
             {linkWords}
           </Button>
+          {extra}
           {!mobile && <span className="hc-small hc-muted">{dragDepth > 0 ? 'Drop to attach' : single ? 'or drop a file here' : 'or drop files here'}</span>}
         </div>
       )}

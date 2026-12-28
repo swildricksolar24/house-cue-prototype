@@ -26,7 +26,18 @@
 /* Turning a vendor down: the two ways, why, and how it reads to them */
 .hc-feedback { display: flex; flex-direction: column; gap: var(--hc-space-3); }
 .hc-feedback p { margin: 0; }
-.hc-feedback--proof .hc-input__label { display: block; }
+/* Two choices side by side */
+.hc-feedback--pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+/* The phone: the titles say it */
+.hc-edit-dialog--mobile .hc-feedback--pair .hc-option-card__description { display: none; }
+.hc-edit-dialog--mobile .hc-feedback--pair .hc-option-card { min-height: 0; padding: var(--hc-space-3); }
+/* What shows it, right under the note it goes with */
+.hc-feedback-note textarea { min-height: 64px; }
+.hc-feedback--proof { margin-top: calc(-1 * var(--hc-space-2)); }
+/* Clear of the dialog's buttons when it's scrolled to */
+.hc-feedback--proof, .hc-feedback--records { scroll-margin-block: 100px 112px; }
+/* Its button is with Add Files and Add Web Link */
+.hc-feedback--records .hc-tlink-picker__head { display: none; }
 .hc-feedback__preview { padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
 .hc-feedback__preview .hc-button { margin-top: var(--hc-space-2); }
 .hc-tips { margin: 0; padding-left: var(--hc-space-5); display: flex; flex-direction: column; gap: var(--hc-space-1); }

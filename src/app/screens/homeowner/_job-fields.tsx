@@ -177,7 +177,7 @@ export function MediaField({ value, onChange, jobId, label = 'Show or Tell Them'
  * Review change (rooms): Linked To, the same field on Add Task, Edit Task, Request Quotes, Add Project and Edit Project: the
  * same list, the same rows, and an appliance or room named in the words is offered under it.
  */
-export function LinksField({ value, onChange, options, words, label = 'Links', add: addWords, children }: { value: string; onChange: (v: string) => void; options: TaskLink[]; /** What's written so far: an appliance or room named in it is offered */ words: string; label?: string; /** The button's words, in place of Add Link */ add?: string; /** Under the links (a task's notes on them) */ children?: ReactNode }) {
+export function LinksField({ value, onChange, options, words, label = 'Links', add: addWords, open, onOpenChange, children }: { value: string; onChange: (v: string) => void; options: TaskLink[]; /** What's written so far: an appliance or room named in it is offered */ words: string; label?: string; /** The button's words, in place of Add Link */ add?: string; /** Opened by a button of the form's own */ open?: boolean; onOpenChange?: (open: boolean) => void; /** Under the links (a task's notes on them) */ children?: ReactNode }) {
   const keys = readLinks(value);
   const chosen = keys.map((k) => options.find((o) => linkKey(o) === k)).filter((l): l is TaskLink => !!l);
   // Whole words only: "dishwasher" isn't the Washer
@@ -194,6 +194,8 @@ export function LinksField({ value, onChange, options, words, label = 'Links', a
       <LinkPicker
         inline
         add={addWords}
+        open={open}
+        onOpenChange={onOpenChange}
         title={<span className="hc-input__label">{label}{chosen.length > 0 && !label.endsWith(')') && ` (${chosen.length})`}</span>}
         options={options}
         chosen={keys}

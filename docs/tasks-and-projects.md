@@ -347,7 +347,7 @@ Anything that says it needs you can be put away. The code is in `screens/homeown
 
 ### Telling your agent how it did
 
-Give Feedback opens one form everywhere (`_agent-feedback.tsx`): Agent's Read on the Job, What Could Raise the Price, its take on each quote, its advice on a change, and how it's doing on a project. Helpful or Not Quite Right, what was off, what it should know, and what shows it: **Show It What's Right** takes files, photos and web links, and **Point to Something on HouseCue** takes an appliance, room, document, quote, project or task (one named in the note is offered). All of that is optional, only your agent sees it, and Change Feedback opens it filled in.
+Give Feedback opens one form everywhere (`_agent-feedback.tsx`): Agent's Read on the Job, What Could Raise the Price, its take on each quote, its advice on a change, and how it's doing on a project. Helpful or Not Quite Right, what was off, what it should know, and what shows it: right under the note, in view without scrolling on a laptop, **Add Files** (photos too), **Add Web Link** and **From HouseCue** (an appliance, room, document, quote, project or task; one named in the note is offered). All of that is optional, only your agent sees it, and Change Feedback opens it filled in.
 
 ### Your agent watches the project (December 23, 2026)
 

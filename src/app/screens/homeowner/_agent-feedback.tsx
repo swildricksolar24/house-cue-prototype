@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Input, RequiredMark } from '../../../components/Input/Input';
@@ -62,12 +63,20 @@ export function FeedbackLine({ p, on, onFeedback }: { p: Project; on: FeedbackOn
 export function AgentFeedbackDialog({ p, on: target, onDone, onCancel }: { p: Project; on: FeedbackOn; onDone: (message: string) => void; onCancel: () => void }) {
   const before = p.mine.agentFeedback?.[target];
   const { ask, off, eg } = about(target);
+  const [choosing, setChoosing] = useState(false);
+  // What you just opened or added comes into view, not left under the buttons
+  const [moved, setMoved] = useState<{ to: 'files' | 'records' } | null>(null);
+  const files = useRef<HTMLDivElement>(null);
+  const records = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (moved) (moved.to === 'files' ? files : records).current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [moved]);
   const options = linkChoices(useLinkables(), before?.links);
   return (
     <FormDialog
       title="Help Your Agent Improve"
       width="wide"
-      description="Only your agent sees this, not the vendors. It uses it for this request and the next ones."
+      description="Only your agent sees this. It uses it now and next time."
       fields={[
         {
           key: 'kind',
@@ -81,9 +90,10 @@ export function AgentFeedbackDialog({ p, on: target, onDone, onCancel }: { p: Pr
                   {ask}
                   <RequiredMark />
                 </p>
-                <div className="hc-feedback" role="radiogroup" aria-label={ask}>
-                  <OptionCard title="Helpful" description="It told me what I needed to know." selected={value === 'good'} onClick={() => onChange('good')} />
-                  <OptionCard title="Not Quite Right" description="Something was wrong, missing or hard to follow." selected={value === 'off'} onClick={() => onChange('off')} />
+                {/* Side by side, so adding files and links shows without scrolling on a laptop */}
+                <div className="hc-feedback hc-feedback--pair" role="radiogroup" aria-label={ask}>
+                  <OptionCard title="Helpful" description="It told me what I needed." selected={value === 'good'} onClick={() => onChange('good')} />
+                  <OptionCard title="Not Quite Right" description="Something was wrong or missing." selected={value === 'off'} onClick={() => onChange('off')} />
                 </div>
                 {error && (
                   <p className="hc-small hc-qa-error" role="alert">
@@ -132,10 +142,10 @@ export function AgentFeedbackDialog({ p, on: target, onDone, onCancel }: { p: Pr
           optional: true,
           field: {
             kind: 'custom',
-            render: (value, onChange) => <Input label="What Should It Know? (Optional)" type="multiline" rows={2} placeholder={`e.g. ${eg}`} value={value} onValueChange={onChange} />,
+            render: (value, onChange) => <Input className="hc-feedback-note" label="What Should It Know? (Optional)" type="multiline" rows={2} placeholder={`e.g. ${eg}`} value={value} onValueChange={onChange} />,
           },
         },
-        // Review change (show it what's right)
+        // Review change (show it what's right): right under the note, so it's seen without scrolling
         {
           key: 'files',
           label: 'Files, Photos and Web Links',
@@ -143,12 +153,8 @@ export function AgentFeedbackDialog({ p, on: target, onDone, onCancel }: { p: Pr
           field: {
             kind: 'custom',
             render: (value, onChange) => (
-              <div className="hc-feedback hc-feedback--proof">
-                <div>
-                  <p className="hc-input__label">Show It What’s Right (Optional)</p>
-                  <p className="hc-small hc-muted">A receipt, a manual, a photo of the label, a web page: anything that helps it see what it got wrong or missed.</p>
-                </div>
-                <AttachmentsEditor label={null} link="Add Web Link" value={readAttachments(value)} onChange={(list) => onChange(attachmentsValue(list))} />
+              <div ref={files} className="hc-feedback--proof" role="group" aria-label="Files, photos and web links that show what’s right">
+                <AttachmentsEditor label={null} link="Add Web Link" extra={<Button variant="secondary" size="small" leadingIcon="house" aria-expanded={choosing} onClick={() => (setChoosing(true), setMoved({ to: 'records' }))}>From HouseCue</Button>} value={readAttachments(value)} onChange={(list) => (onChange(attachmentsValue(list)), setMoved({ to: 'files' }))} />
               </div>
             ),
           },
@@ -157,7 +163,12 @@ export function AgentFeedbackDialog({ p, on: target, onDone, onCancel }: { p: Pr
           key: 'links',
           label: 'Something on HouseCue',
           optional: true,
-          field: { kind: 'custom', render: (value, onChange, v) => <LinksField label="Point to Something on HouseCue (Optional)" add="Choose" value={value} onChange={onChange} options={options} words={v.note ?? ''} /> },
+          field: { kind: 'custom', render: (value, onChange, v) => (
+              <div ref={records} className="hc-feedback--records">
+                <LinksField label="From HouseCue" open={choosing} onOpenChange={setChoosing} value={value} onChange={onChange} options={options} words={v.note ?? ''} />
+              </div>
+            ),
+          },
         },
       ]}
       values={{ kind: before?.kind ?? '', reasons: before?.reasons.join('|') ?? '', note: before?.note ?? '', files: before?.files?.length ? attachmentsValue(before.files) : '', links: writeLinks((before?.links ?? []).map(linkKey)) }}
