@@ -14,6 +14,8 @@ import { TimelineStep } from '../../../components/TimelineStep/TimelineStep';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import type { ScreenProps } from '../registry';
+import { isQuiet, setItemQuiet, useItemQuiet } from '../homeowner/_quiet';
+import { QuietButtons, QuietList, type Quietable } from '../homeowner/_quiet-ui';
 import { ProEmergencyCard } from './_pro-emergency';
 import { inProSetup, ProAppMobilePage, ProAppWebPage, ProCard, ProSetupCard, useProFrom } from './_pro-signup';
 import './V08-vendor-home-today.css';
@@ -98,10 +100,19 @@ export default function VendorHomeToday(_: ScreenProps) {
         { icon: 'calendar', label: 'To Schedule', count: 1, detail: 'Shower valve replacement · you won it, pick a visit time', to: to('V32') },
         { icon: 'dollar-sign', label: 'To Invoice', count: 1, detail: 'Water heater repair · after today’s 9:00 AM visit', to: to('V14', 'job=water-heater') },
       ];
+  // Review change (Snooze and Ignore): each has a clock and an ×; its id has its count, so it comes back when there's more
+  const itemQuiet = useItemQuiet();
+  const quietOf = (n: (typeof needs)[number]): Quietable => {
+    const id = `pro:${n.label}:${n.count}`;
+    return { id, text: `${n.label}: ${n.count}`, leave: 'Nothing is answered or sent; it’s all still on its page.', now: itemQuiet[id], set: (q) => setItemQuiet(id, q) };
+  };
+  const asking = needs.filter((n) => !isQuiet(quietOf(n).now));
   const needsList = (
+    <>
+    {asking.length === 0 ? <p className="hc-medium hc-muted">Nothing needs you right now.</p> :
     <ul className="hc-v08-needs" aria-label="Needs you">
-      {needs.map((n) => (
-        <li key={n.label}>
+      {asking.map((n) => (
+        <li key={n.label} className="hc-v08-needs__item">
           <Link className="hc-v08-needs__row hc-focus-ring" to={n.to}>
             <Icon name={n.icon} size={20} />
             <span className="hc-v08-needs__text">
@@ -112,9 +123,12 @@ export default function VendorHomeToday(_: ScreenProps) {
               {n.count}
             </span>
           </Link>
+          <QuietButtons item={quietOf(n)} icons />
         </li>
       ))}
-    </ul>
+    </ul>}
+    <QuietList items={needs.map(quietOf)} />
+    </>
   );
   const jobTo = (j: (typeof JOBS)[number]) => {
     const q = [from ? `from=${from}` : '', j.query].filter(Boolean).join('&');

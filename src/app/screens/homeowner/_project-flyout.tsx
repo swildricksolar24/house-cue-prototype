@@ -7,7 +7,7 @@ import { Fact, GlanceCard, GlanceHead, NeedsCard, type Attention, type GlanceNav
 import { projectMoney as money, useProject, type Project } from './_project-data';
 import { useProjectEdits } from './_project-edits';
 import { initials, messagePro, withEdit } from './_project-parts';
-import { canWrite, coverEnded, healthOf, planOf, watchOn, type Need } from './_project-watch';
+import { canWrite, coverEnded, healthOf, planOf, quietNeed, watchOn, type Need } from './_project-watch';
 import { shortDay } from './_request-changes';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { groupTone, tenantJobList, type TenantJob } from './_tenant-jobs';
@@ -43,7 +43,9 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
   // Handled by you: your agent stays out of it, as on the page
   const watch = p.selfRun ? undefined : watchOn(p);
   const health = healthOf(p);
-  const needs = (watch?.needs ?? []).map((n): Attention => ({ key: n.text, tone: n.go === 'Get Ready' ? 'info' : 'warning', icon: NEED_ICON[n.tab], title: n.text, go: n.go, onGo: () => onPage(n.tab) }));
+  // What needs you shows for one you handle yourself too
+  const asks = watchOn(p);
+  const needs = [...(asks?.needs ?? []), ...(asks?.quiet ?? [])].map((n): Attention => ({ quiet: { id: n.id, text: n.text, leave: n.leave, now: p.mine.quiet?.[n.id], set: (q) => quietNeed(p, n, q) }, key: n.id, tone: n.go === 'Get Ready' ? 'info' : 'warning', icon: NEED_ICON[n.tab], title: n.text, go: n.go, onGo: () => onPage(n.tab) }));
   const next = p.closed || p.phase < 0 ? [] : planOf(p).filter((m) => m.state !== 'done').slice(0, NEXT_MAX);
   const done = p.scope.filter((s) => s.proDone).length;
   const [price, priceSub] = priceOf(p);
@@ -91,7 +93,7 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
         <p className="hc-medium">{/[.!?]$/.test(p.next) ? p.next : `${p.next}.`}</p>
       )}
 
-      {watch && (needs.length > 0 || !p.closed) && <NeedsCard title="Needs You" items={needs} />}
+      {asks && (needs.length > 0 || (watch && !p.closed)) && <NeedsCard key={p.id} title="Needs You" items={needs} />}
 
       <GlanceCard title="Overview">
         {p.pro && (

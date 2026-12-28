@@ -13,7 +13,8 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
 import type { NextButton } from './_project-parts';
 import { withUpdate } from './_project-state';
-import { checkMine, record, watchOn, type Need } from './_project-watch';
+import { QuietButtons, QuietList } from './_quiet-ui';
+import { checkMine, quietables, record, watchOn, type Need } from './_project-watch';
 import { ideasFor } from './_quote-questions';
 import './_project-agent.css';
 import './_project-outside.css';
@@ -117,11 +118,14 @@ export function TrackingCard({ p, padding, onTab, onInvite }: { p: Project; padd
   const at = p.mine.network === 'in' ? undefined : (p.mine.network ?? 'none');
   const name = p.pro.name;
   const go = (n: Need) => (
-    <li key={n.text} className="hc-medium">
+    <li key={n.id} className="hc-medium">
       <span>{n.text}</span>
-      <Button variant="link" size="small" onClick={() => onTab(n.tab)}>
-        {n.go}
-      </Button>
+      <div className="hc-need-foot">
+        <Button variant="link" size="small" onClick={() => onTab(n.tab)}>
+          {n.go}
+        </Button>
+        <QuietButtons item={quietables(p, [n])[0]} />
+      </div>
     </li>
   );
   return (
@@ -150,10 +154,11 @@ export function TrackingCard({ p, padding, onTab, onInvite }: { p: Project; padd
               ))}
             </ul>
           </div>
-          {w.needs.length > 0 && (
+          {w.needs.length + w.quiet.length > 0 && (
             <div className="hc-pa-side">
               <h3 className="hc-small-bold hc-muted">Yours to Do</h3>
-              <ul className="hc-pa-needs">{w.needs.map(go)}</ul>
+              {w.needs.length > 0 && <ul className="hc-pa-needs">{w.needs.map(go)}</ul>}
+              <QuietList key={p.id} only="line" items={quietables(p, w.quiet)} />
             </div>
           )}
         </div>

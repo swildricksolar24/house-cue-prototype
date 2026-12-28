@@ -68,6 +68,7 @@ export function AttachmentsEditor({
   value,
   onChange,
   label = 'Attachments',
+  link: linkWords = 'Add Link',
   top,
   lead,
   single = false,
@@ -77,6 +78,8 @@ export function AttachmentsEditor({
   value: TaskAttachment[];
   onChange: (v: TaskAttachment[]) => void;
   label?: string | null;
+  /** Add Link's words, when a form links to things on HouseCue too */
+  link?: string;
   /** Something above the add buttons (Add Task's notes, once opened) */
   top?: ReactNode;
   /** A button before Add Files (Add Task's Add Notes) */
@@ -158,7 +161,7 @@ export function AttachmentsEditor({
             {single ? 'Add File' : 'Add Files'}
           </Button>
           <Button variant="secondary" size="small" leadingIcon="link" onClick={() => setLinkOpen(true)} disabled={linkOpen}>
-            Add Link
+            {linkWords}
           </Button>
           {!mobile && <span className="hc-small hc-muted">{dragDepth > 0 ? 'Drop to attach' : single ? 'or drop a file here' : 'or drop files here'}</span>}
         </div>

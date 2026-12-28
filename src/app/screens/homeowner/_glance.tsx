@@ -3,6 +3,8 @@ import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
+import { isQuiet } from './_quiet';
+import { QuietButtons, QuietList, type Quietable } from './_quiet-ui';
 import './C79-portfolio-dashboard.css';
 import './_appliance-flyout.css';
 
@@ -33,10 +35,11 @@ export function GlanceHead({ icon, title, line, children }: { icon: ReactNode; t
   );
 }
 
-export type Attention = { key: string; tone: Extract<StatusTone, 'danger' | 'warning' | 'info'>; icon: IconName; title: string; detail?: string; go?: string; onGo?: () => void; /** Buttons, when it can be done right here */ actions?: ReactNode };
+export type Attention = { key: string; tone: Extract<StatusTone, 'danger' | 'warning' | 'info'>; icon: IconName; title: string; detail?: string; go?: string; onGo?: () => void; /** Buttons, when it can be done right here */ actions?: ReactNode; /** Snooze and Ignore (_quiet.ts) */ quiet?: Quietable; /** A task's own Snooze */ onSnooze?: () => void };
 
-export function NeedsCard({ title = 'Needs Your Attention', items, calm }: { title?: string; items: Attention[]; /** Said when there's nothing */ calm?: string }) {
+export function NeedsCard({ title = 'Needs Your Attention', items: all, calm }: { title?: string; items: Attention[]; /** Said when there's nothing */ calm?: string }) {
   const id = useId();
+  const items = all.filter((a) => !isQuiet(a.quiet?.now));
   return (
     <Card gap={3} aria-labelledby={id}>
       <h3 id={id} className="hc-large-bold">
@@ -52,12 +55,22 @@ export function NeedsCard({ title = 'Needs Your Attention', items, calm }: { tit
               <div>
                 <p className="hc-medium-semibold">{a.title}</p>
                 {a.detail && <p className="hc-small hc-muted">{a.detail}</p>}
-                {a.go && (
-                  <Button variant="link" size="small" onClick={a.onGo}>
-                    {a.go}
-                  </Button>
-                )}
                 {a.actions && <div className="hc-apf-actions hc-apf-need__actions">{a.actions}</div>}
+                {(a.go || a.quiet || a.onSnooze) && (
+                  <div className="hc-need-foot">
+                    {a.go && (
+                      <Button variant="link" size="small" onClick={a.onGo}>
+                        {a.go}
+                      </Button>
+                    )}
+                    {a.onSnooze && (
+                      <Button variant="link" size="small" aria-haspopup="dialog" aria-label={`Snooze: ${a.title}`} onClick={a.onSnooze}>
+                        Snooze
+                      </Button>
+                    )}
+                    {a.quiet && <QuietButtons item={a.quiet} />}
+                  </div>
+                )}
               </div>
             </li>
           ))}
@@ -67,6 +80,7 @@ export function NeedsCard({ title = 'Needs Your Attention', items, calm }: { tit
           <Icon name="success" size={20} /> {calm ?? 'Nothing needs you right now.'}
         </p>
       )}
+      <QuietList items={all.flatMap((a) => a.quiet ?? [])} />
     </Card>
   );
 }

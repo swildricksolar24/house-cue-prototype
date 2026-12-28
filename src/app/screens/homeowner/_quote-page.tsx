@@ -39,7 +39,9 @@ import { adviceFor } from './_quote-advice';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { proPath } from './_find-pro-views';
 import { RecordSteps } from './_record-steps';
-import { useQuoteRows } from './_quotes';
+import { isQuiet } from './_quiet';
+import { QuietList } from './_quiet-ui';
+import { quietQuote, useQuoteRows } from './_quotes';
 import { CostCard, PickCard } from './_agent-advice';
 import { FeedbackLine } from './_agent-feedback';
 import { JobCard, TakesFlyout } from './_agent-take';
@@ -132,6 +134,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
   // Prototype: the sample vendors answer what they've been asked, those still to quote along with their price
   const toAnswer = inQuotes.map((q) => vendorId(q.pro)).filter((v) => openFor(ref, v).length || toConfirm(ref, v).length);
   useDemoActions([
+    ...(Object.values(p.mine.quiet ?? {}).some((q) => q.until) ? [{ label: 'Snooze Ends', onClick: () => (set((s) => ({ ...s, quiet: Object.fromEntries(Object.entries(s.quiet ?? {}).filter(([, q]) => !q.until)) })), say('The snooze is over. It needs you again.')) }] : []),
     ...(open && toAnswer.length ? [{ label: 'Vendors Answer', onClick: () => say(`${plural(sampleAnswers(ref, toAnswer), 'vendor')} answered your questions.`) }] : []),
     ...(open && waiting.length ? [{ label: 'Quotes Arrive', onClick: () => (sampleAnswers(ref, waiting.map((q) => vendorId(q.pro))), set((s) => ({ ...s, came: [...(s.came ?? []), ...waiting.map((q) => q.pro)] })), say(`${plural(waiting.length, 'more quote')} came in.`)) }] : []),
     ...(open && joining.length ? [{ label: 'Recommended Pro Joins', onClick: () => (set((s) => ({ ...s, recommended: s.recommended?.map((r) => ({ ...r, joined: true })) })), say(joining.length > 1 ? `${joining.length} pros joined HouseCue and have your request.` : `${joining[0].name} joined HouseCue and has your request.`)) }] : []),
@@ -141,6 +144,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
   // The form it was made with, filled in (_request-quotes.tsx)
   const editRequest = () => setDialog('edit');
   const setAgent = (agent: boolean) => (job ? updateOwnerJob(p.id, { agent }) : saveProjectEdit(p.id, { ...edit, request: { ...edit?.request, agent } }));
+  const quoteRows = useQuoteRows().filter((r) => !r.href);
+  // What it asks of you, and what of that you haven't snoozed or ignored
+  const asks = quoteRows.find((r) => r.id === p.id)?.asks ?? [];
+  const asking = asks.filter((a) => !isQuiet(a.now));
   /* ---- What's next ---- */
   const next: Next = (() => {
     if (chosen)
@@ -354,13 +361,16 @@ export function QuotePage({ project: raw }: { project: Project }) {
       {toastEl}
       {mobile ? steps : strip}
       {!mobile && steps}
-      {p.mine.nextClosed !== next.title && <NextCard next={next} mobile={mobile} hideSecond={mobile && next.second === bottomMain} onClose={() => set((s) => ({ ...s, nextClosed: next.title }))} />}
+      {/* Review change (Snooze and Ignore): a step waiting on you can be snoozed, and its × ignores it on the list too */}
+      <QuietList key={p.id} items={asks.map((a) => ({ id: a.id, text: a.text, leave: a.leave, now: a.now, set: (q) => quietQuote(p.id, [a], q) }))} />
+      {p.mine.nextClosed !== next.title && !(asks.length && !asking.length) && (
+        <NextCard key={next.title} next={next} mobile={mobile} hideSecond={mobile && next.second === bottomMain} quiet={asking.length ? (q) => quietQuote(p.id, asking, q) : undefined} onClose={() => set((s) => ({ ...s, nextClosed: next.title }))} />
+      )}
       {mobile && strip}
       <PageTabs tabs={tabs} label="Quote sections" />
     </>
   );
   // The Quotes list's order; a draft isn't a page. Not when it was opened from a task: that's one quote, not the list
-  const quoteRows = useQuoteRows().filter((r) => !r.href);
   const switcher = params.get('from') !== 'plan' && (
     <RecordSteps
       noun="quote"

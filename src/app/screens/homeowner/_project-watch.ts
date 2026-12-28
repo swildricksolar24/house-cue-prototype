@@ -5,6 +5,8 @@ import { PRO_NAME } from '../../standing/store';
 import { parseLabel, projectMoney as money, PROJECT_TODAY, setProjectState, type ChangeOrder, type Project, type ScopeItem } from './_project-data';
 import { partyFor } from './_project-parts';
 import { withUpdate, type ProjectState, type ProjectUpdate } from './_project-state';
+import { isQuiet, quietText, quietWord, withQuiet, type Quiet } from './_quiet';
+import type { Quietable } from './_quiet-ui';
 import { adviceFor } from './_quote-advice';
 
 /**
@@ -59,9 +61,28 @@ export function effectOf(p: Project, when: string): string {
 
 /* ---------------- How it's going ---------------- */
 
-export type Health = { label: 'On Track' | 'Needs You' | 'At Risk' | 'Off Track' | 'Done' | 'Not Booked' | 'Tracking Only'; tone: StatusTone };
-const HEALTH: Record<Health['label'], StatusTone> = { 'On Track': 'success', 'Needs You': 'warning', 'At Risk': 'warning', 'Off Track': 'danger', Done: 'success', 'Not Booked': 'neutral', 'Tracking Only': 'neutral' };
+export type Health = { label: 'On Track' | 'Needs You' | 'At Risk' | 'Off Track' | 'Done' | 'Not Booked' | 'Tracking Only' | 'Snoozed' | 'Ignored'; tone: StatusTone };
+const HEALTH: Record<Health['label'], StatusTone> = { 'On Track': 'success', 'Needs You': 'warning', 'At Risk': 'warning', 'Off Track': 'danger', Done: 'success', 'Not Booked': 'neutral', 'Tracking Only': 'neutral', Snoozed: 'neutral', Ignored: 'neutral' };
 const health = (label: Health['label']): Health => ({ label, tone: HEALTH[label] });
+
+/** What's waiting on you, by the id of its need below: it counts under Needs You unless it's snoozed or ignored */
+const changeAsk = (c: ChangeOrder) => `change:${c.label}:${c.amount}`;
+function asksOf(p: Project): string[] {
+  if (p.closed || p.isQuote) return [];
+  const change = waitingChange(p);
+  const visit = p.visit || (!p.outside && p.stage !== 'scheduled') ? [] : ['visit'];
+  if (p.outside) return visit;
+  return [
+    ...(p.mine.late ? [`late:${p.mine.late.when}`] : []),
+    ...(change ? [changeAsk(change)] : []),
+    ...(p.stage === 'needs-access' ? ['access'] : p.stage === 'sign-off' ? [allVerified(p) ? 'signoff' : 'check'] : p.stage === 'disputed' ? ['fix'] : []),
+    ...visit,
+  ];
+}
+export const needsYou = (p: Project) => asksOf(p).some((id) => !isQuiet(p.mine.quiet?.[id]));
+
+/** Its needs with their Snooze and Ignore, for _quiet-ui.tsx */
+export const quietables = (p: Project, needs: Need[]): Quietable[] => needs.map((n) => ({ id: n.id, text: n.text, leave: n.leave, now: p.mine.quiet?.[n.id], set: (q) => quietNeed(p, n, q) }));
 
 /** One word for where it stands (the page and the Projects list); none for one that's cancelled */
 export function healthOf(p: Project): Health | undefined {
@@ -74,16 +95,28 @@ export function healthOf(p: Project): Health | undefined {
   const { spare } = finishOf(p);
   const limit = spendLimit(p);
   if (p.stage === 'needs-access' || (spare !== undefined && spare < 0) || (limit !== undefined && p.total > limit)) return health('At Risk');
-  if (p.mine.late || waitingChange(p) || p.stage === 'sign-off' || !p.visit) return health('Needs You');
+  const asks = asksOf(p).map((id) => p.mine.quiet?.[id]);
+  if (asks.length) return health(quietWord(asks) ?? 'Needs You');
   return health('On Track');
 }
 
 /** Where to do something about it */
-export type Need = { text: string; tab: 'overview' | 'plan' | 'work' | 'payments'; go: string };
-export type Watch = { health: Health; title: string; body: string; doing: string[]; needs: Need[]; unsure?: string };
+export type Need = { /** New when what it asks changes, so one you ignored comes back */ id: string; text: string; tab: 'overview' | 'plan' | 'work' | 'payments'; go: string; /** What stays as it is while it's snoozed or ignored */ leave?: string };
+/** `needs`: what it's asking you now; `quiet`: what you snoozed or ignored */
+export type Watch = { health: Health; title: string; body: string; doing: string[]; needs: Need[]; quiet: Need[]; unsure?: string };
+
+/** Snooze or ignore something it needs, or bring it back (null) */
+export const quietNeed = (p: Project, n: Need, q: Quiet | null) =>
+  record(p, { by: 'you', title: `${q ? quietText(q) : 'Brought back'}: ${n.text.replace(/[.]$/, '')}` }, (s) => ({ ...s, quiet: withQuiet(s.quiet, n.id, q) }));
 
 /** Your agent's update: how it's going, what it's doing, what it needs from you and what it can't tell */
 export function watchOn(p: Project): Watch | undefined {
+  const w = allOn(p);
+  if (!w) return undefined;
+  const quiet = w.needs.filter((n) => isQuiet(p.mine.quiet?.[n.id]));
+  return { ...w, needs: w.needs.filter((n) => !quiet.includes(n)), quiet };
+}
+function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
   const h = healthOf(p);
   if (!h || !p.pro) return undefined;
   const pro = p.pro.name;
@@ -97,15 +130,16 @@ export function watchOn(p: Project): Watch | undefined {
   const done = p.scope.filter((s) => s.proDone).length;
   const limit = spendLimit(p);
   const flagged = Object.keys(flagsOf(p)).length;
-  const unclear = p.scope.filter((s) => s.proDone && !isVerified(p, s) && checkOn(p, s).kind !== 'good');
+  // Handled by you: your agent hasn't looked at the photos
+  const unclear = p.selfRun ? [] : p.scope.filter((s) => s.proDone && !isVerified(p, s) && checkOn(p, s).kind !== 'good');
   const late = spare !== undefined && spare < 0;
   const needs: Need[] = [];
-  if (p.mine.late) needs.push({ text: `Say yes or no to the new time: ${p.mine.late.when}.`, tab: 'plan', go: 'Answer' });
-  if (change) needs.push({ text: `Decide on “${change.label}”${change.amount ? `, ${money(change.amount)} more` : ''}.`, tab: 'work', go: 'Review Change' });
-  if (limit !== undefined && p.total > limit) needs.push({ text: `The price is ${money(p.total - limit)} over your ${money(limit)} limit. Raise the limit, or talk to ${pro}.`, tab: 'payments', go: 'See Price' });
+  if (p.mine.late) needs.push({ id: `late:${p.mine.late.when}`, leave: `${pro} is still waiting for your answer.`, text: `Say yes or no to the new time: ${p.mine.late.when}.`, tab: 'plan', go: 'Answer' });
+  if (change) needs.push({ id: changeAsk(change), leave: 'It isn’t approved, and nothing extra starts until you answer.', text: `Decide on “${change.label}”${change.amount ? `, ${money(change.amount)} more` : ''}.`, tab: 'work', go: 'Review Change' });
+  if (limit !== undefined && p.total > limit) needs.push({ id: `limit:${p.total}`, leave: 'Your limit stays the same.', text: `The price is ${money(p.total - limit)} over your ${money(limit)} limit. Raise the limit, or talk to ${pro}.`, tab: 'payments', go: 'See Price' });
 
   if (p.outside) {
-    if (!p.closed && !visit) needs.push({ text: `Agree a visit time with ${pro.replace(/\.$/, '')}, then add it here.`, tab: 'plan', go: 'See Plan' });
+    if (!p.closed && !visit) needs.push({ id: 'visit', leave: 'It has no visit time until you add one.', text: `Agree a visit time with ${pro.replace(/\.$/, '')}, then add it here.`, tab: 'plan', go: 'See Plan' });
     return {
       health: h,
       title: p.closed ? 'You marked this one done.' : `You’re tracking this one yourself. ${pro} isn’t on HouseCue.`,
@@ -132,7 +166,7 @@ export function watchOn(p: Project): Watch | undefined {
         title: 'Your money is safe while this gets fixed.',
         body: `${money(p.money.held)} stays frozen. ${pro} has 2 days to come back, and HouseCue support steps in if they don’t.`,
         doing: [`Watching for ${pro}’s reply`, 'Keeping your notes and photos together, in case support needs them'],
-        needs: [{ text: 'When they’ve been back, check it again and tell me it’s fixed.', tab: 'work', go: 'See Fix Plan' }],
+        needs: [{ id: 'fix', leave: 'Your payment stays frozen until you say it’s fixed.', text: p.selfRun ? 'When they’ve been back, check it again and say it’s fixed.' : 'When they’ve been back, check it again and tell me it’s fixed.', tab: 'work', go: 'See Fix Plan' }],
         unsure: 'whether it needs a new part. If it does, they should tell you before the 2 days are up.',
       };
     case 'sign-off':
@@ -145,7 +179,7 @@ export function watchOn(p: Project): Watch | undefined {
             ? `I went through ${pro}’s photos. ${p.scope.length - unclear.length} of ${p.scope.length} look right to me, and ${unclear.length === 1 ? 'one I can’t confirm' : `${unclear.length} I can’t confirm`}. You’re the one who can touch it and try it.`
             : `I went through ${pro}’s photos and they look right to me. Try it yourself before you sign off.`,
         doing: ['Holding your payment until you say so', ...(Object.values(p.mine.proof ?? {}).includes('asked') ? [`Waiting on a photo from ${pro}`] : [])],
-        needs: [...(allVerified(p) ? [{ text: 'Sign off when you’re happy.', tab: 'work' as const, go: 'Sign Off' }] : [{ text: `Check ${unclear.length ? `the ${plural(unclear.length, 'item')} I can’t confirm first` : 'each item'}.`, tab: 'work' as const, go: 'Check the Work' }])],
+        needs: [...(allVerified(p) ? [{ id: 'signoff', leave: 'Nothing is paid until you sign off.', text: 'Sign off when you’re happy.', tab: 'work' as const, go: 'Sign Off' }] : [{ id: 'check', leave: 'Nothing is paid until you sign off.', text: `Check ${unclear.length ? `the ${plural(unclear.length, 'item')} I can’t confirm first` : 'each item'}.`, tab: 'work' as const, go: 'Check the Work' }])],
         unsure,
       };
     case 'in-progress':
@@ -158,12 +192,12 @@ export function watchOn(p: Project): Watch | undefined {
         unsure,
       };
     default:
-      if (p.stage === 'needs-access') needs.push({ text: 'Pick a new time, and say how they get in.', tab: 'plan', go: 'See Plan' });
-      else if (!visit) needs.push({ text: `Agree a visit time with ${pro.replace(/\.$/, '')}.`, tab: 'plan', go: 'See Plan' });
+      if (p.stage === 'needs-access') needs.push({ id: 'access', leave: 'They won’t come back until there’s a new time.', text: 'Pick a new time, and say how they get in.', tab: 'plan', go: 'See Plan' });
+      else if (!visit) needs.push({ id: 'visit', leave: 'Nothing is booked until there’s a time.', text: `Agree a visit time with ${pro.replace(/\.$/, '')}.`, tab: 'plan', go: 'See Plan' });
       else {
-        if (late) needs.push({ text: 'Ask for an earlier visit, or move your deadline.', tab: 'plan', go: 'See Plan' });
+        if (late) needs.push({ id: `deadline:${p.needBy}:${visit}`, leave: 'The visit and your deadline stay as they are.', text: 'Ask for an earlier visit, or move your deadline.', tab: 'plan', go: 'See Plan' });
         const left = readyFor(p).filter((r) => !p.mine.ready?.includes(r.id)).length;
-        if (left) needs.push({ text: `${plural(left, 'thing')} to get ready before they come.`, tab: 'plan', go: 'Get Ready' });
+        if (left) needs.push({ id: 'ready', leave: 'The list stays on Plan.', text: `${plural(left, 'thing')} to get ready before they come.`, tab: 'plan', go: 'Get Ready' });
       }
       return {
         health: h,

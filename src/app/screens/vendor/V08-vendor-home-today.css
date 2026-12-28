@@ -25,6 +25,10 @@
 
 /* Review change: Needs You: one row per next step, with a count */
 .hc-v08-needs { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+/* Review change (Snooze and Ignore): the row, then its clock and × */
+.hc-v08-needs__item { display: flex; flex-wrap: wrap; align-items: center; }
+.hc-v08-needs__item > .hc-v08-needs__row { flex: 1 1 0; min-width: 0; margin-right: var(--hc-space-2); }
+.hc-v08-needs__item > .hc-quiet-for { margin: 0 0 var(--hc-space-3); }
 .hc-v08-needs > li + li { border-top: 1px solid var(--hc-border); }
 .hc-v08-needs__row {
   display: flex;

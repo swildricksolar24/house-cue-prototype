@@ -5,12 +5,16 @@ import { useFlow } from '../../prototype/flow';
 import { useDetails, useTenants } from '../../prototype/portfolio';
 import { jobPlace, OTHER_JOBS, portfolioJobs, reports } from './_jobs';
 import { KNOWN_VENDORS } from './_known-vendor-dialog';
+import { isQuiet, setItemQuiet, useItemQuiet } from './_quiet';
+import { QuietButtons, QuietList, type Quietable } from './_quiet-ui';
 import { plural, wholeDollars } from '../../format';
 import './_property-alerts-vendors.css';
 
 
 /** unit: the unit it's about ('A', '—' for a one-unit home), none for the whole property (budget) */
-type Alert = { id: string; tone: StatusTone; level: string; title: string; detail: string; unit?: string; action?: { label: string; onClick: () => void } };
+type Alert = { id: string; tone: StatusTone; level: string; title: string; detail: string; unit?: string; action?: { label: string; onClick: () => void }; /** What stays as it is while it's snoozed or ignored */ leave?: string };
+/** With its Snooze and Ignore; the id has what it says, so it comes back when that changes */
+type Notice = Alert & { quiet: Quietable };
 
 /**
  * Review change: a property page's Lifecycle Notices (was Alerts; now a tab): what needs attention at this property, worst first. From its jobs (approval
@@ -19,9 +23,14 @@ type Alert = { id: string; tone: StatusTone; level: string; title: string; detai
  * what's up and offers the next step (open the job on Jobs, or the unit's page). Invented sample data.
  */
 /** Review change: with `unit`, only that unit's notices (a unit's page) */
-export function useNotices(p: PortfolioProperty, unit?: string): Alert[] {
+export const useNotices = (p: PortfolioProperty, unit?: string): Notice[] => useAllNotices(p, unit).filter((a) => !isQuiet(a.quiet.now));
+
+/** Those you snoozed or ignored too */
+function useAllNotices(p: PortfolioProperty, unit?: string): Notice[] {
+  const quiet = useItemQuiet();
   const flow = useFlow();
   const tenants = useTenants(p);
+  const LEAVE: Partial<Record<string, string>> = { approval: 'Your tenant is still waiting for your answer.', 'quotes-ready': 'No one is booked until you choose.', 'sign-off': 'The payment isn’t released until you sign off.', 'needs-access': 'The pro won’t come back until there’s a new time.' };
   const openJob = (id: string) => () => flow.go('C86', `?job=${id}`);
   // A one-door home's tenant is on its property page (Tenant tab)
   const openUnit = (unit: string) => () => flow.go('C79', unit === '—' ? `?property=${p.id}&tab=tenant` : `?property=${p.id}&unit=${encodeURIComponent(unit)}`);
@@ -31,7 +40,7 @@ export function useNotices(p: PortfolioProperty, unit?: string): Alert[] {
   const alerts: Alert[] = [];
   for (const j of portfolioJobs().filter((x) => p.address.startsWith(jobPlace(x.property).street))) {
     const job = (level: string, tone: StatusTone, detail: string, label = 'Open project') =>
-      alerts.push({ id: j.id, tone, level, title: j.title, detail: `${where(j.property)}${detail}`, unit: unitOf(j.property) || '—', action: { label, onClick: openJob(j.id) } });
+      alerts.push({ id: j.id, tone, level, title: j.title, detail: `${where(j.property)}${detail}`, unit: unitOf(j.property) || '—', leave: LEAVE[j.stage], action: { label, onClick: openJob(j.id) } });
     if (j.stage === 'approval') job(j.tag.tone === 'danger' ? 'Urgent' : 'Needs you', j.tag.tone === 'danger' ? 'danger' : 'warning', `Needs your approval · waiting ${j.when}`, 'Review');
     else if (j.stage === 'quotes-ready') job('Needs you', 'warning', 'Quotes are in · pick one to book');
     else if (j.stage === 'sign-off') job('Needs you', 'warning', 'Work is done · sign off to release the payment');
@@ -52,23 +61,26 @@ export function useNotices(p: PortfolioProperty, unit?: string): Alert[] {
   }
   const rank: Record<StatusTone, number> = { danger: 0, warning: 1, info: 2, neutral: 3, success: 4 };
   alerts.sort((a, b) => rank[a.tone] - rank[b.tone]);
-  if (unit !== undefined && unit !== '—') return alerts.filter((a) => a.unit === unit);
-
-  return alerts;
+  const here = unit !== undefined && unit !== '—' ? alerts.filter((a) => a.unit === unit) : alerts;
+  return here.map((a) => {
+    const id = `notice:${p.id}:${a.id}:${a.title}:${a.level}`;
+    return { ...a, quiet: { id, text: a.title, leave: a.leave, now: quiet[id], set: (q) => setItemQuiet(id, q) } };
+  });
 }
 
 /** Review change: the Lifecycle Notices tab's content on a property's page */
 export function NoticesList({ property: p, unit }: { property: PortfolioProperty; unit?: string }) {
-  const alerts = useNotices(p, unit);
+  const all = useAllNotices(p, unit);
+  const alerts = all.filter((a) => !isQuiet(a.quiet.now));
   return (
     <div className="hc-pav">
       {alerts.length === 0 ? (
-        <p className="hc-medium hc-muted">No notices. Everything at {p.short} is on track.</p>
+        <p className="hc-medium hc-muted">{all.length ? 'Nothing needs you right now.' : `No notices. Everything at ${p.short} is on track.`}</p>
       ) : (
         // Review change: a table with a header row, like the Tenants and Jobs tabs
         // Review change: the table now uses the shared DataTable (search, sort, a Level filter, columns dragged into
         // another order)
-        <DataTable<Alert>
+        <DataTable<Notice>
           id="property-notices"
           label="lifecycle notices"
           rows={alerts}
@@ -89,6 +101,9 @@ export function NoticesList({ property: p, unit }: { property: PortfolioProperty
                 <>
                   <span className="hc-medium-semibold">{a.title}</span>
                   <span className="hc-small hc-muted">{a.detail}</span>
+                  <span className="hc-need-foot">
+                    <QuietButtons item={a.quiet} />
+                  </span>
                 </>
               ),
             },
@@ -108,6 +123,7 @@ export function NoticesList({ property: p, unit }: { property: PortfolioProperty
           ]}
         />
       )}
+      <QuietList key={`${p.id}:${unit}`} items={all.map((a) => a.quiet)} />
     </div>
   );
 }

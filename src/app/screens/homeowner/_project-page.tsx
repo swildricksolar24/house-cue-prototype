@@ -56,6 +56,8 @@ import {
   type Next,
 } from './_project-parts';
 import { withLog, withUpdate } from './_project-state';
+import { isQuiet } from './_quiet';
+import { QuietList } from './_quiet-ui';
 import {
   allVerified as checkedAll,
   arrive,
@@ -67,6 +69,8 @@ import {
   finish,
   itemDone,
   onTheWay,
+  quietables,
+  quietNeed,
   readyFor,
   rightChecks,
   record,
@@ -76,6 +80,7 @@ import {
   suggestChange,
   underWay,
   waitingChange,
+  watchOn,
   type Say,
 } from './_project-watch';
 import { InviteDialog, joinedNext, OwnUpdate, ProtectDialog, TrackingCard, TrackingQuestions, TrackingWork, VendorDialog } from './_project-outside';
@@ -195,6 +200,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const booked = underWay(p) && !!p.pro && !p.payDirect && p.phase === 2 && !!p.visit;
   const network = p.outside && !p.closed ? p.mine.network : undefined;
   useDemoActions([
+    ...(Object.values(p.mine.quiet ?? {}).some((q) => q.until) ? [{ label: 'Snooze Ends', onClick: () => (set((s) => ({ ...s, quiet: Object.fromEntries(Object.entries(s.quiet ?? {}).filter(([, q]) => !q.until)) })), say('The snooze is over. It needs you again.')) }] : []),
     // A vendor you invited: they sign up, then pass the checks and accept this job
     ...(network === 'invited' ? [{ label: 'Vendor Signs Up', onClick: () => (record(p, { by: 'pro', title: 'Signed up on HouseCue', detail: 'HouseCue is checking their license and insurance' }, (s) => ({ ...s, network: 'checking' })), say(`${p.pro!.name} signed up. We’re checking them now.`)) }] : []),
     ...(network === 'checking' ? [{ label: 'Vendor Passes and Accepts', onClick: () => (record(p, { by: 'pro', title: 'Joined HouseCue and accepted this job', detail: 'License and insurance checked' }, (s) => ({ ...s, network: 'in', verified: undefined })), say(`${p.pro!.name} is on HouseCue now, and accepted this job.`)) }] : []),
@@ -242,6 +248,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         // Added with a vendor you'd picked, its visit not set yet
         if (p.added && !p.visit)
           return {
+            ask: 'visit',
             icon: 'calendar',
             tone: 'action',
             title: 'Set the visit time',
@@ -251,6 +258,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           };
         if (p.mine.late)
           return {
+            ask: `late:${p.mine.late.when}`,
             icon: 'schedule',
             tone: 'action',
             title: `${p.pro?.name} asked to come ${p.mine.late.when} instead`,
@@ -268,10 +276,11 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           second: p.outside ? { label: 'Mark the Work Done', onClick: markDone } : { label: 'Reschedule', onClick: () => setDialog('reschedule') },
         };
       case 'needs-access':
-        return { icon: 'warning', tone: 'problem', title: 'The pro couldn’t get in', body: 'Pick a new time so they can come back.', main: { label: 'Reschedule', onClick: () => setDialog('reschedule') }, second: { label: 'Message the Pro', onClick: messageMain } };
+        return { ask: 'access', icon: 'warning', tone: 'problem', title: 'The pro couldn’t get in', body: 'Pick a new time so they can come back.', main: { label: 'Reschedule', onClick: () => setDialog('reschedule') }, second: { label: 'Message the Pro', onClick: messageMain } };
       case 'in-progress':
         if (change)
           return {
+            ask: `change:${change.label}:${change.amount}`,
             icon: 'dollar-sign',
             tone: 'action',
             title: change.amount ? `${p.pro?.name} wants to add ${money(change.amount)}` : `${p.pro?.name} can add this at no charge`,
@@ -289,6 +298,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         };
       case 'sign-off':
         return {
+          ask: allVerified ? 'signoff' : 'check',
           icon: 'checklist',
           tone: 'action',
           title: allVerified ? 'Everything is verified. Sign off to pay.' : `Check the work: ${verifiedCount} of ${p.scope.length} verified`,
@@ -298,6 +308,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         };
       case 'disputed':
         return {
+          ask: 'fix',
           icon: 'warning',
           tone: 'problem',
           title: 'Payment frozen while it’s sorted out',
@@ -380,7 +391,15 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       }))}
     />
   );
-  const nextCard = <NextCard next={next} mobile={mobile} />;
+  // Review change (Snooze and Ignore): the step goes away with its ask, and what you just put away takes its place
+  const watch = watchOn(p);
+  const ask = watch?.needs.find((n) => n.id === next.ask);
+  const nextCard = (
+    <>
+      {watch && <QuietList key={p.id} only="new" items={quietables(p, [...watch.needs, ...watch.quiet])} />}
+      {!(next.ask && isQuiet(p.mine.quiet?.[next.ask])) && <NextCard key={next.title} next={next} mobile={mobile} quiet={ask && ((q) => quietNeed(p, ask, q))} />}
+    </>
+  );
   const toastEl = toast && (
     <Banner tone="success" title={toast} onClose={() => setToast('')}>
       {null}

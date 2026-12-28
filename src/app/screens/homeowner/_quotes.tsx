@@ -12,15 +12,17 @@ import { useNewUser } from '../../prototype/newUser';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { kindsText, ownerJobHref, ownerJobIcon, shortIso } from './_owner-jobs';
-import { buildProject, findProjectBase, useProjectStates, type Project } from './_project-data';
+import { buildProject, findProjectBase, setProjectState, useProjectStates, type Project } from './_project-data';
 import { useProjectEdits } from './_project-edits';
 import { quoteAppliance, quotePath, withEdit } from './_project-parts';
 import { glanceNav } from './_glance';
 import { QuoteGlance } from './_quote-flyout';
 import { quoteRefOf } from './_record-refs';
 import { SummaryTiles } from '../../../components/SummaryTiles/SummaryTiles';
-import { daysLeft, quoteSummaryGroups, useClosedView, useSummaryPick } from './_list-summary';
+import { daysLeft, EXPIRES_SOON, quoteSummaryGroups, useClosedView, useSummaryPick } from './_list-summary';
 import { dateRanges } from '../../dateRanges';
+import { plural } from '../../format';
+import { quietWord, withQuiet, type Quiet } from './_quiet';
 import { RecordCell, RecordRow, recordTable, TwoLines } from './_record-table';
 import { jobIconKind, type TaskIconKind } from './_task-icon';
 import { addDays, PRIORITY_RANK, toDate, TODAY, type TaskPriority } from './_tasks';
@@ -36,6 +38,9 @@ import './_quotes.css';
  */
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+
+/** Something a quote asks of you; its id changes with what it asks, so one you ignored comes back */
+export type QuoteAsk = { id: string; kind: 'ok' | 'compare' | 'expires'; text: string; leave: string; now?: Quiet };
 
 export type QuoteRow = {
   id: string;
@@ -54,6 +59,8 @@ export type QuoteRow = {
   open: boolean;
   /** Waiting on the homeowner: their OK, or quotes to compare */
   review: boolean;
+  /** What it asks of you, those you snoozed or ignored too (`now`) */
+  asks: QuoteAsk[];
   /** A draft opens Request Quotes, filled in */
   href?: string;
 };
@@ -73,6 +80,20 @@ function rowOf(p: Project): QuoteRow {
   const touched = !!(p.mine.requote || p.mine.came?.length || p.mine.invited || p.mine.recommended || p.mine.declinedQuotes?.length);
   const status = !p.isQuote ? { label: 'Vendor Chosen', tone: 'neutral' as const } : p.closed ? { label: p.status, tone: p.tone } : sample && !touched ? { label: sample.status, tone: QUOTE_TONE[sample.status] } : (LABEL[p.stage] ?? { label: p.status, tone: p.tone });
   const open = p.isQuote && !p.closed;
+  const expires = open ? (sample?.expires ?? live.find((q) => q.validUntil)?.validUntil) : undefined;
+  const left = daysLeft({ expires });
+  const soon = live.length > 0 && left !== null && left >= 0 && left <= EXPIRES_SOON;
+  const ask = (kind: QuoteAsk['kind'], about: string | number, text: string, leave: string): QuoteAsk => ({ id: `${kind}:${about}`, kind, text, leave, now: p.mine.quiet?.[`${kind}:${about}`] });
+  const asks = !open
+    ? []
+    : [
+        ...(status.label === 'Needs Your OK' ? [ask('ok', '', 'Approve it so your agent can get quotes', 'No one is asked for a price until you approve it.')] : []),
+        ...(status.label === 'Ready to Compare' ? [ask('compare', live.length, `${plural(live.length, 'quote')} to compare`, 'No one is booked until you choose.')] : []),
+        ...(soon || status.label === 'Expiring Soon' ? [ask('expires', expires ?? '', `Expires ${left === 0 ? 'today' : left === 1 ? 'tomorrow' : left === null ? 'soon' : `in ${left} days`}`, `The price${live.length > 1 ? 's' : ''} may change${expires ? ` after ${expires}` : ''}.`)] : []),
+      ];
+  const waitsOnYou = open && ['Needs Your OK', 'Ready to Compare', 'Expiring Soon'].includes(status.label);
+  // Nothing left asking: it says so in place of what it asked
+  const quiet = waitsOnYou ? quietWord(asks.map((a) => a.now)) : undefined;
   return {
     id: p.id,
     ref: p.quoteRef!,
@@ -83,13 +104,17 @@ function rowOf(p: Project): QuoteRow {
     received: received.length,
     asked: Math.max(p.quotes.length, p.quotesAsked),
     low: live.length ? Math.min(...live.map((q) => q.price!)) : undefined,
-    expires: open ? (sample?.expires ?? live.find((q) => q.validUntil)?.validUntil) : undefined,
-    status: status.label,
-    tone: status.tone,
+    expires,
+    status: quiet ?? status.label,
+    tone: quiet ? 'neutral' : status.tone,
     open,
-    review: open && ['Needs Your OK', 'Ready to Compare', 'Expiring Soon'].includes(status.label),
+    review: waitsOnYou && !quiet,
+    asks,
   };
 }
+
+/** Snooze or ignore what a quote asks of you, or bring it back (null) */
+export const quietQuote = (id: string, asks: QuoteAsk[], q: Quiet | null) => setProjectState(id, (s) => ({ ...s, quiet: asks.reduce((all, a) => withQuiet(all, a.id, q), s.quiet), ...(q ? {} : { nextClosed: undefined }) }));
 
 /** Every quote request the homeowner has: the open ones first (those waiting on them at the top), then the decided ones */
 export function useQuoteRows(): QuoteRow[] {
@@ -110,7 +135,7 @@ export function useQuoteRows(): QuoteRow[] {
   const drafts = saved
     .filter((j) => j.stage === 'draft')
     .map(
-      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, icon: ownerJobIcon(j), priority: j.priority, about: [j.item || kindsText(j), j.needBy && `finish by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, href: ownerJobHref(j, 'jobs') }),
+      (j): QuoteRow => ({ id: j.id, ref: quoteRefOf(j.id), title: j.title, icon: ownerJobIcon(j), priority: j.priority, about: [j.item || kindsText(j), j.needBy && `finish by ${shortIso(j.needBy)}`].filter(Boolean).join(' · ') || 'Not sent yet', received: 0, asked: 0, status: 'Draft', tone: 'neutral', open: true, review: false, asks: [], href: ownerJobHref(j, 'jobs') }),
     );
   const rank = (r: QuoteRow) => (r.review ? 0 : r.open ? 1 : 2);
   return [...drafts, ...rows].sort((a, b) => rank(a) - rank(b));

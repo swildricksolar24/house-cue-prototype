@@ -17,13 +17,15 @@ import { findItem, isAddedItem, loadItemExtras, useItemsChanged } from './_items
 import { shortIso } from './_owner-jobs';
 import { buildProject, findProjectBase, savedJobNow, useProjectStates } from './_project-data';
 import { projectPath, quotePath } from './_project-parts';
-import { watchOn } from './_project-watch';
-import { useQuoteRows } from './_quotes';
+import { quietNeed, watchOn } from './_project-watch';
+import { isQuiet, quietWord, setItemQuiet, useItemQuiet } from './_quiet';
+import { quietQuote, useQuoteRows } from './_quotes';
 import { RecordDialog, type RecordView } from './_record-dialog';
 import { useRecordNotes } from './_record-notes';
 import { planTaskId } from './_saved-tasks';
+import { TaskDialog } from './_task-dialogs';
 import { TaskIcon } from './_task-icon';
-import { dayLabel, daysBetween, shownDue, TODAY, useTasks } from './_tasks';
+import { dayLabel, daysBetween, shownDue, TODAY, useTasks, type Task } from './_tasks';
 import { tenantJobList } from './_tenant-jobs';
 import { useListedJobs } from './_tenant-jobs-list';
 import { warrantyActive, warrantyEnd, warrantyEnds } from './_warranties';
@@ -58,12 +60,14 @@ export function ApplianceFlyout({ id, ids, onGo, onPage, onClose }: { id: string
   const same = (name: string) => name.trim().toLowerCase() === item.name.toLowerCase();
   const [record, setRecord] = useState<RecordView | null>(null);
   const [adding, setAdding] = useState(false);
+  const [snoozing, setSnoozing] = useState<Task | null>(null);
+  const itemQuiet = useItemQuiet();
   const requestQuotes = (typed = '') => flow.go('C13', `?from=jobs&item=${encodeURIComponent(item.id)}${typed && `&${typed}`}`);
 
   /* ---------- what's on it now ---------- */
   const { tasks } = useTasks();
   const mine = tasks.filter((t) => same(t.system) && !t.off && !t.parent);
-  const quotes = useQuoteRows().filter((q) => q.review && same(q.about));
+  const quotes = useQuoteRows().filter((q) => (q.review || (q.open && q.asks.length && quietWord(q.asks.map((a) => a.now)))) && same(q.about));
   const { persona } = useTenantInvite();
   const states = useProjectStates();
   const all = tenantJobList(persona);
@@ -72,8 +76,9 @@ export function ApplianceFlyout({ id, ids, onGo, onPage, onClose }: { id: string
     const p = base && buildProject(base, states[j.id] ?? {});
     // The sample's places are short ("Kitchen · disposal")
     const about = p?.room.split(' · ').some((r) => r && item.name.toLowerCase().endsWith(r.toLowerCase()));
-    const need = p && about && !p.closed ? watchOn(p)?.needs[0] : undefined;
-    return need ? [{ id: j.id, title: j.title, need }] : [];
+    const watch = p && about && !p.closed ? watchOn(p) : undefined;
+    // The first thing it needs, and any you snoozed or ignored
+    return p && watch ? [...watch.needs.slice(0, 1), ...watch.quiet].map((need) => ({ id: j.id, title: j.title, need, p })) : [];
   });
   const { notes } = useRecordNotes({ kind: 'item', id: item.id, name: item.name });
   const openTask = (title: string, when: string, tag: string, taskId?: string): RecordView => ({ kind: 'task', title, when, tag, for: item.name, taskId, search: `&item=${item.id}&items=1` });
@@ -97,13 +102,14 @@ export function ApplianceFlyout({ id, ids, onGo, onPage, onClose }: { id: string
 
   const overdue = mine.filter((t) => t.status === 'Overdue');
   const attention: Attention[] = [
-    ...overdue.map((t): Attention => ({ key: t.id, tone: 'danger', icon: 'caution', title: t.title, detail: `Overdue since ${dayLabel(shownDue(t)!)}`, go: 'See Task', onGo: () => setRecord(openTask(t.title, `Overdue since ${dayLabel(shownDue(t)!)}`, 'Overdue', t.id)) })),
-    ...needing.map(({ id: job, title, need }): Attention => ({ key: job, tone: need.go === 'Get Ready' ? 'info' : 'warning', icon: 'orders', title, detail: need.text, go: need.go, onGo: () => navigate(`${projectPath(job, 'property')}&tab=${need.tab}`) })),
+    ...overdue.map((t): Attention => ({ key: t.id, tone: 'danger', icon: 'caution', title: t.title, detail: `Overdue since ${dayLabel(shownDue(t)!)}`, onSnooze: () => setSnoozing(t), go: 'See Task', onGo: () => setRecord(openTask(t.title, `Overdue since ${dayLabel(shownDue(t)!)}`, 'Overdue', t.id)) })),
+    ...needing.map(({ id: job, title, need, p }): Attention => ({ quiet: { id: `${job}:${need.id}`, text: `${title}: ${need.text}`, leave: need.leave, now: p.mine.quiet?.[need.id], set: (q) => quietNeed(p, need, q) }, key: isQuiet(p.mine.quiet?.[need.id]) ? `${job}:${need.id}` : job, tone: need.go === 'Get Ready' ? 'info' : 'warning', icon: 'orders', title, detail: need.text, go: need.go, onGo: () => navigate(`${projectPath(job, 'property')}&tab=${need.tab}`) })),
     ...quotes.map((q): Attention => ({
       key: q.id,
       tone: 'warning',
       icon: 'quote',
-      title: q.status === 'Needs Your OK' ? `${q.title}: needs your OK` : `${q.title}: ${q.received} ${q.received === 1 ? 'quote' : 'quotes'} to review`,
+      quiet: { id: q.id, text: `${q.title}: ${q.asks.map((a) => a.text).join('. ')}`, leave: q.asks[0]?.leave, now: quietWord(q.asks.map((a) => a.now)) && q.asks[0].now, set: (x) => quietQuote(q.id, q.asks, x) },
+      title: q.asks.some((a) => a.kind === 'ok') ? `${q.title}: needs your OK` : `${q.title}: ${q.received} ${q.received === 1 ? 'quote' : 'quotes'} to review`,
       detail: [q.low != null && `From $${q.low.toLocaleString('en-US')}`, q.expires && `expires ${q.expires}`].filter(Boolean).join(' · ').replace(/^e/, 'E') || undefined,
       go: 'Review Quotes',
       onGo: () => navigate(quotePath(q.id, 'property')),
@@ -127,11 +133,17 @@ export function ApplianceFlyout({ id, ids, onGo, onPage, onClose }: { id: string
     ...(paused.length ? [{ key: 'device', tone: 'warning' as const, icon: 'devices' as const, title: `${paused[0].name} is paused`, detail: `Sign in to ${paused[0].platform} again to see its readings.`, go: 'Sign In Again', onGo: () => flow.go('C46') }] : []),
     ...notes.filter((n) => n.popUp).map((n): Attention => ({ key: n.id, tone: 'info', icon: 'notification', title: 'Your note', detail: n.text })),
     ...(missing.length ? [{ key: 'facts', tone: 'info' as const, icon: 'edit' as const, title: `Add the ${missing.join(' and ')}`, detail: 'It helps with parts, warranties and knowing when to replace it.', go: 'Add Details', onGo: () => onPage(item.id) }] : []),
-  ].sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
+  ]
+    // What it works out about the appliance itself: its id has the title, so it comes back when that changes
+    .map((a): Attention => {
+      const id = `${item.id}:${a.key}:${a.title}`;
+      return a.quiet || a.onSnooze ? a : { ...a, quiet: { id, text: a.title === 'Your note' ? `Your note: ${a.detail}` : a.title, now: itemQuiet[id], set: (q) => setItemQuiet(id, q) } };
+    })
+    .sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]);
 
   /* ---------- Coming Up: open projects, then tasks by date (what's above isn't repeated) ---------- */
   const { jobs } = useOwnerJobs();
-  const above = new Set(attention.map((a) => a.key));
+  const above = new Set(attention.filter((a) => !isQuiet(a.quiet?.now)).map((a) => a.key));
   const TYPE_ICON: Partial<Record<(typeof mine)[number]['type'], IconName>> = { Reminder: 'notification', 'Follow-up': 'chat' };
   const coming: Coming[] = [
     ...(fresh && !isAddedItem(item) ? [] : jobs)
@@ -194,7 +206,7 @@ export function ApplianceFlyout({ id, ids, onGo, onPage, onClose }: { id: string
           </div>
         </header>
 
-        <NeedsCard items={attention} />
+        <NeedsCard key={item.id} items={attention} />
 
         <Card gap={3} aria-labelledby="hc-apf-about">
           <h3 id="hc-apf-about" className="hc-large-bold">
@@ -262,6 +274,7 @@ export function ApplianceFlyout({ id, ids, onGo, onPage, onClose }: { id: string
       </Flyout>
       {/* Beside the flyout, not in it: its arrow keys and Esc stay out of the pop-ups */}
       {record && <RecordDialog record={record} onClose={() => setRecord(null)} />}
+      {snoozing && <TaskDialog kind="snooze" task={snoozing} fresh={fresh} onDone={() => setSnoozing(null)} onCancel={() => setSnoozing(null)} />}
       {adding && (
         <AddProjectDialog
           item={item.name}

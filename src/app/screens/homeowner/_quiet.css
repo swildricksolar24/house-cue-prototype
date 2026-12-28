@@ -1,0 +1,12 @@
+/* Review change (Snooze and Ignore): _quiet-ui.tsx */
+.hc-quiet-for { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); margin-top: var(--hc-space-1); }
+.hc-quiet { display: flex; flex-direction: column; gap: var(--hc-space-2); min-width: 0; }
+.hc-quiet p { margin: 0; }
+.hc-quiet__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2); }
+.hc-quiet__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-quiet__list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3); border: 1px dashed var(--hc-border); border-radius: var(--hc-radius-md); }
+.hc-quiet__list > li > div { min-width: 0; }
+.hc-quiet__list .hc-button { flex: none; }
+/* What it asks you to do, then Snooze and Ignore, on one line */
+.hc-need-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--hc-space-4); }
+.hc-pav .hc-need-foot > .hc-button--link { margin-left: -4px; }

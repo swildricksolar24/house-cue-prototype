@@ -3,9 +3,11 @@ import type { DataTableView } from '../../../components/DataTable/DataTable';
 import type { SummaryTile } from '../../../components/SummaryTiles/SummaryTiles';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { plural } from '../../format';
-import { buildProject, findProjectBase, projectMoney, useProjectStates, type Project } from './_project-data';
+import { buildProject, findProjectBase, projectMoney, useProjectStates } from './_project-data';
 import { whenRank } from './_project-parts';
-import type { QuoteRow } from './_quotes';
+import { needsYou } from './_project-watch';
+import type { QuoteAsk, QuoteRow } from './_quotes';
+import { isQuiet } from './_quiet';
 import { useListedJobs } from './_tenant-jobs-list';
 import { tenantJobList } from './_tenant-jobs';
 import { addDays, dayLabel, daysBetween, shownDue, TODAY, type Task } from './_tasks';
@@ -96,20 +98,20 @@ export function taskSummary(open: Task[], all: Task[]): SummaryGroup<Task>[] {
 /* ---------------- Quotes ---------------- */
 
 /** Days until a quote's "Nov 21" runs out (sample dates are this year unless they say) */
-export const daysLeft = (r: QuoteRow) => {
+export const daysLeft = (r: Pick<QuoteRow, 'expires'>) => {
   const at = r.expires ? Date.parse(/\d{4}/.test(r.expires) ? r.expires : `${r.expires}, ${TODAY.slice(0, 4)}`) : NaN;
   return Number.isNaN(at) ? null : Math.round((at - Date.parse(`${TODAY}T00:00`)) / 86_400_000);
 };
 export const EXPIRES_SOON = 3;
 
+/** Snoozed and ignored ones are left out of the boxes */
+const asking = (r: QuoteRow, kind: QuoteAsk['kind']) => r.asks.some((a) => a.kind === kind && !isQuiet(a.now));
+
 export function quoteSummaryGroups(rows: QuoteRow[]): SummaryGroup<QuoteRow>[] {
-  const compare = rows.filter((r) => r.status === 'Ready to Compare');
-  const ok = rows.filter((r) => r.status === 'Needs Your OK');
+  const compare = rows.filter((r) => asking(r, 'compare'));
+  const ok = rows.filter((r) => asking(r, 'ok'));
   const expiring = rows
-    .filter((r) => {
-      const n = daysLeft(r);
-      return r.open && r.received > 0 && n !== null && n >= 0 && n <= EXPIRES_SOON;
-    })
+    .filter((r) => asking(r, 'expires') && daysLeft(r) !== null)
     .sort((a, b) => daysLeft(a)! - daysLeft(b)!);
   const waiting = rows.filter((r) => r.status === 'Waiting for Quotes' || r.status === 'Negotiating');
   const toCome = waiting.reduce((n, r) => n + Math.max(0, r.asked - r.received), 0);
@@ -130,10 +132,6 @@ export function quoteSummaryGroups(rows: QuoteRow[]): SummaryGroup<QuoteRow>[] {
 }
 
 /* ---------------- Projects ---------------- */
-
-/** What a project needs from you, if anything: check the work, book again, a change order, a visit time, a problem */
-const needsYou = (p: Project) =>
-  !p.closed && (['sign-off', 'needs-access', 'disputed'].includes(p.stage) || !!p.mine.late || p.changeOrders.some((c) => c.status === 'Waiting on you') || (p.added && p.stage === 'scheduled' && !p.visit));
 
 /** "Thu Nov 20, 8–10 AM" → its day and its time */
 const splitVisit = (when: string): [string, string] => {

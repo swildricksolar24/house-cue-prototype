@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { VendorFeedback } from '../../standing/feedback';
 import type { AgentFeedback } from './_agent-feedback';
+import type { Quiet } from './_quiet';
 import type { TaskAttachment } from './_tasks';
 
 /*
@@ -52,6 +53,8 @@ export type ProjectState = {
   reviewed?: string[];
   /** The step whose banner you closed, by its title: the next one shows again */
   nextClosed?: string;
+  /** What it asked you for that you snoozed or ignored (_quiet.ts), by the ask's id: `Need.id` on a project, `QuoteAsk.id` on a quote */
+  quiet?: Record<string, Quiet>;
   /** Your answer to each change order, by its label */
   changes?: Record<string, 'Approved' | 'Declined'>;
 

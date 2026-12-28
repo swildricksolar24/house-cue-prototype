@@ -56,8 +56,11 @@
 .hc-proj-next__text p, .hc-proj-next__text h2 { margin: 0; }
 .hc-proj-next__eyebrow { text-transform: uppercase; letter-spacing: 0.04em; color: var(--hc-text-muted-on-tint); }
 .hc-proj-next__actions { display: flex; gap: var(--hc-space-2); justify-content: flex-end; }
-.hc-proj-next__close { position: absolute; top: var(--hc-space-2); right: var(--hc-space-2); }
+.hc-proj-next__close { position: absolute; top: var(--hc-space-2); right: var(--hc-space-2); display: flex; }
 .hc-proj-next--closable { padding-right: calc(var(--hc-space-6) + 36px); }
+/* Review change (Snooze and Ignore): a clock beside the ×, and when to come back under it all */
+.hc-proj-next--quiet { padding-right: calc(var(--hc-space-6) + 72px); }
+.hc-proj-next__snooze { grid-column: 1 / -1; }
 @container (max-width: 860px) {
   .hc-proj-next { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .hc-proj-next__actions { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
@@ -65,6 +68,10 @@
 @container (max-width: 520px) {
   .hc-proj-next__actions { grid-column: 1 / -1; flex-direction: column; }
   .hc-proj-next--closable .hc-proj-next__actions { margin-right: -36px; }
+  /* The clock and × sit above the words, so the words keep the full width */
+  .hc-proj-next--closable.hc-proj-next--quiet, .hc-mobile-shell .hc-proj-next--closable.hc-proj-next--quiet { padding-right: var(--hc-space-4); }
+  .hc-proj-next--closable.hc-proj-next--quiet .hc-proj-next__actions { margin-right: 0; }
+  .hc-proj-next--quiet .hc-proj-next__eyebrow { min-height: 28px; padding-right: 64px; }
 }
 
 /* Fields */

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { homeTimesText, quotesDueText } from './_owner-jobs';
 import { homeItemsFor } from './_items';
@@ -17,6 +17,8 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { homeTab, propertiesPath } from './_home-links';
 import { proDetails, projectMoney as money, type HistoryEvent, type Project, type ProjectQuote } from './_project-data';
 import type { ProjectEdit } from './_project-edits';
+import type { Quiet } from './_quiet';
+import { SnoozeChoices } from './_quiet-ui';
 import { readExtras } from './_task-attachments';
 import { PriorityMark } from './_task-fields';
 import { applianceLink, dayLabel, linkLine, linkPlace } from './_tasks';
@@ -264,14 +266,17 @@ export function Steps({ label, steps, at, finished, mobile }: { label: string; s
 }
 
 export type NextButton = { label: string; onClick: () => void };
-export type Next = { icon: IconName; title: string; body: ReactNode; main?: NextButton; second?: NextButton; tone: 'action' | 'wait' | 'done' | 'problem' };
-/** The one thing to do now. On the phone the main button is the page's bottom button, so the card leaves it out. `onClose` adds an ×.
+export type Next = { /** The ask it's about (Need.id): it can be snoozed or ignored */ ask?: string; icon: IconName; title: string; body: ReactNode; main?: NextButton; second?: NextButton; tone: 'action' | 'wait' | 'done' | 'problem' };
+/** The one thing to do now. On the phone the main button is the page's bottom button, so the card leaves it out. `onClose` adds an ×; `quiet`, for
+ *  something it asks of you, a clock to snooze it, and the × ignores it (_quiet.ts).
  *  The buttons sit beside the text, move under it as it narrows, then stack. */
-export function NextCard({ next, mobile, hideSecond, onClose }: { next: Next; mobile: boolean; hideSecond?: boolean; onClose?: () => void }) {
+export function NextCard({ next, mobile, hideSecond, onClose, quiet }: { next: Next; mobile: boolean; hideSecond?: boolean; onClose?: () => void; quiet?: (q: Quiet) => void }) {
+  const [snoozing, setSnoozing] = useState(false);
+  const closable = !!(onClose || quiet);
   const second = hideSecond ? undefined : next.second;
   return (
     <div className="hc-proj-next-wrap">
-    <section className={`hc-proj-next hc-proj-next--${next.tone}${onClose ? ' hc-proj-next--closable' : ''}`} aria-labelledby="hc-proj-next-title">
+    <section className={`hc-proj-next hc-proj-next--${next.tone}${closable ? ' hc-proj-next--closable' : ''}${quiet ? ' hc-proj-next--quiet' : ''}`} aria-labelledby="hc-proj-next-title">
       <span className="hc-proj-next__icon" aria-hidden>
         <Icon name={next.icon} size={24} />
       </span>
@@ -292,7 +297,17 @@ export function NextCard({ next, mobile, hideSecond, onClose }: { next: Next; mo
           )}
         </div>
       )}
-      {onClose && <Button className="hc-proj-next__close" variant="tertiary" size="small" icon="close-small" aria-label="Close this step" title="Close" onClick={onClose} />}
+      {quiet && snoozing && (
+        <div className="hc-proj-next__snooze">
+          <SnoozeChoices onPick={quiet} />
+        </div>
+      )}
+      {closable && (
+        <div className="hc-proj-next__close">
+          {quiet && <Button variant="tertiary" size="small" icon="clock" aria-label="Snooze this" title="Snooze" aria-expanded={snoozing} onClick={() => setSnoozing((x) => !x)} />}
+          <Button variant="tertiary" size="small" icon="close-small" aria-label={quiet ? 'Ignore this' : 'Close this step'} title={quiet ? 'Ignore' : 'Close'} onClick={() => (quiet ? quiet({}) : onClose?.())} />
+        </div>
+      )}
     </section>
     </div>
   );

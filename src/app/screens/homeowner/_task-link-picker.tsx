@@ -31,6 +31,7 @@ export const linkChoices = (all: Record<LinkKind, TaskLink[]>, already: TaskLink
 
 export function LinkPicker({
   title,
+  add = 'Add Link',
   options,
   chosen,
   onToggle,
@@ -40,6 +41,8 @@ export function LinkPicker({
 }: {
   /** The title on the Link button's line (Links and how many) */
   title: ReactNode;
+  /** The button's words, when a form has another Add Link (a web link) */
+  add?: string;
   options: TaskLink[];
   /** The links already made (their linkKey) */
   chosen: string[];
@@ -88,7 +91,7 @@ export function LinkPicker({
       <div className="hc-tlink-picker__head">
         {title}
         <Button variant="secondary" size="small" leadingIcon="link" aria-expanded={open} aria-controls={open ? `${id}-panel` : undefined} onClick={() => setOpen(!open)}>
-          Add Link
+          {add}
         </Button>
       </div>
       {open && (

@@ -26,6 +26,7 @@
 /* Turning a vendor down: the two ways, why, and how it reads to them */
 .hc-feedback { display: flex; flex-direction: column; gap: var(--hc-space-3); }
 .hc-feedback p { margin: 0; }
+.hc-feedback--proof .hc-input__label { display: block; }
 .hc-feedback__preview { padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
 .hc-feedback__preview .hc-button { margin-top: var(--hc-space-2); }
 .hc-tips { margin: 0; padding-left: var(--hc-space-5); display: flex; flex-direction: column; gap: var(--hc-space-1); }

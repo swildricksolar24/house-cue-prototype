@@ -15,7 +15,8 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
 import { projectMoney as money, setProjectState, type HistoryEvent, type Project } from './_project-data';
 import { HistoryRow, partyFor, type NextButton } from './_project-parts';
-import { canWrite, coverEnded, effectOf, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
+import { canWrite, coverEnded, effectOf, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, quietables, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
+import { QuietButtons, QuietList } from './_quiet-ui';
 import { answerOn, answerSoon, askQuestions, askRef, ideasFor } from './_quote-questions';
 import { saveDeadline } from './_request-changes';
 import './_project-agent.css';
@@ -64,6 +65,7 @@ export function AgentUpdate({ p, padding, onTab, onCheckIn, onFeedback, onHandOv
           What You’re Aiming For
         </h2>
         <Goals p={p} onTab={onTab} />
+        <QuietList key={p.id} only="line" items={quietables(p, watchOn(p)?.quiet ?? [])} />
         <div className="hc-proj-row">
           <p className="hc-small hc-muted">You’re managing the pro on this one, so your agent stays out of it.</p>
           <Button variant="secondary" size="small" leadingIcon="agent" onClick={onHandOver}>
@@ -105,17 +107,21 @@ export function AgentUpdate({ p, padding, onTab, onCheckIn, onFeedback, onHandOv
           {w.needs.length ? (
             <ul className="hc-pa-needs">
               {w.needs.map((n) => (
-                <li key={n.text} className="hc-medium">
+                <li key={n.id} className="hc-medium">
                   <span>{n.text}</span>
-                  <Button variant="link" size="small" onClick={() => onTab(n.tab)}>
-                    {n.go}
-                  </Button>
+                  <div className="hc-need-foot">
+                    <Button variant="link" size="small" onClick={() => onTab(n.tab)}>
+                      {n.go}
+                    </Button>
+                    <QuietButtons item={quietables(p, [n])[0]} />
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="hc-medium">Nothing right now. I’ll tell you if that changes.</p>
           )}
+          <QuietList key={p.id} only="line" items={quietables(p, w.quiet)} />
         </List>
       </div>
       {w.unsure && (

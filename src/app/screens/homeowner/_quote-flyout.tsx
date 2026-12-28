@@ -5,7 +5,7 @@ import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
 import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { listJoin } from '../../format';
+import { listJoin, plural } from '../../format';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { Flyout } from '../../shells/Flyout';
 import { CostCard, PickCard } from './_agent-advice';
@@ -21,7 +21,8 @@ import { agentPick, initials, projectPath, quotePath, withEdit, type From } from
 import { adviceFor } from './_quote-advice';
 import { useQuoteDesk } from './_quote-desk';
 import { inOrder, quoteWord } from './_quote-vendors';
-import type { QuoteRow } from './_quotes';
+import type { Quiet } from './_quiet';
+import { quietQuote, type QuoteAsk, type QuoteRow } from './_quotes';
 import { RequestDetails } from './_request-details';
 import { TaskIcon } from './_task-icon';
 import { tenantJobList } from './_tenant-jobs';
@@ -97,10 +98,15 @@ function Glance({ row, nav, from, onPage, onClose, p, edit }: Props & { p: Proje
 
   /* ---- What's waiting on you ---- */
   const left = daysLeft(row);
+  const askOf = (kind: QuoteAsk['kind']) => {
+    const a = row.asks.find((x) => x.kind === kind);
+    return a && { id: a.id, text: a.text, leave: a.leave, now: a.now, set: (q: Quiet | null) => quietQuote(p.id, [a], q) };
+  };
   const needs: Attention[] = [
     ...(open && p.phase === 0
       ? [{
           key: 'ok',
+          quiet: askOf('ok'),
           tone: 'warning' as const,
           icon: 'checklist' as const,
           title: 'Approve it so your agent can get quotes',
@@ -117,8 +123,11 @@ function Glance({ row, nav, from, onPage, onClose, p, edit }: Props & { p: Proje
           ),
         }]
       : []),
+    ...(askOf('compare')
+      ? [{ key: 'compare', quiet: askOf('compare'), tone: 'warning' as const, icon: 'quote' as const, title: `${plural(live.length, 'quote')} to compare`, detail: pick ? `Your agent’s pick is ${pick.pick.pro}, ${money(pick.pick.price!)}.` : undefined, ...(live.length > 1 ? { go: 'Compare Side by Side', onGo: () => onPage('compare') } : {}) }]
+      : []),
     ...(open && live.length && left !== null && left >= 0 && left <= EXPIRES_SOON
-      ? [{ key: 'expires', tone: 'warning' as const, icon: 'clock' as const, title: `Expires ${left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`}`, detail: `The price${live.length > 1 ? 's' : ''} may change after ${row.expires}, so choose before then.` }]
+      ? [{ key: 'expires', quiet: askOf('expires'), tone: 'warning' as const, icon: 'clock' as const, title: `Expires ${left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`}`, detail: `The price${live.length > 1 ? 's' : ''} may change after ${row.expires}, so choose before then.` }]
       : []),
     ...(chosen ? [{ key: 'chosen', tone: 'info' as const, icon: 'success' as const, title: `You chose ${chosen.pro}`, detail: `It’s now project ${p.ref}.`, go: 'Open Project', onGo: () => navigate(projectPath(p.id, from)) }] : []),
   ];
@@ -219,7 +228,7 @@ function Glance({ row, nav, from, onPage, onClose, p, edit }: Props & { p: Proje
         >
           <StatusPill label={row.status} tone={row.tone} />
         </GlanceHead>
-        {needs.length > 0 && <NeedsCard title={chosen ? 'What Happened' : 'Needs You'} items={needs} />}
+        {needs.length > 0 && <NeedsCard key={p.id} title={chosen ? 'What Happened' : 'Needs You'} items={needs} />}
         <GlanceTabs label="Quote sections" tabs={tabs} current={tab} onPick={setTab} />
       </Flyout>
       {/* Beside the flyout, not in it: its arrow keys and Esc stay out of the pop-ups */}
