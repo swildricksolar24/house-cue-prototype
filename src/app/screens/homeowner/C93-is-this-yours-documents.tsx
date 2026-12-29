@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable/DataTable';
-import { usePropertyAddress } from '../../prototype/homeNickname';
-import { homeTab, propertiesPath } from './_home-links';
+import { answerReview, useHomeDocs, useReviewQueue } from './_documents';
+import { homeItemsFor } from './_items';
+import { RecordsCrumb } from './_home-records';
 import { useSearchParams } from 'react-router-dom';
 import { Banner } from '../../../components/Banner/Banner';
 import { Button } from '../../../components/Button/Button';
@@ -11,7 +12,6 @@ import { ListRow } from '../../../components/ListRow/ListRow';
 import { Select } from '../../../components/Select/Select';
 import { SkeletonCard } from '../../../components/SkeletonCard/SkeletonCard';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
-import { homeItems } from '../../data/sample';
 import { useFlow } from '../../prototype/flow';
 import { screenPath } from '../../prototype/journeys';
 import { usePrototype } from '../../prototype/PrototypeContext';
@@ -25,26 +25,14 @@ import './C93-is-this-yours-documents.css';
  * Empty 469:1391 / 505:8246, Loading 505:7871 / 505:8487, Error 505:8052 / 505:8736. J1 Onboarding, last step.
  *
  * A review queue of imported documents the agent is not sure about. Yes files it with the suggested item, Other item
- * opens a picker of the home's items (data/sample.ts homeItems), Not mine moves it to Unsorted (nothing is deleted).
+ * opens a picker of the home's appliances, Not mine sets it aside (nothing is deleted). Review change: the answers are kept
+ * (_documents.ts): these are the documents that need you on Documents, where they can be answered too.
  * An answered card leaves the queue; when none are left the Empty state ("All sorted") shows, with Back to Documents.
  * Mobile shows two cards and sums up the rest; web shows them all (review change: as a table, one row per document).
- * Opened from C24 Document vault (default, back → C24) or C45's summary (?from=email, back → C45).
+ * Opened from C45's summary (?from=email, back → C45), else back to the property's Documents.
  */
 
 type Doc = { id: string; title: string; meta: string; guess: string; guessLabel: string };
-
-/** Invented sample documents from the Figma frames */
-const DOCS: Doc[] = [
-  { id: 'invoice', title: 'Invoice · Saguaro Plumbing · Oct 14', meta: 'From email · 64% sure', guess: 'water-heater', guessLabel: 'Water heater (garage)' },
-  { id: 'manual', title: 'Manual · PDF upload · Nov 2', meta: 'From upload · 58% sure', guess: 'dishwasher', guessLabel: 'Dishwasher (kitchen)' },
-  { id: 'receipt', title: 'Receipt · Home store · Sep 30', meta: 'From email · 41% sure', guess: 'ceiling-fans', guessLabel: 'Ceiling fan (bedroom 2)' },
-];
-
-/** Documents the agent filed on its own, and already in Unsorted (Figma copy) */
-const FILED = 21;
-const UNSORTED = 2;
-
-const itemName = (id: string) => homeItems.find((i) => i.id === id)?.name ?? id;
 
 export default function IsThisYoursDocuments(_: ScreenProps) {
   const { device, screenState } = usePrototype();
@@ -52,8 +40,12 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
   const [params, setParams] = useSearchParams();
   const fromEmail = params.get('from') === 'email';
 
-  const [queue, setQueue] = useState(DOCS);
-  const [notMine, setNotMine] = useState(0);
+  const { fresh, queue: left, aside } = useReviewQueue();
+  const queue: Doc[] = left.map((r) => ({ id: r.id, title: r.title, meta: `${r.found} · ${r.sure}`, guess: r.guess, guessLabel: r.guessLabel }));
+  const notMine = aside.length;
+  const homeItems = homeItemsFor(fresh);
+  const itemName = (id: string) => homeItems.find((i) => i.id === id)?.name ?? left.find((r) => r.guess === id)?.guessLabel ?? id;
+  const filed = useHomeDocs().docs.filter((d) => !d.review).length;
   /** The card whose "Other item" picker is open, and the item picked */
   const [picking, setPicking] = useState<string | null>(null);
   const [picked, setPicked] = useState('');
@@ -61,21 +53,19 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
   const [done, setDone] = useState<string | null>(null);
 
   const answer = (doc: Doc, result: 'yes' | 'other' | 'not-mine') => {
-    setQueue((q) => q.filter((d) => d.id !== doc.id));
+    answerReview(fresh, doc.id, result === 'not-mine' ? { aside: true } : { item: result === 'yes' ? doc.guess : picked });
     setPicking(null);
     setPicked('');
     if (result === 'not-mine') {
-      setNotMine((n) => n + 1);
-      setDone(`${doc.title} moved to Unsorted. Nothing is deleted.`);
+      setDone(`${doc.title} is set aside. Nothing is deleted, and you can put it back from Documents.`);
     } else {
       setDone(`${doc.title} filed with ${result === 'yes' ? itemName(doc.guess) : itemName(picked)}.`);
     }
   };
 
   // Review change: Documents lives on My Home (its Documents tab)
-  const propName = usePropertyAddress();
   const toDocuments = () => flow.go('C95', '?tab=documents');
-  const toUnsorted = () => flow.go('C95', '?tab=documents&filter=unsorted');
+  const toAside = () => flow.go('C95', '?tab=documents&show=aside');
   const back = fromEmail ? () => flow.go('C45') : toDocuments;
   const retry = () =>
     setParams(
@@ -87,9 +77,9 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
       { replace: true },
     );
 
-  const unsortedLink = (
-    <Button variant="link" className="hc-c93-unsorted" onClick={toUnsorted}>
-      Unsorted ({UNSORTED + notMine}) ›
+  const unsortedLink = notMine > 0 && (
+    <Button variant="link" className="hc-c93-unsorted" onClick={toAside}>
+      Not yours ({notMine}) ›
     </Button>
   );
 
@@ -117,7 +107,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
     ) : null;
 
   const n = queue.length;
-  const intro = `${n} document${n === 1 ? ' needs' : 's need'} a quick look. We filed ${FILED} others on our own.`;
+  const intro = `${n} document${n === 1 ? ' needs' : 's need'} a quick look. Your agent filed ${filed} others on its own.`;
 
   const card = (doc: Doc) => (
     <article key={doc.id} className="hc-c93-doc" aria-label={doc.title}>
@@ -270,7 +260,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
 
   if (device === 'mobile') {
     return (
-      <MobileShell header={{ title: 'Is this yours?', onBack: back }} tab="home">
+      <MobileShell header={{ title: 'Is this yours?', onBack: back }} tab={fromEmail ? 'home' : 'house'}>
         {state ?? (
           <>
             <p className="hc-medium hc-muted">{intro}</p>
@@ -290,7 +280,7 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
                 </>
               );
             })}
-            <p className="hc-small hc-muted">“Not mine” moves it to Unsorted. Nothing is deleted.</p>
+            <p className="hc-small hc-muted">“Not mine” sets it aside. Nothing is deleted.</p>
             {unsortedLink}
           </>
         )}
@@ -299,20 +289,15 @@ export default function IsThisYoursDocuments(_: ScreenProps) {
   }
 
   return (
-    <WebShell nav="home">
+    <WebShell nav={fromEmail ? 'home' : 'house'}>
       <div className="hc-web">
-        {/* Breadcrumb of the real path: Home / Documents / …, or Home / Found in your email / … from C45 */}
-        <ConsoleBreadcrumb
-          parent={fromEmail ? 'Dashboard' : 'Properties'}
-          parentTo={fromEmail ? screenPath('C08') : propertiesPath()}
-          trail={fromEmail ? [{ label: 'Found in your email', to: screenPath('C45') }] : [{ label: propName, to: homeTab('property') }, { label: 'Documents', to: homeTab('documents') }]}
-          current="Is this yours?"
-        />
+        {/* Breadcrumb of the real path: the property / Documents / …, or Dashboard / Found in your email / … from C45 */}
+        {fromEmail ? <ConsoleBreadcrumb parent="Dashboard" parentTo={screenPath('C08')} trail={[{ label: 'Found in your email', to: screenPath('C45') }]} current="Is this yours?" /> : <RecordsCrumb place="documents" current="Is this yours?" />}
         {state ?? (
           <>
             <header className="hc-c93-web__head">
               <h1 className="hc-h2">Is this yours?</h1>
-              <p className="hc-medium hc-muted">{intro} “Not mine” moves it to Unsorted; nothing is deleted.</p>
+              <p className="hc-medium hc-muted">{intro} “Not mine” sets it aside; nothing is deleted.</p>
             </header>
             {status}
             {queueTable()}

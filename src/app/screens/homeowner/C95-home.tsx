@@ -27,7 +27,7 @@ import { FormDialog } from '../../shells/EditDialog';
 import { Banner } from '../../../components/Banner/Banner';
 import './_properties.css';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
-import { homeDocCount } from './C24-document-vault';
+import { useHomeDocs } from './_documents';
 import { useProjectCount } from './_tenant-jobs-list';
 import { NoPropertyPage, PropertiesList } from './_properties-list';
 import { homeTab, itemPath, propertiesPath } from './_home-links';
@@ -718,7 +718,7 @@ function PropertyPage(_: ScreenProps) {
   // Review change: a count on every tab that lists things, the same number of rows the tab shows
   const planCount = useTasks().tasks.filter((t) => !t.off).length;
   const projectCount = useProjectCount();
-  const docCount = homeDocCount(fresh);
+  const docCount = useHomeDocs().docs.length;
 
   // How many titles on the open tab took its Explainer mode snippet (TabTitle)
   const [tabTitled, setTabTitled] = useState(0);
@@ -806,29 +806,13 @@ function PropertyPage(_: ScreenProps) {
       // Review change: Documents (was Documentation), the same as its menu item
       label: 'Documents',
       count: hasRecords ? docCount : undefined,
-      // Review change: the Health Report pinned first (was a button by the title), for a homeowner who has one
-      content: (
-        <div className="hc-c95-stack">
-          {!fresh && (
-            <Card padding="large" className="hc-c95-linkrow hc-c95-linkrow--card">
-              <Icon name="shield" size={20} />
-              <span className="hc-c95-linkrow__text">
-                <span className="hc-medium-semibold">Health Report</span>
-                <span className="hc-small hc-muted">A shareable summary of the home’s care, for buyers or insurers. Share a link from it.</span>
-              </span>
-              <Link className="hc-c95-linkrow__open hc-focus-ring hc-medium-semibold" to={screenPath('C72', 'homeowner')}>
-                Open
-              </Link>
-            </Card>
-          )}
-          {hasRecords ? (
-            <Embedded>
-              <DocumentVault variant="" />
-            </Embedded>
-          ) : (
-            none('No other documents for this property yet.')
-          )}
-        </div>
+      // Review change: the Health Report opens from under the list, with Permits and Improvements
+      content: hasRecords ? (
+        <Embedded>
+          <DocumentVault variant="" />
+        </Embedded>
+      ) : (
+        none('No documents for this property yet.')
       ),
     },
     // Review change: Suggestions, People and Property Settings are pages under the side menu's Tools (were pop-ups); on

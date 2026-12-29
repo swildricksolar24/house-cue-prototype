@@ -1,34 +1,16 @@
-/* Filter chips are HC Chip, size small (review change: about 32px tall, were about 46px), in a row that scrolls sideways */
+/* Review change: Documents is one list (C24): boxes, the list, then the pages made from it */
+.hc-docs { position: relative; display: flex; flex-direction: column; gap: var(--hc-space-5); min-width: 0; }
+.hc-docs .hc-summary__showing { margin: 0; }
+.hc-docs__aside { margin: 0; }
+.hc-docs__more { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-docs__more > h3 { margin: 0; }
+/* A file held over the page */
+.hc-docs__drop { position: absolute; inset: calc(-1 * var(--hc-space-2)); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--hc-space-2); padding-top: 160px; border: 2px dashed var(--hc-link); border-radius: var(--hc-radius-lg); background: var(--hc-selected); color: var(--hc-text); pointer-events: none; }
+.hc-docs__drop .hc-icon { color: var(--hc-link); }
 
-
-/* Web */
-.hc-c24-web__head {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-3);
-}
-.hc-c24-web__head > h1 { flex: 1; min-width: 0; }
-.hc-c24-web__filters {
-  display: flex;
-  align-items: center;
-  gap: var(--hc-space-4);
-}
-.hc-c24-web__search { flex: 1; min-width: 0; }
-.hc-c24-web__filters > .hc-c24-chips { flex-wrap: nowrap; flex-shrink: 0; }
-.hc-c24-web__side {
-  width: 360px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-4);
-}
-.hc-c24-card--list {
-  flex: 1 1 0;
-  min-width: 0;
-  gap: var(--hc-space-1);
-}
-
-.hc-c24-web__main { flex: 1 1 0; min-width: 0; }
+/* What your agent read in the file */
+.hc-doc-read { display: flex; align-items: center; gap: var(--hc-space-2); margin: 0; padding: var(--hc-space-2) var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-info-bg); color: var(--hc-text); }
+.hc-doc-read .hc-icon { flex: none; color: var(--hc-link); }
 
 /* Add a document dialog (review change): the drop zone and its error */
 .hc-c24-add__file { display: flex; flex-direction: column; gap: var(--hc-space-1); }
@@ -53,3 +35,4 @@
 .hc-c24-found__text { display: flex; flex-direction: column; gap: var(--hc-space-1); }
 
 
+.hc-doc-email { align-self: flex-start; }

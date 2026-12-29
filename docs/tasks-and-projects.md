@@ -320,6 +320,19 @@ The page answers three questions: what's coming, when, and am I ready for it (`_
 - Quotes without a price aren't counted; a line under the list says how many.
 - Coming Replacements (C71) is the same plan with only the appliances. The Savings Center (C27) and Rebate Claim (C68) use the same rebates.
 
+## Documents is one list (December 29, 2026)
+
+Every paper for the home is in one list on Documents, wherever it was added (`screens/homeowner/_documents.ts` works it out; page `C24-document-vault.tsx`; list `_documents-table.tsx`; flyout `_document-flyout.tsx`; form `_c24-add-document.tsx`).
+
+- **One copy.** Uploads, email finds, appliance papers, and files on projects and tasks are the same record everywhere. The appliance, room and project tabs show the ones that belong there. Never build a second list: use `useHomeDocs`, `docsOfItem`, `docsOfRoom` and `DocumentsList`. A project's brief, and quotes from pros you didn't choose, stay on the project only.
+- **It stays in the property.** Anything opened from a property's Documents keeps that property's side menu, and Back returns to the same document. Opened from the main menu's Documents (every property), it stays under the main menu. Pages made from documents say which with `?from=property` or `?from=all` (`useDocumentsPlace`).
+- **Boxes, then the list, newest first:** Needs You, Ending Soon (90 days), Missing, All Documents. Type is in the Filter. Drop a file anywhere on the page to add it.
+- **Your agent reads it, you check it once.** Adding a file fills in the name, type, who it's from, date, amount, end date, number and what it's for, each marked "Read from the file". The reading is simulated: `readFile` works from the file's name, and `DEMO_FILE` is the helper menu's sample.
+- **Then what follows is offered,** in the flyout: a reminder before it ends (a week for insurance, which also goes in Budget; two weeks for a warranty). A renewal marks the old policy Renewed, and offers to change the reminder to the new price.
+- **What it asks** (each with Snooze and Ignore): is this yours, and for what (`REVIEWS`, also on "Is this yours?", C93); did it improve the home or fix it (receipts and invoices of $500 or more). "Not Mine" sets it aside; a line under the list puts it back.
+- **Missing** is what your agent looked for and didn't find: a receipt for a logged improvement, papers for a warranty that's still running, and the basics for a new home.
+- **Permits (C77) and Improvements (C66) read the same records.** A permit is a document with a number and a status. An improvement is a receipt or invoice marked as one; totals are added up, never typed. One with no receipt says so and adds it.
+
 ## Reviews (December 22, 2026)
 
 Every close-out and review asks the same questions, from one list (`src/app/feedback/feedback.ts`; the form is `ReviewForm.tsx`). Only the stars are required.

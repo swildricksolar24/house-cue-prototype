@@ -34,6 +34,10 @@ import { getProjectEdit, saveProjectEdit, useProjectEdits } from './_project-edi
 import { DeadlineDialog, deadlineLine, shortDay, tellVendors, toldText } from './_request-changes';
 import { RecordSteps } from './_record-steps';
 import { tenantGroup, tenantJobList } from './_tenant-jobs';
+import { docEditOf } from './_doc-edits';
+import { DocumentFlyout } from './_document-flyout';
+import { findDoc, useHomeDocs } from './_documents';
+import { glanceNav } from './_glance';
 import { useAllProjects } from './_tenant-jobs-list';
 import { findProjectBase, PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
 import {
@@ -144,6 +148,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const myReview = useMyReview(p, fresh);
   const set = (change: Parameters<typeof setProjectState>[1]) => setProjectState(p.id, change);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const homeDocs = useHomeDocs();
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
   const [flagging, setFlagging] = useState<ScopeItem | null>(null);
   const [saying, setSaying] = useState<Say | null>(null);
   const [feedbackOn, setFeedbackOn] = useState<FeedbackOn>('watch');
@@ -987,7 +993,20 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     </div>
   );
 
-  /* ---- Documents ---- */
+  /* ---- Documents: its papers are the home's (_documents.ts), so each opens the same quick look as on Documents, and one
+     deleted or renamed there is here too. The brief and the quotes you didn't pick are only here ---- */
+  const files = [
+    ...p.files.flatMap((f) => {
+      const key = `job:${p.id}:${f.id}`;
+      const doc = findDoc(homeDocs.docs, key);
+      const edit = docEditOf(doc?.editKey ?? key);
+      return !edit.deleted ? [{ id: f.id, kind: f.kind as string, name: edit.title ?? f.name, line: [f.kind, f.by, f.date].filter(Boolean).join(' · '), doc }] : [];
+    }),
+    // Added on Documents, and linked to this project
+    ...homeDocs.docs.filter((d) => d.added && d.places.some((x) => x.kind === 'Project' && x.id === p.id)).map((d) => ({ id: d.id, kind: d.tag, name: d.title, line: [d.tag, d.meta].filter(Boolean).join(' · '), doc: d })),
+  ];
+  const openedDoc = findDoc(homeDocs.docs, openDoc);
+  const docIds = files.flatMap((f) => f.doc?.id ?? []);
   const docsTab = (
     <div className="hc-proj-stack">
       <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-photos">
@@ -1037,20 +1056,24 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         <h2 id="hc-proj-files" className="hc-large-bold">
           Documents
         </h2>
-        {p.files.length ? (
+        {files.length ? (
           <ul className="hc-proj-files">
-            {p.files.map((f) => (
+            {files.map((f) => (
               <li key={f.id}>
                 <span className="hc-proj-files__icon" aria-hidden>
                   <Icon name={f.kind === 'Invoice' || f.kind === 'Receipt' ? 'dollar-sign' : f.kind === 'Warranty' ? 'shield' : 'document'} size={20} />
                 </span>
                 <span className="hc-proj-files__text">
                   <span className="hc-medium-semibold">{f.name}</span>
-                  <span className="hc-small hc-muted">
-                    {f.kind} · {f.by} · {f.date}
-                  </span>
+                  <span className="hc-small hc-muted">{f.line}</span>
                 </span>
-                <Button variant="tertiary" size="small" icon="download" aria-label={`Download ${f.name}`} onClick={() => say(`Downloaded: ${f.name}`)} />
+                {f.doc ? (
+                  <Button variant="secondary" size="small" aria-haspopup="dialog" aria-label={`Open ${f.name}`} onClick={() => setOpenDoc(f.doc!.id)}>
+                    Open
+                  </Button>
+                ) : (
+                  <Button variant="tertiary" size="small" icon="download" aria-label={`Download ${f.name}`} onClick={() => say(`Downloaded: ${f.name}`)} />
+                )}
               </li>
             ))}
           </ul>
@@ -1059,6 +1082,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         )}
         <AttachmentsEditor label="Your files and links" value={p.mine.attachments ?? []} onChange={(v) => set((s) => ({ ...s, attachments: v }))} />
       </Card>
+      {openedDoc && <DocumentFlyout here={`Project:${p.id}`} doc={openedDoc} home={homeDocs} nav={glanceNav('document', openedDoc.id, docIds.includes(openedDoc.id) ? docIds : [openedDoc.id], setOpenDoc)} all={params.get('from') !== 'property'} onOpen={setOpenDoc} onClose={() => setOpenDoc(null)} />}
     </div>
   );
 
@@ -1103,7 +1127,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     { id: 'payments', label: 'Payments', content: paymentsTab },
     { id: 'activity', label: 'Activity', content: activityTab },
     ...(!p.outside || convos.length ? [{ id: 'conversations', label: 'Conversations', count: convos.length || undefined, content: convoTab }] : []),
-    { id: 'documents', label: 'Documents', count: p.files.length + p.photos.length || undefined, content: docsTab },
+    { id: 'documents', label: 'Documents', count: files.length + p.photos.length || undefined, content: docsTab },
   ];
   const tabsEl = <PageTabs tabs={tabs} label="Project sections" side={(panel) => <ActionsColumn rail={rail}>{panel}</ActionsColumn>} />;
 

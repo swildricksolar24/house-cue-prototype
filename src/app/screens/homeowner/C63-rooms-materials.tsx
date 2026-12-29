@@ -16,7 +16,8 @@ import type { ScreenProps } from '../registry';
 import { RoomIcon } from './_c63-room-icon';
 import { itemsInRoomOf, loadRooms, roomType, saveRooms, type Room } from './_rooms';
 import { fromRoomForm, ROOM_FORM_FIELDS, roomFormValues } from './_room-form';
-import { roomDocs, roomJobs } from './_room-records';
+import { docsOfRoom, useHomeDocs } from './_documents';
+import { roomJobs } from './_room-records';
 import { plural } from '../../format';
 import { useEmbedded } from '../../shells/Embedded';
 import './C63-rooms-materials.css';
@@ -60,13 +61,14 @@ export default function RoomsMaterials(_: ScreenProps) {
       return updated;
     });
   const screenState = pageState === 'empty' && rooms.length ? 'default' : pageState;
+  const home = useHomeDocs();
   // Review change: each room's Connected items is the number of the home's items in it, the ones its Room detail lists
   // (the sample counts didn't match: Kitchen said 6 with 3 items there)
   const shown = rooms.map((r) => {
     const inRoom = itemsInRoomOf(r, fresh);
     const n = inRoom.length;
-    // Review change: and its documents and open jobs, counted as the room's page counts them (_room-records.ts)
-    const docCount = roomDocs(r, inRoom, fresh).length;
+    // Review change: and its documents and open jobs, counted as the room's page counts them
+    const docCount = docsOfRoom(home.docs, r, inRoom).length;
     const openJobs = roomJobs(r, inRoom).filter((j) => j.open).length;
     // Review change: the phone list matches the table: level, appliances, documents and open jobs (no flooring)
     return {

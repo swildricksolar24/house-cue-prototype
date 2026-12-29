@@ -27,7 +27,7 @@ export const EXPLAINERS = {
   'tab-plan': 'Everything this home needs done: its upkeep, your own tasks, reminders and follow-ups.',
   'tab-jobs': 'Work pros are doing or have done on this home.',
   'tab-budget': 'What this home will likely cost and when, what to set aside for it, and the rebates you can get. Pick a box or a year to see only what’s in it.',
-  'tab-documents': 'Receipts, warranties, manuals and permits for this home, kept together.',
+  'tab-documents': 'Every paper for this home in one list: what you add, and what comes from your projects, tasks and appliances. Your agent says what’s ending soon and what’s missing.',
   'tab-suggestions': 'Ideas from your agent to save you time or money on this home, and where each one shows.',
   'tab-people': 'Who this home is shared with, and what each person can see and do.',
   'tab-settings': 'How your agent looks after this home. Changes save as you make them.',

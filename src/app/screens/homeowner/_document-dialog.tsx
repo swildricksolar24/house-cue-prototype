@@ -1,35 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '../../../components/Button/Button';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { Icon } from '../../../components/Icon/Icon';
 import { Input } from '../../../components/Input/Input';
-import { StatusPill, type StatusTone } from '../../../components/StatusPill/StatusPill';
+import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { vendors } from '../../data/sample';
 import { loadDocFile } from '../../prototype/docFiles';
-import { useNewUser } from '../../prototype/newUser';
 import { loadJson, saveJson } from '../../prototype/store';
 import { listJoin, plural } from '../../format';
 import { FormDialog } from '../../shells/EditDialog';
 import { Section } from './_add-warranty-dialog';
-import { EditDocumentDialog } from './_c24-add-document';
-import { applyDocEdits, deleteDocuments, docEditKey, docTypeTone, editDocument, useDocEditsChanged } from './_doc-edits';
-import { linkName } from './_task-attachments';
-import { linkedLabel, loadLinkedDocs } from './_linked-docs';
+import { removeDocs, type Facts, type HomeDoc, type HomeDocs } from './_documents';
 import './_add-warranty-dialog.css';
 import './_document-dialog.css';
 
 /**
- * Review change: clicking a document anywhere (the Documents page C24, a room's Documents tab C64, an appliance's C23)
- * opens this pop-up instead of nothing (or the appliance):
- * - a preview of the document: the file itself when it was added with Add Document (an image or a PDF, kept in this
- *   browser: prototype/docFiles.ts), else a drawn page for the sample documents (a receipt's lines and total, a manual's
- *   contents, a warranty's cover …); clicking it, or Read, opens the reader (page by page, zoom)
- * - its details: type, what it's for, date, from, amount, pages, file and who it's shared with
- * - Read, Print, Download and Share; Share picks household members, pros or an email and copies a view-only link
- *   (prototype: nothing is sent; who it was shared with is kept for the session)
- * - review change: an edit icon beside Details opens Edit Document, filled in like Add Document (file with Replace file,
- *   Name, Type, Linked To for a document you added); Delete in the footer, asking first (_doc-edits.ts keeps changes and
- *   deletions for every page)
+ * Review change: what a document's flyout (_document-flyout.tsx) and the documents table's selection bar share: the
+ * document's page (the file itself when one was kept, prototype/docFiles.ts, else a drawn page), Read a page at a time with
+ * zoom, Share (household, pros, an email, or a view-only link; nothing is sent), Delete (asks first), Download and Print.
  * Not a screen.
  */
 export type DocView = {
@@ -44,12 +32,14 @@ export type DocView = {
   meta: string;
   /** Review change: what changes and deletions know it by (_doc-edits.ts), from the list it came from */
   editKey?: string;
+  /** What it says (_documents.ts), for the drawn page */
+  facts?: Facts;
 };
 
 export type Kept = { url: string; type: string; name: string };
 
 const SHARES_KEY = 'hc-doc-shares';
-const loadShares = (): Record<string, string[]> => loadJson<Record<string, string[]>>('session', SHARES_KEY, {});
+export const loadShares = (): Record<string, string[]> => loadJson<Record<string, string[]>>('session', SHARES_KEY, {});
 
 /** Review change: keeps who each document is shared with (one document from its pop-up, several from the table) */
 export function shareDocuments(docs: DocView[], names: string[]) {
@@ -86,13 +76,12 @@ export async function downloadDocuments(docs: DocView[]): Promise<string> {
  * Review change: bulk Download, Share and Delete for documents picked in a table (Documents, a room's Documents): the bar's
  * buttons, the share pop-up, and the line saying what was done
  */
-export function useDocBulk() {
-  const fresh = useNewUser() === 'homeowner';
-  const [sharing, setSharing] = useState<{ docs: DocView[]; clear: () => void } | null>(null);
+export function useDocBulk({ fresh, tasks }: Pick<HomeDocs, 'fresh' | 'tasks'>) {
+  const [sharing, setSharing] = useState<{ docs: HomeDoc[]; clear: () => void } | null>(null);
   // Review change: Delete for the picked documents, asking first
-  const [deleting, setDeleting] = useState<{ docs: DocView[]; clear: () => void } | null>(null);
+  const [deleting, setDeleting] = useState<{ docs: HomeDoc[]; clear: () => void } | null>(null);
   const [note, setNote] = useState<string>();
-  const actions = (docs: DocView[], clear: () => void) => (
+  const actions = (docs: HomeDoc[], clear: () => void) => (
     <>
       <Button variant="secondary" size="small" leadingIcon="download" onClick={() => void downloadDocuments(docs).then(setNote)}>
         Download
@@ -110,7 +99,7 @@ export function useDocBulk() {
       docs={deleting.docs}
       onCancel={() => setDeleting(null)}
       onDelete={() => {
-        deleteDocuments(fresh, deleting.docs.map((d) => d.editKey ?? docEditKey(d)));
+        removeDocs(fresh, deleting.docs, tasks);
         setNote(`Deleted ${deleting.docs.length === 1 ? deleting.docs[0].title : `${deleting.docs.length} documents`}.`);
         deleting.clear();
         setDeleting(null);
@@ -152,14 +141,9 @@ function parse(d: DocView) {
   return { amount, date, pages, size, from, ends };
 }
 
-/**
- * Review change: when and by whom a document was added. A document added with Add Document keeps its time in its id
- * ("doc-" + the time in base 36), added by you; the sample documents get a steady made-up time on their own date
- * (or one in 2024 when they have none), added by the pro who sent them, by the email import, or by you.
- */
 /** Review change: the file's format for Document Type: PDF, Word, Excel or an image, from the kept file (the sample
  *  documents are PDFs) */
-function fileFormat(file: Kept | null): string {
+export function fileFormat(file: Kept | null): string {
   const ext = file?.name.split('.').pop()?.toLowerCase() ?? '';
   const type = file?.type ?? '';
   if (/^docx?$|^rtf$/.test(ext) || /word/.test(type)) return 'Word';
@@ -167,22 +151,6 @@ function fileFormat(file: Kept | null): string {
   if (/^(jpe?g|png|heic|gif|webp)$/.test(ext) || type.startsWith('image/')) return `Image (${(ext || type.split('/')[1] || 'image').toUpperCase()})`;
   if (/^txt$/.test(ext) || type === 'text/plain') return 'Text';
   return 'PDF';
-}
-
-function addedInfo(d: DocView, p: ReturnType<typeof parse>): { at: string; by: string } {
-  const fmt = (t: Date) =>
-    `${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-  const kept = /^doc-([0-9a-z]+)$/.exec(d.id);
-  const ms = kept ? parseInt(kept[1], 36) : NaN;
-  if (kept && ms > Date.UTC(2020, 0, 1)) return { at: fmt(new Date(ms)), by: 'You' };
-  let h = 0;
-  for (const c of d.id + d.title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const seen = p.date ? new Date(p.date) : null;
-  const base = seen && !Number.isNaN(seen.getTime()) ? seen : new Date(2024, h % 12, 1);
-  if (!p.date || !/\d{1,2},/.test(p.date)) base.setDate(1 + (h % 28));
-  base.setHours(8 + (h % 11), (h >>> 4) % 60);
-  const by = /from email/i.test(d.meta) ? 'HouseCue (from your email)' : p.from ?? 'You';
-  return { at: fmt(base), by };
 }
 
 export const pageCount = (d: DocView) => {
@@ -203,7 +171,7 @@ const Lines = ({ n, short }: { n: number; short?: boolean }) => (
 /** A drawn page of a sample document (they have no file): its first page shows what kind of document it is */
 export function DocPage({ doc, page, large }: { doc: DocView; page: number; large?: boolean }) {
   const p = parse(doc);
-  const issuer = p.from ?? (doc.tag === 'Permit' ? 'City of Phoenix' : doc.tag === 'Inspection' ? 'Sonoran Home Inspections' : doc.title.split(' ')[0]);
+  const issuer = p.from ?? (doc.tag === 'Permit' ? 'City of Phoenix' : doc.tag === 'Inspection' ? 'Sonoran Home Inspections' : doc.title);
   const total = pageCount(doc);
   let body: ReactNode;
   if (page > 1) {
@@ -259,14 +227,27 @@ export function DocPage({ doc, page, large }: { doc: DocView; page: number; larg
         <Lines n={large ? 10 : 6} />
       </>
     );
+  } else if (doc.tag === 'Insurance') {
+    body = (
+      <>
+        <p className="hc-doc-page__h">Homeowners policy</p>
+        <dl className="hc-doc-page__meta">
+          <div><dt>Policy no.</dt><dd>{doc.facts?.number ?? '—'}</dd></div>
+          <div><dt>Premium</dt><dd>{p.amount ? `${p.amount} a year` : '—'}</dd></div>
+          <div><dt>Starts</dt><dd>{p.date ?? '—'}</dd></div>
+          <div><dt>Coverage</dt><dd>{p.ends ?? 'See terms'}</dd></div>
+        </dl>
+        <Lines n={large ? 10 : 6} />
+      </>
+    );
   } else if (doc.tag === 'Permit') {
     body = (
       <>
         <p className="hc-doc-page__h">Permit approved</p>
         <dl className="hc-doc-page__meta">
-          <div><dt>Permit no.</dt><dd>PHX-{(doc.title.length * 7919).toString().slice(0, 6)}</dd></div>
+          <div><dt>Permit no.</dt><dd>{doc.facts?.number ?? '—'}</dd></div>
           <div><dt>Issued</dt><dd>{p.date ?? '—'}</dd></div>
-          <div><dt>Status</dt><dd>Final inspection passed</dd></div>
+          <div><dt>Status</dt><dd>{doc.facts?.status === 'Closed' ? 'Final inspection passed' : (doc.facts?.status ?? '—')}</dd></div>
         </dl>
         <Lines n={large ? 8 : 5} />
       </>
@@ -316,7 +297,7 @@ export function FilePreview({ file, large }: { file: Kept; large?: boolean }) {
 }
 
 /** Read: the document full size, a page at a time, with zoom */
-function Reader({ doc, file, onClose }: { doc: DocView; file: Kept | null; onClose: () => void }) {
+export function Reader({ doc, file, onClose }: { doc: DocView; file: Kept | null; onClose: () => void }) {
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1);
   const total = file ? 1 : pageCount(doc);
@@ -440,279 +421,8 @@ export function ShareDialog({ docs, onShare, onClose }: { docs: DocView[]; onSha
   );
 }
 
-export function DocumentDialog({
-  doc: docIn,
-  onClose,
-  onOpenAppliance,
-  siblings,
-  onGo,
-}: {
-  doc: DocView;
-  onClose: () => void;
-  onOpenAppliance?: () => void;
-  /** Review change: the documents around it (the list or table it was opened from, in its order) for Previous and Next */
-  siblings?: DocView[];
-  onGo?: (doc: DocView) => void;
-}) {
-  // Review change: shows the document as it is now (renamed, retyped or relinked in Edit; _doc-edits.ts)
-  useDocEditsChanged();
-  const fresh = useNewUser() === 'homeowner';
-  // Review change: a sample document relinked in Edit becomes one of yours, under a new key (_doc-edits.ts)
-  const [movedTo, setMovedTo] = useState<string>();
-  const key = movedTo ?? docIn.editKey ?? docEditKey(docIn);
-  const added = key.startsWith('doc-') ? loadLinkedDocs(fresh).find((d) => d.id === key) : undefined;
-  const edited = applyDocEdits([{ ...docIn, editKey: key }])[0];
-  const doc: DocView = added
-    ? { id: added.id, title: added.title, tag: added.type, tone: docTypeTone(added.type) as StatusTone, for: linkedLabel(added.links), meta: `${added.size} · ${added.added}`, editKey: added.id }
-    : { ...(edited ?? docIn), tone: (edited ?? docIn).tone as StatusTone };
-  // Review change: a document can be a web link (Add Document's or Edit Document's Add Link)
-  const url = added ? added.url : edited?.url;
-  const openLink = () => url && window.open(url, '_blank', 'noopener');
-  const [file, setFile] = useState<Kept | null>(null);
-  // Review change: Edit (the icon beside Details) opens Edit Document in the pop-up's place, as Read and Share do
-  const [layer, setLayer] = useState<'read' | 'share' | 'delete' | 'edit' | null>(null);
-  // A replaced file is read again
-  const [fileVersion, setFileVersion] = useState(0);
-  const [shared, setShared] = useState<string[]>(() => loadShares()[doc.id] ?? []);
-  const [note, setNote] = useState<string>();
-  const [printing, setPrinting] = useState(false);
-  const printPages = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let live = true;
-    let url: string | undefined;
-    void loadDocFile(key).then((f) => {
-      url = f?.url;
-      if (live) setFile(f);
-    });
-    return () => {
-      live = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [key, fileVersion]);
-  // Another document (Previous / Next) starts fresh: its own shares, no note, the pop-up itself
-  useEffect(() => {
-    setMovedTo(undefined);
-    setShared(loadShares()[docIn.id] ?? []);
-    setNote(undefined);
-    setLayer(null);
-  }, [docIn.id]);
-  // Print: the drawn pages (all of them) or the image or PDF, in the browser's print dialog
-  useEffect(() => {
-    if (!printing) return;
-    const html = printPages.current?.innerHTML ?? '';
-    setPrinting(false);
-    printHtml(doc.title, html);
-    setNote('Opened the print dialog.');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [printing]);
-  const print = () => {
-    if (url) return setNote('This document is a web link. Open it, then print it from that page.');
-    if (!file) {
-      setPrinting(true);
-      return;
-    }
-    if (file.type === 'application/pdf') {
-      printUrl(file.url);
-      setNote('Opened the print dialog.');
-    } else if (file.type.startsWith('image/')) {
-      printHtml(doc.title, `<img src="${file.url}" alt="" style="max-width:100%">`);
-      setNote('Opened the print dialog.');
-    } else setNote('This file type can’t be printed here. Download it, then print it from your computer.');
-  };
-
-  const p = parse(doc);
-  const download = () => {
-    if (url) return setNote('This document is a web link, so there’s no file to download. Open it to save the page.');
-    if (!file) {
-      setNote('This is a sample document, so there’s no file to download. In the app this saves the PDF.');
-      return;
-    }
-    const a = document.createElement('a');
-    a.href = file.url;
-    a.download = file.name;
-    a.click();
-    setNote(`Downloaded ${file.name}`);
-  };
-  const share = (names: string[]) => {
-    shareDocuments([doc], names);
-    setShared(loadShares()[doc.id] ?? []);
-    setLayer(null);
-    setNote(`Shared with ${names.join(', ')}. They get a view-only link.`);
-  };
-
-  // Review change: For links to the appliance when there is one
-  const addedAt = addedInfo(doc, p);
-  // Review change: For, Document Type (the file's format), Pages, Last Modified, Modified By, Shared With
-  const details: [string, ReactNode][] = [
-    [
-      'For',
-      onOpenAppliance ? (
-        <Button variant="link" size="small" className="hc-doc-for" onClick={onOpenAppliance}>
-          {doc.for} <span aria-hidden>→</span>
-        </Button>
-      ) : (
-        doc.for
-      ),
-    ],
-    ['Type', doc.tag],
-    ['Document Type', url ? 'Web link' : fileFormat(file)],
-    url
-      ? [
-          'Link',
-          <a key="link" className="hc-doc-for" href={url} target="_blank" rel="noopener noreferrer">
-            {linkName(url)}
-          </a>,
-        ]
-      : ['Pages', file ? '1' : String(pageCount(doc))],
-    ['Last Modified', addedAt.at],
-    ['Modified By', addedAt.by],
-    ['Shared With', shared.length ? shared.join(', ') : <span className="hc-muted">Only you</span>],
-  ];
-
-  // Read, Share and Delete take the pop-up's place, and closing them comes back to it (as the warranty pop-up's Edit does)
-  if (layer === 'read' && !url) return <Reader doc={doc} file={file} onClose={() => setLayer(null)} />;
-  if (layer === 'share') return <ShareDialog docs={[doc]} onShare={share} onClose={() => setLayer(null)} />;
-  if (layer === 'delete')
-    return (
-      <DeleteDocsDialog
-        docs={[doc]}
-        onDelete={() => {
-          deleteDocuments(fresh, [key]);
-          onClose();
-        }}
-        onCancel={() => setLayer(null)}
-      />
-    );
-  if (layer === 'edit')
-    return (
-      <EditDocumentDialog
-        title={doc.title}
-        type={doc.tag}
-        current={
-          url
-            ? { kind: 'link', url }
-            : { kind: 'file', name: file?.name ?? `${doc.title}.pdf`, meta: file ? 'Current file' : added ? `${added.size} · current file` : 'Sample document · current file' }
-        }
-        links={added ? added.links : null}
-        forLabel={doc.for}
-        onCancel={() => setLayer(null)}
-        onSave={(change) => {
-          // A new file is kept under the document's key, so it shows here and wherever it's listed; a sample document
-          // given other links carries on as one of yours
-          void editDocument(fresh, key, change, added ? undefined : { meta: doc.meta }).then((k) => {
-            if (k !== key) setMovedTo(k);
-            setFileVersion((v) => v + 1);
-          });
-          setLayer(null);
-          setNote('Saved your changes.');
-        }}
-      />
-    );
-
-  // Review change: round Previous and Next arrows on either side of the pop-up, halfway down; past the last document it
-  // starts again at the first (and back from the first goes to the last)
-  const at = siblings ? siblings.findIndex((d) => d.id === doc.id) : -1;
-  const n = siblings?.length ?? 0;
-  const sides =
-    onGo && at >= 0 && n > 1
-      ? { onPrev: () => onGo(siblings![(at - 1 + n) % n]), onNext: () => onGo(siblings![(at + 1) % n]), prevLabel: 'Previous document', nextLabel: 'Next document' }
-      : undefined;
-  return (
-    <>
-      <FormDialog
-        title={doc.title}
-        titleAside={<StatusPill label={doc.tag} tone={doc.tone} />}
-        width="wide"
-        fields={[]}
-        values={{}}
-        countsAsEdit={false}
-        submitLabel="Done"
-        cancelLabel={null}
-        extraAction={{ label: 'Delete', onClick: () => setLayer('delete') }}
-        sides={sides}
-        onSave={onClose}
-        onCancel={onClose}
-      >
-        <div className="hc-doc-dialog">
-          <div className="hc-doc-media">
-            <button type="button" className="hc-doc-preview" onClick={() => (url ? openLink() : setLayer('read'))} aria-label={url ? `Open ${doc.title} (a web link, in a new tab)` : `Read ${doc.title}`}>
-              {url ? (
-                <span className="hc-doc-linkcard">
-                  <Icon name="link" size={36} />
-                  <span className="hc-medium">{linkName(url)}</span>
-                  <span className="hc-small hc-muted">Web link · opens in a new tab</span>
-                </span>
-              ) : file ? (
-                <FilePreview file={file} />
-              ) : (
-                <DocPage doc={doc} page={1} />
-              )}
-              <span className="hc-doc-preview__hint hc-small-semibold">
-                <Icon name={url ? 'link' : 'read'} size={16} /> {url ? 'Open' : 'Read'}
-              </span>
-            </button>
-            {/* Review change: Read, Print, Download and Share as icon buttons under the page, each named in a tip on hover
-                or focus */}
-            <div className="hc-doc-tools" role="toolbar" aria-label="Document actions">
-              {(
-                [
-                  ['read', url ? 'Open the link' : 'Read', () => (url ? openLink() : setLayer('read'))],
-                  ['print', 'Print', print],
-                  ['download', 'Download', download],
-                  ['share', 'Share', () => setLayer('share')],
-                ] as const
-              ).map(([icon, tip, onClick]) => (
-                <span key={icon} className="hc-doc-tool" data-tip={tip}>
-                  <Button variant="secondary" icon={icon} aria-label={tip} onClick={onClick} />
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="hc-doc-side">
-            {note && (
-              <p className="hc-small hc-doc-note" role="status">
-                {note}
-              </p>
-            )}
-            <div className="hc-warranty-form">
-              <section className="hc-warranty-section" aria-labelledby="hc-doc-details">
-                {/* Review change: Details with an edit icon beside it (was Details and Edit tabs): it opens Edit Document,
-                    filled in, like Add Document */}
-                <div className="hc-doc-details-head">
-                  <h3 id="hc-doc-details" className="hc-warranty-section__title hc-small-semibold">
-                    Details
-                  </h3>
-                  <span className="hc-doc-tool" data-tip="Edit">
-                    <Button variant="secondary" size="small" icon="edit" aria-label="Edit document" onClick={() => setLayer('edit')} />
-                  </span>
-                </div>
-                {/* the details one field a line, stacked (no Ask Agent: the floating agent icon is on every page) */}
-                <dl className="hc-warranty-details hc-doc-details">
-                  {details.map(([k, v]) => (
-                    <div key={k} className="hc-warranty-details__row">
-                      <dt className="hc-small hc-muted">{k}</dt>
-                      <dd className="hc-medium">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            </div>
-          </div>
-        </div>
-      </FormDialog>
-      {printing && (
-        <div ref={printPages} hidden>
-          {Array.from({ length: pageCount(doc) }, (_, i) => (
-            <DocPage key={i} doc={doc} page={i + 1} large />
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
 /** Review change: prints HTML (the drawn pages or an image) in a hidden frame, with the app's styles */
-function printHtml(title: string, body: string) {
+export function printHtml(title: string, body: string) {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
@@ -732,7 +442,7 @@ function printHtml(title: string, body: string) {
 }
 
 /** Review change: prints a PDF (a kept file) through a hidden frame */
-function printUrl(url: string) {
+export function printUrl(url: string) {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';

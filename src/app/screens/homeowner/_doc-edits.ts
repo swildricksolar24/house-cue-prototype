@@ -34,6 +34,12 @@ export function applyDocEdits<T extends { id?: string; title: string; tag: strin
   });
 }
 
+/** Whether it's deleted, and its name when you changed it */
+export const docEditOf = (key: string) => {
+  const e = load();
+  return { deleted: e.deleted.includes(key), title: e.changed[key]?.title };
+};
+
 /** Re-renders when a document is changed or deleted (or an added one changes) */
 export function useDocEditsChanged() {
   signal.useChanges();

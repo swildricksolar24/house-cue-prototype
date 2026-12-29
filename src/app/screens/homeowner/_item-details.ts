@@ -180,7 +180,7 @@ export const itemDetails: Record<string, ItemDetails> = {
       h('Door gasket replaced', 'May 5, 2024 · Pinnacle Appliance Repair · $85 · Project'),
       h('Photo check-up: all good', 'Jan 15, 2024 · Check-up'),
     ],
-    warranty: expired('Bosch', 'Manufacturer · ended Apr 2022'),
+    warranty: active('Bosch', 'Extended · ends Feb 2027'),
     documents: [manual('Bosch 300 Series manual', 'From email · Apr 2021'), receipt('Dishwasher receipt', '$749 · Apr 10, 2021')],
     devices: [device('dishwasher-leak')],
   },

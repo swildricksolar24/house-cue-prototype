@@ -14,7 +14,8 @@ import { Embedded } from '../../shells/Embedded';
 import { MobileShell } from '../../shells/MobileShell';
 import { WebShell } from '../../shells/WebShell';
 import AddSystems from './C05-add-systems';
-import DocumentVault, { homeDocCount } from './C24-document-vault';
+import DocumentVault from './C24-document-vault';
+import { useHomeDocs } from './_documents';
 import { homeTab, itemPath, type HomeTab } from './_home-links';
 import { BudgetBody } from './_budget';
 import { homeItemsFor, useItemsChanged } from './_items';
@@ -58,7 +59,8 @@ export function AllPropertiesPage({ kind, body: kindBody }: { kind: AllKind; bod
   // Review change: an appliance is its own page now; an old link to the pop-up here (?item=) goes there
   const openItemId = kind === 'appliances' ? params.get('item') : null;
 
-  const count = kind === 'appliances' ? plural(homeItemsFor(fresh).length, 'appliance') : kind === 'documents' ? plural(homeDocCount(fresh), 'document') : null;
+  const docCount = useHomeDocs().docs.length;
+  const count = kind === 'appliances' ? plural(homeItemsFor(fresh).length, 'appliance') : kind === 'documents' ? plural(docCount, 'document') : null;
   const openProperty = (h: AccountHome) => {
     setHomeId(h.id);
     navigate(quotes ? homeTab('jobs', '&view=quotes') : homeTab(kind as HomeTab));

@@ -367,14 +367,15 @@ const SERVICE_PLANS: TaskLink[] = [
   { kind: 'Service plan', id: 'desert-air', ref: 'SP-1042', title: 'Desert Air · HVAC care', detail: 'Twice a year · $15/mo', to: plans() },
   { kind: 'Service plan', id: 'glasswing', ref: 'SP-1043', title: 'Glasswing Pools · Monthly', detail: 'Paused · $95/mo', to: plans() },
 ];
+/** Each opens itself in Documents (_documents.ts knows them by these ids) */
 const DOCUMENTS: TaskLink[] = [
-  { kind: 'Document', type: 'Warranty', id: 'wh-warranty', title: 'Rheem water heater warranty', detail: 'Water Heater · ends Jun 2026', to: homeTab('documents') },
-  { kind: 'Document', type: 'Manual', id: 'manual', title: 'Trane XR14 owner’s manual', detail: 'AC / Heat Pump', to: homeTab('documents') },
-  { kind: 'Document', type: 'Policy', id: 'insurance', title: 'Home insurance policy', detail: 'Ends Jan 15, 2027', to: homeTab('documents') },
-  { kind: 'Document', type: 'Warranty', id: 'dishwasher-warranty', title: 'Bosch dishwasher warranty', detail: 'Dishwasher · ends Feb 2027', to: homeTab('documents') },
-  { kind: 'Document', type: 'Invoice', id: 'ac-invoice', title: 'AC tune-up invoice', detail: 'Zephyrline HVAC · Mar 12, 2025', to: homeTab('documents') },
-  { kind: 'Document', type: 'Report', id: 'inspection', title: 'Home inspection report', detail: 'Mar 2023', to: homeTab('documents') },
-].map((d): TaskLink => ({ ...d, kind: 'Document', ref: refNumber('D', d.id) }));
+  { kind: 'Document', type: 'Warranty', id: 'wh-warranty', title: 'Rheem water heater warranty', detail: 'Water Heater · ended Jun 2026', to: '' },
+  { kind: 'Document', type: 'Manual', id: 'manual', title: 'Trane XR14 owner’s manual', detail: 'AC / Heat Pump', to: '' },
+  { kind: 'Document', type: 'Policy', id: 'insurance', title: 'Home insurance policy', detail: 'Ends Jan 15, 2027', to: '' },
+  { kind: 'Document', type: 'Warranty', id: 'dishwasher-warranty', title: 'Bosch dishwasher warranty', detail: 'Dishwasher · ends Feb 2027', to: '' },
+  { kind: 'Document', type: 'Invoice', id: 'ac-invoice', title: 'AC tune-up invoice', detail: 'Zephyrline HVAC · Mar 12, 2025', to: '' },
+  { kind: 'Document', type: 'Report', id: 'inspection', title: 'Home inspection report', detail: 'Mar 2023', to: '' },
+].map((d): TaskLink => ({ ...d, kind: 'Document', ref: refNumber('D', d.id), to: homeTab('documents', `&open=${d.id}`) }));
 const BUDGET_ITEMS: TaskLink[] = [
   { kind: 'Budget item', type: 'Rebate', id: 'srp-rebate', title: 'SRP AC rebate', detail: '$400 · needs the AHRI certificate', to: homeTab('budget', '&open=est:ac') },
   { kind: 'Budget item', type: 'Rebate', id: 'rheem-rebate', title: 'Rheem water heater rebate', detail: '$150 · needs proof of purchase', to: homeTab('budget', '&open=est:water-heater') },

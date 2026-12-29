@@ -124,14 +124,14 @@ export const TENANT_JOB_DETAILS: Record<string, TenantJobDetails> = {
     room: 'Kitchen · disposal',
     category: 'Appliances',
     attachments: '1 video',
-    reported: 'Nov 19',
+    reported: 'Nov 17',
     bids: [
       { pro: 'Saguaro Appliance Repair', status: 'chosen', opening: 'On site now' },
       { pro: 'Roadrunner Rooter', status: 'not-chosen' },
     ],
   },
   'ra-outlet': { description: 'Hallway outlet is loose in the wall and the plug falls out', room: 'Hallway · outlet', category: 'Electrical', attachments: 'None yet · your landlord asked for a photo', reported: 'Yesterday' },
-  'ra-closet-door': { description: 'Bedroom closet door came off its track', room: 'Bedroom · closet', category: 'Handyman', attachments: '1 photo', reported: 'Nov 20' },
+  'ra-closet-door': { description: 'Bedroom closet door came off its track', room: 'Bedroom · closet', category: 'Handyman', attachments: '1 photo', reported: 'Nov 16' },
   'ra-patio-door': {
     description: 'Patio sliding door sticks and is hard to open',
     room: 'Living room · patio door',

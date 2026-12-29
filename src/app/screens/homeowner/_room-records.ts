@@ -1,15 +1,12 @@
-import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
 import type { HomeItem } from '../../data/sample';
 import { getOwnerJobs, type OwnerJob } from '../../prototype/ownerJobs';
 import { itemDetails } from './_item-details';
-import { isAddedItem, loadItemExtras } from './_items';
+import { isAddedItem } from './_items';
 import { savedItemTasks } from './_saved-tasks';
 import { roomMaterialTasks } from './_material-tasks';
 import type { TaskIconKind } from './_task-icon';
 import type { HistoryKind } from './_item-details';
 import { roomNames, type Room } from './_rooms';
-import { asDocRow, docsLinkedToRoom, linkedLabel } from './_linked-docs';
-import { applyDocEdits } from './_doc-edits';
 
 /**
  * Review change: what a room's page (C64) lists besides its materials: the documents and jobs of the room, gathered
@@ -17,38 +14,6 @@ import { applyDocEdits } from './_doc-edits';
  * item's page) and from the room itself (documents added on the room's Documents tab, jobs asked for in this room or
  * linked to it).
  */
-
-/** A document on the room's Documents tab; `itemId` when it belongs to one of the room's appliances (it opens that item) */
-export type RoomDocRow = { key: string; title: string; meta: string; tag: string; tone: TaskRowTagTone; for: string; itemId?: string; /** A document added with Add Document: its id (its kept file) */ id?: string; /** Review change: what changes and deletions know it by (_doc-edits.ts) */ editKey?: string };
-
-export const docTone = (type: string): TaskRowTagTone =>
-  ['Receipt', 'Warranty'].includes(type) ? 'success' : type === 'Inspection' ? 'warning' : 'info';
-
-export function roomDocs(room: Room, items: HomeItem[], fresh: boolean): RoomDocRow[] {
-  const own = (room.docs ?? []).map<RoomDocRow>((d, n) => ({ key: `room-${n}-${d.title}`, ...d }));
-  const ofItems = items.flatMap((i) =>
-    [...(loadItemExtras(fresh, i.id).docs ?? []), ...(itemDetails[i.id]?.documents ?? [])].map<RoomDocRow>((d, n) => ({
-      key: `${i.id}-${n}-${d.title}`,
-      title: d.title,
-      meta: d.meta,
-      tag: d.tag,
-      tone: d.tone,
-      for: i.name,
-      itemId: i.id,
-    })),
-  );
-  // Review change: and the documents linked to the room, one of its appliances or one of its jobs with Add Document's
-  // Link To (_linked-docs.ts), newest first; one linked to an appliance here opens that appliance
-  const ids = items.map((i) => i.id);
-  const linked = docsLinkedToRoom(fresh, room, items).map<RoomDocRow>((d) => ({
-    key: `linked-${d.id}`,
-    ...asDocRow(d),
-    for: linkedLabel(d.links),
-    itemId: d.links.map((l) => (l.kind === 'item' ? l.id : l.itemId)).find((id) => !!id && ids.includes(id)),
-  }));
-  // Review change: less the deleted documents, with the changed ones renamed or retyped (_doc-edits.ts)
-  return applyDocEdits([...linked, ...own, ...ofItems]).map((d) => ({ ...d, tone: d.tone as TaskRowTagTone }));
-}
 
 /**
  * A job on the room's Jobs tab: an open one (asked for on New job, in this room or for one of its appliances: it opens

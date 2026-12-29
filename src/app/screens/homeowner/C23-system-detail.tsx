@@ -16,7 +16,7 @@ import { Select } from '../../../components/Select/Select';
 import { homeItems, itemRooms } from '../../data/sample';
 import { ITEM_TYPES } from './_appliance-options';
 import { brandAndModel, sampleWarrantyOf, warrantyLine as warrantyLineOf, yearsOld } from './_item-facts';
-import { accountState, itemDetails, type HistoryKind, type ItemHistory, type ItemRow as DocRow } from './_item-details';
+import { accountState, itemDetails, type HistoryKind, type ItemHistory } from './_item-details';
 import { TaskIcon } from './_task-icon';
 import { useFlow } from '../../prototype/flow';
 import { useNewUser } from '../../prototype/newUser';
@@ -25,13 +25,11 @@ import { PhotoDrop } from './_photo-drop';
 import { AddDocumentDialog } from './_c24-add-document';
 import { AddWarrantyDialog, WarrantyDetailsDialog } from './_add-warranty-dialog';
 import { warrantyActive, warrantyEnds, warrantySummary, type Warranty } from './_warranties';
-import { asDocRow, docsLinkedToItem, useLinkedDocsChanged } from './_linked-docs';
+import { docsOfItem, useHomeDocs } from './_documents';
 import { findItem, homeItemsFor, isAddedItem, listOrder, loadItemExtras, saveItemExtras } from './_items';
 import { planTaskId, savedItemTasks } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
-import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
-import { applyDocEdits, useDocEditsChanged } from './_doc-edits';
-import { DocumentsTable } from './_documents-table';
+import { DocumentsList } from './_documents-table';
 import { useOwnerJobs } from '../../prototype/ownerJobs';
 import { shortIso } from './_owner-jobs';
 import { savedJobNow } from './_project-data';
@@ -203,9 +201,9 @@ function ItemPage(_: ScreenProps) {
     onValueChange: (v: string) => setFacts((f) => ({ ...f, [key]: v })),
     onBlur: () => commit(facts),
   });
-  const addedDocs: DocRow[] = extras.docs ?? [];
   const [addingDoc, setAddingDoc] = useState(false);
-  const [docView, setDocView] = useState<DocView | null>(null);
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
+  const [docSaid, setDocSaid] = useState<string>();
   const savePhoto = (photo: string | null) => saveItemExtras(fresh, item.id, { photo: photo ?? undefined });
   const typeOptions = [...new Set([...ITEM_TYPES, homeItems.find((i) => i.id === item.id)?.name ?? '', typeName])]
     .filter(Boolean)
@@ -411,44 +409,25 @@ function ItemPage(_: ScreenProps) {
     : emptyWith('No warranty added for this item.', addWarranty);
 
   // Documents: the document (where it's from and its date under it), its type
-  // Review change: "Add a document" under the list (or under "No documents…") opens the Documents page's Add a document
-  // dialog with Linked to set to this item; what's added goes at the top and is kept for the tab (item extras)
-  // Review change: plus the documents linked to this item (or one of its jobs) with Add Document's Link To, newest first
-  useLinkedDocsChanged();
-  // Review change: less the deleted documents, with the changed ones renamed or retyped (_doc-edits.ts)
-  useDocEditsChanged();
-  const docs = applyDocEdits([...docsLinkedToItem(fresh, item.id).map(asDocRow), ...addedDocs, ...(details?.documents ?? [])]);
-  const docViewOf = (d: (typeof docs)[number]): DocView => ({ id: 'id' in d && typeof d.id === 'string' ? d.id : `${item.id}-${d.title}`, title: d.title, tag: d.tag, tone: d.tone as StatusTone, for: typeName, meta: d.meta, editKey: d.editKey });
-  const docViews = docs.map(docViewOf);
-  // Review change: the pop-up's Previous and Next go through this appliance's documents in the order the table shows them
-  const [docOrder, setDocOrder] = useState<string[]>([]);
-  const docSiblings = docOrder.length ? docOrder.flatMap((id) => docViews.filter((v) => v.id === id)) : docViews;
-  // Review change: multi-select with bulk Download and Share, as on Documents
-  const docBulk = useDocBulk();
-  // Review change: the shared documents table (Document, Type, For, Details), as on Documents and a room's Documents
-  // (was the pop-up's own table: Document, Type); a row opens the document pop-up over this one
+  // Review change (Documents is one list): the appliance's documents, read from the home's one list (_documents.ts): its
+  // own, and its projects'. A row opens the document's flyout, the same as on Documents
+  const homeDocs = useHomeDocs();
+  const docs = docsOfItem(homeDocs.docs, item.id);
   const addDocument = addButton('Add Document', () => setAddingDoc(true));
   const docsBody = docs.length ? (
-    <>
-      {docBulk.note}
-      <DocumentsTable
-        id="item-documents"
-        mobile={device === 'mobile'}
-        rows={docViews.map((v) => ({ id: v.id, title: v.title, tag: v.tag, tone: v.tone, for: v.for, details: v.meta, meta: v.meta }))}
-        onOpen={(r) => setDocView(docViews.find((v) => v.id === r.id) ?? null)}
-        onShownChange={(rs) => setDocOrder(rs.map((r) => r.id))}
-        bulkActions={(picked, clear) => docBulk.actions(picked.flatMap((r) => docViews.filter((v) => v.id === r.id)), clear)}
-        actions={addDocument}
-      />
-    </>
+    <DocumentsList id="item-documents" here={`Appliance:${item.id}`} home={homeDocs} rows={docs} actions={addDocument} open={openDoc} onOpen={(id) => (setDocSaid(undefined), setOpenDoc(id))} said={docSaid} />
   ) : (
     emptyWith('No documents for this item yet.', addDocument)
   );
   const docDialog = addingDoc && (
     <AddDocumentDialog
-      links={[{ kind: 'item', id: item.id, label: item.name }]}
+      start={{ links: [{ kind: 'item', id: item.id, label: item.name }] }}
       onCancel={() => setAddingDoc(false)}
-      onAdd={() => setAddingDoc(false)}
+      onAdd={(id, title) => {
+        setAddingDoc(false);
+        setDocSaid(`${title} is in this appliance’s documents.`);
+        setOpenDoc(id);
+      }}
     />
   );
   const warrantyPopup = viewing ? (
@@ -796,8 +775,6 @@ function ItemPage(_: ScreenProps) {
       {warrantyPopup}
       {confirmPopup}
       {recordPopup}
-      {docView && <DocumentDialog doc={docView} siblings={docSiblings} onGo={setDocView} onClose={() => setDocView(null)} />}
-      {docBulk.dialog}
     </>
   );
 

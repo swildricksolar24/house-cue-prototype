@@ -7,14 +7,13 @@ import { getPeople, usePeopleChanged } from '../../prototype/propertyPeople';
 import { rentalProjectCount, tenantsOf, useRentalsChanged } from '../../prototype/rentals';
 import { homeownerPaths } from '../../shells/navPaths';
 import { useUnseen } from '../../shells/navNews';
-import { homeDocCount } from './C24-document-vault';
+import { useHomeDocs } from './_documents';
 import { homeTab, propertiesPath } from './_home-links';
 import { PropertySwitcher } from './_property-switcher';
 import { homeItemsFor, useItemsChanged } from './_items';
 import { loadRooms } from './_rooms';
 import { useSuggestionsWaiting } from './_task-suggestions';
 import { useTasks } from './_tasks';
-import { useDocEditsChanged } from './_doc-edits';
 import { useProjectCount } from './_tenant-jobs-list';
 import { useQuoteRows } from './_quotes';
 
@@ -33,8 +32,7 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
   const fresh = useNewUser() === 'homeowner';
   const { home, homes, recordsHomeId, inactive } = useCurrentHome();
   useItemsChanged();
-  // Review change: the Documents count follows changes and deletions (_doc-edits.ts)
-  useDocEditsChanged();
+  const docCount = useHomeDocs().docs.length;
   usePeopleChanged();
   useRentalsChanged();
   const hasRecords = home.id === recordsHomeId;
@@ -88,7 +86,7 @@ export function usePropertyMenu({ active }: { active?: PropertyMenuKey }) {
           { ...page('quotes', 'Quotes', 'quote', hasRecords ? quoteCount || undefined : undefined), to: homeTab('jobs', '&view=quotes') },
           page('jobs', 'Projects', 'tasks', (hasRecords ? projectCount : 0) + rentalProjectCount(fresh, home.id) || undefined),
           page('budget', 'Budget', 'dollar-sign'),
-          page('documents', 'Documents', 'document', hasRecords ? homeDocCount(fresh) : undefined),
+          page('documents', 'Documents', 'document', hasRecords ? docCount : undefined),
           ...(hasRecords && !off ? [{ ...page('suggestions', 'Suggestions', 'agent', waiting), countLabel: `${waiting} waiting` }] : []),
           { ...page('people', 'People', 'users', peopleCount), countLabel: `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` },
           page('settings', 'Property Settings', 'settings'),

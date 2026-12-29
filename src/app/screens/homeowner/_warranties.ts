@@ -73,10 +73,10 @@ export function fromSampleWarranty(row: { title: string; meta: string }, docs: s
   const m = /(\w{3}) (\d{4})$/.exec(when);
   const mi = m ? MONTHS.indexOf(m[1]) : -1;
   const last = mi >= 0 ? new Date(Number(m![2]), mi + 1, 0) : null;
-  const part = !['Manufacturer', 'Workmanship', 'In-home service'].includes(kind);
+  const part = !['Manufacturer', 'Extended', 'Workmanship', 'In-home service'].includes(kind);
   return {
     id: 'sample',
-    type: kind === 'Workmanship' ? 'Installer' : kind === 'In-home service' ? kind : 'Manufacturer – Standard',
+    type: kind === 'Workmanship' ? 'Installer' : kind === 'In-home service' ? kind : kind === 'Extended' ? 'Manufacturer – Extended' : 'Manufacturer – Standard',
     provider: row.title,
     start: '',
     length: /lifetime/i.test(when) ? 'Lifetime' : '',

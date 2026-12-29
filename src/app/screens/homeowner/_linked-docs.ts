@@ -1,10 +1,8 @@
-import type { HomeItem } from '../../data/sample';
 import { getOwnerJobs } from '../../prototype/ownerJobs';
 import { createSignal, loadJson, saveJson } from '../../prototype/store';
 import { itemDetails } from './_item-details';
 import { homeItemsFor } from './_items';
-import type { TaskRowTagTone } from '../../../components/TaskRow/TaskRow';
-import { loadRooms, roomNames, type Room } from './_rooms';
+import { loadRooms } from './_rooms';
 
 /**
  * Review change: a document added with Add Document can be linked to any number of the property's rooms, appliances and
@@ -50,7 +48,10 @@ export const linkKey = (l: Pick<LinkTarget, 'kind' | 'id'>) => `${l.kind}:${l.id
 export const loadLinkedDocs = (fresh: boolean): LinkedDoc[] => loadJson<LinkedDoc[]>('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, []);
 
 export function addLinkedDoc(fresh: boolean, doc: Omit<LinkedDoc, 'id' | 'added'>, added = 'added today'): LinkedDoc {
-  const saved: LinkedDoc = { ...doc, id: `doc-${Date.now().toString(36)}`, added };
+  // Several added at once (email import) each get their own id
+  let at = Date.now();
+  while (loadLinkedDocs(fresh).some((d) => d.id === `doc-${at.toString(36)}`)) at += 1;
+  const saved: LinkedDoc = { ...doc, id: `doc-${at.toString(36)}`, added };
   saveJson('session', fresh ? NEW_LINKED_DOCS_KEY : DEMO_LINKED_DOCS_KEY, [saved, ...loadLinkedDocs(fresh)]);
   signal.emit();
   return saved;
@@ -94,22 +95,3 @@ export function linkGroups(fresh: boolean): LinkGroup[] {
     { group: 'Projects', options: [...open, ...past] },
   ];
 }
-
-/** The type pill's colour (as _room-records docTone; kept here so the two files don't import each other) */
-const docTone = (type: string): TaskRowTagTone =>
-  ['Receipt', 'Warranty'].includes(type) ? 'success' : type === 'Inspection' ? 'warning' : 'info';
-
-/** As a document row of an item or room table */
-export const asDocRow = (d: LinkedDoc) => ({ id: d.id, title: d.title, meta: `${d.size} · ${d.added}`, tag: d.type, tone: docTone(d.type) });
-
-/** The documents linked to a room, to one of its appliances, or to a job in it or on one of its appliances */
-export function docsLinkedToRoom(fresh: boolean, room: Room, items: HomeItem[]): LinkedDoc[] {
-  const ids = items.map((i) => i.id);
-  return loadLinkedDocs(fresh).filter((d) =>
-    d.links.some((l) => (l.kind === 'room' ? l.id === room.id : l.kind === 'item' ? ids.includes(l.id) : (!!l.room && roomNames(room).includes(l.room)) || (!!l.itemId && ids.includes(l.itemId)))),
-  );
-}
-
-/** The documents linked to an appliance or to one of its jobs */
-export const docsLinkedToItem = (fresh: boolean, itemId: string): LinkedDoc[] =>
-  loadLinkedDocs(fresh).filter((d) => d.links.some((l) => (l.kind === 'item' ? l.id === itemId : l.kind === 'job' && l.itemId === itemId)));

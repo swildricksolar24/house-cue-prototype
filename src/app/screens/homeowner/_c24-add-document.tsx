@@ -1,52 +1,30 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '../../../components/Button/Button';
+import { Icon } from '../../../components/Icon/Icon';
+import { saveDocFile } from '../../prototype/docFiles';
 import { useNewUser } from '../../prototype/newUser';
+import { FormDialog, type FormDialogField } from '../../shells/EditDialog';
+import type { DocChange } from './_doc-edits';
+import { addHomeDoc, DEMO_FILE, DOC_TYPES, itemIn, PERMIT_STATUSES, placeLinks, readFile, useHomeProjects, type Facts, type HomeDoc } from './_documents';
+import { homeItemsFor } from './_items';
 import { LinkPicker } from './_link-picker';
-import { addLinkedDoc, linkGroups, linkedLabel, type LinkGroup, type LinkedDoc, type LinkTarget } from './_linked-docs';
+import { linkGroups, linkKey, type LinkGroup, type LinkTarget } from './_linked-docs';
 import { AttachmentsEditor, linkName } from './_task-attachments';
 import type { TaskAttachment } from './_tasks';
-import type { DocChange } from './_doc-edits';
-import { FormDialog } from '../../shells/EditDialog';
 import './C24-document-vault.css';
-import { saveDocFile } from '../../prototype/docFiles';
 
 /**
- * Review change: "Add a document" dialog for C24 Documents (Upload, the side drop zone and "Add a document" used to
- * jump to the next onboarding step, C46). Review change: the document is a file or a web link, through the same File or
- * Link field as a task's attachments (Add File or Add Link, or drop a file on it; then Replace and Remove), then Name
- * (from the file's name), Type (guessed from it) and Link To. The file is kept in this browser (prototype/docFiles.ts).
- * Not a screen: the registry only picks up files named <CODE>-<slug>.tsx.
+ * Review change: Add Document and Edit Document, one form: a file or a web link (Add File or Add Link, or drop a file on
+ * it; then Replace and Remove), then what it is, what it's linked to and what it says. Review change (Documents is one
+ * list): your agent reads the file and fills in what it finds, each marked "Read from the file"; you check it once,
+ * here. The file is kept in this browser (prototype/docFiles.ts). Not a screen.
  */
 
-export const DOC_TYPES = ['Receipt', 'Warranty', 'Manual', 'Invoice', 'Inspection', 'Permit', 'Insurance', 'Other'];
-// Review change: Link To was one drop-down (Whole home, a system or a device); it's now a multi-select of the property's
-// rooms, appliances and jobs (_link-picker.tsx), and the document is kept with its links (_linked-docs.ts). Type's
-// Other asks what it is (FormDialog's Other field), and that's saved as the type.
-
-export type NewDocument = { title: string; type: string; linked: string; links: LinkTarget[]; fileName: string; size: string; saved: LinkedDoc };
-
-const sizeLabel = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
-/** "dishwasher-receipt_2026.pdf" → "Dishwasher receipt 2026" */
-const nameFromFile = (file: string) => {
-  const base = file.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return base ? base.charAt(0).toUpperCase() + base.slice(1) : '';
-};
-
-/** Guess the type from words in the file name */
-const typeFromFile = (file: string) => {
-  const f = file.toLowerCase();
-  return DOC_TYPES.find((t) => t !== 'Other' && f.includes(t.toLowerCase())) ?? '';
-};
-
+const sizeLabel = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const MAX_BYTES = 25 * 1024 * 1024;
-
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.heic,.doc,.docx,.xls,.xlsx,.txt';
 
-/**
- * Review change: the document's file or link, one at a time (AttachmentsEditor single): keeps the picked File objects
- * (to store the file), turns away a file over 25 MB, and says when nothing's been added
- */
+/** One file or link at a time: keeps the picked File, turns away one over 25 MB, and says when nothing's been added */
 function useFileOrLink(start: TaskAttachment[], startFiles: [string, File][] = []) {
   const [value, setValue] = useState<TaskAttachment[]>(start);
   const files = useRef(new Map<string, File>(startFiles));
@@ -81,131 +59,207 @@ function useFileOrLink(start: TaskAttachment[], startFiles: [string, File][] = [
   return { item: value[0] as TaskAttachment | undefined, fileOf: (a?: TaskAttachment) => (a ? files.current.get(a.id) : undefined), field, check };
 }
 
+/* ---------------- What it says ---------------- */
+
+const MONEY = ['Receipt', 'Invoice', 'Insurance', 'Quote', 'Change Order'];
+const ENDS = ['Warranty', 'Insurance'];
+const NUMBERED = ['Insurance', 'Warranty', 'Permit', 'Invoice'];
+const COUNTS = { '': 'Not Sure Yet', Improvement: 'An Improvement', Repair: 'A Repair or Upkeep' } as const;
+type Values = Record<string, string>;
+const is = (types: string[]) => (v: Values) => types.includes(v.type);
+
+/** `read`: what your agent found in the file, marked as such */
+function detailFields(types: string[], links: FormDialogField, read: string[] = []): FormDialogField[] {
+  const mark = (key: string) => (read.includes(key) ? { helper: 'Read from the file' } : {});
+  return [
+    { key: 'title', label: 'Name', section: 'what', field: { kind: 'text', placeholder: 'e.g. Dishwasher receipt' }, ...mark('title') },
+    { key: 'type', label: 'Type', section: 'what', field: { kind: 'select', options: types }, ...mark('type') },
+    links,
+    { key: 'from', label: 'From', section: 'says', optional: true, field: { kind: 'text', placeholder: 'Who it’s from' }, ...mark('from') },
+    { key: 'date', label: 'Date', section: 'says', optional: true, field: { kind: 'date' }, ...mark('date') },
+    { key: 'amount', label: 'Amount', section: 'says', optional: true, showIf: is(MONEY), field: { kind: 'text', placeholder: '$0' }, validate: (v) => (Number(v.replace(/[$,]/g, '')) >= 0 ? undefined : 'Enter an amount, like $1,240.'), ...mark('amount') },
+    { key: 'ends', label: 'Ends', section: 'says', optional: true, showIf: is(ENDS), field: { kind: 'date' }, ...mark('ends') },
+    { key: 'number', label: 'Number', section: 'says', optional: true, showIf: is(NUMBERED), field: { kind: 'text', placeholder: 'Policy, permit or invoice number' }, ...mark('number') },
+    { key: 'status', label: 'Permit Status', section: 'says', optional: true, showIf: is(['Permit']), field: { kind: 'select', options: PERMIT_STATUSES } },
+    { key: 'counts', label: 'For Tax Time, It’s', section: 'says', optional: true, showIf: is(['Receipt', 'Invoice']), field: { kind: 'select', options: Object.values(COUNTS) } },
+  ];
+}
+/** A month or a year fills the date picker as its first day, and stays a month unless you change it */
+const fullDay = (d = '') => (d.length === 4 ? `${d}-01-01` : d.length === 7 ? `${d}-01` : d);
+const valuesOf = (title: string, type: string, f: Facts): Values => ({
+  title,
+  type,
+  from: f.from ?? '',
+  date: fullDay(f.date),
+  amount: f.amount ? `$${f.amount.toLocaleString('en-US')}` : '',
+  ends: fullDay(f.ends),
+  number: f.number ?? '',
+  status: f.status ?? '',
+  counts: COUNTS[f.counts ?? ''],
+});
+function factsOf(v: Values, was: Facts) {
+  const day = (now: string, before?: string) => (now && now === fullDay(before) ? before! : now || null);
+  const amount = Number((v.amount ?? '').replace(/[$,]/g, ''));
+  return {
+    from: v.from || null,
+    date: day(v.date, was.date),
+    amount: amount > 0 ? amount : null,
+    ends: day(v.ends, was.ends),
+    number: v.number || null,
+    status: v.status || null,
+    counts: v.counts === COUNTS.Improvement ? ('Improvement' as const) : v.counts === COUNTS.Repair ? ('Repair' as const) : null,
+  };
+}
+const clean = (f: ReturnType<typeof factsOf>) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== null)) as Facts;
+
+const SECTIONS = [
+  { id: 'what', title: 'What It Is' },
+  { id: 'says', title: 'What It Says' },
+];
+
+/** Rooms, appliances, and the projects as they're listed on Projects */
+function useLinkChoices(fresh: boolean) {
+  const projects = useHomeProjects();
+  const items = homeItemsFor(fresh);
+  const [groups] = useState<LinkGroup[]>(() => [
+    ...linkGroups(fresh).filter((g) => g.group !== 'Projects'),
+    { group: 'Projects', options: projects.map((p) => ({ kind: 'job', id: p.id, label: p.title, sub: [p.ref, p.pro?.name].filter(Boolean).join(' · '), itemId: itemIn(p.title, items)?.id })) },
+  ]);
+  return { groups, items, projects };
+}
+const linksField = (groups: LinkGroup[], links: LinkTarget[], setLinks: (l: LinkTarget[]) => void): FormDialogField => ({
+  key: 'links',
+  label: 'Link To',
+  section: 'what',
+  optional: true,
+  field: { kind: 'custom', render: () => <LinkPicker groups={groups} value={links} onChange={setLinks} /> },
+});
+
+export type DocStart = { title?: string; type?: string; facts?: Facts; links?: LinkTarget[] };
+
 export function AddDocumentDialog({
+  heading = 'Add Document',
   initialFile,
-  links: startLinks = [],
+  start,
+  onEmail,
   onAdd,
   onCancel,
 }: {
-  /** A file already dropped on the page's drop zone */
+  /** Bring them in from email instead (the phone, where the list has no room for the button) */
+  onEmail?: () => void;
+  /** "Add Permit" */
+  heading?: string;
+  /** A file already dropped on the page */
   initialFile?: File | null;
-  /** Review change: Link To filled in (a room's page links its documents to that room, an item's page to that item) */
-  links?: LinkTarget[];
-  onAdd: (doc: NewDocument) => void;
+  /** Filled in before there's a file: a missing receipt's name, the room it's added from */
+  start?: DocStart;
+  /** Its id and name, once it's kept */
+  onAdd: (id: string, title: string) => void;
   onCancel: () => void;
 }) {
   const fresh = useNewUser() === 'homeowner';
-  const [groups] = useState(() => linkGroups(fresh));
-  const [links, setLinks] = useState<LinkTarget[]>(startLinks);
-  const doc = useFileOrLink(
-    initialFile ? [{ id: 'att-dropped', kind: 'file', name: initialFile.name, size: initialFile.size }] : [],
-    initialFile ? [['att-dropped', initialFile]] : [],
-  );
+  const { groups, items, projects } = useLinkChoices(fresh);
+  const [links, setLinks] = useState<LinkTarget[]>(start?.links ?? []);
+  const doc = useFileOrLink(initialFile ? [{ id: 'att-dropped', kind: 'file', name: initialFile.name, size: initialFile.size }] : [], initialFile ? [['att-dropped', initialFile]] : []);
   const it = doc.item;
+  const read = it && it.kind !== 'link' ? readFile(it.name, items, projects) : undefined;
+  // What it's for, when the file says and you haven't
+  const readLinks = read?.links;
+  useEffect(() => {
+    if (readLinks?.length && !links.length) setLinks(readLinks);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [it?.id]);
+  const facts: Facts = { ...start?.facts, ...read?.facts };
+  const found = read ? ['title', ...(read.type ? ['type'] : []), ...Object.keys(read.facts)].filter((k) => !(k === 'title' && start?.title) && !(k === 'type' && start?.type)) : [];
+  const more = found.filter((k) => k !== 'title').length;
   return (
     <FormDialog
-      // Re-fill Name and Type when a different file or link is added
+      // Filled in again when a different file or link is added
       key={it?.id ?? 'none'}
-      title="Add Document"
-      description="Receipts, warranties, manuals and more: a file, or a web link. Link it to rooms, appliances or projects so it’s easy to find later."
-      fields={[
-        { key: 'title', label: 'Name', field: { kind: 'text', placeholder: 'e.g. Dishwasher receipt' } },
-        { key: 'type', label: 'Type', field: { kind: 'select', options: DOC_TYPES } },
-      ]}
-      values={{ title: it ? (it.kind === 'link' ? '' : nameFromFile(it.name)) : '', type: it ? typeFromFile(it.kind === 'link' ? (it.url ?? '') : it.name) : '' }}
-      after={<LinkPicker groups={groups} value={links} onChange={setLinks} />}
-      submitLabel="Add Document"
+      title={heading}
+      description={it ? undefined : 'A file, a photo or a web link. Your agent reads a file and fills in what it finds.'}
+      width="wide"
+      sections={SECTIONS}
+      fields={detailFields(DOC_TYPES, linksField(groups, links, setLinks), found)}
+      values={valuesOf(start?.title ?? read?.title ?? '', start?.type ?? read?.type ?? '', facts)}
+      submitLabel={heading}
       beforeSave={doc.check}
       onSave={(v) => {
         if (!it) return;
         const file = doc.fileOf(it);
-        const link = it.kind === 'link' ? it.url : undefined;
-        const size = link ? 'Web link' : file ? sizeLabel(file.size) : '';
-        const saved = addLinkedDoc(fresh, { title: v.title, type: v.type, size, links, ...(link ? { url: link } : {}) });
-        // Review change: the file itself is kept too, for the document pop-up (_document-dialog.tsx)
-        if (file) void saveDocFile(saved.id, file);
-        onAdd({ title: v.title, type: v.type, linked: linkedLabel(links), links, fileName: link ?? it.name, size, saved });
+        const url = it.kind === 'link' ? it.url : undefined;
+        const id = addHomeDoc(fresh, { title: v.title, type: v.type, size: url ? 'Web link' : file ? sizeLabel(file.size) : '', url, links, facts: { ...start?.facts, ...clean(factsOf(v, facts)) } });
+        // The file itself is kept too, to read and download (the helper menu's sample isn't a real one)
+        if (file && file.name !== DEMO_FILE) void saveDocFile(id, file);
+        onAdd(id, v.title);
       }}
       onCancel={onCancel}
     >
       {doc.field}
+      {onEmail && !it && (
+        <Button variant="secondary" size="small" leadingIcon="email" className="hc-doc-email" onClick={onEmail}>
+          Import from Email
+        </Button>
+      )}
+      {read && (
+        <p className="hc-medium hc-doc-read" role="status">
+          <Icon name="agent" size={20} />
+          <span>{more ? 'Your agent read the file and filled this in. Check it once before you add it.' : 'Your agent could only read the name. Add what you know.'}</span>
+        </p>
+      )}
     </FormDialog>
   );
 }
 
-/** A sample document's links, from what it's for ("Water Heater", a room's name; Whole Home: none) */
-const linksFor = (groups: LinkGroup[], forLabel: string): LinkTarget[] =>
-  forLabel
-    .split(',')
-    .map((l) => l.trim().toLowerCase())
-    .flatMap((l) => groups.flatMap((g) => g.options).filter((o) => o.kind !== 'job' && o.label.toLowerCase() === l).slice(0, 1))
-    .map(({ kind, id, label, itemId, room }) => ({ kind, id, label, itemId, room }));
-
-/**
- * Review change: Edit Document, from the edit icon beside Details in the document pop-up (_document-dialog.tsx): laid
- * out like Add Document and filled in: the file or link (Replace, Remove, Add File, Add Link, or drop a file), Name, Type
- * and Link To, for every document (a sample document given other links becomes one of yours, _doc-edits.ts). Save
- * Changes keeps them for every page that lists it.
- */
+/** Edit Document: the same form, filled in. Save Changes keeps it for every page that lists it */
 export function EditDocumentDialog({
-  title,
-  type,
+  doc,
   current,
-  links: startLinks,
-  forLabel,
   onSave,
   onCancel,
 }: {
-  title: string;
-  type: string;
+  doc: HomeDoc;
   /** The file or link it has now (a sample's file stands in as "<name>.pdf") */
   current: { kind: 'file'; name: string; meta: string } | { kind: 'link'; url: string };
-  /** Its links, for a document you added; null for a sample document (worked out from forLabel) */
-  links: LinkTarget[] | null;
-  forLabel: string;
-  onSave: (change: DocChange) => void;
+  onSave: (change: DocChange & { facts: ReturnType<typeof factsOf> }) => void;
   onCancel: () => void;
 }) {
   const fresh = useNewUser() === 'homeowner';
-  const [groups] = useState(() => linkGroups(fresh));
-  const [initialLinks] = useState(() => startLinks ?? linksFor(groups, forLabel));
-  const [links, setLinks] = useState<LinkTarget[]>(initialLinks);
-  const doc = useFileOrLink([
-    current.kind === 'link'
-      ? { id: 'current', kind: 'link', name: linkName(current.url), url: current.url }
-      : { id: 'current', kind: 'file', name: current.name, sizeText: current.meta },
+  const { groups } = useLinkChoices(fresh);
+  const [initial] = useState(() => placeLinks(doc.places));
+  const [links, setLinks] = useState<LinkTarget[]>(initial);
+  const own = useFileOrLink([
+    current.kind === 'link' ? { id: 'current', kind: 'link', name: linkName(current.url), url: current.url } : { id: 'current', kind: 'file', name: current.name, sizeText: current.meta },
   ]);
-  const types = DOC_TYPES.includes(type) ? DOC_TYPES : [type, ...DOC_TYPES];
-  const keys = (l: LinkTarget[]) => l.map((x) => `${x.kind}:${x.id}`).sort().join('|');
+  const types = DOC_TYPES.includes(doc.tag) ? DOC_TYPES : [doc.tag, ...DOC_TYPES];
+  const keys = (l: LinkTarget[]) => l.map(linkKey).sort().join('|');
   return (
     <FormDialog
       title="Edit Document"
-      description="Change its name, type, file or link, and what it’s linked to."
-      fields={[
-        { key: 'title', label: 'Name', field: { kind: 'text', placeholder: 'e.g. Dishwasher receipt' } },
-        { key: 'type', label: 'Type', field: { kind: 'select', options: types } },
-      ]}
-      values={{ title, type }}
-      after={<LinkPicker groups={groups} value={links} onChange={setLinks} />}
+      width="wide"
+      sections={SECTIONS}
+      fields={detailFields(types, linksField(groups, links, setLinks))}
+      values={valuesOf(doc.title, doc.tag, doc.facts)}
       submitLabel="Save Changes"
-      beforeSave={doc.check}
+      beforeSave={own.check}
       onSave={(v) => {
-        const it = doc.item;
+        const it = own.item;
         if (!it) return;
-        const file = it.id !== 'current' && it.kind !== 'link' ? doc.fileOf(it) : undefined;
+        const file = it.id !== 'current' && it.kind !== 'link' ? own.fileOf(it) : undefined;
         const url = it.kind === 'link' ? (current.kind === 'link' && it.url === current.url ? undefined : it.url) : current.kind === 'link' ? null : undefined;
         onSave({
-          title: v.title.trim() || title,
-          tag: v.type || type,
-          // a sample document keeps its place unless its links change
-          ...(startLinks || keys(links) !== keys(initialLinks) ? { links } : {}),
+          title: v.title,
+          tag: v.type,
+          // It keeps its place unless its links change
+          ...(keys(links) !== keys(initial) ? { links } : {}),
           ...(file ? { file } : {}),
           ...(url !== undefined ? { url } : {}),
+          facts: factsOf(v, doc.facts),
         });
       }}
       onCancel={onCancel}
     >
-      {doc.field}
+      {own.field}
     </FormDialog>
   );
 }

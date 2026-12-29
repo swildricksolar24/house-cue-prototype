@@ -81,3 +81,10 @@
 /* Review change: a web-link document in the preview: the link icon, the address, "opens in a new tab" */
 .hc-doc-linkcard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--hc-space-2); min-height: 240px; padding: var(--hc-space-5); color: var(--hc-text-muted); text-align: center; overflow-wrap: anywhere; }
 .hc-doc-linkcard .hc-medium { color: var(--hc-text); }
+
+/* Review change: in a document's flyout: the page, with what you can do with it beside it */
+.hc-doc-look { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: var(--hc-space-4); align-items: start; }
+.hc-doc-look .hc-doc-linkcard { min-height: 150px; padding: var(--hc-space-3); overflow-wrap: anywhere; text-align: center; }
+.hc-doc-look .hc-doc-page { font-size: 5px; padding: 10px 8px; }
+.hc-doc-look__tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: var(--hc-space-2); }
+.hc-doc-steps { list-style: none; margin: 0; padding: 0; }

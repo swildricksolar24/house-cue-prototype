@@ -231,9 +231,6 @@ html { scrollbar-gutter: stable; }
   .hc-web-shell__main table { display: block; max-width: 100%; overflow-x: auto; }
   .hc-web-shell__main .hc-x08-layout { flex-direction: column; }
   .hc-web-shell__main .hc-x08-panel { width: auto; }
-  /* C24 filters: search above, chips wrap below */
-  .hc-web-shell__main .hc-c24-web__filters { flex-direction: column; align-items: stretch; }
-  .hc-web-shell__main .hc-c24-web__filters > .hc-c24-chips { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
 }
 
 /* "Back to dashboard" above a setup screen opened from the C08 checklist (SetupBack.tsx); same look as the

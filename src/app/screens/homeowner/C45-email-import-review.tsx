@@ -84,7 +84,7 @@ export default function EmailImportReview(_: ScreenProps) {
               </Chip>
             ))}
           </ChipGroup>
-          {!state && <NeedsReviewBanner fromEmail />}
+          {!state && <NeedsReviewBanner />}
           {/* Review change: the cards through the shared DataTable's list layout: search, filter (Type, From) and Sort by */}
           {state ?? (
             <DataTable<Doc>
@@ -147,7 +147,7 @@ export default function EmailImportReview(_: ScreenProps) {
           </Button>
           <Button onClick={flow.goNext}>Done</Button>
         </header>
-        {!state && <NeedsReviewBanner fromEmail />}
+        {!state && <NeedsReviewBanner />}
         {/* Review change: the documents through the shared DataTable (a real table, styled like the grid rows in the
             screen CSS): search, sort by any column, filter (Type, From, Suggested item) and drag columns into another
             order. The empty, loading and error states keep the header row with the state under it. */}

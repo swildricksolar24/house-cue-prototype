@@ -31,7 +31,8 @@ function propertyKeyFor(code: string | undefined, params: URLSearchParams): Prop
   if ((code === 'C18' && (params.get('view') === 'quote' || params.get('via') === 'quotes')) || (code === 'C40' && params.get('view') === 'quotes')) return 'quotes';
   if (code === 'C13' || code === 'C18' || code === 'C40') return 'jobs';
   if (code === 'C71' || code === 'C27') return 'budget';
-  if (code === 'C24' || code === 'C72') return 'documents';
+  // Review change: the pages opened from a property's Documents stay under it
+  if (code && ['C24', 'C72', 'C77', 'C66', 'C93'].includes(code)) return 'documents';
   if (code === 'C05' || code === 'C23') return 'appliances';
   return 'property';
 }

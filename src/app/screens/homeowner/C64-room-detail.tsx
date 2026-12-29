@@ -23,12 +23,11 @@ import { itemsInRoomOf, loadRooms, renamedRoom, SAMPLE_ROOMS, saveRooms, updateR
 import { fromRoomForm, ROOM_FORM_FIELDS, roomFormValues } from './_room-form';
 import { loadRoomHistory, MaterialCards, RoomPhotoDialog, saveRoomHistory, UndoRow } from './_room-materials';
 import { NotesPopup, RecordNotes } from './_record-notes';
-import { roomDocs, roomHistory, roomUpcoming } from './_room-records';
+import { roomHistory, roomUpcoming } from './_room-records';
 import { planTaskId } from './_saved-tasks';
 import { RecordDialog, type RecordView } from './_record-dialog';
-import { DocumentDialog, useDocBulk, type DocView } from './_document-dialog';
-import { useDocEditsChanged } from './_doc-edits';
-import { DocumentsTable } from './_documents-table';
+import { docsOfRoom, useHomeDocs } from './_documents';
+import { DocumentsList } from './_documents-table';
 import type { HistoryKind } from './_item-details';
 import type { StatusTone } from '../../../components/StatusPill/StatusPill';
 import { AddDocumentDialog } from './_c24-add-document';
@@ -74,7 +73,8 @@ export default function RoomDetail(_: ScreenProps) {
   // Review change: an Upcoming or History row opens its details in a pop-up (_record-dialog.tsx); from History, the
   // appliance it was done on can be opened from there
   const [record, setRecord] = useState<{ view: RecordView; itemId?: string } | null>(null);
-  const [docView, setDocView] = useState<{ doc: DocView; itemId?: string } | null>(null);
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
+  const [docSaid, setDocSaid] = useState<string>();
   const [note, setNote] = useState<string | null>(null);
   // Review change: the room page sits under My Home (its Rooms tab), not the Dashboard: back and the breadcrumb go there
   // Review change: opened from a task (its Location in Details): Tasks / T-8305 / Garage, and Back returns to the task
@@ -87,12 +87,10 @@ export default function RoomDetail(_: ScreenProps) {
   const room = rooms.find((r) => r.id === params.get('room')) ?? rooms[0] ?? (fresh ? null : SAMPLE_ROOMS[0]);
   // Review change: under any name the room has gone by, so renaming it keeps its appliances
   const items = room ? itemsInRoomOf(room, fresh) : [];
-  // Review change: re-reads when a document is changed or deleted (_doc-edits.ts)
-  useDocEditsChanged();
   useMessagesChanged();
-  const docs = room ? roomDocs(room, items, fresh) : [];
-  // Review change: a room document's pop-up view (and its appliance, for Open Appliance); Previous and Next use the same
-  const roomDocView = (d: (typeof docs)[number]): { doc: DocView; itemId?: string } => ({ doc: { id: d.id ?? `${room?.id}-${d.key}`, title: d.title, tag: d.tag, tone: d.tone, for: d.for, meta: d.meta, editKey: d.editKey }, itemId: d.itemId });
+  // Review change (Documents is one list): the room's and its appliances' documents, from the home's one list
+  const homeDocs = useHomeDocs();
+  const docs = room ? docsOfRoom(homeDocs.docs, room, items) : [];
   const upcoming = room ? roomUpcoming(room, items, fresh) : [];
   // Review change: Add Task beside New Project on Upcoming; your own tasks, reminders and follow-ups for the room's
   // appliances (the Tasks store, `system`) show there too, after the open projects (upkeep comes from the plan above)
@@ -163,12 +161,12 @@ export default function RoomDetail(_: ScreenProps) {
       // Linked to starts on this room; linked to one of its appliances, the document is kept with that item (its page shows it too)
       <AddDocumentDialog
         // Review change: linked to this room to start with; any other rooms, appliances and jobs can be added
-        links={[{ kind: 'room', id: room.id, label: name }]}
+        start={{ links: [{ kind: 'room', id: room.id, label: name }] }}
         onCancel={() => setDialog(null)}
-        onAdd={(d) => {
-          logActivity({ category: 'home', title: `Added ${d.title}`, detail: d.linked });
-          setNote('Document saved');
+        onAdd={(id, title) => {
           setDialog(null);
+          setDocSaid(`${title} is in this room’s documents.`);
+          setOpenDoc(id);
           refresh();
         }}
       />
@@ -229,8 +227,6 @@ export default function RoomDetail(_: ScreenProps) {
   // and drag columns into another order; on the phone the same rows as a list, with search, filter and Sort by
   type Row = { key: string; icon: ReactNode; title: string; sub: string; cells: string[]; mobileSub: string; status: string; pill: ReactNode; onClick?: () => void; date?: string };
   const FILTER_COLS = ['For', 'Done by'];
-  // Review change: bulk Download and Share for the room's documents (picked in the table, or after Select on the phone)
-  const docBulk = useDocBulk();
   // Review change: one line over each table: Search, Filter and Sort icons, then the tab's Add button (compactTools)
   const rows = (id: string, cols: string[], list: Row[], addAction?: ReactNode) => (
     <DataTable<Row>
@@ -357,33 +353,7 @@ export default function RoomDetail(_: ScreenProps) {
         onAction={() => setDialog('doc')}
       />
     ) : (
-      <>
-      {docBulk.note}
-      {/* Review change: the shared documents table (Document, Type, For, Details), as on Documents (was the room tabs'
-          table: Document, For, Type); a row opens the document pop-up, Open Appliance there */}
-      <DocumentsTable
-        id="room-documents"
-        mobile={mobile}
-        rows={docs.map((d) => {
-          const v = roomDocView(d).doc;
-          return { id: v.id, title: d.title, tag: d.tag, tone: d.tone, for: d.for, details: d.meta, meta: [d.for, d.meta].filter(Boolean).join(' · ') };
-        })}
-        actions={add('Add Document', () => setDialog('doc'))}
-        onOpen={(r) => {
-          const d = docs.find((x) => roomDocView(x).doc.id === r.id);
-          if (d) setDocView(roomDocView(d));
-        }}
-        bulkActions={(picked, clear) =>
-          docBulk.actions(
-            picked.flatMap((r) => {
-              const d = docs.find((x) => roomDocView(x).doc.id === r.id);
-              return d ? [roomDocView(d).doc] : [];
-            }),
-            clear,
-          )
-        }
-      />
-      </>
+      <DocumentsList id="room-documents" here={room && `Room:${room.id}`} home={homeDocs} rows={docs} actions={add('Add Document', () => setDialog('doc'))} open={openDoc} onOpen={(id) => (setDocSaid(undefined), setOpenDoc(id))} said={docSaid} />
     ),
   );
   const newJob = () => flow.go('C13', `?from=jobs&room=${encodeURIComponent(name)}`);
@@ -500,25 +470,6 @@ export default function RoomDetail(_: ScreenProps) {
       )
     ),
   );
-  const documentDialog = docView && (
-    <DocumentDialog
-      doc={docView.doc}
-      siblings={docs.map((d) => roomDocView(d).doc)}
-      onGo={(v) => {
-        const d = docs.find((x) => roomDocView(x).doc.id === v.id);
-        if (d) setDocView(roomDocView(d));
-      }}
-      onClose={() => setDocView(null)}
-      onOpenAppliance={
-        docView.itemId
-          ? () => {
-              setDocView(null);
-              openItem(docView.itemId!, 'documents');
-            }
-          : undefined
-      }
-    />
-  );
   const recordDialog = record && (
     <RecordDialog
       record={record.view}
@@ -597,8 +548,6 @@ export default function RoomDetail(_: ScreenProps) {
         {taskDialog}
         {itemDialog}
         {recordDialog}
-        {documentDialog}
-        {docBulk.dialog}
         {noteTarget && <NotesPopup target={noteTarget} />}
       </MobileShell>
     );
@@ -635,8 +584,6 @@ export default function RoomDetail(_: ScreenProps) {
       {taskDialog}
       {itemDialog}
       {recordDialog}
-      {documentDialog}
-        {docBulk.dialog}
       {noteTarget && <NotesPopup target={noteTarget} />}
     </WebShell>
   );
