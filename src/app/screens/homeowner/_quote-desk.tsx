@@ -63,6 +63,8 @@ export function useQuoteDesk(p: Project, edit: ProjectEdit | undefined, { onBook
     set((s) => withLog({ ...s, approved: true, declined: false }, 'You approved getting quotes', 'Your request goes to 3 pros: what’s wrong, your photos and when you’re home. Not your phone number, gate code or full address.')),
     say('Approved. Your agent is asking 3 pros for quotes.')
   );
+  /** A declined or cancelled request, open again */
+  const reopen = () => set((s) => withLog({ ...s, declined: false, reopened: true, cancelled: false }, 'You reopened the request'));
   /** The one confirmation: the vendor is booked, the quote closes and the project starts, with everything carried over */
   const choose = (q: ProjectQuote, when: string) => {
     set((s) => withLog({ ...s, chosen: q.pro, booked: { when, method: CARD }, cancelled: undefined }, `You chose ${q.pro}`, `${money(q.price!)} · visit ${when} · held on your ${CARD}`));
@@ -205,5 +207,5 @@ export function useQuoteDesk(p: Project, edit: ProjectEdit | undefined, { onBook
     }
   })();
 
-  return { say, toast, setDialog, dialogEl: <Fragment key={dialog ?? 'none'}>{dialogEl}</Fragment>, actions, approve, getMore, nudge, seen };
+  return { say, toast, setDialog, dialogEl: <Fragment key={dialog ?? 'none'}>{dialogEl}</Fragment>, actions, approve, reopen, getMore, nudge, seen };
 }

@@ -59,3 +59,22 @@
 .hc-apf-priority { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
 .hc-apf-next { display: flex; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; }
 .hc-apf-next > :last-child { flex: none; max-width: 50%; text-align: right; }
+/* The name and status in the flyout's own bar */
+.hc-apf-title { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.hc-apf-cardhead { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); }
+.hc-apf-cardhead h3 { margin: 0; }
+/* What needs you, under your agent's word on it */
+.hc-apf-list--after { border-top: var(--hc-hairline); padding-top: var(--hc-space-3); }
+.hc-apf-need__detail { display: flex; flex-direction: column; gap: var(--hc-space-1); }
+.hc-apf-need .hc-need-foot { margin-top: var(--hc-space-2); }
+.hc-apf-ready { list-style: none; margin: var(--hc-space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-1); color: var(--hc-text); }
+.hc-apf-progress { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-apf-progress .hc-apf-next { padding: var(--hc-space-3) 0 0; border-top: var(--hc-hairline); }
+.hc-apf-parts { list-style: none; margin: 0; padding: 0; }
+.hc-apf-parts > li { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-1) 0; }
+.hc-apf-parts > li > :first-child { min-width: 0; display: flex; flex-direction: column; }
+.hc-apf-parts > li > :last-child { flex: none; }
+.hc-apf-waiting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2) var(--hc-space-3); }
+.hc-apf-waiting > p { flex: 1 1 240px; }
+.hc-flyout:not(.hc-flyout--mobile) .hc-apf-ready .hc-checkbox { min-height: 32px; }
+.hc-apf-word .hc-button { align-self: flex-start; margin-top: var(--hc-space-1); }

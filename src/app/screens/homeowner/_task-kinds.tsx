@@ -126,8 +126,8 @@ export function useFollowUp(t: Task, fresh: boolean, applianceId?: string): Foll
   const chat = proId && !fresh ? chatsFor(OWNER).find((c) => c.kind === 'pro' && isMember(c, proId)) : undefined;
   const related = chat ? convosForTask(t.id, fresh, applianceId, project?.id).filter((c) => c.chatId === chat.id) : [];
   const all = chat ? convosOf(chat.id) : [];
-  const convo =
-    all.find((c) => !!project?.ref && (c.project === project.ref || c.quote === project.ref)) ?? related.find((c) => c.status !== 'closed') ?? related[0] ?? all.find((c) => c.id === chat?.current) ?? all.at(-1);
+  // About a quote or project: only its own conversation (the first message starts it), never another job's with the same pro
+  const convo = project?.ref ? all.find((c) => c.project === project.ref || c.quote === project.ref) : (related.find((c) => c.status !== 'closed') ?? related[0] ?? all.find((c) => c.id === chat?.current) ?? all.at(-1));
   const msgs = chat && convo ? messagesOf(chat.id, OWNER).filter((m) => m.convoId === convo.id) : [];
   const fromPro = (m: Message) => m.from !== OWNER && m.from !== 'agent' && m.from !== 'system' && PARTIES[m.from]?.role !== 'household';
   const lastFromPro = msgs.filter(fromPro).at(-1);

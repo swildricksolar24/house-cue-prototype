@@ -29,7 +29,6 @@ import { findPlanTask } from './_saved-tasks';
 import { taskOrigin } from './_finding-pros';
 import { usePropertyMenu } from './_property-menu';
 import {
-  addDays,
   daysBetween,
   TODAY,
   countedLabel,
@@ -60,7 +59,8 @@ import {
   setTaskSteps,
   taskSteps,
 } from './_tasks';
-import { agoText, alertsSub, CallProDialog, DayDialog, downloadEvent, FactsList, factsOf, FOLLOW_PAST, FOLLOW_WORD, followByLabel, LatestReply, MessageProDialog, msgDay, StepsDialog, useFollowUp, waitingWord } from './_task-kinds';
+import { agoText, alertsSub, FactsList, followByLabel, LatestReply, msgDay, StepsDialog, waitingWord } from './_task-kinds';
+import { useTaskNext } from './_task-next';
 import { openConvoDock } from '../../messages/dockStore';
 import { ConvertTaskDialog, useQuotesFromTask } from './_convert-task';
 import { PriorityMark, TYPES as TYPE_CHOICES } from './_task-fields';
@@ -211,7 +211,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const { tasks, all } = useTasks();
   const linkables = useLinkables(params.get('task') ?? 'hvac-filter');
   useMessagesChanged();
-  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'message' | 'call' | 'steps' | 'renew' | 'pay' | 'provider' | 'cost' | 'subtask' | 'convert' | null>(null);
+  const [dialog, setDialog] = useState<TaskDialogKind | 'edit' | 'part' | 'steps' | 'cost' | 'subtask' | 'convert' | null>(null);
   // Review change (follow-ups): "Not yet" on the pro's answer hides it until they write again
   const [notYet, setNotYet] = useState<string | null>(null);
   // Review change: which field Edit Task opens at (an item under the title), or the top (the pencil)
@@ -237,10 +237,6 @@ function TaskPage({ t }: { t: TaskT }) {
 
   const checkFirst = /electrical|outlet|gfci|switch|light fixture|thermostat/i.test(`${d?.item ?? t.system} ${t.title}`);
   const doItMyself = () => (checkFirst ? flow.go('C92', `?task=${id}${origin.carry}`) : flow.go('C26', `?task=${id}`));
-  // Hire a pro opens a New project filled in from the maintenance plan's task; your own task starts a blank one
-  // Review change: your own tasks too (was a blank New Project from Plan): New Project is filled in from the task, and the
-  // project it makes is linked back to it
-  const hirePro = () => (d || (t.type !== 'Follow-up' && t.type !== 'Reminder') ? flow.go('C13', `?task=${id}${origin.carry}`) : flow.go('C13', '?from=plan'));
   // Review change: back to where the task was opened: a property's Tasks tab, or Tasks
   const finishDone = (cost?: number) => {
     const c = cost != null ? `&cost=${cost}` : '';
@@ -289,8 +285,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const total = stepList.length;
   const isTask = t.type !== 'Follow-up' && t.type !== 'Reminder';
   // Review change: a follow-up's pro and their conversation; a reminder's document and what it says
-  const fu = useFollowUp(t, fresh, applianceLink?.id);
-  const fact = factsOf(t);
+  const { main: kindMain, rows: kindRows, fu, fact, followUp, messages: kindMessages, dialogEl: kindDialog } = useTaskNext(t, fresh, { carry: origin.carry, onNote: setNote, onDone: markDone });
   // Review change: Guides (videos and manuals) at the top of Steps, and each step's links into them
   const guideUi = useGuides(id, applianceLink?.id, stepList);
   const ticked = steps.done.filter((i) => i < total).length;
@@ -302,42 +297,7 @@ function TaskPage({ t }: { t: TaskT }) {
   const quotesFromTask = useQuotesFromTask();
   const requestQuotes = () => (setDialog(null), quotesFromTask(id, origin.carry));
   // Review change: each type's own first button and actions. A follow-up messages its pro; a reminder's buttons fit what
-  // it's about (Renew, Book a Check, Send the Paperwork, Pay, Add to Calendar); a task's are as before
-  const provider = fact?.facts.provider;
-  const shopText = () => `Help me shop around for ${t.title.charAt(0).toLowerCase()}${t.title.slice(1)}${provider ? `. It's with ${provider}${fact?.facts.amount ? ` at ${fact.facts.amount}` : ''}` : ''}${t.snoozed ?? t.due ? `, due ${dayLabel((t.snoozed ?? t.due)!, true)}` : ''}.`;
-  const followUp = () => {
-    if (!fu.agent) return setDialog(fu.by === 'Call' ? 'call' : 'message');
-    fu.send(fu.agentText, { asAgent: true, channel: fu.by });
-    setNote(`The Agent ${FOLLOW_PAST[fu.by]} ${fu.pro!.replace(/\.$/, '')} for you. You’ll see their answer here.`);
-  };
-  let kindMain: RailAction | null = null;
-  let kindRows: ActionRow[] = [];
-  if (t.type === 'Follow-up') {
-    // Review change: the button follows how you follow up (Text, Call, Email or Message Pro…), or the Agent does it now
-    kindMain = fu.pro ? { label: fu.agent ? 'Have the Agent Follow Up Now' : `${FOLLOW_WORD[fu.by]} Pro…`, onClick: followUp } : fu.project ? { label: fu.project.kind === 'Quote' ? 'Open Quote' : 'Open Project', onClick: () => navigate(fu.project!.to) } : null;
-    kindRows = [{ label: 'Ask Another Pro', icon: 'users', onClick: () => flow.go('C56', '?view=search') }];
-  } else if (t.type === 'Reminder') {
-    if (t.about === 'Renewal') {
-      kindMain = { label: 'Renew…', onClick: () => setDialog('renew') };
-      kindRows = [{ label: 'Shop Around', icon: 'sparkle', onClick: () => flow.go('C09', `?draft=${encodeURIComponent(shopText())}`) }];
-    } else if (t.about === 'Expiry') {
-      kindMain = { label: 'Book a Check Before It Ends', onClick: hirePro };
-      if (provider) kindRows = [{ label: 'File a Claim…', icon: 'shield', onClick: () => setDialog('provider') }];
-    } else if (t.about === 'Deadline' && fact) {
-      kindMain = { label: fact.facts.needs ? 'Send the Paperwork' : `Open the ${fact.link.type ?? 'Document'}`, onClick: () => navigate(fact.link.to) };
-    } else if (t.about === 'Payment') {
-      kindMain = { label: 'Pay…', onClick: () => setDialog('pay') };
-    } else if (t.about === 'Appointment') {
-      kindMain = {
-        label: 'Add to Calendar',
-        onClick: () => {
-          downloadEvent(t);
-          setNote('Saved a calendar file for the day. Open it to add it to your calendar.');
-        },
-      };
-    }
-    if (provider && fact?.facts.phone && t.about !== 'Expiry') kindRows = [...kindRows, { label: `Call ${provider}…`, icon: 'phone', onClick: () => setDialog('provider') }];
-  }
+  // it's about (Renew, Book a Check, Send the Paperwork, Pay, Add to Calendar), shared with its flyout (_task-next.tsx)
   // Review change (subtasks): Mark Done is grayed out while any subtask is open, with a note saying so (it opens Subtasks)
   const pending = t.subtasksOpen > 0 ? `${t.subtasksOpen} ${t.subtasksOpen === 1 ? 'subtask' : 'subtasks'} pending` : undefined;
   const showSubtasks = () => goTab('overview', '#hc-c12-subtasks-title');
@@ -358,7 +318,7 @@ function TaskPage({ t }: { t: TaskT }) {
         goTab('overview', '#hc-c12-links-title');
       },
     },
-    ...(!t.off && d && d.steps.length > 0 ? [{ label: 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
+    ...(!t.off && d && d.steps.length > 0 ? [{ label: t.kind === 'DIY' ? 'Show Me How' : 'Do It Myself', icon: 'tasks' as IconName, onClick: doItMyself }] : []),
     ...(t.kind === 'Check-up' && !t.off ? [{ label: 'Start Check-Up', icon: 'checklist' as IconName, onClick: startCheckUp }] : []),
     ...(!t.off && !t.parent ? [{ label: 'Add Subtask…', icon: 'plus' as IconName, onClick: () => setDialog('subtask') }] : []),
     ...(!t.off && d?.part ? [{ label: 'Order Part…', icon: 'cart' as IconName, onClick: () => setDialog('part') }] : []),
@@ -497,7 +457,7 @@ function TaskPage({ t }: { t: TaskT }) {
   // Review change (follow-up and reminder layout): each has its own first card, as in Add Task's The Follow-up and The
   // Reminder: a line saying what it's about, then that section's fields. Details below keeps From (and Amount or Last
   // Done) and Links
-  const proName = fu.pro && (fu.chatId ? (
+  const proName = fu.pro && (fu.convoId ? (
     <Button variant="link" onClick={() => openConvoDock(fu.chatId!, fu.convoId)}>
       {fu.pro}
     </Button>
@@ -863,7 +823,7 @@ function TaskPage({ t }: { t: TaskT }) {
   // tap away when there's one, unless the main button already writes to them
   const rail: Rail = {
     main: mainAction,
-    message: fu.pro && fu.chatId && !(kindMain?.onClick === followUp && !fu.agent) ? { label: 'Message the Pro', icon: 'chat', onClick: () => openConvoDock(fu.chatId!, fu.convoId) } : undefined,
+    message: fu.pro && fu.convoId && !kindMessages ? { label: 'Message the Pro', icon: 'chat', onClick: () => openConvoDock(fu.chatId!, fu.convoId) } : undefined,
     rows: actionRows,
     tab: params.get('tab') ?? 'overview',
     explainer: 'task-actions',
@@ -955,33 +915,12 @@ function TaskPage({ t }: { t: TaskT }) {
       <EditTaskDialog task={t} fresh={fresh} focus={editFocus} onDone={done} onCancel={() => setDialog(null)} />
     ) : dialog === 'part' ? (
       partDialog
-    ) : dialog === 'message' ? (
-      <MessageProDialog
-        fu={fu}
-        onSent={() => {
-          setDialog(null);
-          // The nudge moves an earlier due date to 3 days out (nudgeTask)
-          const back = addDays(TODAY, 3);
-          const moved = !t.due || t.due < back;
-          setNote(`${fu.by === 'Text' ? 'Texted' : fu.by === 'Email' ? 'Emailed' : 'Sent to'} ${fu.pro!.replace(/\.$/, '')}.${moved ? ` If there’s no answer, it’s due again ${dayLabel(back)}.` : ''}`);
-        }}
-        onCancel={() => setDialog(null)}
-      />
     ) : dialog === 'cost' ? (
       <CostDialog
         task={t}
         onSave={(cost) => {
           setDialog(null);
           finishDone(cost);
-        }}
-        onCancel={() => setDialog(null)}
-      />
-    ) : dialog === 'call' ? (
-      <CallProDialog
-        fu={fu}
-        onLogged={() => {
-          setDialog(null);
-          setNote(`Logged your call with ${fu.pro!.replace(/\.$/, '')}.`);
         }}
         onCancel={() => setDialog(null)}
       />
@@ -993,26 +932,6 @@ function TaskPage({ t }: { t: TaskT }) {
           setTaskSteps(fresh, t, list);
           setDialog(null);
           setNote('Saved the steps.');
-        }}
-        onCancel={() => setDialog(null)}
-      />
-    ) : dialog === 'renew' || dialog === 'pay' || dialog === 'provider' ? (
-      <DayDialog
-        title={dialog === 'renew' ? `Renew: ${fact?.link.title ?? t.title}` : dialog === 'pay' ? `Pay: ${t.title}` : t.about === 'Expiry' ? `File a Claim with ${provider}` : `Call ${provider}`}
-        lead={
-          dialog === 'renew'
-            ? `Renew with ${provider ?? 'your provider'}, or shop around first. Mark it renewed once it’s done${t.repeat ? ' and next year’s reminder is set' : ''}.`
-            : dialog === 'pay'
-              ? `${t.amount != null ? `${money(t.amount)}. ` : ''}Pay it with ${provider ?? 'the company'}, then mark it paid.`
-              : t.about === 'Expiry'
-                ? 'Claim anything that’s wrong before it ends. Have the number ready when you call.'
-                : 'Have the number ready when you call.'
-        }
-        facts={fact?.facts}
-        submitLabel={dialog === 'renew' ? 'Mark Renewed' : dialog === 'pay' ? 'Mark Paid' : 'Done'}
-        onSubmit={() => {
-          setDialog(null);
-          if (dialog !== 'provider') markDone();
         }}
         onCancel={() => setDialog(null)}
       />
@@ -1044,6 +963,7 @@ function TaskPage({ t }: { t: TaskT }) {
         {noteBanner}
         {tabsEl}
         {dialogEl}
+        {kindDialog}
         {guideUi.dialogs}
         <NotesPopup target={noteTarget} seed={noteSeed} />
       </MobileShell>
@@ -1071,6 +991,7 @@ function TaskPage({ t }: { t: TaskT }) {
         {tabsEl}
       </div>
       {dialogEl}
+      {kindDialog}
       {guideUi.dialogs}
       <NotesPopup target={noteTarget} seed={noteSeed} />
       {origin.nav === 'house' && propertyMenu.panel}

@@ -34,7 +34,6 @@ import {
   withEdit,
   type Next,
 } from './_project-parts';
-import { withLog } from './_project-state';
 import { adviceFor } from './_quote-advice';
 import { NotesPopup, RecordNotes } from './_record-notes';
 import { proPath } from './_find-pro-views';
@@ -108,7 +107,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
     );
 
   // Its actions and their pop-ups, shared with the quote's flyout on the Quotes list (_quote-desk.tsx)
-  const { say, toast, setDialog, dialogEl, actions: quoteActions, approve, getMore, nudge, seen } = useQuoteDesk(p, edit, { onBooked: () => navigate(switchTo(params, 'project', { booked: '1' })), onMessage: closeFly });
+  const { say, toast, setDialog, dialogEl, actions: quoteActions, approve, reopen, getMore, nudge, seen } = useQuoteDesk(p, edit, { onBooked: () => navigate(switchTo(params, 'project', { booked: '1' })), onMessage: closeFly });
   const { onChoose: startChoose, onDecline: declineQuote, onUndo: undoDecline, onFeedback: tellAgent } = quoteActions;
 
   /** Still being decided: it can be changed. Once a vendor is chosen (or it's closed) the quote is a record to read. */
@@ -146,8 +145,11 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const setAgent = (agent: boolean) => (job ? updateOwnerJob(p.id, { agent }) : saveProjectEdit(p.id, { ...edit, request: { ...edit?.request, agent } }));
   const quoteRows = useQuoteRows().filter((r) => !r.href);
   // What it asks of you, and what of that you haven't snoozed or ignored
-  const asks = quoteRows.find((r) => r.id === p.id)?.asks ?? [];
+  const listed = quoteRows.find((r) => r.id === p.id);
+  const asks = listed?.asks ?? [];
   const asking = asks.filter((a) => !isQuiet(a.now));
+  /** They run out soon: said with the next step, as on the list */
+  const expiring = asking.some((a) => a.kind === 'expires') && listed?.expires ? ` The price${inQuotes.length > 1 ? 's' : ''} may change after ${listed.expires}.` : '';
   /* ---- What's next ---- */
   const next: Next = (() => {
     if (chosen)
@@ -164,7 +166,7 @@ export function QuotePage({ project: raw }: { project: Project }) {
         tone: 'done',
         title: p.mine.cancelled ? 'Request cancelled' : 'Request declined',
         body: p.declineReason ?? 'Nothing was booked or paid.',
-        main: { label: 'Reopen Request', onClick: () => set((s) => withLog({ ...s, declined: false, reopened: true, cancelled: false }, 'You reopened the request')) },
+        main: { label: 'Reopen Request', onClick: reopen },
       };
     if (p.phase === 0)
       return {
@@ -190,10 +192,10 @@ export function QuotePage({ project: raw }: { project: Project }) {
       title: p.stage === 'quoting' && waiting.length ? `${inQuotes.length} of ${inQuotes.length + waiting.length} quotes are in` : `${plural(inQuotes.length, 'quote')} ready to compare`,
       body: pick ? (
         <>
-          Your agent recommends <strong>{pick.pick.pro}</strong> at {money(pick.pick.price!)}: {pick.why[0]}.{waiting.length > 0 && ` Still waiting on ${waiting.length}${p.quotesDue ? `, due ${p.quotesDue}` : ''}.`}
+          Your agent recommends <strong>{pick.pick.pro}</strong> at {money(pick.pick.price!)}: {pick.why[0]}.{expiring}{waiting.length > 0 && ` Still waiting on ${waiting.length}${p.quotesDue ? `, due ${p.quotesDue}` : ''}.`}
         </>
       ) : (
-        <>Compare them side by side and choose one.{waiting.length > 0 && ` Still waiting on ${waiting.length}${p.quotesDue ? `, due ${p.quotesDue}` : ''}.`}</>
+        <>Compare them side by side and choose one.{expiring}{waiting.length > 0 && ` Still waiting on ${waiting.length}${p.quotesDue ? `, due ${p.quotesDue}` : ''}.`}</>
       ),
       main: { label: 'Compare Quotes', tab: 'compare', onClick: () => goTab('compare') },
       second: pick && pick.pick.trust.background !== 'running' ? { label: `Choose ${pick.pick.pro}`, icon: 'check', onClick: () => startChoose(pick.pick) } : undefined,
@@ -204,7 +206,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
   const main = next.main?.tab === tab ? next.second : next.main;
 
   /* ---- Top ---- */
-  const status = chosen ? { label: 'Vendor Chosen', tone: 'success' as const } : { label: p.status, tone: p.tone };
+  // The same word as on the Quotes list
+  const status = chosen ? { label: 'Vendor Chosen', tone: 'success' as const } : listed ? { label: listed.status, tone: listed.tone } : { label: p.status, tone: p.tone };
   const pill = <StatusPill label={status.label} tone={status.tone} />;
   const pencil = open && <Button variant="tertiary" size="small" icon="edit" aria-label="Edit request" title="Edit request" className="hc-proj-pencil" onClick={editRequest} />;
   const strip = (
@@ -366,7 +369,8 @@ export function QuotePage({ project: raw }: { project: Project }) {
     <RecordSteps
       noun="quote"
       current={p.id}
-      records={quoteRows.map((r) => ({ id: r.id, name: `${r.title}, ${r.ref}` }))}
+      // Open ones or closed ones, whichever this is, as the list shows them
+      records={quoteRows.filter((r) => !listed || r.open === listed.open).map((r) => ({ id: r.id, name: `${r.title}, ${r.ref}` }))}
       onGo={(id) => {
         const search = new URLSearchParams(params);
         (search.set('job', id), search.set('via', 'quotes'), search.set('view', 'quote'));

@@ -8,7 +8,8 @@ import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { ExplainedTitle } from '../../shells/Explainer';
 import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
 import { projectMoney as money, setProjectState, type ChangeOrder, type Project, type ScopeItem } from './_project-data';
-import { canWrite, checkOn, rightChecks, spendLimit, takeOnChange } from './_project-watch';
+import { canWrite, checkOn, record, rightChecks, spendLimit, takeOnChange } from './_project-watch';
+import { tellVendors } from './_request-changes';
 import { adviceFor } from './_quote-advice';
 import { visitsOf } from './_visits';
 import './_project-agent.css';
@@ -87,6 +88,13 @@ export function RightCard({ p, padding }: { p: Project; padding: Pad }) {
 
 const CHANGE_PILL = { Approved: 'success', Declined: 'neutral', 'Waiting on you': 'warning' } as const;
 /** Extra work the pro asked for: what your agent makes of it, then yes, no or a question */
+/** Yes or no to an extra charge, on its page or its flyout. Returns what to say */
+export function answerChange(p: Project, label: string, answer: 'Approved' | 'Declined'): string {
+  if (canWrite(p)) tellVendors(p, [`${answer} the change: ${label}.`]);
+  record(p, { by: 'you', title: `${answer} the change: ${label}` }, (s) => ({ ...s, changes: { ...(s.changes ?? {}), [label]: answer } }));
+  return answer === 'Approved' ? 'Approved. The pro can carry on.' : 'Declined. The pro finishes the work you agreed.';
+}
+
 export function ChangeCard({ p, c, padding, onAnswer, onAsk, onFeedback }: { p: Project; c: ChangeOrder; padding: Pad; onAnswer: (answer: 'Approved' | 'Declined') => void; onAsk: () => void; onFeedback: (on: FeedbackOn) => void }) {
   const open = c.status === 'Waiting on you';
   const take = takeOnChange(p, c);

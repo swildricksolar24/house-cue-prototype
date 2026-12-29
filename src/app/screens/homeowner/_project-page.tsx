@@ -7,11 +7,8 @@ import { Card } from '../../../components/Card/Card';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { Icon, type IconName } from '../../../components/Icon/Icon';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
-import { DetailRow } from '../../../components/DetailRow/DetailRow';
 import { ImagePlaceholder } from '../../../components/ImagePlaceholder/ImagePlaceholder';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
-import { draftOf, projectReviewId, readReviews, saveReview } from '../../feedback/feedback';
-import { ReviewDialog } from '../../feedback/ReviewForm';
 import { ConversationsList } from '../../messages/ConversationsList';
 import { convosForProject, reopenQuote, useMessagesChanged } from '../../messages/store';
 import { useQuestionsChanged } from '../../questions/store';
@@ -19,7 +16,7 @@ import { AgreedAnswers } from './_quote-questions';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { useNewUser } from '../../prototype/newUser';
 import { screenPath } from '../../prototype/journeys';
-import { getOwnerJob, saveBookedJob, updateOwnerJob } from '../../prototype/ownerJobs';
+import { getOwnerJob, updateOwnerJob } from '../../prototype/ownerJobs';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { ExplainedTitle } from '../../shells/Explainer';
@@ -31,11 +28,12 @@ import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from './_actio
 import { PageTabs, type PageTab } from './_page-tabs';
 import { StickyTitle } from './_sticky-title';
 import { AccessDialog, AfterCard, AgentUpdate, GoalsDialog, PlanCard, ProjectAsk, ReadyCard, SayDialog, ActivityTab } from './_project-agent';
+import { BookAgainDialog, CameBackDialog, ReviewProDialog, useMyReview } from './_project-after';
 import { EditProjectDialog } from './_project-dialog';
 import { getProjectEdit, saveProjectEdit, useProjectEdits } from './_project-edits';
 import { DeadlineDialog, deadlineLine, shortDay, tellVendors, toldText } from './_request-changes';
 import { RecordSteps } from './_record-steps';
-import { tenantJobList } from './_tenant-jobs';
+import { tenantGroup, tenantJobList } from './_tenant-jobs';
 import { useAllProjects } from './_tenant-jobs-list';
 import { findProjectBase, PHASES, phaseLabel, projectMoney as money, setProjectState, type Project, type ScopeItem } from './_project-data';
 import {
@@ -95,7 +93,7 @@ import { suggestSections } from './_sections';
 import { ScheduleCard, VisitDialog } from './_project-schedule';
 import { agree, askTime, askVisits, endVisit, startVisit } from './_visit-actions';
 import { askedOf, canVisit, dayOf, daysAfter, nextVisit, toCome, visitAskId, visitCount, visitsOf, whenLabel } from './_visits';
-import { AgentCheck, ChangeCard, FixCard, PriceCard, RightCard } from './_project-work';
+import { AgentCheck, answerChange, ChangeCard, FixCard, PriceCard, RightCard } from './_project-work';
 import { requestKinds } from './_request-quotes';
 import { bestVendors } from './_vendor-picker';
 import { canBecomeTask, ConvertProjectDialog } from './_convert-project';
@@ -143,7 +141,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   useQuestionsChanged();
   const edit = useProjectEdits()[raw.id];
   const p = withEdit(raw, edit);
-  const myReview = readReviews(fresh).find((r) => r.id === projectReviewId(p.id));
+  const myReview = useMyReview(p, fresh);
   const set = (change: Parameters<typeof setProjectState>[1]) => setProjectState(p.id, change);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [flagging, setFlagging] = useState<ScopeItem | null>(null);
@@ -213,11 +211,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const [moving, setMoving] = useState<'next' | 'ask'>('next');
   const pickTime = (which: 'next' | 'ask') => (setMoving(which), setDialog('reschedule'));
   const yesToVisit = () => say(agree(p, visitAsk!, 'you'));
-  const answerTheChange = (label: string, answer: 'Approved' | 'Declined') => {
-    if (canWrite(p)) tellVendors(p, [`${answer} the change: ${label}.`]);
-    record(p, { by: 'you', title: `${answer} the change: ${label}` }, (s) => ({ ...s, changes: { ...(s.changes ?? {}), [label]: answer } }));
-    say(answer === 'Approved' ? 'Approved. The pro can carry on.' : 'Declined. The pro finishes the work you agreed.');
-  };
+  const answerTheChange = (label: string, answer: 'Approved' | 'Declined') => say(answerChange(p, label, answer));
   const isFixed = () => (record(p, { by: 'you', title: 'Said it’s fixed', detail: 'Ready to check again' }, (s) => ({ ...s, fixed: true, saysFixed: undefined, flags: {}, verified: (s.verified ?? []).filter((id) => p.sections.some((x) => x.state === 'paid' && x.items.includes(id))), checkin: undefined })), goTab('work'), say(p.phase < 4 ? 'Good. They can carry on. Check the work so far again.' : 'Good. Check the work again, then sign off.'));
 
   // Prototype: the pro's side of it, for the helper menu (Copperwick can do it from their job page, V12)
@@ -1133,7 +1127,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       case 'extra-work':
         return <ExtraWorkDialog p={p} onDone={done} onCancel={close} />;
       case 'say':
-        return saying && <SayDialog p={p} say={saying} onSend={(words) => (close(), sent(saying, words), saying.kind === 'back' && set((s) => ({ ...s, cameBack: saying.on })))} onCancel={close} />;
+        return saying && <SayDialog p={p} say={saying} onSend={(words) => (close(), sent(saying, words))} onCancel={close} />;
       case 'goals':
         return <GoalsDialog p={p} onDone={(m) => (close(), say(m))} onCancel={close} />;
       case 'access':
@@ -1148,17 +1142,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         return <AgentFeedbackDialog p={p} on={feedbackOn} onDone={(m) => (close(), say(m))} onCancel={close} />;
       // It came back after sign-off: say what, then see the message to the pro
       case 'back':
-        return (
-          <FormDialog
-            title="What Came Back?"
-            description={p.warranty ? `You’re covered until ${p.warranty.until}. Next you’ll see the message to ${p.pro?.name}.` : `Next you’ll see the message to ${p.pro?.name}.`}
-            fields={[{ key: 'note', label: 'What’s happening', field: { kind: 'text', placeholder: 'e.g. It’s dripping again' } }]}
-            values={{ note: '' }}
-            submitLabel="Continue"
-            onSave={(v) => (setSaying(draftSay(p, 'back', v.note.replace(/([^.!?])$/, '$1.'))), setDialog('say'))}
-            onCancel={close}
-          />
-        );
+        return <CameBackDialog p={p} onDone={(m) => (close(), messageMain(), say(m))} onCancel={close} />;
       case 'edit':
         return (
           <EditProjectDialog
@@ -1281,48 +1265,10 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           />
         );
       case 'rate':
-        return (
-          <ReviewDialog
-            title={myReview ? `Your review of ${p.pro?.name}` : `How did ${p.pro?.name ?? 'the pro'} do?`}
-            description={`${p.title} · ${p.ref}`}
-            reminder={!myReview && <FeedbackSoFar p={p} />}
-            initial={myReview && draftOf(myReview)}
-            facts={{ quote: !!p.quoteRef }}
-            onlyYou={myReview ? myReview.private : p.payDirect}
-            submitLabel={myReview ? 'Save' : undefined}
-            cancelLabel={myReview ? 'Cancel' : undefined}
-            onSave={(d) => {
-              saveReview({ id: projectReviewId(p.id), pro: p.pro?.name ?? '', job: p.title, left: 'Nov 18, 2026', quote: !!p.quoteRef, isNew: true, private: (myReview ? myReview.private : p.payDirect) || undefined, ...d }, fresh);
-              close();
-              say(p.payDirect ? 'Saved. Only you see this rating.' : myReview ? 'Your review is updated.' : 'Thanks. Your review is in My Reviews, and your answers count on their profile.');
-            }}
-            onCancel={close}
-          />
-        );
+        return <ReviewProDialog p={p} fresh={fresh} onDone={done} onCancel={close} />;
       // A pro you know, booked again without asking for quotes: a new project with no quote behind it
       case 'again':
-        return (
-          p.pro && (
-            <FormDialog
-              title={`Book ${p.pro.name} again`}
-              description="No quotes needed: you know them already. If you’d like other prices too, request quotes instead."
-              fields={[{ key: 'slot', label: 'Visit Time', field: { kind: 'select', options: ['Mon, Nov 23, 9–11 AM', 'Tue, Nov 24, 1–3 PM', 'Wed, Nov 25, 8–10 AM'] } }]}
-              values={{ slot: 'Mon, Nov 23, 9–11 AM' }}
-              submitLabel={`Book and Hold ${money(p.price ?? total)}`}
-              onSave={(v) => {
-                const j = saveBookedJob({ title: p.title, item: '', proId: '', proName: p.pro!.name, visit: v.slot, direct: true, price: p.price });
-                close();
-                navigate(`${projectPath(j.id, from)}&booked=1`);
-              }}
-              onCancel={close}
-            >
-              <div>
-                <DetailRow label="Price Last Time" value={money(p.price ?? total)} />
-                <DetailRow label="Held On" value="Visa ending 4242, not charged until you sign off" />
-              </div>
-            </FormDialog>
-          )
-        );
+        return p.pro && <BookAgainDialog p={p} onBooked={(id) => (close(), navigate(`${projectPath(id, from)}&booked=1`))} onCancel={close} />;
       default:
         return null;
     }
@@ -1332,7 +1278,10 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   // was opened from a task: that's one project, not the list
   const { persona } = useTenantInvite();
   const samples = tenantJobList(persona);
-  const listed = useAllProjects().filter((j) => findProjectBase(j.id, samples));
+  const every = useAllProjects().filter((j) => findProjectBase(j.id, samples));
+  // Open ones or closed ones, whichever this is, as the list shows them
+  const past = every.some((j) => j.id === p.id && tenantGroup(j) === 'past');
+  const listed = every.filter((j) => (tenantGroup(j) === 'past') === past);
   const switcher = params.get('from') !== 'plan' && (
     <RecordSteps
       noun="project"

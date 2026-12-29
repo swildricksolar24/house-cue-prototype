@@ -35,18 +35,38 @@ export function GlanceHead({ icon, title, line, children }: { icon: ReactNode; t
   );
 }
 
-export type Attention = { key: string; tone: Extract<StatusTone, 'danger' | 'warning' | 'info'>; icon: IconName; title: string; detail?: string; go?: string; onGo?: () => void; /** Buttons, when it can be done right here */ actions?: ReactNode; /** Snooze and Ignore (_quiet.ts) */ quiet?: Quietable; /** A task's own Snooze */ onSnooze?: () => void };
+/** Its name, status and number in the flyout's own bar (Flyout's `head`), so they stay in view as you scroll */
+export function GlanceTitle({ title, line, children }: { title: string; line: string; /** Its status */ children?: ReactNode }) {
+  return (
+    <>
+      <h2 className="hc-large-bold hc-apf-title" title={title}>
+        {title}
+      </h2>
+      <div className="hc-apf-pills">
+        {children}
+        <span className="hc-small hc-muted">{line}</span>
+      </div>
+    </>
+  );
+}
 
-export function NeedsCard({ title = 'Needs Your Attention', items: all, calm }: { title?: string; items: Attention[]; /** Said when there's nothing */ calm?: string }) {
+export type Attention = { key: string; tone: Extract<StatusTone, 'danger' | 'warning' | 'info'>; icon: IconName; title: string; detail?: ReactNode; go?: string; onGo?: () => void; /** Buttons, when it can be done right here */ actions?: ReactNode; /** Snooze and Ignore (_quiet.ts) */ quiet?: Quietable; /** A task's own Snooze */ onSnooze?: () => void };
+
+/** `children` come first: your agent's word on it, on a project */
+export function NeedsCard({ title = 'Needs Your Attention', aside, items: all, calm, children }: { title?: string; /** At the right of the title */ aside?: ReactNode; items: Attention[]; /** Said when there's nothing; null for nothing at all */ calm?: string | null; children?: ReactNode }) {
   const id = useId();
   const items = all.filter((a) => !isQuiet(a.quiet?.now));
   return (
     <Card gap={3} aria-labelledby={id}>
-      <h3 id={id} className="hc-large-bold">
-        {title}
-      </h3>
+      <div className="hc-apf-cardhead">
+        <h3 id={id} className="hc-large-bold">
+          {title}
+        </h3>
+        {aside}
+      </div>
+      {children}
       {items.length ? (
-        <ul className="hc-apf-list">
+        <ul className={`hc-apf-list${children ? ' hc-apf-list--after' : ''}`}>
           {items.map((a) => (
             <li key={a.key} className="hc-apf-need">
               <span className={`hc-apf-need__icon hc-apf-need__icon--${a.tone}`} aria-hidden>
@@ -54,7 +74,7 @@ export function NeedsCard({ title = 'Needs Your Attention', items: all, calm }: 
               </span>
               <div>
                 <p className="hc-medium-semibold">{a.title}</p>
-                {a.detail && <p className="hc-small hc-muted">{a.detail}</p>}
+                {a.detail && <div className="hc-small hc-muted hc-apf-need__detail">{a.detail}</div>}
                 {a.actions && <div className="hc-apf-actions hc-apf-need__actions">{a.actions}</div>}
                 {(a.go || a.quiet || a.onSnooze) && (
                   <div className="hc-need-foot">
@@ -75,7 +95,7 @@ export function NeedsCard({ title = 'Needs Your Attention', items: all, calm }: 
             </li>
           ))}
         </ul>
-      ) : (
+      ) : calm === null ? null : (
         <p className="hc-medium hc-apf-calm">
           <Icon name="success" size={20} /> {calm ?? 'Nothing needs you right now.'}
         </p>
@@ -85,13 +105,16 @@ export function NeedsCard({ title = 'Needs Your Attention', items: all, calm }: 
   );
 }
 
-export function GlanceCard({ title, children }: { title: string; children: ReactNode }) {
+export function GlanceCard({ title, aside, children }: { title: string; /** At the right of the title */ aside?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
     <Card gap={3} aria-labelledby={id}>
-      <h3 id={id} className="hc-large-bold">
-        {title}
-      </h3>
+      <div className="hc-apf-cardhead">
+        <h3 id={id} className="hc-large-bold">
+          {title}
+        </h3>
+        {aside}
+      </div>
       {children}
     </Card>
   );

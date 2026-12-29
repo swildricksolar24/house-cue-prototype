@@ -210,6 +210,10 @@ function Weeks({ p, side, visits }: { p: Project; side: Side; visits: Visit[] })
 /* ---------------- The card ---------------- */
 
 /** Yes, another time, or no, to what the other side asked for */
+/** What to know before you answer: why they asked, when you're home, and your deadline */
+export const visitAskText = (p: Project, side: Side, v: Visit) =>
+  [v.ask!.why && `“${v.ask!.why}”`, isAway(p, side, v.ask!.when) && `${homeText(p, side)}, so this is outside those times.`, side === 'you' && !v.fix && effectOf(p, v.ask!.when, v.id)].filter(Boolean).join(' ');
+
 export function VisitAnswer({ p, side, v, onSay, onOther }: Props & { v: Visit; onOther: () => void }) {
   const ask = v.ask!;
   return (
@@ -219,11 +223,7 @@ export function VisitAnswer({ p, side, v, onSay, onOther }: Props & { v: Visit; 
         <p className="hc-medium-semibold">
           {side === 'you' ? p.pro?.name : 'They'} asked {v.isNew ? 'for this visit' : `to ${side === 'you' ? 'come' : 'move it to'} ${ask.when}${side === 'you' ? ' instead' : ''}`}
         </p>
-        <p className="hc-small">
-          {ask.why ? `“${ask.why}” ` : ''}
-          {isAway(p, side, ask.when) ? `${homeText(p, side)}, so this is outside those times. ` : ''}
-          {side === 'you' && !v.fix && effectOf(p, ask.when, v.id)}
-        </p>
+        <p className="hc-small">{visitAskText(p, side, v)}</p>
         <div className="hc-proj-row">
           <Button size="small" onClick={() => onSay(agree(p, v, side))}>
             {side === 'you' ? 'That Works' : 'Yes, We’ll Be There'}

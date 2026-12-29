@@ -7,8 +7,10 @@ import './Flyout.css';
  * Review change: a panel that slides in from the right over the page (a sheet on the phone), to look something up without
  * leaving: a pro's profile or a quote in full (_pro-flyout.tsx). With more than one, the round arrows at the top, or ← and →,
  * go through them. `back` puts a way back to the flyout it was opened from in place of the title. Esc, × or a click on the page closes it, and focus goes back to what opened it. `at` counts from 0.
+ `head`
+ * (a GlanceTitle) pins the record's own name and status there instead; on the phone, or beside a way back, it has a line of its own.
  */
-export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, notice, footer, onClose, children }: { label: string; title: ReactNode; at?: number; of?: number; /** "pro": what the arrows go through */ noun?: string; onMove?: (to: number) => void; /** "My Take": where Back goes */ back?: { to: string; onClick: () => void }; /** What just happened (a Banner), kept in sight above the content */ notice?: ReactNode; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
+export function Flyout({ label, title, head, at = 0, of = 1, noun, onMove, back, notice, footer, onClose, children }: { label: string; title?: ReactNode; head?: ReactNode; at?: number; of?: number; /** "pro": what the arrows go through */ noun?: string; onMove?: (to: number) => void; /** "My Take": where Back goes */ back?: { to: string; onClick: () => void }; /** What just happened (a Banner), kept in sight above the content */ notice?: ReactNode; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
   const mobile = usePrototype().device === 'mobile';
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -38,17 +40,22 @@ export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, notic
       if (e.shiftKey ? i <= 0 : i === els.length - 1) (e.preventDefault(), els[e.shiftKey ? els.length - 1 : 0]?.focus());
     }
   };
+  // The arrows and × over the name, where there isn't room beside it
+  const stack = !!head && (!!back || (mobile && of > 1));
+  const headEl = head && <div className="hc-flyout__head">{head}</div>;
   return (
     <div className={`hc-flyout${mobile ? ' hc-flyout--mobile' : ''}`} onKeyDown={onKeyDown}>
       <button type="button" className="hc-flyout__scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div ref={panel} className="hc-flyout__panel" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
-        <div className="hc-flyout__bar">
+        <div className={`hc-flyout__bar${stack ? ' hc-flyout__bar--stack' : ''}`}>
           {back ? (
             <span className="hc-flyout__back">
               <Button variant="tertiary" size="small" leadingIcon="arrow-back" aria-label={`Back to ${back.to}`} onClick={back.onClick}>
                 {mobile ? 'Back' : `Back to ${back.to}`}
               </Button>
             </span>
+          ) : head ? (
+            !stack && headEl
           ) : (
             <span className="hc-medium-semibold">{title}</span>
           )}
@@ -62,6 +69,7 @@ export function Flyout({ label, title, at = 0, of = 1, noun, onMove, back, notic
             </span>
           )}
           <Button variant="tertiary" size="small" icon="close-small" aria-label="Close" title="Close" onClick={onClose} />
+          {stack && headEl}
         </div>
         {notice && <div className="hc-flyout__notice">{notice}</div>}
         <div ref={body} className="hc-flyout__body">

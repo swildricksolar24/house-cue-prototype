@@ -15,7 +15,7 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
 import { projectMoney as money, setProjectState, type HistoryEvent, type Project } from './_project-data';
 import { HistoryRow, partyFor } from './_project-parts';
-import { canWrite, coverEnded, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, quietables, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
+import { canWrite, coverEnded, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, tickReady, quietables, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
 import { QuietButtons, QuietList } from './_quiet-ui';
 import { answerOn, answerSoon, askQuestions, askRef, ideasFor } from './_quote-questions';
 import { saveDeadline } from './_request-changes';
@@ -220,7 +220,7 @@ export function ReadyCard({ p, padding, onAccess }: { p: Project; padding: Pad; 
           <li key={x.id}>
             <Checkbox
               checked={ticked.includes(x.id)}
-              onChange={() => setProjectState(p.id, (s) => ({ ...s, ready: s.ready?.includes(x.id) ? s.ready.filter((y) => y !== x.id) : [...(s.ready ?? []), x.id] }))}
+              onChange={() => tickReady(p, x.id)}
               label={
                 <span className="hc-pa-check">
                   {x.text}

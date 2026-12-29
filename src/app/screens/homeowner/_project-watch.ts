@@ -385,6 +385,8 @@ export const prepOf = (p: Project): PrepItem[] => p.mine.plan?.prep ?? suggested
 export function readyFor(p: Project): PrepItem[] {
   return [...prepOf(p), { id: 'before', text: 'Take your own photo of how it looks now', why: 'It’s your proof if something gets damaged.' }];
 }
+/** Tick one off, or take the tick back */
+export const tickReady = (p: Project, id: string) => setProjectState(p.id, (s) => ({ ...s, ready: s.ready?.includes(id) ? s.ready.filter((x) => x !== id) : [...(s.ready ?? []), id] }));
 
 /* ---------------- Checking the work ---------------- */
 
