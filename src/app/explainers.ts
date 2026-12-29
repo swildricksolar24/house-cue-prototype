@@ -49,6 +49,7 @@ export const EXPLAINERS = {
   'project-pro': 'Who is doing the work and what HouseCue checked about them: licence, insurance, background and complaints.',
   'project-watch': 'How your project is going in your agent’s words: what it’s doing, what it needs from you and what it can’t tell.',
   'project-tracking': 'The vendor isn’t on HouseCue, so this only keeps track: your dates, price, notes, photos and files. Messages, progress updates and payment protection start if they join and accept the job.',
+  'project-schedule': 'Every visit and the deadline. A time changes only when you both say yes.',
   'project-plan': 'Every step from choosing the pro to the last payment, who does it, and what moved.',
   'project-right': 'What to try yourself before you sign off. Add anything that matters to you.',
   'project-activity': 'Everything you, your agent and the pro did on this project. It fills itself in.',

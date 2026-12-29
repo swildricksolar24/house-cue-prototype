@@ -4,7 +4,7 @@ import { Icon } from '../../../components/Icon/Icon';
 import { StatusPill } from '../../../components/StatusPill/StatusPill';
 import { FormDialog } from '../../shells/EditDialog';
 import { projectMoney as money, type ChangeOrder, type Project } from '../homeowner/_project-data';
-import { answerChange, askLater, canSplit, comeBack, confirmVisit, flagsOf, isVerified, itemDone, openAsks, passAsk, priceAsk, replyChange, replyFeedback, samplePrice, rightChecks, sendProof, suggestChange } from '../homeowner/_project-watch';
+import { answerChange, canSplit, comeBack, confirmVisit, flagsOf, isVerified, itemDone, openAsks, passAsk, priceAsk, replyChange, replyFeedback, samplePrice, rightChecks, sendProof, suggestChange } from '../homeowner/_project-watch';
 import { shortDay } from '../homeowner/_request-changes';
 import '../homeowner/_quote-page.css';
 import { canWork, removeItem, saveItem } from './_pro-plan';
@@ -12,6 +12,9 @@ import { FeedbackText } from '../homeowner/_project-feedback';
 import type { ExtraAsk, ProFeedback } from '../homeowner/_project-state';
 import { ListCard, type ListRow } from './_pro-plan-parts';
 import { ProCard } from './_pro-signup';
+import { VisitDialog } from '../homeowner/_project-schedule';
+import { agree, refuse } from '../homeowner/_visit-actions';
+import { askedOf, visitsOf, type Visit } from '../homeowner/_visits';
 
 /**
  * Review change (projects both sides share): the pro's side of the work on a job they won from a homeowner's request
@@ -26,17 +29,21 @@ const waitingFor = (p: Project) => ({
   photos: p.scope.filter((s) => p.mine.proof?.[s.id] === 'asked'),
   flags: p.scope.filter((s) => flagsOf(p)[s.id]),
   asks: canWork(p) ? openAsks(p) : [],
+  visits: askedOf(p, 'pro'),
   split: !!p.mine.plan?.wantsSections && !p.mine.plan.proposed && canSplit(p),
 });
 /** How many things the homeowner or their agent is waiting on */
 export const waitingCount = (p: Project) => {
-  const { asked, photos, flags, asks, split } = waitingFor(p);
-  return asked.length + photos.length + flags.length + asks.length + (split ? 1 : 0) + (p.mine.checkin === 'asked' ? 1 : 0) + (p.stage === 'disputed' && !p.mine.saysFixed ? 1 : 0);
+  const { asked, photos, flags, asks, split, visits } = waitingFor(p);
+  return visits.length + asked.length + photos.length + flags.length + asks.length + (split ? 1 : 0) + (p.mine.checkin === 'asked' ? 1 : 0) + (p.stage === 'disputed' && !p.mine.saysFixed ? 1 : 0);
 };
 
 export function WaitingOnPro({ p, say, onSplit }: { p: Project; say: Say; /** To the Work tab, where the sections are */ onSplit: () => void }) {
   const open = p.phase === 2;
-  const { asked, photos, flags, asks, split } = waitingFor(p);
+  const { asked, photos, flags, asks, split, visits } = waitingFor(p);
+  const [onVisit, setOnVisit] = useState<Visit | 'return' | null>(null);
+  // Coming back to fix it: a visit they say yes to
+  const back = visitsOf(p).find((v) => v.fix && v.status !== 'Done');
   const [answering, setAnswering] = useState<{ ask: ExtraAsk; can: boolean } | null>(null);
   const offer = (c: ChangeOrder) => answerChange(p, c);
   if (!waitingCount(p)) return null;
@@ -47,14 +54,43 @@ export function WaitingOnPro({ p, say, onSplit }: { p: Project; say: Say; /** To
             <li>
               <div>
                 <p className="hc-medium-semibold">Something isn’t right{p.mine.problem ? `: “${p.mine.problem}”` : ''}</p>
-                <p className="hc-small hc-muted">{p.mine.wants ? `They asked for: ${p.mine.wants}. ` : ''}Payment is frozen. You have 2 days to come back.</p>
+                <p className="hc-small hc-muted">{p.mine.wants ? `They asked for: ${p.mine.wants}. ` : ''}Payment is frozen. {back ? (back.isNew ? `You asked to come back ${back.when}. Waiting for their answer.` : `You’re back ${back.when}.`) : `${p.mine.checkin === 'asked' ? 'Their agent asked when you can come. ' : ''}You have 2 days to come back.`}</p>
               </div>
-              <Button size="small" onClick={() => (comeBack(p), say('They’ve been asked to check it again.'))}>
-                We’ve Fixed It
-              </Button>
+              <div className="hc-live-asks__btns">
+                {!back && (
+                  <Button size="small" onClick={() => setOnVisit('return')}>
+                    Set a Return Visit
+                  </Button>
+                )}
+                <Button size="small" variant={back ? 'primary' : 'secondary'} onClick={() => (comeBack(p), say('They’ve been asked to check it again.'))}>
+                  We’ve Fixed It
+                </Button>
+              </div>
             </li>
           )}
-          {p.mine.checkin === 'asked' && (
+          {visits.map((v) => (
+            <li key={v.id}>
+              <div>
+                <p className="hc-medium-semibold">{v.isNew ? `Could you come ${v.when}?` : `Could you move ${v.id === 'first' ? 'the visit' : `“${v.what}”`} to ${v.ask!.when}?`}</p>
+                <p className="hc-small hc-muted">
+                  {v.isNew ? `For: ${v.what}. ` : `It stays at ${v.when} until you say yes. `}
+                  {v.ask!.why && `“${v.ask!.why}”`}
+                </p>
+              </div>
+              <div className="hc-live-asks__btns">
+                <Button size="small" onClick={() => say(agree(p, v, 'pro'))}>
+                  Yes, We’ll Be There
+                </Button>
+                <Button size="small" variant="secondary" onClick={() => setOnVisit(v)}>
+                  Offer Another Time
+                </Button>
+                <Button size="small" variant="secondary" onClick={() => say(refuse(p, v, 'pro'))}>
+                  {v.isNew ? 'Can’t Come' : 'Keep the Time'}
+                </Button>
+              </div>
+            </li>
+          ))}
+          {p.mine.checkin === 'asked' && (p.stage !== 'disputed' || !!back) && (
             <li>
               <div>
                 <p className="hc-medium-semibold">{open ? `Are you still coming ${p.visit?.when ?? 'as planned'}?` : 'How is it going?'}</p>
@@ -130,6 +166,7 @@ export function WaitingOnPro({ p, say, onSplit }: { p: Project; say: Say; /** To
             </li>
           ))}
         </ul>
+        {onVisit && <VisitDialog p={p} side="pro" visit={onVisit === 'return' ? undefined : onVisit} fix={onVisit === 'return'} onSay={(m) => (setOnVisit(null), say(m))} onCancel={() => setOnVisit(null)} />}
         {answering?.can && (
           <FormDialog
             title="Give a Price"
@@ -255,24 +292,10 @@ export function JudgeCard({ p }: { p: Project }) {
   );
 }
 
-/** Ask for a new time, or for more money */
-export function WorkDialogs({ p, dialog, say, onClose }: { p: Project; dialog: 'late' | 'change'; say: Say; onClose: () => void }) {
+/** Ask for more money */
+export function WorkDialogs({ p, dialog, say, onClose }: { p: Project; dialog: 'change'; say: Say; onClose: () => void }) {
   return (
     <>
-      {dialog === 'late' && (
-        <FormDialog
-          title="Ask for a New Time"
-          description="They can say yes, or pick another. The visit stays as it is until they do."
-          fields={[
-            { key: 'when', label: 'New time', field: { kind: 'select', options: ['Fri, Nov 21, 1–3 PM', 'Mon, Nov 24, 9–11 AM', 'Tue, Nov 25, 1–3 PM'] } },
-            { key: 'why', label: 'Why', field: { kind: 'text', placeholder: 'e.g. The part comes tomorrow' } },
-          ]}
-          values={{ when: 'Fri, Nov 21, 1–3 PM', why: '' }}
-          submitLabel="Ask"
-          onSave={(v) => (askLater(p, v.when, v.why.replace(/([^.!?])$/, '$1.')), say('Asked. You’ll hear when they answer.'))}
-          onCancel={() => onClose()}
-        />
-      )}
       {dialog === 'change' && (
         <FormDialog
           title="Ask for More"

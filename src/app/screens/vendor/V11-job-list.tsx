@@ -26,6 +26,7 @@ import { ProTemplatesPage } from './_pro-templates';
 import { useDemoActions } from '../../prototype/DemoTools';
 import { PRO_NAME } from '../../standing/store';
 import { setProjectState } from '../homeowner/_project-data';
+import { nextVisit, visitCount } from '../homeowner/_visits';
 import { withLog } from '../homeowner/_project-state';
 import { useLiveRequests } from './_pro-live';
 
@@ -102,8 +103,9 @@ function JobList(_: ScreenProps) {
     .map((r): Job & { tab: Tab } => {
       const done = r.p.stage === 'done';
       const active = r.p.phase >= 3 && !done;
-      const when = r.p.visit?.when ?? 'Visit not set';
-      return { tab: done ? 'completed' : active ? 'active' : 'upcoming', when, job: r.p.title, area: 'Phoenix', status: done ? 'Signed off' : active ? { 'in-progress': 'Working', 'sign-off': 'Being checked', disputed: 'Needs a fix' }[r.p.stage as string] ?? 'Working' : 'Confirmed', tone: r.p.stage === 'disputed' ? 'warning' : 'success', payment: done ? 'Released' : 'Held', meta: `${when} · ${done ? 'signed off' : 'payment held'}`, code: 'V12', query: `job=${r.id}` };
+      const next = nextVisit(r.p);
+      const when = next?.when ?? r.p.visit?.when ?? 'Visit not set';
+      return { tab: done ? 'completed' : active ? 'active' : 'upcoming', when, job: r.p.title, area: 'Phoenix', status: done ? 'Signed off' : active ? { 'in-progress': next?.status === 'Booked' ? 'Back Later' : 'Working', 'sign-off': 'Being checked', disputed: 'Needs a fix' }[r.p.stage as string] ?? 'Working' : 'Confirmed', tone: r.p.stage === 'disputed' ? 'warning' : 'success', payment: done ? 'Released' : 'Held', meta: `${[when, !done && visitCount(r.p, next)].filter(Boolean).join(' · ')} · ${done ? 'signed off' : 'payment held'}`, code: 'V12', query: `job=${r.id}` };
     });
   // Prototype: Marty chooses this pro for the water heater flush, so there's a job both sides share
   const flush = live.find((r) => r.id === 'Q-3109' && r.state === 'quoted');

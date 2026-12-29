@@ -29,7 +29,7 @@ import { WebShell } from '../../shells/WebShell';
 import { AgentFeedbackDialog, type FeedbackOn } from './_agent-feedback';
 import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
-import { AccessDialog, AfterCard, AgentUpdate, GoalsDialog, LateNote, PlanCard, ProjectAsk, ReadyCard, SayDialog, ActivityTab } from './_project-agent';
+import { AccessDialog, AfterCard, AgentUpdate, GoalsDialog, PlanCard, ProjectAsk, ReadyCard, SayDialog, ActivityTab } from './_project-agent';
 import { EditProjectDialog } from './_project-dialog';
 import { getProjectEdit, saveProjectEdit, useProjectEdits } from './_project-edits';
 import { DeadlineDialog, deadlineLine, shortDay, tellVendors, toldText } from './_request-changes';
@@ -60,7 +60,6 @@ import { QuietList } from './_quiet-ui';
 import {
   allVerified as checkedAll,
   arrive,
-  askLater,
   canSplit,
   canWrite,
   comeBack,
@@ -92,6 +91,9 @@ import { InviteDialog, joinedNext, OwnUpdate, ProtectDialog, TrackingCard, Track
 import { ExtraAsksCard, ExtraWorkDialog, FeedbackSoFar, ProFeedbackDialog } from './_project-feedback';
 import { CardDialog, EarlyDialog, earlyMost, LoggedCard, LogPaymentDialog, SectionDialog, SectionPill, SplitCard, TipDialog } from './_project-pay';
 import { suggestSections } from './_sections';
+import { ScheduleCard, VisitDialog } from './_project-schedule';
+import { agree, askTime, askVisits, endVisit, startVisit } from './_visit-actions';
+import { askedOf, canVisit, dayOf, daysAfter, nextVisit, toCome, visitAskId, visitCount, visitsOf, whenLabel } from './_visits';
 import { AgentCheck, ChangeCard, FixCard, PriceCard, RightCard } from './_project-work';
 import { requestKinds } from './_request-quotes';
 import { bestVendors } from './_vendor-picker';
@@ -116,7 +118,7 @@ import './C79-portfolio-dashboard.css';
  * (_convert-project.tsx) cancels the visit and closes it. Opened from a property (from=property) it stays in that property.
  * Review change (sections, payments and feedback): the work can be split into sections, each checked and paid on its own
  * (_sections.ts, _project-pay.tsx); feedback to the pro and extra work you ask for are in _project-feedback.tsx. Actions are
- * under Payment, Your Pro and This Project.
+ * under This Project, Payment and Your Pro.
  * Review change (Tracking Only): with a vendor who isn't on HouseCue, Overview leads with what it doesn't do and inviting them
  * (_project-outside.tsx), the stepper and Conversations are left out, and the work is yours to check with your own photos.
  */
@@ -125,7 +127,7 @@ import './C79-portfolio-dashboard.css';
 
 const WANTS = ['Come Back and Fix It', 'Money Back for That Part', 'Someone Else to Finish It'];
 
-type Dialog = null | 'edit' | 'deadline' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again' | 'say' | 'goals' | 'access' | 'back' | 'agent-feedback' | 'convert' | 'invite' | 'vendor' | 'protect' | 'section' | 'early' | 'tip' | 'card' | 'log-payment' | 'pro-feedback' | 'extra-work';
+type Dialog = null | 'edit' | 'deadline' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'visit' | 'again' | 'say' | 'goals' | 'access' | 'back' | 'agent-feedback' | 'convert' | 'invite' | 'vendor' | 'protect' | 'section' | 'early' | 'tip' | 'card' | 'log-payment' | 'pro-feedback' | 'extra-work';
 
 export function ProjectPage({ project: raw }: { project: Project }) {
   const { device } = usePrototype();
@@ -203,11 +205,13 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     else saveProjectEdit(p.id, { ...edit, request: { ...edit?.request, agent: true } });
     say('Your agent is watching this one now.');
   };
-  const moveVisit = (when: string, title: string) => {
-    if (canWrite(p) && p.visit) tellVendors(p, [`New visit time: ${when}.`]);
-    record(p, { by: 'you', title, detail: when }, (s) => ({ ...s, late: undefined, checkin: undefined, movedFrom: p.visit && p.visit.when !== when ? (s.movedFrom ?? p.visit.when) : s.movedFrom, booked: { when, method: 'Visa ending 4242' } }));
-  };
-  const takeLater = () => (moveVisit(p.mine.late!.when, 'Agreed to a new time'), say(`The visit is now ${p.mine.late!.when}.`));
+  // The schedule (_visits.ts): the visit that's next, and one they asked for that's waiting on you
+  const visit = nextVisit(p);
+  const visitAsk = askedOf(p, 'you')[0];
+  /** The one the form is on: the ask when it's what's next, else the next visit */
+  const [moving, setMoving] = useState<'next' | 'ask'>('next');
+  const pickTime = (which: 'next' | 'ask') => (setMoving(which), setDialog('reschedule'));
+  const yesToVisit = () => say(agree(p, visitAsk!, 'you'));
   const answerTheChange = (label: string, answer: 'Approved' | 'Declined') => {
     if (canWrite(p)) tellVendors(p, [`${answer} the change: ${label}.`]);
     record(p, { by: 'you', title: `${answer} the change: ${label}` }, (s) => ({ ...s, changes: { ...(s.changes ?? {}), [label]: answer } }));
@@ -226,7 +230,10 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     ...(network === 'checking' ? [{ label: 'Vendor Passes and Accepts', onClick: () => (record(p, { by: 'pro', title: 'Joined HouseCue and accepted this job', detail: 'License and insurance checked' }, (s) => ({ ...s, network: 'in', verified: undefined })), say(`${p.pro!.name} is on HouseCue now, and accepted this job.`)) }] : []),
     ...(booked && !p.mine.work?.way && p.stage !== 'needs-access' ? [{ label: 'Pro Is on the Way', onClick: () => (onTheWay(p), say(`${p.pro!.name} is on the way.`)) }] : []),
     ...(booked && p.stage !== 'needs-access' ? [{ label: 'Pro Arrives', onClick: () => (arrive(p), say(`${p.pro!.name} has started work.`)) }] : []),
-    ...(booked && !p.mine.late && !p.mine.work?.way ? [{ label: 'Pro Runs Late', onClick: () => (askLater(p, sampleLater(p), 'An earlier job is taking longer than we planned.'), say(`${p.pro!.name} asked to come later.`)) }] : []),
+    ...(booked && !p.mine.late && !p.mine.work?.way ? [{ label: 'Pro Runs Late', onClick: () => (askTime(p, visitsOf(p).find((v) => v.id === 'first'), 'pro', sampleLater(p), 'An earlier job is taking longer than we planned.'), say(`${p.pro!.name} asked to come later.`)) }] : []),
+    ...(canWrite(p) && canVisit(p) && !p.closed && p.stage !== 'disputed' && !!visit && !visitAsk ? [{ label: 'Pro Asks for Another Visit', onClick: () => (askVisits(p, 'pro', [{ what: 'Finish and Test', when: whenLabel(daysAfter(Math.max(...visitsOf(p).map((v) => v.day ?? 0), dayOf('today')!), 1), 8, 10), section: p.sections[p.sections.length - 1]?.id }]), say(`${p.pro!.name} asked for another visit.`)) }] : []),
+    ...(p.stage === 'in-progress' && visit?.status === 'On Site' && toCome(p).length > 1 ? [{ label: 'Pro Finishes for the Day', onClick: () => (endVisit(p, visit), say(`${p.pro!.name} has left for today.`)) }] : []),
+    ...(p.stage === 'in-progress' && visit?.status === 'Booked' ? [{ label: 'Pro Comes Back', onClick: () => (startVisit(p, visit), say(`${p.pro!.name} is back.`)) }] : []),
     ...(p.stage === 'in-progress' && toDo ? [{ label: 'Pro Finishes an Item', onClick: () => (itemDone(p, toDo, true), say(`Done: ${toDo.text}.`)) }] : []),
     ...(p.stage === 'in-progress' && !change && !p.mine.extra ? [{ label: 'Pro Asks for More', onClick: () => (suggestChange(p, sampleChange(p)), say(`${p.pro!.name} asked to add something.`)) }] : []),
     ...(canSplit(p) && !split && !p.sections.length ? [{ label: 'Pro Splits the Payment', onClick: () => (proposeSplit(p, suggestSections(p.scope, p.scope.length > 4 ? 3 : 2)), say(`${p.pro!.name} asked to split the payment.`)) }] : []),
@@ -251,7 +258,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     const left = p.quotes.some((q) => q.price && q.pro !== name && (q.status === 'not-chosen' || q.status === 'in'));
     set((s) =>
       withLog(
-        { ...s, requote: true, asks: undefined, proFeedback: undefined, card: undefined, chosen: undefined, booked: undefined, cancelled: false, work: undefined, plan: undefined, late: undefined, extra: undefined, pushed: undefined, changes: undefined, proof: undefined, checkin: undefined, movedFrom: undefined, verified: undefined, flags: undefined, right: undefined, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], invited: left ? s.invited : [...(s.invited ?? []), ...bestVendors(false, requestKinds(p), p.priorities, [...p.quotes.map((q) => q.pro), ...(name ? [name] : [])], 1).map((x) => ({ name: x.name, by: 'agent' as const }))] },
+        { ...s, requote: true, asks: undefined, proFeedback: undefined, card: undefined, chosen: undefined, booked: undefined, cancelled: false, work: undefined, plan: undefined, late: undefined, asked: undefined, visits: undefined, visitsDone: undefined, visitHere: undefined, extra: undefined, pushed: undefined, changes: undefined, proof: undefined, checkin: undefined, movedFrom: undefined, verified: undefined, flags: undefined, right: undefined, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], invited: left ? s.invited : [...(s.invited ?? []), ...bestVendors(false, requestKinds(p), p.priorities, [...p.quotes.map((q) => q.pro), ...(name ? [name] : [])], 1).map((x) => ({ name: x.name, by: 'agent' as const }))] },
         'You reopened the quote',
         name && `${name}’s visit was cancelled`,
       ),
@@ -283,6 +290,17 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         main: { label: 'See the Split', tab: 'payments', onClick: () => goTab('payments') },
       };
   const next: Next = (() => {
+    // A visit they'd like, or a new time for one that's after the first
+    if (visitAsk && visitAsk.id !== 'first')
+      return {
+        ask: visitAskId(visitAsk),
+        icon: 'schedule',
+        tone: 'action',
+        title: visitAsk.isNew ? `${p.pro?.name} would like ${visitAsk.fix ? 'to come back' : 'another visit'} ${visitAsk.ask!.when}` : `${p.pro?.name} asked to move a visit to ${visitAsk.ask!.when}`,
+        body: <>{visitAsk.what}.{visitAsk.ask!.why ? ` “${visitAsk.ask!.why}”` : ''} {visitAsk.fix ? 'There’s no charge to put it right.' : effectOf(p, visitAsk.ask!.when, visitAsk.id)}</>,
+        main: { label: 'That Works', onClick: yesToVisit },
+        second: { label: 'Pick Another Time', onClick: () => pickTime('ask') },
+      };
     switch (p.stage) {
       case 'scheduled':
         if (p.joined && p.payDirect)
@@ -295,7 +313,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             tone: 'action',
             title: 'Set the visit time',
             body: <>Agree a time with {p.pro?.name ?? 'your vendor'}, then add it here so it’s on your calendar.</>,
-            main: { label: 'Set the Visit Time', onClick: () => setDialog('reschedule') },
+            main: { label: 'Set the Visit Time', onClick: () => pickTime('next') },
             second: contact,
           };
         if (p.mine.late)
@@ -305,21 +323,21 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             tone: 'action',
             title: `${p.pro?.name} asked to come ${p.mine.late.when} instead`,
             body: <>“{p.mine.late.why}” {effectOf(p, p.mine.late.when)}</>,
-            main: { label: 'That Works', onClick: takeLater },
-            second: { label: 'Pick Another Time', onClick: () => setDialog('reschedule') },
+            main: { label: 'That Works', onClick: yesToVisit },
+            second: { label: 'Pick Another Time', onClick: () => pickTime('ask') },
           };
         if (change || split) return askedNow;
         if (p.mine.work?.way) return { icon: 'service', tone: 'wait', title: `${p.pro?.name} is on the way`, body: <>{p.mine.access ? `They have how to get in: ${p.mine.access.how.toLowerCase()}.` : 'Say how they get in, if you won’t be home.'}</>, main: { label: 'Message the Pro', onClick: messageMain }, second: p.mine.access ? undefined : { label: 'Say How They Get In', icon: 'home', onClick: () => setDialog('access') } };
         return {
           icon: 'calendar',
           tone: 'wait',
-          title: p.visit ? `Visit booked: ${p.visit.when}` : 'Visit booked',
-          body: <>{p.pro?.name ?? 'Your pro'} {p.outside ? 'isn’t on HouseCue. Check the work yourself before you pay them.' : 'will mark each item done with a photo.'} {p.money.held ? `${money(p.money.held)} is held on your card, not charged.` : ''}</>,
+          title: p.mine.asked ? `You asked ${p.pro?.name} to come ${p.mine.asked.when} instead` : p.visit ? `Visit booked: ${p.visit.when}` : 'Visit booked',
+          body: p.mine.asked ? <>The visit stays at {p.visit?.when} until they say yes.</> : <>{toCome(p).length > 1 ? `It’s the first of ${toCome(p).length} visits. ` : ''}{p.pro?.name ?? 'Your pro'} {p.outside ? 'isn’t on HouseCue. Check the work yourself before you pay them.' : 'will mark each item done with a photo.'} {p.money.held ? `${money(p.money.held)} is held on your card, not charged.` : ''}</>,
           main: contact,
-          second: p.outside ? { label: 'Mark the Work Done', onClick: markDone } : { label: 'Reschedule', onClick: () => setDialog('reschedule') },
+          second: p.outside ? { label: 'Mark the Work Done', onClick: markDone } : p.mine.asked ? { label: 'See the Schedule', onClick: () => goTab('plan') } : { label: 'Reschedule', onClick: () => pickTime('next') },
         };
       case 'needs-access':
-        return { ask: 'access', icon: 'warning', tone: 'problem', title: 'The pro couldn’t get in', body: 'Pick a new time so they can come back.', main: { label: 'Reschedule', onClick: () => setDialog('reschedule') }, second: { label: 'Message the Pro', onClick: messageMain } };
+        return { ask: 'access', icon: 'warning', tone: 'problem', title: 'The pro couldn’t get in', body: p.mine.asked ? `You asked for ${p.mine.asked.when}. It’s booked once they say yes.` : 'Pick a new time so they can come back.', main: { label: 'Reschedule', onClick: () => pickTime('next') }, second: { label: 'Message the Pro', onClick: messageMain } };
       case 'in-progress':
         if (change || split) return askedNow;
         if (section)
@@ -331,6 +349,15 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             body: section.state === 'ready' ? <>{money(section.amount)} is paid from the hold on your card: 90% now, 10% in 30 days. The rest stays on hold.</> : <>Verify each of its items, or flag what isn’t right. Then approve it, and {money(section.amount)} is paid.</>,
             main: section.state === 'ready' ? { label: `Approve and Pay ${money(section.amount)}`, onClick: () => setDialog('section') } : { label: 'Check the Work', tab: 'work', onClick: () => goTab('work') },
             second: { label: 'Something’s Wrong', icon: 'warning', onClick: () => setDialog('problem') },
+          };
+        if (visit?.status === 'Booked')
+          return {
+            icon: 'calendar',
+            tone: 'wait',
+            title: `They’re back ${visit.when}`,
+            body: <>{visit.what}. {doneCount} of {p.scope.length} items are done so far.</>,
+            main: { label: 'See the Schedule', tab: 'plan', onClick: () => goTab('plan') },
+            second: { label: 'Reschedule', onClick: () => pickTime('next') },
           };
         return {
           icon: 'service',
@@ -356,11 +383,21 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           icon: 'warning',
           tone: 'problem',
           title: p.mine.saysFixed ? `${p.pro?.name ?? 'The pro'} says it’s fixed. Check it.` : 'Payment frozen while it’s sorted out',
-          body: <>{p.mine.problem ? `You reported: “${p.mine.problem}”. ` : ''}{p.mine.saysFixed ? 'Say it’s fixed, or that it’s still wrong.' : `${p.pro?.name ?? 'The pro'} has 2 days to come back and fix it.`} {money(p.money.held)} stays on hold.</>,
+          body: <>{p.mine.problem ? `You reported: “${p.mine.problem}”. ` : ''}{p.mine.saysFixed ? 'Say it’s fixed, or that it’s still wrong.' : visitsOf(p).some((v) => v.fix && v.status === 'Booked') ? `${p.pro?.name ?? 'The pro'} comes back ${visitsOf(p).find((v) => v.fix && v.status === 'Booked')!.when}.` : `${p.pro?.name ?? 'The pro'} has 2 days to come back and fix it.`} {money(p.money.held)} stays on hold.</>,
           main: { label: 'See Fix Plan', tab: 'work', onClick: () => goTab('work') },
           second: { label: 'Message the Pro', onClick: messageMain },
         };
       case 'done':
+        // Something came back, and they're coming to look at it
+        if (visit?.fix && visit.status === 'Booked')
+          return {
+            icon: 'calendar',
+            tone: 'wait',
+            title: `${p.pro?.name} comes back ${visit.when}`,
+            body: <>{visit.what}. There’s no charge to put it right.</>,
+            main: { label: 'See the Schedule', tab: 'plan', onClick: () => goTab('plan') },
+            second: { label: 'Reschedule', onClick: () => pickTime('next') },
+          };
         return {
           icon: 'success',
           tone: 'done',
@@ -414,7 +451,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       items={[
         ['schedule', 'Stage', p.phase < 0 ? (p.mine.cancelled ? 'Cancelled' : 'Declined') : p.outside ? p.status : phaseLabel(p, at), p.phase < 0 ? undefined : p.outside ? 'Tracking only' : `Step ${at + 1} of ${PHASES.length}`],
         ['account', p.outside ? 'Vendor' : 'Pro', p.pro?.name ?? 'Not chosen yet', p.outside ? 'Not on HouseCue' : p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
-        ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
+        ['calendar', 'Visit', visit && p.stage !== 'done' ? visit.when : (p.visit?.when ?? 'Not booked'), [visitCount(p, visit), visit?.status].filter(Boolean).join(' · ') || undefined],
         ['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.payDirect ? (p.money.logged ? `${money(p.money.logged)} paid so far` : 'You pay them directly') : p.stage === 'done' ? 'Paid' : p.money.paidToPro ? `${money(p.money.held)} still held` : p.money.held ? 'Held, not charged' : undefined) : undefined],
         // The quote's deadline carries over, and can still change
         p.needBy || !p.closed ? ['flag', 'Deadline', p.needBy ? shortDay(p.needBy) : 'Not set', p.priority === 'High' ? 'High priority' : undefined, p.closed ? undefined : { label: p.needBy ? 'Change the deadline' : 'Add a deadline', onClick: () => setDialog('deadline') }] : ['clock', p.added ? 'Added' : 'Reported', p.reported],
@@ -665,7 +702,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     ...(p.stage === 'done' && canWrite(p) && !p.mine.cameBack ? [{ label: p.warranty && !coverEnded(p) ? 'Report a Warranty Problem' : 'Report a Problem', icon: 'warning' as IconName, onClick: () => setDialog('back'), group: YOURS }] : []),
     ...(p.stage === 'done' && p.pro && !p.outside && !p.joined ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => setDialog('again'), group: YOURS }] : []),
     ...(p.quoteRef ? [{ label: `See Quote ${p.quoteRef}`, icon: 'quote' as IconName, onClick: seeQuote }] : []),
-    ...(p.visit && p.phase < 4 ? [{ label: 'Reschedule the Visit', icon: 'calendar' as IconName, onClick: () => setDialog('reschedule') }] : []),
+    ...(visit && canVisit(p) && !visit.ask && (visit.status === 'Booked' || visit.status === 'Missed') ? [{ label: visit.id === 'first' ? 'Reschedule the Visit' : 'Reschedule the Next Visit', icon: 'calendar' as IconName, onClick: () => pickTime('next') }] : []),
+    ...(visit && canVisit(p) ? [{ label: p.outside ? 'Add a Visit' : 'Ask for a Visit', icon: 'plus' as IconName, onClick: () => setDialog('visit') }] : []),
     // Nobody else says so while you pay them yourself: not on HouseCue, or joined with nothing on hold
     ...(underWay(p) && p.payDirect ? [{ label: 'Mark the Work Done', icon: 'check' as IconName, onClick: markDone }] : []),
     ...(p.outside && !p.closed && p.mine.network !== 'checking' ? [{ label: p.mine.network ? 'Send the Invite Again' : 'Invite Them to HouseCue', icon: 'share' as IconName, onClick: () => setDialog('invite') }] : []),
@@ -677,8 +715,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     ...(canBecomeTask(p) ? [{ label: 'Convert to Task…', icon: 'checklist' as IconName, onClick: () => setDialog('convert') }] : []),
     ...(!p.closed && p.phase === 2 ? [{ label: p.added ? 'Cancel the Project' : 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
   ];
-  // Payment, then the pro, then everything else; the other thing to do now stays above them
-  const GROUPS = ['Payment', YOURS, 'This Project'];
+  // The project, then payment, then the pro; the other thing to do now stays above them
+  const GROUPS = ['This Project', 'Payment', YOURS];
   const actionRows = pastRows.map((r) => (r.group || r === next.second ? r : { ...r, group: 'This Project' })).sort((a, b) => GROUPS.indexOf(a.group ?? '') - GROUPS.indexOf(b.group ?? ''));
   const rail: Rail = { main: next.main, message: reach[0], rows: actionRows, tab: params.get('tab') ?? 'overview' };
 
@@ -846,25 +884,6 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       )}
       {p.pro && p.phase >= 0 && <RightCard p={p} padding={mobile ? 'medium' : 'large'} />}
       {!change && changes}
-      {p.visit && (
-        <Card padding={mobile ? 'medium' : 'large'} gap={2} aria-labelledby="hc-proj-visits">
-          <h2 id="hc-proj-visits" className="hc-large-bold">
-            Visits
-          </h2>
-          <div className="hc-proj-visit">
-            <Icon name="calendar" size={20} />
-            <div>
-              <p className="hc-medium-semibold">
-                {p.visit.kind} · {p.visit.when}
-              </p>
-              <p className="hc-small hc-muted">
-                {p.pro?.name} · {p.outside ? 'Set by you' : p.visit.status === 'Booked' ? 'They’ll message you when they’re on the way' : p.visit.status}
-              </p>
-            </div>
-            <StatusPill label={p.visit.status} tone={p.visit.status === 'Done' ? 'success' : p.visit.status === 'Missed' ? 'warning' : 'info'} />
-          </div>
-        </Card>
-      )}
     </div>
   );
 
@@ -1065,7 +1084,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const pad = mobile ? 'medium' : 'large';
   const planTab = (
     <div className="hc-proj-stack">
-      <PlanCard p={p} padding={pad} late={<LateNote p={p} onYes={takeLater} onOther={() => setDialog('reschedule')} />} onGoals={() => setDialog('goals')} />
+      <ScheduleCard p={p} side="you" padding={pad} onSay={say} />
+      <PlanCard p={p} padding={pad} onGoals={() => setDialog('goals')} />
       {p.phase === 2 && <ReadyCard p={p} padding={pad} onAccess={() => setDialog('access')} />}
       {!p.closed && (p.outside ? <TrackingQuestions p={p} padding={pad} onSay={say} /> : <ProjectAsk p={p} padding={pad} onSay={say} />)}
       <AgreedAnswers p={p} padding={pad} />
@@ -1173,16 +1193,9 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       case 'convert':
         return <ConvertProjectDialog p={p} fresh={fresh} onDone={(ref) => (close(), say(`Converted to task ${ref}.`), window.scrollTo(0, 0))} onCancel={close} />;
       case 'reschedule':
-        return (
-          <FormDialog
-            title={p.visit ? 'Reschedule the visit' : 'Set the visit time'}
-            fields={[{ key: 'slot', label: 'New time', field: { kind: 'select', options: ['Fri, Nov 21, 8–10 AM', 'Fri, Nov 21, 1–3 PM', 'Mon, Nov 24, 9–11 AM'] } }]}
-            values={{ slot: 'Fri, Nov 21, 8–10 AM' }}
-            submitLabel={p.outside || !p.visit ? 'Save the Time' : 'Ask for This Time'}
-            onSave={(v) => (moveVisit(v.slot, p.visit ? 'Asked for a new time' : 'Set the visit time'), close(), say(p.outside || !p.visit ? `Visit set for ${v.slot}.` : `Asked ${p.pro?.name ?? 'the pro'} for ${v.slot}.`))}
-            onCancel={close}
-          />
-        );
+        return <VisitDialog p={p} side="you" first={!visit && !(moving === 'ask' && visitAsk)} visit={moving === 'ask' ? visitAsk : visit} onSay={(m) => (close(), say(m))} onCancel={close} />;
+      case 'visit':
+        return <VisitDialog p={p} side="you" fix={p.stage === 'disputed' || p.stage === 'done'} onSay={(m) => (close(), say(m))} onCancel={close} />;
       case 'flag':
         return (
           flagging && (
@@ -1292,8 +1305,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             <FormDialog
               title={`Book ${p.pro.name} again`}
               description="No quotes needed: you know them already. If you’d like other prices too, request quotes instead."
-              fields={[{ key: 'slot', label: 'Visit Time', field: { kind: 'select', options: ['Mon, Nov 24, 9–11 AM', 'Tue, Nov 25, 1–3 PM', 'Wed, Nov 26, 8–10 AM'] } }]}
-              values={{ slot: 'Mon, Nov 24, 9–11 AM' }}
+              fields={[{ key: 'slot', label: 'Visit Time', field: { kind: 'select', options: ['Mon, Nov 23, 9–11 AM', 'Tue, Nov 24, 1–3 PM', 'Wed, Nov 25, 8–10 AM'] } }]}
+              values={{ slot: 'Mon, Nov 23, 9–11 AM' }}
               submitLabel={`Book and Hold ${money(p.price ?? total)}`}
               onSave={(v) => {
                 const j = saveBookedJob({ title: p.title, item: '', proId: '', proName: p.pro!.name, visit: v.slot, direct: true, price: p.price });

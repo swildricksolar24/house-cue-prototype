@@ -6,6 +6,8 @@ import { parseLabel, projectMoney as money, PROJECT_TODAY, setProjectState, type
 import { partyFor } from './_project-parts';
 import { withUpdate, type ExtraAsk, type PrepItem, type ProjectState, type ProjectUpdate, type WorkSection } from './_project-state';
 import { sectionsKey, splitText, type Section } from './_sections';
+import { askVisits } from './_visit-actions';
+import { askedOf, dayOf as visitDay, daysAfter, nextVisit, savedVisits, toCome, visitAskId, visitsOf, whenLabel } from './_visits';
 import { isQuiet, quietText, quietWord, withQuiet, type Quiet } from './_quiet';
 import type { Quietable } from './_quiet-ui';
 import { adviceFor } from './_quote-advice';
@@ -26,8 +28,6 @@ const dayText = (t: number) => {
   return t === NOW ? 'Today' : `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 };
 const needDay = (p: Project) => (p.needBy ? Date.parse(`${p.needBy}T00:00Z`) : undefined);
-/** The day in a visit time: "Thu Nov 20, 8–10 AM", "On site since 9:30 AM" */
-const visitDay = (when?: string): number | undefined => (!when ? undefined : /today|on site/i.test(when) ? NOW : parseLabel(when)?.getTime());
 
 /** The work's warranty, once it has run out */
 export const coverEnded = (p: Project) => !!p.warranty && (parseLabel(p.warranty.until)?.getTime() ?? NOW) < NOW;
@@ -58,13 +58,17 @@ export const openAsks = (p: Project): ExtraAsk[] => (p.mine.asks ?? []).filter((
 
 /** When the work should be done, and how that sits with the day you wanted it by (days to spare; under 0 is late) */
 export function finishOf(p: Project): { day?: number; label: string; spare?: number } {
-  const day = p.stage === 'in-progress' ? NOW : p.phase >= 4 ? undefined : visitDay(p.visit?.when);
+  // With more than one visit, it's done at the last
+  const last = Math.max(...toCome(p).flatMap((v) => (v.day === undefined || v.fix ? [] : [v.day])));
+  const day = p.stage === 'in-progress' ? Math.max(NOW, last) : p.phase >= 4 ? undefined : Number.isFinite(last) ? last : visitDay(p.visit?.when);
   const need = needDay(p);
   return { day, label: day === undefined ? 'Not set' : dayText(day), spare: day !== undefined && need !== undefined ? Math.round((need - day) / DAY) : undefined };
 }
 /** What a new time does to your deadline, in words */
-export function effectOf(p: Project, when: string): string {
-  const day = visitDay(when);
+export function effectOf(p: Project, when: string, visitId = 'first'): string {
+  const others = toCome(p).flatMap((v) => (v.id === visitId || v.day === undefined ? [] : [v.day]));
+  const at = visitDay(when);
+  const day = at === undefined ? undefined : Math.max(at, ...others);
   const need = needDay(p);
   if (day === undefined || need === undefined) return 'You haven’t set a finish date, so nothing else moves.';
   const spare = Math.round((need - day) / DAY);
@@ -80,13 +84,17 @@ const health = (label: Health['label']): Health => ({ label, tone: HEALTH[label]
 /** What's waiting on you, by the id of its need below: it counts under Needs You unless it's snoozed or ignored */
 const changeAsk = (c: ChangeOrder) => `change:${c.label}:${c.amount}`;
 function asksOf(p: Project): string[] {
-  if (p.closed || p.isQuote) return [];
+  if (p.isQuote) return [];
+  // Visits they asked for, or a new time; the first visit's is `late` below
+  const visits = askedOf(p, 'you').filter((v) => v.id !== 'first').map(visitAskId);
+  if (p.closed) return visits;
   const change = waitingChange(p);
   const section = sectionNow(p);
   const visit = p.visit || (!p.outside && p.stage !== 'scheduled') ? [] : ['visit'];
   if (p.outside) return visit;
   return [
-    ...(p.mine.late ? [`late:${p.mine.late.when}`] : []),
+    ...(p.mine.late && p.phase === 2 ? [`late:${p.mine.late.when}`] : []),
+    ...visits,
     ...(change ? [changeAsk(change)] : []),
     ...(splitAsk(p) ? [splitId(splitAsk(p)!)] : []),
     ...(section ? [`section:${section.id}:${section.state}`] : []),
@@ -141,7 +149,10 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
   const advice = adviceFor(p.title, p.description);
   // Asking for more photos was for pricing it, before anyone was hired
   const unsure = advice.read.unsure.replace(/ More photos.*$/, '');
-  const visit = p.visit?.when;
+  const next = nextVisit(p);
+  // More than one: the last is when it's finished
+  const many = toCome(p).filter((v) => !v.fix).length > 1;
+  const visit = p.visit && (next?.when ?? p.visit.when);
   const done = p.scope.filter((s) => s.proDone).length;
   const limit = spendLimit(p);
   const flagged = Object.keys(flagsOf(p)).length;
@@ -149,7 +160,9 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
   const unclear = p.selfRun ? [] : p.scope.filter((s) => s.proDone && !isVerified(p, s) && checkOn(p, s).kind !== 'good');
   const late = spare !== undefined && spare < 0;
   const needs: Need[] = [];
-  if (p.mine.late) needs.push({ id: `late:${p.mine.late.when}`, leave: `${pro} is still waiting for your answer.`, text: `Say yes or no to the new time: ${p.mine.late.when}.`, tab: 'plan', go: 'Answer' });
+  if (p.mine.late && p.phase === 2) needs.push({ id: `late:${p.mine.late.when}`, leave: `${pro} is still waiting for your answer.`, text: `Say yes or no to the new time: ${p.mine.late.when}.`, tab: 'plan', go: 'Answer' });
+  for (const v of askedOf(p, 'you').filter((x) => x.id !== 'first'))
+    needs.push({ id: visitAskId(v), leave: v.isNew ? 'It isn’t booked until you say yes.' : 'That visit keeps its time until you answer.', text: v.isNew ? `Say yes or no to a visit: ${v.what}, ${v.ask!.when}.` : `Say yes or no to a new time for “${v.what}”: ${v.ask!.when}.`, tab: 'plan', go: 'Answer' });
   if (change) needs.push({ id: changeAsk(change), leave: 'It isn’t approved, and nothing extra starts until you answer.', text: `Decide on “${change.label}”${change.amount ? `, ${money(change.amount)} more` : ''}.`, tab: 'work', go: 'Review Change' });
   const split = splitAsk(p);
   if (split) needs.push({ id: splitId(split), leave: 'The payment stays as you agreed it.', text: split.length ? `Say yes or no to paying in ${split.length} parts, each after you check it.` : 'Say yes or no to one payment at the end.', tab: 'payments', go: 'See the Split' });
@@ -204,7 +217,7 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
     case 'in-progress':
       return {
         health: h,
-        title: section ? `${section.name} is finished, and it’s yours to check.` : change ? 'The work is moving, but they’re waiting on you.' : late ? 'They’re working, but it’s past the day you wanted.' : 'The work is going to plan.',
+        title: section ? `${section.name} is finished, and it’s yours to check.` : next?.status === 'Booked' ? `${pro} is back ${next.when}.` : change ? 'The work is moving, but they’re waiting on you.' : late ? (many ? 'The last visit is past the day you wanted.' : 'They’re working, but it’s past the day you wanted.') : 'The work is going to plan.',
         body: `${done} of ${p.scope.length} items are done. ${need !== undefined && !late ? `You wanted it by ${dayText(need)}, and that still looks right.` : ''}`.trim(),
         doing: ['Checking each photo as it comes in', change ? 'Making sure nothing extra starts until you answer' : 'Watching for extra charges'],
         needs,
@@ -214,7 +227,7 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
       if (p.stage === 'needs-access') needs.push({ id: 'access', leave: 'They won’t come back until there’s a new time.', text: 'Pick a new time, and say how they get in.', tab: 'plan', go: 'See Plan' });
       else if (!visit) needs.push({ id: 'visit', leave: 'Nothing is booked until there’s a time.', text: `Agree a visit time with ${pro.replace(/\.$/, '')}.`, tab: 'plan', go: 'See Plan' });
       else {
-        if (late) needs.push({ id: `deadline:${p.needBy}:${visit}`, leave: 'The visit and your deadline stay as they are.', text: 'Ask for an earlier visit, or move your deadline.', tab: 'plan', go: 'See Plan' });
+        if (late) needs.push({ id: `deadline:${p.needBy}:${visit}`, leave: many ? 'The visits and your deadline stay as they are.' : 'The visit and your deadline stay as they are.', text: many ? 'Ask for earlier visits, or move your deadline.' : 'Ask for an earlier visit, or move your deadline.', tab: 'plan', go: 'See Plan' });
         const left = readyFor(p).filter((r) => !p.mine.ready?.includes(r.id)).length;
         // A list the pro changed is a new ask, so one you ignored comes back
         const list = p.mine.plan?.prep;
@@ -222,8 +235,8 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
       }
       return {
         health: h,
-        title: p.stage === 'needs-access' ? 'They couldn’t get in, so we’ve lost a visit.' : !visit ? 'Nothing’s moving until there’s a visit time.' : p.mine.work?.way ? `${pro} is on the way.` : late ? `The visit is ${plural(-spare!, 'day')} later than you wanted.` : p.mine.late ? `${pro} asked to come later.` : 'Everything’s lined up for the visit.',
-        body: !visit ? `${pro} is yours, but there’s no time booked.` : `${/today/i.test(visit) ? 'They come today' : `The visit is ${visit}`}. ${need === undefined ? 'You haven’t set a finish date. Add one and I’ll hold them to it.' : late ? `You wanted it done by ${dayText(need)}.` : `That leaves ${spare ? `${plural(spare!, 'day')} to spare` : 'no spare days'} before your ${dayText(need)} date.`}`,
+        title: p.stage === 'needs-access' ? 'They couldn’t get in, so we’ve lost a visit.' : !visit ? 'Nothing’s moving until there’s a visit time.' : p.mine.work?.way ? `${pro} is on the way.` : late ? `The ${many ? 'last ' : ''}visit is ${plural(-spare!, 'day')} later than you wanted.` : p.mine.late ? `${pro} asked to come later.` : 'Everything’s lined up for the visit.',
+        body: !visit ? `${pro} is yours, but there’s no time booked.` : `${/today/i.test(visit) ? 'They come today' : `The ${many ? 'first ' : ''}visit is ${visit}`}${many ? `, and the last is ${toCome(p).filter((v) => !v.fix).pop()!.when}` : ''}. ${need === undefined ? 'You haven’t set a finish date. Add one and I’ll hold them to it.' : late ? `You wanted it done by ${dayText(need)}.` : `That leaves ${spare ? `${plural(spare!, 'day')} to spare` : 'no spare days'} before your ${dayText(need)} date.`}`,
         doing: [
           ...(canWrite(p) && visit ? [p.mine.checkin === 'answered' ? `${pro} confirmed the time with me` : `Confirming the time with ${pro} the day before`] : []),
           'Watching for a change of time or price',
@@ -321,17 +334,25 @@ export function planOf(p: Project): Milestone[] {
       });
   // Sections with a payment of their own. Once all the work is done, signing off pays any that are left
   const alone = p.sections.slice(0, -1).filter((s) => s.state === 'paid' || !past(3));
+  // The visits after the first: one for a section goes before you check it
+  const all = visitsOf(p);
+  const more = all.filter((v) => v.id !== 'first' && !v.fix);
+  const comes = (v: (typeof all)[number]): Milestone => ({ key: `visit:${v.id}`, title: `They come back: ${v.what}`, when: v.status === 'Done' ? 'Done' : v.isNew ? `Asked for ${v.when}` : v.when, was: v.status === 'Done' ? undefined : v.was, detail: v.section, who: pro, state: v.status === 'Done' ? 'done' : v.status === 'On Site' ? 'now' : 'upcoming' });
+  const back = all.find((v) => v.fix && v.status !== 'Done');
+  const backWhen = back && (back.isNew ? `Asked for ${back.when}` : back.when);
   const out: Milestone[] = [
     { key: 'chosen', title: `${pro} chosen`, when: p.money.events[0]?.date ?? 'Done', who: 'You', state: 'done' },
     ...(canWrite(p) ? [{ key: 'confirm', title: 'Visit time confirmed', when: past(2) || confirmed ? 'Done' : day !== undefined ? (day - DAY <= NOW ? 'Today' : dayText(day - DAY)) : 'Once it’s booked', detail: past(2) || confirmed ? undefined : 'I ask them the day before, so you’re not left waiting', who: p.selfRun ? 'You' : 'Your agent', state: past(2) || confirmed ? ('done' as const) : ('upcoming' as const) }] : []),
     ...own('before'),
     { key: 'visit', title: 'They come and start', when: p.visit?.when ?? 'Not booked', was: p.visit?.was, detail: past(2) ? undefined : q?.duration ? `Usually takes ${q.duration}` : undefined, who: pro, state: past(2) ? 'done' : at === 'needs-access' ? 'frozen' : 'now' },
-    ...alone.map((s) => ({ key: `section:${s.id}`, title: `You check ${s.name}`, when: s.state === 'paid' ? 'Done' : s.state === 'open' ? 'When it’s finished' : 'Now', detail: `${money(s.amount)} ${s.state === 'paid' ? 'paid' : 'is paid once you approve it'}`, who: 'You', state: s.state === 'paid' ? ('done' as const) : s.state === 'open' || at !== 'in-progress' ? ('upcoming' as const) : ('now' as const) })),
+    ...alone.flatMap((s) => [...more.filter((v) => v.section === s.name).map(comes), { key: `section:${s.id}`, title: `You check ${s.name}`, when: s.state === 'paid' ? 'Done' : s.state === 'open' ? 'When it’s finished' : 'Now', detail: `${money(s.amount)} ${s.state === 'paid' ? 'paid' : 'is paid once you approve it'}`, who: 'You', state: s.state === 'paid' ? ('done' as const) : s.state === 'open' || at !== 'in-progress' ? ('upcoming' as const) : ('now' as const) }]),
+    ...more.filter((v) => !alone.some((s) => s.name === v.section)).map(comes),
     { key: 'work', title: 'Work finished', when: past(3) ? 'Done' : finishOf(p).label, detail: at === 'in-progress' ? `${done} of ${p.scope.length} items done` : undefined, who: pro, state: past(3) ? 'done' : at === 'in-progress' ? 'now' : 'upcoming' },
-    ...(at === 'disputed' ? [{ key: 'fix', title: 'They come back and fix it', when: p.mine.saysFixed ? 'They say it’s done' : `By ${dayText(NOW + 2 * DAY)}`, detail: p.mine.saysFixed ? 'Payment stays frozen until you agree' : 'HouseCue support steps in if they don’t', who: pro, state: p.mine.saysFixed ? ('now' as const) : ('frozen' as const) }] : []),
+    ...(at === 'disputed' ? [{ key: 'fix', title: 'They come back and fix it', when: p.mine.saysFixed ? 'They say it’s done' : (backWhen ?? `By ${dayText(NOW + 2 * DAY)}`), detail: p.mine.saysFixed ? 'Payment stays frozen until you agree' : 'HouseCue support steps in if they don’t', who: pro, state: p.mine.saysFixed ? ('now' as const) : ('frozen' as const) }] : []),
     { key: 'check', title: p.outside ? 'You check it and mark it done' : 'You check it and sign off', when: at === 'done' ? 'Done' : at === 'sign-off' ? 'Now' : 'After the work', detail: at === 'done' ? undefined : p.payDirect ? 'Try it all before you pay them' : p.sections.length ? 'No rush. The last payment waits until you do' : 'No rush. Nothing is paid until you do', who: 'You', state: at === 'done' ? 'done' : at === 'sign-off' ? 'now' : 'upcoming' },
   ];
   out.push(...own('after'));
+  if (at === 'done' && back) out.push({ key: 'back', title: `They come back: ${back.what}`, when: backWhen!, who: pro, state: 'now' });
   if (!p.payDirect && p.total) {
     const now = Math.round((p.money.due - alone.reduce((n, s) => n + (s.state === 'paid' ? 0 : s.amount), 0)) * 0.9);
     const last = Math.round((p.total - p.money.logged) * 0.1);
@@ -435,12 +456,12 @@ export function draftSay(p: Project, kind: Say['kind'], on?: string): Say {
   if (kind === 'change') return { kind, on, title: `Asked about ${change?.label ?? 'the change'}`, words: take?.already ? `The quote already covers “${take.already.text}”. Can you explain what the extra ${money(change!.amount)} is for?` : `Can you explain the ${money(change?.amount ?? 0)} for “${on}”? Is there any room on the price?` };
   if (kind === 'back') return { kind, on, title: 'Asked them to come back', words: `Something came back after the ${p.title.toLowerCase()} job: ${on} ${p.warranty && !coverEnded(p) ? `It’s under your warranty until ${p.warranty.until}. ` : ''}When can you come and look?` };
   return p.stage === 'in-progress'
-    ? { kind, title: 'Asked how it’s going', words: 'How is it going? Are you still on track to finish today, at the price we agreed?' }
+    ? { kind, title: 'Asked how it’s going', words: `How is it going? Are you still on track to finish ${finishOf(p).label === 'Today' ? 'today' : `on ${finishOf(p).label}`}, at the price we agreed?` }
     : p.stage === 'disputed'
       ? { kind, title: 'Asked when they’re coming back', words: 'When can you come back to put this right? The payment is on hold until it’s fixed.' }
       : p.stage === 'sign-off'
         ? { kind, title: 'Asked if everything is finished', words: 'Is everything finished on your side? Is there anything I should know before I check the work?' }
-        : { kind, title: 'Asked them to confirm the visit', words: `Can you confirm you’re still coming ${p.visit?.when ?? 'as planned'}? Please message me here when you’re on the way.` };
+        : { kind, title: 'Asked them to confirm the visit', words: `Can you confirm you’re still coming ${nextVisit(p)?.when ?? 'as planned'}? Please message me here when you’re on the way.` };
 }
 
 const convoFor = (p: Project) => ensureQuoteConvo(partyFor(p.pro!.name, p.pro!.trade), p.quoteRef ?? p.ref, p.title, [], { project: p.ref });
@@ -452,6 +473,15 @@ export function proSays(p: Project, title: string, words: string, f: (s: Project
   const { chatId, convoId } = convoFor(p);
   sendMessage(chatId, convoId, partyFor(p.pro.name, p.pro.trade), words);
   change(p, (s) => withUpdate(f(s), { by: 'pro', title, words }));
+}
+
+/** You say something to the pro: in Messages, and in the project's Activity */
+export function youSay(p: Project, title: string, words: string, f: (s: ProjectState) => ProjectState = (s) => s) {
+  if (canWrite(p)) {
+    const { chatId, convoId } = convoFor(p);
+    sendMessage(chatId, convoId, OWNER, words);
+  }
+  change(p, (s) => withUpdate(f(s), { by: 'you', title, words: canWrite(p) ? words : undefined }));
 }
 
 /** Adds a line to its Activity, with whatever it changes */
@@ -475,14 +505,14 @@ export function sendSay(p: Project, say: Say, words = say.words) {
     ...(say.kind === 'photo' ? { proof: { ...s.proof, [say.on!]: 'asked' as const } } : {}),
     ...(say.kind === 'change' ? { pushed: { ...s.pushed, [say.on!]: {} } } : {}),
   }));
-  if (p.pro.name === PRO_NAME) return;
+  if (p.pro.name === PRO_NAME && p.stage !== 'done') return;
   window.setTimeout(() => {
     if (say.kind === 'photo') return sendProof(p, say.on!);
     if (say.kind === 'change') {
       const c = p.changeOrders.find((x) => x.label === say.on)!;
       return replyChange(p, c, answerChange(p, c));
     }
-    if (say.kind === 'back') return proSays(p, 'Answered about coming back', 'Sorry about that. We can come Nov 24, 9–11 AM. No charge.');
+    if (say.kind === 'back') return void askVisits(p, 'pro', [{ what: 'Look at What Came Back', when: whenLabel(daysAfter(NOW, 5), 9, 11), fix: true }]);
     confirmVisit(p);
   }, 2500);
 }
@@ -490,11 +520,16 @@ export function sendSay(p: Project, say: Say, words = say.words) {
 /* What the pro does, from their page (V12) or for them in the prototype */
 export const sendProof = (p: Project, id: string) => proSays(p, 'Sent a photo', `Here’s the photo: ${p.scope.find((s) => s.id === id)?.text ?? 'the work'}.`, (s) => ({ ...s, proof: { ...s.proof, [id]: 'sent' } }));
 export const replyChange = (p: Project, c: ChangeOrder, a: { amount: number; reply: string }) => proSays(p, a.amount === c.amount ? `Kept the price of ${c.label}` : `Changed the price of ${c.label} to ${a.amount ? money(a.amount) : 'no charge'}`, a.reply, (s) => ({ ...s, pushed: { ...s.pushed, [c.label]: a } }));
-export const confirmVisit = (p: Project) =>
-  proSays(p, 'Answered your agent', p.stage === 'in-progress' ? 'Going well. We’ll finish today, at the price we agreed.' : p.stage === 'disputed' ? 'We can be there tomorrow, 9–11 AM. No charge.' : p.stage === 'sign-off' ? 'Yes, everything is finished. Let us know if anything doesn’t look right.' : `Yes, we’re set for ${p.visit?.when ?? 'the visit'}. We’ll message you on the way.`, (s) => ({ ...s, checkin: 'answered' }));
+export function confirmVisit(p: Project) {
+  // Coming back to fix something is a visit, for you to say yes to
+  const back = visitsOf(p).find((v) => v.fix && v.status !== 'Done');
+  if (p.stage === 'disputed' && !back) return void askVisits(p, 'pro', [{ what: 'Come Back and Fix It', when: whenLabel(daysAfter(NOW, 1), 9, 11), fix: true }]);
+  const finish = finishOf(p).label;
+  proSays(p, 'Answered your agent', p.stage === 'in-progress' ? `Going well. We’ll finish ${finish === 'Today' ? 'today' : `on ${finish}`}, at the price we agreed.` : p.stage === 'disputed' ? `We’re coming back ${back!.when}. No charge.` : p.stage === 'sign-off' ? 'Yes, everything is finished. Let us know if anything doesn’t look right.' : `Yes, we’re set for ${nextVisit(p)?.when ?? 'the visit'}. We’ll message you on the way.`, (s) => ({ ...s, checkin: 'answered' }));
+}
 
 export const onTheWay = (p: Project) => proSays(p, 'On the way', 'We’re on our way.', (s) => ({ ...s, work: { ...s.work, way: true } }));
-export const arrive = (p: Project) => record(p, { by: 'pro', title: 'Arrived and started work' }, (s) => ({ ...s, late: undefined, checkin: undefined, work: { ...s.work, started: true } }));
+export const arrive = (p: Project) => record(p, { by: 'pro', title: 'Arrived and started work' }, (s) => ({ ...s, late: undefined, asked: undefined, checkin: undefined, work: { ...s.work, started: true } }));
 const markItem = (p: Project, item: ScopeItem, photo: boolean) => record(p, { by: 'pro', title: `Done: ${item.text}`, detail: photo ? 'With a photo' : 'No photo' }, (s) => ({ ...s, work: { ...s.work, done: { ...s.work?.done, [item.id]: { photo } } } }));
 /** The last item of a section but the last: it's ready for them to check, and they're told */
 export function itemDone(p: Project, item: ScopeItem, photo: boolean) {
@@ -502,8 +537,11 @@ export function itemDone(p: Project, item: ScopeItem, photo: boolean) {
   const s = p.sections.slice(0, -1).find((x) => x.items.includes(item.id));
   if (s?.items.every((id) => id === item.id || p.scope.find((x) => x.id === id)?.proDone)) proSays(p, `Finished ${s.name}`, `${s.name} is finished and ready for you to check.`);
 }
-export const finish = (p: Project) => record(p, { by: 'pro', title: 'Marked the work done', detail: 'It’s ready for you to check' }, (s) => ({ ...s, checkin: undefined, work: { ...s.work, finished: true } }));
-export const askLater = (p: Project, when: string, why: string) => proSays(p, 'Asked to come later', `${why} Could we come ${when} instead?`, (s) => ({ ...s, late: { why, when } }));
+/** Visits still to come aren't needed any more */
+export function finish(p: Project) {
+  const left = toCome(p).filter((v) => v.status === 'Booked').length;
+  record(p, { by: 'pro', title: 'Marked the work done', detail: `It’s ready for you to check${left ? `. The ${left === 1 ? 'visit' : `${left} visits`} left ${left === 1 ? 'isn’t' : 'aren’t'} needed` : ''}` }, (s) => ({ ...s, checkin: undefined, visits: savedVisits(p.id, s).filter((v) => s.visitsDone?.includes(v.id) || s.visitHere === v.id), work: { ...s.work, finished: true } }));
+}
 export const suggestChange = (p: Project, c: { label: string; amount: number; why: string }) => proSays(p, `Asked to add ${c.label}`, `${c.why} It would be ${money(c.amount)} more: ${c.label}. I won’t start it without your OK.`, (s) => ({ ...s, extra: [...(s.extra ?? []).filter((x) => x.label !== c.label), c] }));
 /** The pro's split for your OK; the same one you have now takes the ask back */
 export const proposeSplit = (p: Project, list: WorkSection[]) =>
@@ -524,7 +562,7 @@ export const replyFeedback = (p: Project, id: string, reply: string) => record(p
 export const comeBack = (p: Project) => proSays(p, 'Came back', 'We’ve been back and put it right. Please check it again.', (s) => ({ ...s, saysFixed: true, checkin: undefined }));
 
 /** A day after the visit, for the prototype */
-export const sampleLater = (p: Project) => `${dayText((visitDay(p.visit?.when) ?? NOW) + DAY)}, 1–3 PM`;
+export const sampleLater = (p: Project) => whenLabel(daysAfter(visitDay(p.visit?.when) ?? NOW, 1), 13, 15);
 /** An extra that fits this kind of work, for the prototype */
 export function sampleChange(p: Project): { label: string; amount: number; why: string } {
   const label = adviceFor(p.title, p.description).raises.map((r) => r.replace(/ \(.*\)$|, billed.*$/, '')).find((r) => !/visit|permit/i.test(r)) ?? 'Extra parts';

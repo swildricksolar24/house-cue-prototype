@@ -10,6 +10,7 @@ import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
 import { projectMoney as money, setProjectState, type ChangeOrder, type Project, type ScopeItem } from './_project-data';
 import { canWrite, checkOn, rightChecks, spendLimit, takeOnChange } from './_project-watch';
 import { adviceFor } from './_quote-advice';
+import { visitsOf } from './_visits';
 import './_project-agent.css';
 
 /**
@@ -161,10 +162,12 @@ export function ChangeCard({ p, c, padding, onAnswer, onAsk, onFeedback }: { p: 
 
 /** Payment's frozen: what happens, by when, and your part in it */
 export function FixCard({ p, padding, onFixed, onStillWrong, onCheckIn, onSupport }: { p: Project; padding: Pad; onFixed: () => void; onStillWrong: () => void; onCheckIn: () => void; onSupport: () => void }) {
+  // The visit they come back for, once there is one
+  const back = visitsOf(p).find((v) => v.fix && v.status !== 'Done');
   const steps = [
     { t: 'You reported it', d: p.mine.problem ? `“${p.mine.problem}”` : 'It still isn’t right after the repair', done: true },
     { t: `${money(p.money.held)} is frozen`, d: 'Nothing goes to the pro until you say it’s fixed', done: true },
-    { t: `${p.pro?.name ?? 'The pro'} comes back`, d: p.mine.saysFixed ? 'They say they’ve been back and put it right' : 'By Nov 20, at no charge', done: !!p.mine.saysFixed },
+    { t: `${p.pro?.name ?? 'The pro'} comes back`, d: p.mine.saysFixed ? 'They say they’ve been back and put it right' : back ? `${back.isNew ? (back.ask?.by === 'pro' ? 'They asked to come ' : 'You asked for ') : ''}${back.when}, at no charge` : 'By Nov 20, at no charge', done: !!p.mine.saysFixed },
     { t: 'You check it again', d: p.phase < 4 ? 'Then they carry on, or say it’s still wrong' : 'Then sign off, or say it’s still wrong', done: false },
     { t: 'HouseCue support steps in', d: p.mine.support ? 'You asked them to look now' : 'Only if the pro doesn’t come back in time, or you ask', done: !!p.mine.support },
   ];
@@ -193,7 +196,7 @@ export function FixCard({ p, padding, onFixed, onStillWrong, onCheckIn, onSuppor
           <Button variant="secondary" onClick={onStillWrong}>
             Still Wrong
           </Button>
-        ) : (
+        ) : back ? null : (
           <Button variant="secondary" disabled={p.mine.checkin === 'asked'} onClick={onCheckIn}>
             {p.mine.checkin === 'asked' ? 'Waiting for Their Reply' : 'Ask When They’re Coming'}
           </Button>

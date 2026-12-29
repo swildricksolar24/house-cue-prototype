@@ -1,0 +1,39 @@
+/* Review change (the schedule on Plan): _project-schedule.tsx */
+.hc-sched p { margin: 0; }
+.hc-sched-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-sched-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: var(--hc-space-2) var(--hc-space-3); align-items: start; padding: var(--hc-space-4) 0; border-top: 1px solid var(--hc-border); }
+.hc-sched-row:first-child { padding-top: 0; border-top: 0; }
+.hc-sched-row:last-child { padding-bottom: 0; }
+.hc-sched-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 48px; min-height: 48px; border-radius: var(--hc-radius-md); background: var(--hc-tint); line-height: 1.1; }
+.hc-sched-row--done .hc-sched-tile { color: var(--hc-text-muted); }
+.hc-sched-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hc-sched-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--hc-space-1); }
+.hc-sched-row__wide { grid-column: 2 / -1; }
+.hc-sched-check { display: flex; align-items: flex-start; gap: var(--hc-space-2); margin: 0; }
+.hc-sched-check .hc-icon { flex: none; margin-top: 1px; color: var(--hc-success); }
+.hc-sched-check--warn .hc-icon { color: var(--hc-warning); }
+.hc-sched-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-2) var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-sched-wait p { flex: 1 1 180px; }
+
+/* The weeks */
+.hc-sched-weeks { display: flex; flex-direction: column; gap: var(--hc-space-1); max-width: 520px; }
+.hc-sched-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 32px repeat(7, minmax(0, 1fr)); gap: var(--hc-space-1); align-items: center; text-align: center; }
+.hc-sched-week__month { text-align: left; }
+.hc-sched-day { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; height: 36px; border-radius: var(--hc-radius-md); border: 1px solid transparent; font: var(--hc-type-medium-semibold); }
+.hc-sched-day--visit { background: var(--hc-info); color: var(--hc-on-primary); }
+.hc-sched-day--asked { border: 1px dashed var(--hc-info); color: var(--hc-info); }
+.hc-sched-day--done { background: var(--hc-tint); color: var(--hc-text-muted); }
+.hc-sched-day--today { box-shadow: 0 0 0 2px var(--hc-card), 0 0 0 4px var(--hc-text); }
+.hc-sched-key { display: flex; flex-wrap: wrap; gap: var(--hc-space-1) var(--hc-space-4); padding-top: var(--hc-space-1); }
+.hc-sched-key > span { display: inline-flex; align-items: center; gap: var(--hc-space-1); }
+.hc-sched-key i { width: 12px; height: 12px; border-radius: 3px; }
+
+/* The form */
+.hc-sched-slot { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-sched-slot__fits { display: flex; flex-wrap: wrap; gap: var(--hc-space-2); }
+.hc-sched-slot__pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--hc-space-3); align-items: start; }
+
+/* On the phone the status and its buttons go under the visit, and notes take the whole width */
+.hc-mobile-shell .hc-sched-row { grid-template-columns: 48px minmax(0, 1fr); }
+.hc-mobile-shell .hc-sched-row__side { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; }
+.hc-mobile-shell .hc-sched-row__wide:has(.hc-pa-note, .hc-sched-wait) { grid-column: 1 / -1; }

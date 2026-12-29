@@ -15,7 +15,7 @@ import { ExplainedTitle } from '../../shells/Explainer';
 import { FeedbackLine, type FeedbackOn } from './_agent-feedback';
 import { projectMoney as money, setProjectState, type HistoryEvent, type Project } from './_project-data';
 import { HistoryRow, partyFor } from './_project-parts';
-import { canWrite, coverEnded, effectOf, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, quietables, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
+import { canWrite, coverEnded, GOAL_STATE, goalsOn, healthOf, mattersOn, planOf, readyFor, quietables, record, spendLimit, watchOn, type Goal, type Need, type Say } from './_project-watch';
 import { QuietButtons, QuietList } from './_quiet-ui';
 import { answerOn, answerSoon, askQuestions, askRef, ideasFor } from './_quote-questions';
 import { saveDeadline } from './_request-changes';
@@ -143,34 +143,7 @@ export function AgentUpdate({ p, padding, onTab, onCheckIn, onFeedback, onHandOv
 
 /* ---------------- Plan ---------------- */
 
-/** They asked to come later: what it does to your date, and your answer */
-export function LateNote({ p, onYes, onOther }: { p: Project; onYes: () => void; onOther: () => void }) {
-  const late = p.mine.late;
-  if (!late) return null;
-  return (
-    <div className="hc-pa-note" role="group" aria-label="New time">
-      <Icon name="schedule" size={20} />
-      <div>
-        <p className="hc-medium-semibold">
-          {p.pro?.name} asked to come {late.when} instead
-        </p>
-        <p className="hc-small">
-          “{late.why}” {effectOf(p, late.when)}
-        </p>
-        <div className="hc-proj-row">
-          <Button size="small" onClick={onYes}>
-            That Works
-          </Button>
-          <Button size="small" variant="secondary" onClick={onOther}>
-            Pick Another Time
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function PlanCard({ p, padding, late, onGoals }: { p: Project; padding: Pad; late: ReactNode; onGoals: () => void }) {
+export function PlanCard({ p, padding, onGoals }: { p: Project; padding: Pad; onGoals: () => void }) {
   const h = healthOf(p);
   // How they're holding up isn't something your agent can see when the vendor isn't on HouseCue
   const matters = p.outside ? [] : mattersOn(p);
@@ -192,7 +165,6 @@ export function PlanCard({ p, padding, late, onGoals }: { p: Project; padding: P
           </Button>
         )}
       </div>
-      {late}
       <ol className="hc-proj-flow">
         {planOf(p).map((m) => (
           <li key={m.key} className={`hc-proj-flow__step hc-proj-flow__step--${m.state}`}>

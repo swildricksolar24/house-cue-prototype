@@ -106,7 +106,7 @@ Each item a person may mention (to a pro, to support, in a message) gets a short
 - **Every detail page** (task, project, service plan, appliance, document) has a **Linked** section: one row per link, with the item's icon, name, number and status, and the link opens it. **Link to…** adds one with a picker (search by name or number).
 - **Lists** (Tasks, Projects, the Calendar, an appliance's history) have a **Linked to** column or line ("PR-2210 · Copperwick" or "SP-1042 · Visit 2"), and Filter can pick by it ("With a pro", "In a service plan", one appliance).
 - **Search** (the side menu's search and each list's) finds an item by its number.
-- **The Calendar** shows tasks on their due dates and a project's dated events (visit, quote due, payment due), each opening its item.
+- **The Calendar** shows tasks on their due dates and every date on a project: each visit ("Visit 2: Front door sticks", "Return Visit: …"), the deadline, the day to check the work and the last payment, each opening the project on the tab it belongs to. A finished project keeps one line, on the day it was done.
 - **Messages** about a project carry its number; a follow-up made from a message links to that project.
 
 ## Answered
@@ -204,7 +204,7 @@ Each item a person may mention (to a pro, to support, in a message) gets a short
 Projects, quotes and tasks share one Actions (`_actions-rail.tsx`), so what you can do is in the same place whatever tab you're on.
 
 - **Web:** a column at the right of every tab (`PageTabs`' `side`): the next step, then **Message the Pro** as a button (Ask All Vendors on an open quote), then the rest as rows. It sticks under the tabs and scrolls inside itself on a short window. An action that only opens the tab you're on is left out there (`tab`).
-- **A project's rows are in three groups**, under the next step and Message (`group` on an `ActionRow`): **Payment** (Pay the Pro, Change the Card, Add a Tip; Log a Payment for a vendor not on HouseCue), **Your Pro** (Give Feedback to the Pro, Leave a Review, Ask for Extra Work, Something's Wrong, Report a Warranty Problem, Book Again) and **This Project** (the rest). Pay the Pro and Leave a Review are there from booking, grayed out with what they wait for. The slim strip shows a line between groups.
+- **A project's rows are in three groups**, under the next step and Message (`group` on an `ActionRow`), in this order: **This Project** (reschedule, goals, files, edit and the rest), **Payment** (Pay the Pro, Change the Card, Add a Tip; Log a Payment for a vendor not on HouseCue) and **Your Pro** (Give Feedback to the Pro, Leave a Review, Ask for Extra Work, Something's Wrong, Report a Warranty Problem, Book Again). Pay the Pro and Leave a Review are there from booking, grayed out with what they wait for. The slim strip shows a line between groups.
 - **Slim strip:** on a quote's Quotes tab, which needs the width to compare, and in a narrow window, it's a strip of icons, each named on hover. The top one opens them all over the page; Esc, × or a click away closes it.
 - **Phone:** the next step stays at the bottom of the screen on every tab, with Message and **More Actions** (a sheet with the rest) beside it (`PhoneActions`).
 - **Buttons about one thing stay with it**: Verify and Flag on a line of work, Approve on an extra charge, Choose on a quote.
@@ -327,7 +327,7 @@ One page for a project from booked to paid: `screens/homeowner/_project-page.tsx
 - **Tabs:** Overview, Plan, Work, Payments, Activity, Conversations and Documents. A cancelled one has no Plan. See Your agent watches the project, below.
   - **Overview:** What It's About (description, where, kind of work, priority, reported, needed by, property, the agent's note, your photos); Your Pro (rating and reviews, tier, what HouseCue checked, phone, email, jobs with you), with See the Quote; The Work (progress and each item's mark); Where Your Money Is; Notes.
   - **Quotes tab (on the quote page, `_compare-quotes.tsx`):** the Quotes card has a card per quote (price, what it's best at, first visit, warranty, rating, things to check, Not reviewed until opened) with Review Quote and Choose, and Sort by. Then the Compare card, up to 4 ticked quotes side by side: What Matters Most to You first, in your order, then price and breakdown, what's included, timing and terms, and the pro. Each column ends with Review Quote and Choose, as on the cards (one over the other on the phone). The pros' names and prices stay under the tabs as you scroll. A row where every quote says the same is one line across ("All 4"); Hide What's the Same leaves the rows that differ. Best marks the strongest on a row unless most tie. Choose can't be used while a background check is running.
-  - **Work:** the checklist comes from the chosen quote. The pro marks each item done with a photo; you Verify each one (or Undo it) or Flag it with a note. Sign Off and Pay works once all are verified; Sign Off Anyway works if none are flagged. Something's Wrong freezes payment. Also on this tab: extra charges and the visit.
+  - **Work:** the checklist comes from the chosen quote. The pro marks each item done with a photo; you Verify each one (or Undo it) or Flag it with a note. Sign Off and Pay works once all are verified; Sign Off Anyway works if none are flagged. Something's Wrong freezes payment. Also on this tab: extra charges. The visits are on Plan.
   - **Payments:** price, what's held, what's paid to the pro and the card. Then where the money went, step by step: approved, held, charged, 90% paid less HouseCue's fee (which the pro pays), and the last 10% held 30 days. Then the invoice with its lines and the receipt.
   - **Documents:** photos (From you, Before, During, After); the quotes, brief, change orders, invoice, receipt and warranty; and your own files and links.
   - **Conversations:** the pros' conversations about this project or its quotes (`convosForProject` in messages/store.ts).
@@ -370,7 +370,7 @@ What quotes got (the agent's own voice, feedback, questions, both sides seeing t
 - **Health:** On Track, Needs You, At Risk, Off Track, Not Booked or Done (`healthOf`). It's on the project page and in the Projects list's On Track? column, which can be filtered.
 - **Your Agent's Update** leads Overview: how it's going, the three goals (Finish By, Cost or Stay Under, Done Right), what it's doing, what it needs from you with a way there, and what it can't tell. Check In With the Pro (its message opens in the conversation), and Give Feedback. What it needs has Snooze and Ignore (below). A project you handle yourself shows only the goals and Have My Agent Watch It.
 - **Goals:** a finish date the pro is told, and a spending limit only you and your agent see. The pro's pages never show the limit.
-- **Plan:** every step with who and when, and what moved; a new time the pro asks for, with what it does to your date; Get Ready for the Visit; How They Get In (the pro sees it only once they're on the way); questions for the pro and what they agreed to.
+- **Plan:** the Schedule first (below: The schedule); every step with who and when, and what moved; Get Ready for the Visit; How They Get In (the pro sees it only once they're on the way); questions for the pro and what they agreed to.
 - **Work:** the agent looks at each photo and says when it can't tell; Ask for a Photo. How You'll Know It Was Done Right has its checks and your own, and the pro sees them. An extra charge comes with the agent's take, and says so if the agreed work already covers it. Approve it, have the agent ask, or decline. The pro can't finish while one is waiting on you. Something's Wrong asks what would put it right and opens the Fix Plan.
 - **Payments** starts with The Price So Far: the price you agreed, each change, the total, room left under your limit, and what could still raise it. Approved changes now count in every total.
 - **Activity** keeps each message your agent sends word for word, marked You, Your agent or the pro. When Your Agent Writes: Show Me First (the default) or Send It and Tell Me. It never approves a charge, verifies work or pays.
@@ -390,6 +390,22 @@ The rules are in `_sections.ts`, the homeowner's cards and pop-ups in `_project-
 - **Ask for Extra Work:** the homeowner asks, the pro gives a price or says they can't, and the homeowner approves. Approved, it joins the checklist and the total. The pro can't finish with one unanswered.
 - **Something's Wrong works from the start of the work.** Payment freezes and the work pauses. When the pro says We've Fixed It the homeowner says It's Fixed (work carries on, or sign-off opens) or Still Wrong. Sections already paid stay paid.
 
+### The schedule (December 29, 2026)
+
+A project's visits are at the top of its Plan tab, one list for the homeowner and the pro (`_project-schedule.tsx`; rules in `_visits.ts`, what each side does in `_visit-actions.ts`). There's no calendar tab on a project: the main Calendar has every date.
+
+- **Each visit** has its day and time, what it's for, who's coming, the section of the work it's part of (if there are any) and where it stands: Booked, On the Way, On Site, Done. The deadline is in the same list.
+- **More than one visit.** The first is the one the project was booked with; the rest are kept beside it (`visits` in `_project-state.ts`). Coming back to fix a problem is a visit of its own (Return Visit), at no charge.
+- **A time changes only when both say yes.** Either side can ask for a visit or a new time (the pro says why). The other says yes, offers another time, or keeps the time it has. Until then the old time stands. The ask goes in Messages, and it's in Needs You with Snooze and Ignore. Take It Back undoes your own ask.
+- **The form** offers the next times the homeowner is home, and checks any other time against When You're Home, the deadline, and (for the homeowner only) what else is booked. The pro sees home times only if they went out with the request.
+- **The week strip** shows from two visits up, only the weeks with something in them: visit days, ones not agreed yet, the deadline, and a warning on a day outside home times.
+- **Your agent** counts the last booked visit as the day the work is finished, so an extra visit past the deadline puts the project At Risk.
+- **On the day (pro):** Done for Today ends a visit when there's another to come; the project says Back Later until Start This Visit. Finish the Work drops visits that aren't needed any more.
+- **Add to My Calendar** saves a calendar file for one visit (`_ics.ts`).
+- **A vendor not on HouseCue** has nobody to ask, so the homeowner's own entries are saved as booked.
+- **Left out on purpose:** dragging visits to another day, and planning by the hour.
+- **To try it:** Front door sticks has two visits. The helper menu has Pro Asks for Another Visit, Pro Finishes for the Day and Pro Comes Back.
+
 ### The plan, visit prep and checklist are shared with the pro (December 28, 2026)
 
 The pro keeps the same three lists from their job page (`vendor/_pro-live-job.tsx`, rules in `vendor/_pro-plan.ts`), and what they change is on the homeowner's project at once. It's stored on the project's own record (`plan` in `_project-state.ts`).
@@ -399,5 +415,5 @@ The pro keeps the same three lists from their job page (`vendor/_pro-live-job.ts
 - **Work Checklist:** what was agreed in the quote is locked. The pro can add items until the work is finished, at no extra charge (the homeowner sees Added by <pro>, no extra charge). Work that costs more goes through Ask for More.
 - **Every change writes a line to Activity.** A list the pro changed is a new ask, so a Get Ready the homeowner ignored comes back.
 - **Never on the pro's side:** the spending limit, private notes, and how to get in before they're on the way.
-- **Job Templates** (pro app, Jobs menu; V11 `?view=templates`, `vendor/_pro-templates.tsx`): the three lists and the payment sections under a name. Save as Template on a job makes one or replaces one; Use a Template shows what it would add first, adds only what isn't there, and never removes or changes anything. A template that fits the kind of work is offered once on the Plan tab. Changing a template doesn't change jobs that used it. Nothing about the homeowner is saved. Kept in `hc-pro-templates` for the visit.
+- **Job Templates** (pro app, Jobs menu; V11 `?view=templates`, `vendor/_pro-templates.tsx`): the three lists, the visits after the first (what for, and how many days after) and the payment sections under a name. Using one asks the homeowner for its visits, dated from the first. Save as Template on a job makes one or replaces one; Use a Template shows what it would add first, adds only what isn't there, and never removes or changes anything. A template that fits the kind of work is offered once on the Plan tab. Changing a template doesn't change jobs that used it. Nothing about the homeowner is saved. Kept in `hc-pro-templates` for the visit.
 - **To try it:** as Current pro, Jobs, then Homeowner Chooses You in the helper menu.

@@ -21,11 +21,17 @@ import { TaskTile } from './_task-dialogs';
 import { CalendarView } from './_month-calendar';
 import { TaskIcon, jobIconKind } from './_task-icon';
 import { useListedJobs } from './_tenant-jobs-list';
-import type { TenantJob } from './_tenant-jobs';
+import { tenantJobList, type TenantJob } from './_tenant-jobs';
+import { useTenantInvite } from '../../prototype/tenantInvite';
+import { buildProject, findProjectBase, projectMoney, useProjectStates, type Project } from './_project-data';
+import { useProjectEdits } from './_project-edits';
+import { withEdit } from './_project-parts';
+import { finishOf } from './_project-watch';
+import { dayOf, hoursOf, isoOf, visitCount, visitsOf } from './_visits';
 import './C40-my-jobs.css';
 import './_calendar.css';
 
-type Kind = 'Task' | 'Project' | 'Follow-up' | 'Reminder';
+type Kind = 'Task' | 'Project' | 'Visit' | 'Deadline' | 'Check the Work' | 'Payment' | 'Follow-up' | 'Reminder';
 type CalItem = { id: string; title: string; detail: string; kind: Kind; date: Date; hour?: number; endHour?: number; status: string; tone: StatusTone; glyph: ReactNode; to: string };
 
 const MONTHS3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -46,29 +52,62 @@ function projectDate(j: TenantJob): Date | null {
   return new Date(year, mi, Number(m[2]));
 }
 
-/** A visit's hours from its date line ("Thu Nov 20, 8–10 AM", "Fri Dec 5, 9–11 AM", "Mon 1 PM"); none: all day */
-function projectHours(j: TenantJob): { hour?: number; endHour?: number } {
-  const text = `${j.when ?? ''} ${j.next}`;
-  const to24 = (h: number, m: string) => (h % 12) + (/pm/i.test(m) ? 12 : 0);
-  const range = text.match(/\b(\d{1,2})(?::\d\d)?\s*(AM|PM)?\s*[–-]\s*(\d{1,2})(?::\d\d)?\s*(AM|PM)\b/i);
-  if (range) return { hour: to24(Number(range[1]), range[2] ?? range[4]), endHour: to24(Number(range[3]), range[4]) };
-  const one = text.match(/\b(\d{1,2})(?::\d\d)?\s*(AM|PM)\b/i);
-  return one ? { hour: to24(Number(one[1]), one[2]) } : {};
+/** Its hours, on the hour: none is all day */
+const calHours = (when: string): { hour?: number; endHour?: number } => {
+  const { from, to } = hoursOf(when);
+  return from === undefined ? {} : { hour: Math.floor(from), endHour: to === undefined ? undefined : Math.ceil(to) };
+};
+
+/** Your projects as their pages have them; none for one with no page (an emergency) */
+function useProjectOf() {
+  const { persona } = useTenantInvite();
+  const states = useProjectStates();
+  const edits = useProjectEdits();
+  const samples = tenantJobList(persona);
+  return (j: TenantJob): Project | undefined => {
+    const base = findProjectBase(j.id, samples);
+    const p = base && withEdit(buildProject(base, states[j.id] ?? {}), edits[j.id]);
+    return p && !p.isQuote ? p : undefined;
+  };
 }
+
+type ProjectDay = { key: string; kind: Kind; title: string; sub?: string; day: number; when?: string; status: string; tone: StatusTone; tab: string };
+/** Review change (the schedule on Plan): everything with a date on a project: its visits, your deadline, when it's yours to check and the last payment */
+function projectDays(p: Project): ProjectDay[] {
+  const out: ProjectDay[] = [];
+  // A finished project keeps its one line, the day it was done, and any visit they still come back for
+  for (const v of visitsOf(p))
+    if (v.day !== undefined && (!p.closed || (v.fix && v.status !== 'Done'))) out.push({ key: v.id, kind: 'Visit', title: v.fix ? `Return Visit: ${p.title}` : visitCount(p, v) || v.isNew ? `${visitCount(p, v)?.replace(/ of .*/, '') ?? 'Visit'}: ${p.title}` : p.title, sub: visitCount(p, v) || v.isNew ? v.what : undefined, day: v.day, when: v.when, status: v.isNew ? 'Not Agreed Yet' : v.status, tone: v.isNew || v.status === 'Missed' ? 'warning' : v.status === 'Done' ? 'success' : 'info', tab: 'plan' });
+  if (!p.closed && p.needBy) out.push({ key: 'deadline', kind: 'Deadline', title: `Deadline: ${p.title}`, day: Date.parse(`${p.needBy}T00:00Z`), status: 'Finish By', tone: 'neutral', tab: 'plan' });
+  const check = p.stage === 'sign-off' ? dayOf('today') : p.phase === 2 || p.stage === 'in-progress' ? finishOf(p).day : undefined;
+  if (check !== undefined && p.pro) out.push({ key: 'check', kind: 'Check the Work', title: `Check the Work: ${p.title}`, day: check, status: p.stage === 'sign-off' ? 'Yours to Do' : 'After the Work', tone: p.stage === 'sign-off' ? 'warning' : 'neutral', tab: 'work' });
+  const last = p.stage === 'done' ? p.money.holdback : undefined;
+  if (last && dayOf(last.until) !== undefined) out.push({ key: 'last', kind: 'Payment', title: `Last ${projectMoney(last.amount)}: ${p.title}`, day: dayOf(last.until)!, status: 'Held Until Then', tone: 'neutral', tab: 'payments' });
+  return out;
+}
+/** A day in UTC as the same day here */
+const localDay = (day: number) => toDate(isoOf(day));
 
 export type BookedVisit = { title: string; vendor?: string; day: string; from: number; to: number };
 /** The visits on your HouseCue calendar that have hours, still to come: what When You're Home checks your times against */
 export function useBookedVisits(): BookedVisit[] {
+  const projectOf = useProjectOf();
   return useListedJobs(true, 'jobs', ['upcoming', 'active']).flatMap((j) => {
+    const p = projectOf(j);
+    if (p)
+      return visitsOf(p).flatMap((v) => {
+        const { from, to } = hoursOf(v.when);
+        return v.status === 'Booked' && v.day !== undefined && from !== undefined ? [{ title: p.title, vendor: j.vendor, day: isoOf(v.day), from, to: to ?? from + 1 }] : [];
+      });
     const date = projectDate(j);
-    const { hour, endHour } = projectHours(j);
+    const { hour, endHour } = calHours(`${j.when ?? ''} ${j.next}`);
     return date && hour !== undefined ? [{ title: j.title, vendor: j.vendor, day: toIsoDate(date), from: hour, to: endHour ?? hour + 1 }] : [];
   });
 }
 
 /**
  * Review change: Calendar (homeowner web menu, after Messages; C95 ?all=calendar): everything with a day, in one place:
- * the Plan's tasks (C11 usePlanTasks), projects with a date (_tenant-jobs-list.tsx useListedJobs), follow-ups with pros and reminders (sample). One calendar, by Day (with visits at
+ * the Plan's tasks (C11 usePlanTasks), every date on your projects (visits, deadline, checking the work, the last payment), follow-ups with pros and reminders (sample). One calendar, by Day (with visits at
  * their hours), Week, 2 Weeks or Month (_month-calendar.tsx); a Calendar switch off (?view=list) lists them all instead. One
  * search, Filter (Type, Status) and Sort cover both. Each item opens its page.
  */
@@ -96,13 +135,18 @@ export function CalendarPage() {
         to: `${screenPath('C12', 'homeowner')}?task=${t.id}`,
       }),
     );
+  const projectOf = useProjectOf();
   const projectItems = jobs
     .filter((j) => !tasks.some((t) => t.id === j.id))
     .flatMap((j): CalItem[] => {
-      const date = projectDate(j);
-      if (!date) return [];
       const to = j.href ?? (j.id === 'emergency' ? utilityPaths.emergency : `${screenPath('C18', 'homeowner')}?job=${encodeURIComponent(j.id)}&from=jobs`);
-      return [{ id: `job-${j.id}`, title: j.title, detail: j.vendor ?? 'No pro yet', kind: 'Project', date, ...projectHours(j), status: j.status, tone: j.tone, glyph: <TaskIcon kind={j.icon ?? jobIconKind(j.title)} />, to }];
+      const glyph = <TaskIcon kind={j.icon ?? jobIconKind(j.title)} />;
+      const p = projectOf(j);
+      const days = p ? projectDays(p).map((d): CalItem => ({ id: `job-${j.id}-${d.key}`, title: d.title, detail: [d.sub, j.vendor, p.ref].filter(Boolean).join(' · '), kind: d.kind, date: localDay(d.day), ...(d.when ? calHours(d.when) : {}), status: d.status, tone: d.tone, glyph, to: j.href ?? `${to}&tab=${d.tab}` })) : [];
+      // No visits of its own to show: the day on its row in Projects
+      const date = !p?.closed && days.some((d) => d.kind === 'Visit') ? null : projectDate(j);
+      if (!date) return days;
+      return [...days, { id: `job-${j.id}`, title: j.title, detail: j.vendor ?? 'No pro yet', kind: 'Project', date, ...calHours(`${j.when ?? ''} ${j.next}`), status: j.status, tone: j.tone, glyph, to }];
     });
   // Review change: one property's calendar (?home=, from its page): the sample items are the first property's
   const scope = usePropertyScope();

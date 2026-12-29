@@ -4,6 +4,7 @@ import type { SummaryTile } from '../../../components/SummaryTiles/SummaryTiles'
 import { useTenantInvite } from '../../prototype/tenantInvite';
 import { plural } from '../../format';
 import { buildProject, findProjectBase, projectMoney, useProjectStates } from './_project-data';
+import { toCome } from './_visits';
 import { whenRank } from './_project-parts';
 import { needsYou } from './_project-watch';
 import type { QuoteAsk, QuoteRow } from './_quotes';
@@ -151,10 +152,12 @@ export function useProjectSummary(): SummaryGroup<{ id: string; title: string }>
     return base ? [{ id: j.id, title: j.title, p: buildProject(base, states[j.id] ?? {}) }] : [];
   });
   const needs = rows.filter((r) => needsYou(r.p));
-  const visits = rows.filter((r) => r.p.visit?.status === 'Booked' && r.p.stage === 'scheduled').sort((a, b) => whenRank(a.p.visit!.when) - whenRank(b.p.visit!.when));
+  // Each project's next one: the first, or the one they come back for
+  const booked = (r: (typeof rows)[number]) => toCome(r.p).find((v) => v.status === 'Booked');
+  const visits = rows.filter(booked).sort((a, b) => whenRank(booked(a)!.when) - whenRank(booked(b)!.when));
   const onSite = rows.filter((r) => r.p.stage === 'in-progress');
   const held = rows.filter((r) => r.p.money.held > 0);
-  const [day, time] = visits.length ? splitVisit(visits[0].p.visit!.when) : ['None', ''];
+  const [day, time] = visits.length ? splitVisit(booked(visits[0])!.when) : ['None', ''];
   return [
     { key: 'needs-you', label: 'Needs You', value: needs.length, meta: names(needs) || 'All caught up', empty: !needs.length, action: true, rows: needs },
     { key: 'next-visit', label: 'Next Visit', value: day, meta: visits.length ? [visits[0].p.pro?.name, time].filter(Boolean).join(' · ') : 'No visits booked', empty: !visits.length, rows: visits },

@@ -21,6 +21,7 @@ import { openConvoDock } from '../../messages/dockStore';
 import { getOwnerJob } from '../../prototype/ownerJobs';
 import { getProjectState } from './_project-state';
 import { alertDay, alertsLabel, dayLabel, daysBetween, docFacts, money, nudgeTask, TODAY, type DocFacts, type FollowBy, type Task, type TaskLink, type WaitingOn } from './_tasks';
+import { downloadIcs } from './_ics';
 import './_task-kinds.css';
 
 /*
@@ -365,13 +366,7 @@ export function DayDialog({ title, lead, facts, submitLabel, onSubmit, onCancel 
 
 /** Add to Calendar: a calendar file for the day (an appointment) */
 export function downloadEvent(t: Task) {
-  const day = (t.snoozed ?? t.due ?? TODAY).replace(/-/g, '');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HouseCue//Prototype//EN', 'BEGIN:VEVENT', `UID:${t.id}@housecue.example`, `DTSTART;VALUE=DATE:${day}`, `SUMMARY:${t.title}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-  a.download = `${slug(t.title) || 'reminder'}.ics`;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  downloadIcs({ id: t.id, title: t.title, day: t.snoozed ?? t.due ?? TODAY });
 }
 
 /* ---------- steps you write yourself (any task) ---------- */

@@ -23,6 +23,10 @@ export type LoggedPayment = { id: string; amount: number; /** YYYY-MM-DD */ date
 export type ProFeedback = { id: string; how: 'Great' | 'Okay' | 'Not Great'; picks: string[]; note?: string; files?: TaskAttachment[]; reply?: string };
 /** Extra work you asked for: waiting for a price, priced (it's a change order now), or they can't do it */
 export type ExtraAsk = { id: string; text: string; note?: string; files?: TaskAttachment[]; state: 'asked' | 'priced' | 'passed'; why?: string };
+/** A time one side asked for, until the other answers */
+export type VisitAsk = { when: string; why?: string; by: 'you' | 'pro' };
+/** A visit after the first (_visits.ts). `asked`: not booked until the other side says yes. `ask`: a new time for one that's booked */
+export type ProjectVisit = { id: string; when: string; what: string; /** The section of the work it's for, by id */ section?: string; /** They come back to put something right */ fix?: boolean; was?: string; state: 'asked' | 'set'; by?: VisitAsk['by']; why?: string; ask?: VisitAsk };
 export type ProjectState = {
   approved?: boolean;
   declined?: boolean;
@@ -77,6 +81,14 @@ export type ProjectState = {
   plan?: ProPlan;
   /** They asked to come later; it's open until you answer */
   late?: { why: string; when: string };
+  /** You asked to move the first visit; it's open until they answer */
+  asked?: VisitAsk;
+  /** Visits after the first */
+  visits?: ProjectVisit[];
+  /** Visits that are over, by id ('first' is the first), while there are more to come */
+  visitsDone?: string[];
+  /** The one they're here for now, when it isn't the first */
+  visitHere?: string;
   /** Extra work the pro asked for */
   extra?: { label: string; amount: number; why: string; /** You asked for it */ yours?: boolean }[];
   /** Extra work you asked for */

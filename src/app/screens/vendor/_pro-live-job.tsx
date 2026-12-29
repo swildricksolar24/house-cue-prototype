@@ -18,6 +18,9 @@ import { arrive, finish, onTheWay, openAsks, planOf, prepOf, record, waitingChan
 import '../homeowner/C79-portfolio-dashboard.css';
 import '../homeowner/_project-page.css';
 import '../homeowner/_project-agent.css';
+import { ScheduleCard, VisitDialog } from '../homeowner/_project-schedule';
+import { endVisit, startVisit } from '../homeowner/_visit-actions';
+import { canVisit, nextVisit, toCome, visitCount } from '../homeowner/_visits';
 import type { LiveRequest } from './_pro-live';
 import { AgreedCard, RequestFacts, TopList } from './_pro-live-parts';
 import { JobSections } from './_pro-sections';
@@ -34,7 +37,7 @@ import { useProLink } from './_pro-standing';
  * checklist). What the pro adds or changes is on the homeowner's project at once. Save as Template keeps the three lists
  * for the next job of that kind (_pro-plan.ts, _pro-templates.tsx).
  */
-type Dialog = null | 'late' | 'change' | 'use' | 'save' | 'step' | { step: string };
+type Dialog = null | 'late' | 'visit' | 'change' | 'use' | 'save' | 'step' | { step: string };
 
 /** The homeowner's plan in the pro's words; the pro's own steps as they wrote them */
 function proPlan(p: Project): Milestone[] {
@@ -42,6 +45,7 @@ function proPlan(p: Project): Milestone[] {
     chosen: { title: 'They chose you', who: 'The homeowner' },
     confirm: { detail: p.selfRun ? undefined : 'Their agent asks you the day before', who: 'You' },
     visit: { title: 'You come and start', who: 'You' },
+    back: { who: 'You' },
     work: { who: 'You' },
     fix: { title: 'You go back and fix it', detail: 'HouseCue support steps in if you don’t', who: 'You' },
     check: { title: 'They check it and sign off', detail: undefined, who: 'The homeowner' },
@@ -49,7 +53,7 @@ function proPlan(p: Project): Milestone[] {
     last: { detail: 'Held 30 days in case something comes back' },
   };
   const sectionWords = (m: Milestone): Partial<Milestone> => (m.key.startsWith('section:') ? { title: m.title.replace('You check', 'They check'), detail: m.detail?.replace('you approve', 'they approve'), who: 'The homeowner' } : {});
-  return planOf(p).map((m) => ({ ...m, when: m.when?.replace('you sign off', 'they sign off'), who: 'You', ...(m.key === 'paid' || m.key === 'last' ? { title: `${m.title} to you`, who: 'HouseCue' } : {}), ...words[m.key], ...sectionWords(m) }));
+  return planOf(p).map((m) => ({ ...m, when: m.when?.replace('you sign off', 'they sign off'), who: 'You', ...(m.key === 'paid' || m.key === 'last' ? { title: `${m.title} to you`, who: 'HouseCue' } : {}), ...(m.title.startsWith('They come back:') ? { title: m.title.replace('They', 'You') } : {}), ...words[m.key], ...sectionWords(m) }));
 }
 
 export function LiveJobPage({ r }: { r: LiveRequest }) {
@@ -77,17 +81,24 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
   const left = p.scope.filter((s) => !s.proDone).length;
   const waiting = !!waitingChange(p);
   const way = !!p.mine.work?.way;
+  // With more than one visit: the one under way or next
+  const visit = nextVisit(p);
+  const between = working && visit?.status === 'Booked';
   const usable = templates.filter((t) => additionsText(additions(p, t)));
   const main =
     open && way
       ? { label: 'Start Work', icon: 'play' as const, onClick: () => (arrive(p), goTab('work'), say('Started. They can follow along.')) }
       : open && p.visit
         ? { label: 'We’re on the Way', icon: 'service' as const, onClick: () => (onTheWay(p), say('They know you’re on the way.')) }
-        : working
+        : between
+          ? { label: 'Start This Visit', icon: 'play' as const, onClick: () => (startVisit(p, visit!), goTab('work'), say('Started. They can follow along.')) }
+          : working
           ? { label: 'Finish the Work', icon: 'check' as const, blocked: left ? `${left} left on the checklist` : waiting ? 'Waiting for their OK' : openAsks(p).length ? 'Answer the extra work first' : undefined, onClick: () => (finish(p), say('They’ve been asked to check the work.')) }
           : undefined;
   const rows: ActionRow[] = [
-    ...(open && !way && p.visit && !p.mine.late ? [{ label: 'Ask for a New Time', icon: 'calendar' as const, onClick: () => setDialog('late') }] : []),
+    ...(working && visit?.status === 'On Site' && toCome(p).length > 1 && left > 0 ? [{ label: 'Done for Today', icon: 'check' as const, onClick: () => (endVisit(p, visit), say(`They know you’re back ${toCome(p).find((v) => v.id !== visit.id)!.when}.`)) }] : []),
+    ...(canVisit(p) && !way && visit?.status === 'Booked' && !visit.ask ? [{ label: 'Ask for a New Time', icon: 'calendar' as const, onClick: () => setDialog('late') }] : []),
+    ...(canVisit(p) && p.visit ? [{ label: 'Add a Visit', icon: 'plus' as const, onClick: () => setDialog('visit') }] : []),
     ...(working ? [{ label: 'Ask for More', icon: 'dollar-sign' as const, blocked: waiting ? 'Waiting' : undefined, onClick: () => setDialog('change') }] : []),
     ...(usable.length ? [{ label: 'Use a Template…', icon: 'checklist' as const, onClick: () => setDialog('use') }] : []),
     { label: 'Save as Template…', icon: 'plus' as const, onClick: () => setDialog('save') },
@@ -99,8 +110,9 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
   const fit = p.mine.plan?.offered || !canPrep(p) ? undefined : templatesFor(p, templates).find((t) => additionsText(additions(p, t)));
   const use = (t: JobTemplate) => {
     const asks = additions(p, t).sections.length > 0;
+    const visits = additions(p, t).visits.length > 0;
     applyTemplate(p, t);
-    say(`Added from ${t.name}. The homeowner sees it now${asks ? ', and is asked to agree to the payment sections' : ''}.`);
+    say(`Added from ${t.name}. The homeowner sees it now${asks || visits ? `, and is asked to agree to the ${[visits && 'visits', asks && 'payment sections'].filter(Boolean).join(' and the ')}` : ''}.`);
   };
   const offer = fit && (
     <div className="hc-plan-offer" role="group" aria-label="Your template">
@@ -126,7 +138,7 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
         <ProKeyValues
           rows={[
             { key: 'Property', value: propertyAddressNow() },
-            { key: 'Visit', value: p.visit?.when ?? 'Not set yet' },
+            { key: 'Visit', value: visit ? [visit.when, visitCount(p, visit)].filter(Boolean).join(' · ') : 'Not set yet' },
             { key: 'Price as quoted', value: money(mine.price ?? 0) },
             ...(p.total !== mine.price ? [{ key: 'With approved changes', value: money(p.total) }] : []),
             { key: 'Payment', value: p.stage === 'done' ? 'Signed off' : p.stage === 'disputed' ? 'Frozen until it’s fixed' : p.sections.length ? `In ${p.sections.length} sections, each once they approve it` : 'Held by HouseCue until they sign off' },
@@ -162,6 +174,7 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
   const plan = (
     <div className="hc-proj-stack">
       {offer}
+      <ScheduleCard p={p} side="pro" padding="medium" onSay={say} />
       <ProCard
         title="The Plan"
         aside={
@@ -173,7 +186,6 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
         }
       >
         <p className="hc-small hc-muted">The homeowner has the same plan. Add the steps you take before the visit or after the work.</p>
-        {p.mine.late && open && <p className="hc-medium">You asked to come {p.mine.late.when} instead. Waiting for their answer.</p>}
         <ol className="hc-proj-flow">
           {proPlan(p).map((m) => {
             const own = steps.find((s) => s.id === m.key);
@@ -256,7 +268,8 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
         </Banner>
       )}
       <PageTabs tabs={tabs} label="Job sections" side={(panel) => <ActionsColumn rail={rail}>{panel}</ActionsColumn>} />
-      {(dialog === 'late' || dialog === 'change') && <WorkDialogs p={p} dialog={dialog} say={say} onClose={close} />}
+      {dialog === 'change' && <WorkDialogs p={p} dialog={dialog} say={say} onClose={close} />}
+      {(dialog === 'late' || dialog === 'visit') && <VisitDialog p={p} side="pro" visit={dialog === 'late' ? visit : undefined} fix={dialog === 'visit' && (p.stage === 'disputed' || p.stage === 'done')} onSay={say} onCancel={close} />}
       {dialog === 'step' && <ListDialog kind="step" afterOnly={!open} note={open ? undefined : 'Work has started, so it goes after the work.'} onSave={(v) => (saveStep(p, { text: v.text, when: whenOf(v.when) }), close())} onCancel={close} />}
       {editStep && <ListDialog kind="step" values={{ text: editStep.text, when: whenText(editStep.when) }} onSave={(v) => (saveStep(p, { id: editStep.id, text: v.text, when: whenOf(v.when) }), close())} onCancel={close} />}
       {dialog === 'use' && <UseTemplateDialog p={p} list={usable} onUse={use} onCancel={close} />}
@@ -317,6 +330,7 @@ function UseTemplateDialog({ p, list, onUse, onCancel }: { p: Project; list: Job
                   {part('Your Steps', a.steps)}
                   {part('What They Should Get Ready', a.prep)}
                   {part('Work Checklist', a.work)}
+                  {part('Visits, Once They Agree', a.visits.map((v) => ({ text: `${v.text}, ${v.when}` })))}
                   {part('Sections and Payments, Once They Agree', a.sections.map((s) => ({ text: `${s.name}, ${s.share}%` })))}
                 </div>
               );
@@ -339,7 +353,7 @@ function SaveTemplateDialog({ p, templates, onSaved, onCancel }: { p: Project; t
   return (
     <FormDialog
       title="Save as Template"
-      description={`Keeps this job’s ${steps ? `${steps === 1 ? 'step' : `${steps} steps`}, ` : ''}get-ready list, work checklist and payment sections for the next one like it. Nothing about the homeowner is saved.`}
+      description={`Keeps this job’s ${steps ? `${steps === 1 ? 'step' : `${steps} steps`}, ` : ''}get-ready list, work checklist, extra visits and payment sections for the next one like it. Nothing about the homeowner is saved.`}
       fields={[
         ...(templates.length ? [{ key: 'to', label: 'Save to', otherField: false as const, field: { kind: 'select' as const, options: [NEW, ...templates.map((t) => t.name)] }, helper: 'Picking one you have replaces its lists.' }] : []),
         { key: 'name', label: 'Template name', showIf: (v) => (v.to ?? NEW) === NEW, missingText: 'Name the template.', validate: (v) => (nameTaken(v) ? 'You have a template with this name. Pick it above to replace its lists, or use another name.' : undefined), field: { kind: 'text', placeholder: 'e.g. Water Heater Flush' } },

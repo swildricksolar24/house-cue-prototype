@@ -4,14 +4,15 @@ import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
 import { ConsoleBreadcrumb } from '../../../components/ConsoleBreadcrumb/ConsoleBreadcrumb';
 import { DataTable, TableActionsRow, TableAddButton, type DataTableColumn } from '../../../components/DataTable/DataTable';
+import { Icon } from '../../../components/Icon/Icon';
 import { StateBlock } from '../../../components/StateBlock/StateBlock';
 import { plural } from '../../format';
 import { usePrototype } from '../../prototype/PrototypeContext';
 import { FormDialog } from '../../shells/EditDialog';
 import '../homeowner/_project-page.css';
-import { addTemplate, deleteTemplate, nameTaken, up, updateTemplate, useTemplates, type JobTemplate } from './_pro-plan';
+import { addTemplate, deleteTemplate, nameTaken, up, updateTemplate, useTemplates, type JobTemplate, type TemplateVisit } from './_pro-plan';
 import { SectionsCard } from './_pro-sections';
-import { ListCard, whenOf, whenText, type ListKind, type ListRow, type ListValues } from './_pro-plan-parts';
+import { afterOf, afterText, ListCard, whenOf, whenText, type ListKind, type ListRow, type ListValues } from './_pro-plan-parts';
 import { inProSetup, ProAppMobilePage, ProAppWebPage, ProNotLivePage } from './_pro-signup';
 import { useProLink } from './_pro-standing';
 
@@ -44,6 +45,7 @@ function TemplateList({ list }: { list: JobTemplate[] }) {
     { key: 'steps', label: 'Your Steps', value: (t) => t.steps.length, render: (t) => t.steps.length },
     { key: 'prep', label: 'Get Ready', value: (t) => t.prep.length, render: (t) => t.prep.length },
     { key: 'work', label: 'Work Items', value: (t) => t.work.length, render: (t) => t.work.length },
+    { key: 'visits', label: 'Visits', value: (t) => 1 + (t.visits?.length ?? 0), render: (t) => 1 + (t.visits?.length ?? 0) },
     { key: 'sections', label: 'Payment', value: (t) => t.sections?.length ?? 1, render: (t) => (t.sections?.length ? `${t.sections.length} sections` : 'One payment') },
     { key: 'used', label: 'Used', value: (t) => t.used, render: (t) => (t.used ? `${plural(t.used, 'time')} · last ${t.lastUsed}` : 'Not yet') },
   ];
@@ -57,7 +59,7 @@ function TemplateList({ list }: { list: JobTemplate[] }) {
           rows={list}
           rowKey={(t) => t.id}
           onRowClick={open}
-          searchText={(t) => [...t.steps, ...t.prep, ...t.work].map((x) => x.text).join(' ')}
+          searchText={(t) => [...t.steps, ...t.prep, ...t.work, ...(t.visits ?? [])].map((x) => x.text).join(' ')}
           wrapClassName="hc-pro-table"
           columns={columns}
           actions={add}
@@ -73,7 +75,7 @@ function TemplateList({ list }: { list: JobTemplate[] }) {
       {adding && (
         <FormDialog
           title="Add Template"
-          description="The steps, get-ready list, work checklist and payment sections you use for a kind of job."
+          description="The steps, visits, get-ready list, work checklist and payment sections you use for a kind of job."
           fields={[
             { key: 'name', label: 'Template name', missingText: 'Name the template.', validate: (v) => nameError(v), field: { kind: 'text', placeholder: 'e.g. Tankless Water Heater Install' } },
             { key: 'start', label: 'Start from', otherField: false, field: { kind: 'select', options: [SUGGESTED, EMPTY_START, ...list.map((t) => t.name)] } },
@@ -126,11 +128,27 @@ function TemplatePage({ t }: { t: JobTemplate }) {
     }));
     return <ListCard title={title} kind={kind} intro={intro} rows={rows} empty={empty} onAdd={(v) => save([...items, from(v, `t-${Date.now()}`)])} />;
   };
+  const visits = t.visits ?? [];
+  const saveVisits = (next: TemplateVisit[]) => updateTemplate(t.id, (x) => ({ ...x, visits: next.length ? [...next].sort((a, b) => a.after - b.after) : undefined }));
   const body = (
     <div className="hc-proj-stack">
       {card('step', 'Your Steps', 'What you do before the visit and after the work. They go on the homeowner’s plan.', 'No steps yet.', 'steps', (x) => x.when && whenText(x.when))}
       {card('prep', 'What They Should Get Ready', 'The homeowner ticks these off before you come.', 'Nothing for them to do.', 'prep', (x) => x.why || undefined)}
       {card('work', 'Work Checklist', 'What you mark done, and they verify, item by item.', 'No work items yet.', 'work', () => undefined)}
+      <ListCard
+        title="Visits After the First"
+        kind="visit"
+        intro="For work that takes more than one trip. The homeowner says yes to each before it’s booked."
+        empty="Just the first visit."
+        rows={visits.map((v) => ({
+          id: v.id,
+          text: v.text,
+          sub: afterText(v.after),
+          icon: <Icon name="calendar" size={20} />,
+          edit: { values: { text: v.text, when: afterText(v.after) }, onSave: (x) => saveVisits(visits.map((y) => (y.id === v.id ? { ...y, text: x.text, after: afterOf(x.when) } : y))), onRemove: () => saveVisits(visits.filter((y) => y.id !== v.id)) },
+        }))}
+        onAdd={(x) => saveVisits([...visits, { id: `t-${Date.now()}`, text: x.text, after: afterOf(x.when) }])}
+      />
       <SectionsCard list={t.sections ?? []} items={t.work} intro="How you’d like the homeowner to check and pay for the work. They agree to it on each job." onSave={(sections) => updateTemplate(t.id, (x) => ({ ...x, sections: sections.length ? sections : undefined }))} />
       <p className="hc-small hc-muted">Changes save as you make them. Jobs that already used this template stay as they are.</p>
       {dialog === 'rename' && (

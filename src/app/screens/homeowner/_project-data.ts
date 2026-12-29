@@ -12,6 +12,8 @@ import { projectRefOf, quoteRefOf } from './_record-refs';
 import { listJoin } from '../../format';
 import { prosForKinds, prosForWork, type Outreach } from './_finding-pros';
 import { ownerJobRow, quotesDueText, requestHomeTimes } from './_owner-jobs';
+import { getUsualTimes, type HomeTimes } from '../../prototype/availability';
+import { backOn, realDay } from './_visits';
 import type { OwnerJob as SavedJob } from '../../prototype/ownerJobs';
 import { HIRED, isStarred, PROS } from './_find-pro-views';
 import { isNewUser } from '../../prototype/newUser';
@@ -164,6 +166,8 @@ export type Project = {
   priorities: string[];
   links: TaskLink[];
   homeTimes: string[];
+  /** The same as times to check a visit against; your usual ones when the request didn't say */
+  home?: HomeTimes;
   visitNotes?: string;
   /** What you told your agent about the job */
   facts: Fact[];
@@ -627,7 +631,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   if (mine.passed?.length) quotes = quotes.filter((q) => !mine.passed!.includes(q.pro));
   if (mine.came?.length) {
     const mid = adviceFor(b.title, b.details.description).range;
-    quotes = quotes.map((q) => (q.status === 'waiting' && mine.came!.includes(q.pro) ? { ...makeQuote(b.id, q.pro, 'in', mid[0] + (hash(q.pro) % (mid[1] - mid[0])), { earliest: 'Fri, Nov 21', validUntil: 'Nov 30', trade: q.trade, askedBy: q.askedBy, asked: q.asked }) } : q));
+    quotes = quotes.map((q) => (q.status === 'waiting' && mine.came!.includes(q.pro) ? { ...makeQuote(b.id, q.pro, 'in', mid[0] + (hash(q.pro) % (mid[1] - mid[0])), { earliest: 'Fri, Nov 20', validUntil: 'Nov 30', trade: q.trade, askedBy: q.askedBy, asked: q.asked }) } : q));
   }
   // What the sample pro sent from their side (V10)
   const own = sentQuote(b.id);
@@ -652,6 +656,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     next = `${vendor} · ${mine.booked.when}`;
     if (stage === 'needs-access') stage = 'scheduled';
   }
+  if (when) when = realDay(when);
   // The work, as the pro reports it
   if (vendor && mine.work?.started && ['scheduled', 'needs-access'].includes(stage)) stage = 'in-progress';
   if (mine.work?.finished && stage === 'in-progress') stage = 'sign-off';
@@ -697,7 +702,8 @@ export function buildProject(b: Base, mine: ProjectState): Project {
         }
       : undefined;
   const pro = typed ?? (known && { ...known, trade: known.trade === 'Home services' ? (quotes.find((q) => q.pro === vendor)?.trade ?? known.trade) : known.trade });
-  const status = mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : mine.cancelled ? { label: 'Cancelled', tone: 'neutral' as StatusTone } : b.added && stage === 'scheduled' && !when ? { label: 'Visit not set', tone: 'neutral' as StatusTone } : mine.work?.way && stage === 'scheduled' ? { label: 'On the way', tone: 'info' as StatusTone } : STAGE_STATUS[stage];
+  const back = backOn(b.id, stage, mine);
+  const status = back ? { label: 'Back later', tone: 'info' as StatusTone } : mine.problem && stage === 'disputed' ? { label: 'Problem reported', tone: 'danger' as StatusTone } : mine.cancelled ? { label: 'Cancelled', tone: 'neutral' as StatusTone } : b.added && stage === 'scheduled' && !when ? { label: 'Visit not set', tone: 'neutral' as StatusTone } : mine.work?.way && stage === 'scheduled' ? { label: 'On the way', tone: 'info' as StatusTone } : STAGE_STATUS[stage];
   if (mine.signedOff) next = mine.doneDirect ? 'Marked done by you today' : 'Signed off and paid today';
   if (mine.cancelled) next = mine.toTask ? 'Yours to do now, as a task' : 'Cancelled by you today';
   if (mine.declined) next = 'Declined by you just now';
@@ -889,6 +895,8 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     priorities: b.request?.priorities ?? b.priorities ?? [],
     links: (b.request?.links ?? []) as TaskLink[],
     homeTimes: b.request ? requestHomeTimes(b.request) : [],
+    // Your usual times when the request didn't say
+    home: b.request?.homeTimes ?? (b.outside ? undefined : (getUsualTimes() ?? undefined)),
     visitNotes: b.request?.visitNotes,
     facts: b.request?.facts ?? b.facts ?? [],
     extras: b.request?.extras,
@@ -979,8 +987,11 @@ export function useProject(id: string | null, ownerJobs: TenantJob[]): Project |
 }
 
 /** Review change (project page): a list row (Projects, the Dashboard) as you left the project on its page this visit */
-export function applyProjectState(row: TenantJob, s?: ProjectState): TenantJob {
+export function applyProjectState(raw: TenantJob, s?: ProjectState): TenantJob {
+  const row = { ...raw, when: raw.when && realDay(raw.when), next: realDay(raw.next) };
   if (!s) return row;
+  const back = backOn(row.id, s.work?.started && !s.work.finished ? 'in-progress' : row.stage ?? 'approval', s);
+  if (back && !s.cancelled && !s.signedOff && !(s.problem && !s.fixed)) return { ...row, vendor: row.vendor ?? s.chosen, status: 'Back later', tone: 'info', kind: 'open', stage: 'in-progress', next: back.when, when: back.when };
   const j = s.requote ? { ...row, status: 'Ready to compare', tone: 'success' as const, kind: 'open' as const, stage: 'quotes-ready' as const, vendor: undefined, next: 'Pick another vendor', when: undefined } : row;
   if (s.cancelled) return { ...j, vendor: j.vendor ?? s.chosen, status: 'Cancelled', tone: 'neutral', kind: 'closed', stage: 'declined', next: s.toTask ? 'Yours to do now, as a task' : 'Cancelled by you today', when: 'Today' };
   if (s.declined) return { ...j, status: 'Declined', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Declined by you today', when: 'Today' };

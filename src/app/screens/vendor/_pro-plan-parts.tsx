@@ -13,6 +13,17 @@ export const AFTER = 'After the Work';
 export const whenText = (w: PlanStep['when']) => (w === 'before' ? BEFORE : AFTER);
 export const whenOf = (v: string): PlanStep['when'] => (v === AFTER ? 'after' : 'before');
 
+/** How long after the first visit another one is */
+export const AFTER_DAYS: [string, number][] = [
+  ['1 Day After the First', 1],
+  ['2 Days After the First', 2],
+  ['3 Days After the First', 3],
+  ['1 Week After the First', 7],
+  ['2 Weeks After the First', 14],
+];
+export const afterText = (n: number) => AFTER_DAYS.find(([, d]) => d === n)?.[0] ?? `${n} Days After the First`;
+export const afterOf = (v: string) => AFTER_DAYS.find(([t]) => t === v)?.[1] ?? (Number.parseInt(v, 10) || 1);
+
 /** What each list asks for */
 export const LIST_FORMS = {
   step: {
@@ -29,6 +40,13 @@ export const LIST_FORMS = {
       { key: 'why', label: 'Why it helps', optional: true, field: { kind: 'text', placeholder: 'e.g. The hose drains to the yard' } },
     ],
   },
+  visit: {
+    noun: 'Visit',
+    fields: [
+      { key: 'text', label: 'What it’s for', missingText: 'Say what the visit is for.', field: { kind: 'text', placeholder: 'e.g. Second coat of paint' } },
+      { key: 'when', label: 'When', field: { kind: 'select', options: AFTER_DAYS.map(([t]) => t) } },
+    ],
+  },
   work: { noun: 'Work Item', fields: [{ key: 'text', label: 'What you’ll do', missingText: 'Say what you’ll do.', field: { kind: 'text', placeholder: 'e.g. Test the relief valve' } }] },
 } satisfies Record<string, { noun: string; fields: FormDialogField[] }>;
 export type ListKind = keyof typeof LIST_FORMS;
@@ -37,14 +55,15 @@ export type ListValues = { text: string; why: string; when: string };
 /** Add or change one row; `note`: a line under the title */
 export function ListDialog({ kind, values, note, afterOnly, onSave, onCancel }: { kind: ListKind; /** Work has started, so a step can only be for after it */ afterOnly?: boolean; /** Unset: a new one */ values?: Partial<ListValues>; note?: string; onSave: (v: ListValues) => void; onCancel: () => void }) {
   const { noun, fields } = LIST_FORMS[kind];
+  const start = kind === 'visit' ? AFTER_DAYS[0][0] : afterOnly ? AFTER : BEFORE;
   return (
     <FormDialog
       title={`${values ? 'Edit' : 'Add'} ${noun}`}
       description={note}
       fields={afterOnly ? fields.filter((f) => f.key !== 'when') : fields}
-      values={{ text: '', why: '', when: afterOnly ? AFTER : BEFORE, ...values }}
+      values={{ text: '', why: '', when: start, ...values }}
       submitLabel={values ? 'Save' : 'Add'}
-      onSave={(v) => onSave({ text: v.text.trim(), why: (v.why ?? '').trim(), when: afterOnly ? AFTER : (v.when ?? BEFORE) })}
+      onSave={(v) => onSave({ text: v.text.trim(), why: (v.why ?? '').trim(), when: afterOnly ? AFTER : (v.when ?? start) })}
       onCancel={onCancel}
     />
   );
@@ -73,7 +92,7 @@ export function ListCard({ title, intro, kind, rows, empty, addNote, onAdd, afte
       aside={
         onAdd && (
           <Button variant="secondary" size="small" leadingIcon="plus" onClick={() => setOpen('new')}>
-            Add {kind === 'step' ? 'Step' : 'Item'}
+            Add {kind === 'step' ? 'Step' : kind === 'visit' ? 'Visit' : 'Item'}
           </Button>
         )
       }

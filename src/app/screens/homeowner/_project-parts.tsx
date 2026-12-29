@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { homeTimesText, quotesDueText } from './_owner-jobs';
+import { realDay } from './_visits';
 import { homeItemsFor } from './_items';
 import { Button } from '../../../components/Button/Button';
 import { Card } from '../../../components/Card/Card';
@@ -92,6 +93,7 @@ export function withEdit(raw: Project, edit?: ProjectEdit): Project {
     quotesDue: r?.quoteWindow !== undefined ? quotesDueText({ quoteWindow: r.quoteWindow, quoteWithin: r.quoteWithin }) : raw.quotesDue,
     photos: r?.photos ? [...mine(r.photos.length, 'r', 'photo'), ...mine(r.video ? 1 : 0, 'rv', 'video', true), ...raw.photos.filter((ph) => ph.phase !== 'Reported' || ph.id === 'mine')] : raw.photos,
     homeTimes: edit.homeTimes !== undefined ? homeTimesText(edit.homeTimes) : raw.homeTimes,
+    home: edit.homeTimes !== undefined ? (edit.homeTimes ?? undefined) : raw.home,
   };
 }
 
@@ -213,8 +215,8 @@ export function agentPick(quotes: ProjectQuote[], priorities: string[] = []): { 
 
 /** Visit times to offer, from the pro's earliest day */
 export const slotsFor = (q: ProjectQuote) => {
-  const day = q.earliest ?? 'Mon, Nov 24';
-  return /\d\s*(–|AM|PM)/.test(day) ? [day, 'Mon, Nov 24, 9–11 AM', 'Tue, Nov 25, 1–3 PM'] : [`${day}, 8–10 AM`, `${day}, 1–3 PM`, 'Tue, Nov 25, 9–11 AM'];
+  const day = realDay(q.earliest ?? 'Mon, Nov 23');
+  return /\d\s*(–|AM|PM)/.test(day) ? [day, 'Tue, Nov 24, 9–11 AM', 'Wed, Nov 25, 1–3 PM'] : [`${day}, 8–10 AM`, `${day}, 1–3 PM`, 'Wed, Nov 25, 9–11 AM'];
 };
 
 /* ---------------- The top of the page ---------------- */

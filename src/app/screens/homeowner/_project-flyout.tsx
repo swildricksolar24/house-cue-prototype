@@ -9,6 +9,7 @@ import { useProjectEdits } from './_project-edits';
 import { initials, messagePro, withEdit } from './_project-parts';
 import { canWrite, coverEnded, healthOf, planOf, quietNeed, watchOn, type Need } from './_project-watch';
 import { shortDay } from './_request-changes';
+import { nextVisit, visitCount } from './_visits';
 import { jobIconKind, TaskIcon } from './_task-icon';
 import { groupTone, tenantJobList, type TenantJob } from './_tenant-jobs';
 
@@ -50,6 +51,7 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
   const next = p.closed || p.phase < 0 ? [] : planOf(p).filter((m) => m.state !== 'done').slice(0, NEXT_MAX);
   const done = p.scope.filter((s) => s.proDone).length;
   const [price, priceSub] = priceOf(p);
+  const visit = p.stage === 'done' ? undefined : nextVisit(p);
   return (
     <Flyout
       label={`${p.title}, project at a glance`}
@@ -110,7 +112,7 @@ function Glance({ row, nav, onPage, onClose, p }: Props & { p: Project }) {
         )}
         <dl className="hc-apf-facts">
           {!p.pro && <Fact label="Vendor" value="Not chosen yet" />}
-          <Fact label="Visit" value={p.visit?.when ?? 'Not booked'} sub={p.visit?.was ? `Was ${p.visit.was}` : /Done|On site/.test(p.visit?.status ?? '') ? undefined : p.visit?.status} />
+          <Fact label="Visit" value={visit?.when ?? p.visit?.when ?? 'Not booked'} sub={[visitCount(p, visit), visit?.was ? `Was ${visit.was}` : visit?.status].filter(Boolean).join(' · ') || undefined} />
           <Fact label="Price" value={price} sub={priceSub} />
           {(p.needBy || !p.closed) && <Fact label="Finish By" value={p.needBy ? shortDay(p.needBy) : <span className="hc-muted">Not set</span>} />}
           {p.scope.length > 0 && p.phase >= 2 && !p.outside && !p.mine.doneDirect && <Fact label="Work" value={`${done} of ${p.scope.length} items done`} />}
