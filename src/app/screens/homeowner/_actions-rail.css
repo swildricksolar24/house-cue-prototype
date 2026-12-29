@@ -2,9 +2,13 @@
 .hc-railed { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--hc-space-4); align-items: start; }
 .hc-railed--slim { grid-template-columns: minmax(0, 1fr) 60px; }
 .hc-railed__main { min-width: 0; }
-/* It sticks below the sticky tabs (8px from the top, 42px tall). On a short window it scrolls inside itself, clear of the
+/* It sticks below the sticky title (--hc-title-h) and tabs (8px from the top, 42px tall). On a short window it scrolls inside itself, clear of the
    agent icon at the bottom right */
-.hc-rail { --hc-rail-top: calc(var(--hc-space-2) + 42px + var(--hc-space-4)); --hc-rail-max: calc(100vh - var(--hc-rail-top) - 88px); position: sticky; top: var(--hc-rail-top); z-index: 15; }
+.hc-rail { --hc-rail-top: calc(var(--hc-space-2) + var(--hc-title-h, 0px) + 42px + var(--hc-space-4)); --hc-rail-max: calc(100vh - var(--hc-rail-top) - 88px); position: sticky; top: var(--hc-rail-top); z-index: 15; }
+/* Phone-width web: the 64px top bar is above them */
+@media (max-width: 767px) {
+  .hc-web-shell .hc-rail { --hc-rail-top: calc(64px + var(--hc-space-2) + var(--hc-title-h, 0px) + 42px + var(--hc-space-4)); }
+}
 .hc-rail__card, .hc-rail__strip { max-height: var(--hc-rail-max); overflow-y: auto; overscroll-behavior: contain; }
 .hc-rail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-2); }
 .hc-rail__head h2 { margin: 0; }

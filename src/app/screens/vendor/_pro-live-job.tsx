@@ -13,6 +13,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { FormDialog } from '../../shells/EditDialog';
 import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from '../homeowner/_actions-rail';
 import { PageTabs, type PageTab } from '../homeowner/_page-tabs';
+import { StickyTitle } from '../homeowner/_sticky-title';
 import { projectMoney as money, type Project } from '../homeowner/_project-data';
 import { arrive, finish, onTheWay, openAsks, planOf, prepOf, record, waitingChange, type Milestone } from '../homeowner/_project-watch';
 import '../homeowner/C79-portfolio-dashboard.css';
@@ -280,7 +281,9 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
   if (mobile)
     return (
       <ProAppMobilePage active="jobs" appTitle="Job" onBack={() => navigate(jobs)} bottom={<PhoneActions rail={rail} />}>
-        <h1 className="hc-h4">{p.title}</h1>
+        <StickyTitle>
+          <h1 className="hc-h4">{p.title}</h1>
+        </StickyTitle>
         <div>
           {pill} <span className="hc-small hc-muted">{p.ref}</span>
         </div>
@@ -288,7 +291,7 @@ export function LiveJobPage({ r }: { r: LiveRequest }) {
       </ProAppMobilePage>
     );
   return (
-    <ProAppWebPage active="jobs" title={p.title} subtitle={`Project ${p.ref} · from quote ${r.ref}`} breadcrumb={<ConsoleBreadcrumb parent="Jobs" parentTo={jobs} current={p.title} />} actions={pill}>
+    <ProAppWebPage active="jobs" title={p.title} subtitle={`Project ${p.ref} · from quote ${r.ref}`} breadcrumb={<ConsoleBreadcrumb parent="Jobs" parentTo={jobs} current={p.title} />} actions={pill} stickyTitle>
       {body}
     </ProAppWebPage>
   );

@@ -23,6 +23,7 @@ import { ConvoDock } from '../../messages/ConvoDock';
 import { AccountSwitcher } from '../../shells/AccountSwitcher';
 import { Card } from '../../../components/Card/Card';
 import { DataTable } from '../../../components/DataTable/DataTable';
+import { StickyTitle } from '../homeowner/_sticky-title';
 import './_pro-signup.css';
 
 /**
@@ -570,6 +571,7 @@ export function ProAppWebPage({
   actions,
   children,
   className,
+  stickyTitle,
 }: {
   /** The highlighted nav item; 'help' highlights the Help row at the bottom instead (on Help and support, V28) */
   active?: VendorNavKey | 'help';
@@ -580,6 +582,8 @@ export function ProAppWebPage({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Review change: the title and what's beside it stay at the top, above the page's tabs (a job, as on the homeowner's project) */
+  stickyTitle?: boolean;
 }) {
   const paths = useProNavPaths();
   const from = useProFrom();
@@ -638,14 +642,25 @@ export function ProAppWebPage({
       </div>
       {layout.column}
       <main className="hc-web-shell__main hc-pro-app__main">
-        <div className="hc-pro-web__head">
-          <div className="hc-pro-web__title">
+        {stickyTitle ? (
+          <>
             {breadcrumb}
-            <h1 className="hc-h2">{title}</h1>
-            <p className="hc-medium hc-muted">{subtitle}</p>
+            <StickyTitle className="hc-pro-app__stick">
+              <h1 className="hc-h2">{title}</h1>
+              {actions}
+            </StickyTitle>
+            <p className="hc-pro-app__sub hc-medium hc-muted">{subtitle}</p>
+          </>
+        ) : (
+          <div className="hc-pro-web__head">
+            <div className="hc-pro-web__title">
+              {breadcrumb}
+              <h1 className="hc-h2">{title}</h1>
+              <p className="hc-medium hc-muted">{subtitle}</p>
+            </div>
+            {actions && <div className="hc-pro-web__actions">{actions}</div>}
           </div>
-          {actions && <div className="hc-pro-web__actions">{actions}</div>}
-        </div>
+        )}
         {children}
         <TitleBack onBack={history.goBack} hidden={!pageBack} />
       </main>

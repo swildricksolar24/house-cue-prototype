@@ -1,0 +1,15 @@
+/* Review change: a record's title stays at the top, with the tabs under it (_sticky-title.tsx). Like the sticky tabs
+   (shells.css) it's drawn 8px past its edges in the page's colour, so what scrolls passes under it. Above the pinned tabs,
+   Actions and list heads (25 at most), below pop-ups. */
+.hc-sticky-title { position: sticky; top: var(--hc-space-2); z-index: 26; background: var(--hc-sticky-bg, var(--hc-page)); box-shadow: 0 0 0 var(--hc-space-2) var(--hc-sticky-bg, var(--hc-page)); }
+:is(.hc-web-shell--card, .hc-mobile-shell--card) .hc-sticky-title { --hc-sticky-bg: var(--hc-card); }
+.hc-sticky-title h1 { margin: 0; }
+/* Brought into view (a task's Open Steps), the tabs and their panel stop below what's pinned */
+.hc-sticky-title ~ .hc-c79-tabs { scroll-margin-top: calc(var(--hc-space-2) + var(--hc-title-h, 0px)); }
+.hc-sticky-title ~ .hc-swipe #hc-c79-tabpanel { scroll-margin-top: calc(var(--hc-title-h, 0px) + 72px); }
+/* The phone's body has 16px above its content */
+.hc-mobile-shell .hc-sticky-title { top: calc(var(--hc-space-2) - var(--hc-space-4)); }
+/* Phone-width web: below the 64px top bar, and under it when its menu is open */
+@media (max-width: 767px) {
+  .hc-web-shell .hc-sticky-title { top: calc(64px + var(--hc-space-2)); z-index: 9; }
+}

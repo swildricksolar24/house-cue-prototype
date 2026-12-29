@@ -29,6 +29,7 @@ import { WebShell } from '../../shells/WebShell';
 import { AgentFeedbackDialog, type FeedbackOn } from './_agent-feedback';
 import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
+import { StickyTitle } from './_sticky-title';
 import { AccessDialog, AfterCard, AgentUpdate, GoalsDialog, PlanCard, ProjectAsk, ReadyCard, SayDialog, ActivityTab } from './_project-agent';
 import { EditProjectDialog } from './_project-dialog';
 import { getProjectEdit, saveProjectEdit, useProjectEdits } from './_project-edits';
@@ -1348,7 +1349,9 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   if (mobile) {
     return (
       <MobileShell className="hc-proj-host" header={{ title: 'Project', action: pencil || undefined }} bottom={<PhoneActions rail={rail} />}>
-        <h1 className="hc-h3">{p.title}</h1>
+        <StickyTitle>
+          <h1 className="hc-h3">{p.title}</h1>
+        </StickyTitle>
         <div className="hc-proj-row">
           {pill}
           <span className="hc-small hc-muted">{p.ref}</span>
@@ -1368,12 +1371,12 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     <WebShell nav={origin.nav}>
       <div className="hc-proj-page">
         <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={origin.trail} current={p.ref} />
-        <div className="hc-proj-head">
+        <StickyTitle className="hc-proj-head">
           <h1 className="hc-h2">{p.title}</h1>
           {pencil}
           {pill}
           {switcher}
-        </div>
+        </StickyTitle>
         {toastEl}
         {strip}
         {stepper}

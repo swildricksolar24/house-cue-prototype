@@ -74,6 +74,7 @@ import { Checkbox } from '../../../components/Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../../../components/Chip/Chip';
 import { ActionsColumn, PhoneActions, type ActionRow, type Rail, type RailAction } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
+import { StickyTitle } from './_sticky-title';
 import './C79-portfolio-dashboard.css';
 import { RecordSteps } from './_record-steps';
 import './C12-task-detail.css';
@@ -1032,7 +1033,9 @@ function TaskPage({ t }: { t: TaskT }) {
         }}
         bottom={<PhoneActions rail={rail} />}
       >
-        <h1 className="hc-h3">{t.title}</h1>
+        <StickyTitle>
+          <h1 className="hc-h3">{t.title}</h1>
+        </StickyTitle>
         <div className="hc-c12-row hc-c12-row--between">
           {pill}
           {pager}
@@ -1055,14 +1058,14 @@ function TaskPage({ t }: { t: TaskT }) {
           {/* Review change (subtasks): a subtask's trail goes through its parent: Tasks / <parent's T-####> / T-#### */}
           <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={parentTask ? [...origin.trail, { label: parentTask.ref, to: `${screenPath('C12')}?task=${parentTask.id}${origin.carry}` }] : origin.trail} current={t.ref} />
         </div>
-        <div className="hc-c12-head">
+        <StickyTitle className="hc-c12-head">
           <div className="hc-c12-web__title">
             <h1 className="hc-h2">{t.title}</h1>
             {pencil}
             {pill}
           </div>
           {pager}
-        </div>
+        </StickyTitle>
         {scheduleStrip}
         {noteBanner}
         {tabsEl}

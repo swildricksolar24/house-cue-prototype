@@ -445,10 +445,11 @@ h1 {
 /* Review change: sticky sub tabs. Every screen's sub tab row (role="tablist": a page's tabs, a segmented control, the
    appliance pop-up's tabs) stays at the top while the page scrolls: the window on web, the phone's body on mobile,
    the pop-up's panel in a pop-up. It sits on what's behind it (page or card colour), drawn 8px past its edges with a
-   shadow so content passes under it, without changing the layout. Carousel dots (C01) are left alone. */
+   shadow so content passes under it, without changing the layout. Carousel dots (C01) are left alone.
+   Under a title that sticks too (a task, quote or project: _sticky-title.tsx), it stops below it (--hc-title-h). */
 :where(.hc-web-shell__main, .hc-mobile-shell__body, .hc-edit-dialog__panel) :is([role='tablist'], .hc-tabswitch):not(.hc-c01-dots) {
   position: sticky;
-  top: var(--hc-space-2);
+  top: calc(var(--hc-space-2) + var(--hc-title-h, 0px));
   z-index: 5;
   /* The page colour unless the rule below (card screens, cards, pop-ups) sets --hc-sticky-bg */
   background: var(--hc-sticky-bg, var(--hc-page));
@@ -456,14 +457,14 @@ h1 {
 }
 :where(.hc-web-shell--card, .hc-mobile-shell--card, .hc-card, .hc-edit-dialog__panel) :is([role='tablist'], .hc-tabswitch) { --hc-sticky-bg: var(--hc-card); }
 /* Scroll areas with top padding: stick inside the padding (8px from the edge) */
-:where(.hc-mobile-shell__body--default) :is([role='tablist'], .hc-tabswitch):not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-4)); }
+:where(.hc-mobile-shell__body--default) :is([role='tablist'], .hc-tabswitch):not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-4) + var(--hc-title-h, 0px)); }
 /* C11 Plan: the List / Calendar switch is its own card; the card sticks */
 :where(.hc-web-shell__main, .hc-mobile-shell__body) .hc-c11-viewcard { position: sticky; top: var(--hc-space-2); z-index: 5; }
 :where(.hc-mobile-shell__body--default) .hc-c11-viewcard { top: calc(var(--hc-space-2) - var(--hc-space-4)); }
 /* Phone-width web: below the 64px top bar */
 @media (max-width: 767px) {
   :where(.hc-web-shell--app .hc-web-shell__main) :is([role='tablist'], .hc-tabswitch):not(.hc-c01-dots),
-  :where(.hc-web-shell--app .hc-web-shell__main) .hc-c11-viewcard { top: calc(64px + var(--hc-space-2)); }
+  :where(.hc-web-shell--app .hc-web-shell__main) .hc-c11-viewcard { top: calc(64px + var(--hc-space-2) + var(--hc-title-h, 0px)); }
 }
 /* In a pop-up (these win over the page rules above): inside the panel's padding */
 .hc-edit-dialog__panel :is([role='tablist'], .hc-tabswitch):not(.hc-c01-dots) { top: calc(var(--hc-space-2) - var(--hc-space-6)); }

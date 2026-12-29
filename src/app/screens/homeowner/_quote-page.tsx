@@ -19,6 +19,7 @@ import { WebShell } from '../../shells/WebShell';
 import { plural } from '../../format';
 import { ActionsColumn, PhoneActions, type ActionRow, type Rail } from './_actions-rail';
 import { PageTabs, type PageTab } from './_page-tabs';
+import { StickyTitle } from './_sticky-title';
 import { projectMoney as money, QUOTE_PHASES, setProjectState, type Project } from './_project-data';
 import { saveProjectEdit, useProjectEdits } from './_project-edits';
 import {
@@ -402,7 +403,9 @@ export function QuotePage({ project: raw }: { project: Project }) {
   if (mobile)
     return (
       <MobileShell className="hc-proj-host" header={{ title: 'Quote', action: pencil || undefined }} bottom={<PhoneActions rail={rail} />}>
-        <h1 className="hc-h3">{p.title}</h1>
+        <StickyTitle>
+          <h1 className="hc-h3">{p.title}</h1>
+        </StickyTitle>
         <div className="hc-proj-row">
           {pill}
           <span className="hc-small hc-muted">{ref}</span>
@@ -416,12 +419,12 @@ export function QuotePage({ project: raw }: { project: Project }) {
     <WebShell nav={origin.nav}>
       <div className="hc-proj-page">
         <ConsoleBreadcrumb parent={origin.parent} parentTo={origin.parentTo} trail={origin.trail} current={ref} />
-        <div className="hc-proj-head">
+        <StickyTitle className="hc-proj-head">
           <h1 className="hc-h2">{p.title}</h1>
           {pencil}
           {pill}
           {switcher}
-        </div>
+        </StickyTitle>
         {top}
       </div>
       {popups}
