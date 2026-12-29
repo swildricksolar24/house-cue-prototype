@@ -789,7 +789,7 @@ function PropertyPage(_: ScreenProps) {
           none('No projects for this property yet.')
         ),
     },
-    // Review change: Budget before Documents: Coming Replacements and Savings (were buttons on Plan; _budget.tsx)
+    // Review change: Budget before Documents: one plan of what the home will likely cost and when (_budget.tsx)
     {
       id: 'budget',
       label: 'Budget',
@@ -798,7 +798,7 @@ function PropertyPage(_: ScreenProps) {
       ) : hasRecords ? (
         <BudgetBody />
       ) : (
-        none('No replacements or savings for this property yet.')
+        none('Nothing planned for this property yet.')
       ),
     },
     {

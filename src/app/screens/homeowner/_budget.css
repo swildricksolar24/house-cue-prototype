@@ -1,15 +1,41 @@
-/* Review change: a property's Budget tab: Coming Replacements, then Savings */
-.hc-budget {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hc-space-8);
-}
+/* Review change: Budget is one plan (_budget.tsx): boxes, a bar for each year, one list */
+.hc-budget { display: flex; flex-direction: column; gap: var(--hc-space-5); min-width: 0; }
+/* What just happened: stays in view at the bottom, clear of the agent's button */
+.hc-budget__said { position: sticky; bottom: var(--hc-space-4); z-index: 21; margin-right: 72px; border-radius: var(--hc-radius-lg); box-shadow: 0 4px 16px var(--hc-scrim); }
+.hc-budget__start { display: flex; justify-content: center; }
+.hc-budget__suggest { margin: 0; padding: var(--hc-space-3); border-radius: var(--hc-radius-md); background: var(--hc-info-bg); }
+.hc-budget__after { display: flex; flex-direction: column; gap: var(--hc-space-2); margin-top: calc(-1 * var(--hc-space-3)); }
+.hc-budget__after p { margin: 0; }
+.hc-budget__out { list-style: none; margin: var(--hc-space-2) 0 0; padding: 0; max-width: 640px; }
+.hc-budget__out li { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-2) 0; border-top: var(--hc-hairline); }
 
-/* Review change: Bills and Renewals (reminders with an amount) */
-.hc-bills__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--hc-space-2); }
-.hc-bills__head h2 { margin: 0; }
-.hc-bills__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.hc-bills__list li + li { border-top: var(--hc-hairline); }
-.hc-bills__row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border: 0; background: none; color: var(--hc-text); font: inherit; text-align: left; cursor: pointer; }
-.hc-bills__row:hover .hc-medium-semibold:first-child { text-decoration: underline; }
-.hc-bills__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* A bar for each year */
+.hc-budget-years { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--hc-space-2); }
+.hc-budget-year { display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-1); padding: var(--hc-space-2) 0; border: 0; border-radius: var(--hc-radius-md); background: none; color: var(--hc-text); font: inherit; cursor: pointer; }
+.hc-budget-year:hover:not(:disabled) { background: var(--hc-selected); }
+.hc-budget-year:focus-visible { outline: var(--hc-focus-outline); outline-offset: calc(-1 * var(--hc-focus-width)); }
+.hc-budget-year:disabled { cursor: default; color: var(--hc-text-muted); }
+.hc-budget-year--on { background: var(--hc-selected); }
+.hc-budget-year__track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 88px; border-bottom: 1px solid var(--hc-border-strong); }
+.hc-budget-year__bar { width: min(48px, 60%); border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0; background: var(--hc-link); }
+/* The most expensive year (or the one picked) stands out */
+.hc-budget-year--rest .hc-budget-year__bar { background: var(--hc-brand-mesquite-400); }
+.hc-budget-years__what { margin: 0; min-height: 18px; }
+.hc-budget .hc-summary__showing { margin: 0; }
+
+/* The list */
+.hc-c40-table.hc-c11-plan-table thead th.hc-budget-col--cost { width: 20%; }
+.hc-budget-list__item { display: contents; }
+.hc-budget-list__group { margin: var(--hc-space-4) 0 var(--hc-space-1); color: var(--hc-text-muted); }
+.hc-budget-list__item:first-child .hc-budget-list__group { margin-top: 0; }
+.hc-budget-list__cost { white-space: nowrap; }
+
+/* The flyout */
+.hc-budget-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--hc-space-3); margin: 0; }
+.hc-budget-price + p { margin: 0; }
+.hc-budget-why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-budget-why li { display: flex; gap: var(--hc-space-3); font: var(--hc-type-medium); }
+.hc-budget-why .hc-icon { flex: none; color: var(--hc-text-muted); }
+.hc-apf-row.hc-budget-spent { display: flex; align-items: center; justify-content: space-between; gap: var(--hc-space-3); width: 100%; }
+.hc-apf-row.hc-budget-spent > span:nth-child(2) { flex: none; display: inline; }
+.hc-budget-spent__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }

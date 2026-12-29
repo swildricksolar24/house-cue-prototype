@@ -56,5 +56,8 @@ export const List: Story = {
 /** With closed rows (here, last year's): Active, Closed or All in Filter, and how many are left out under the rows */
 export const ClosedRows: Story = { args: { closed: { test: (r: Entry) => r.date.endsWith('2024') } } };
 
+/** Heading rows over rows that belong together, until a column is sorted (the Budget page) */
+export const Groups: Story = { args: { rows: [...ROWS].sort((a, b) => a.item.localeCompare(b.item)), groupOf: (r: Entry) => r.item } };
+
 /** A table that only ever has a row or two: no tools */
 export const NoTools: Story = { args: { tools: false, rows: ROWS.slice(0, 2) } };

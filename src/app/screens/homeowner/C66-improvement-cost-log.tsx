@@ -18,18 +18,20 @@ import './C66-improvement-cost-log.css';
 // Review change: `when` is the date as YYYY-MM, so the table sorts by it
 type Improvement = { id: string; name: string; date: string; when: string; cost: string; proof: string; mobileMeta?: string };
 
+// Review change: windows and a water filter in place of the AC condenser and water heater, which are still the old ones on
+// their appliance pages and in the budget
 const IMPROVEMENTS: Improvement[] = [
   {
-    id: 'ac',
-    name: 'New AC condenser',
-    date: 'Jun 2026',
-    when: '2026-06',
+    id: 'windows',
+    name: 'Dual-pane windows',
+    date: 'Jun 2025',
+    when: '2025-06',
     cost: '$6,200',
     proof: 'Receipt · permit',
-    mobileMeta: '$6,200 · Desert Air · permit P-24-1182',
+    mobileMeta: '$6,200 · permit P-24-1182',
   },
   { id: 'counters', name: 'Kitchen counters', date: 'Feb 2025', when: '2025-02', cost: '$4,800', proof: 'Receipt', mobileMeta: '$4,800 · receipt attached' },
-  { id: 'water-heater', name: 'Water Heater', date: 'Aug 2024', when: '2024-08', cost: '$1,650', proof: 'No receipt', mobileMeta: '$1,650 · no receipt' },
+  { id: 'filter', name: 'Whole-home water filter', date: 'Aug 2024', when: '2024-08', cost: '$1,650', proof: 'No receipt', mobileMeta: '$1,650 · no receipt' },
   { id: 'patio', name: 'Patio cover', date: 'May 2023', when: '2023-05', cost: '$5,800', proof: 'Receipt · permit' },
 ];
 
@@ -48,8 +50,8 @@ export default function ImprovementCostLog(_: ScreenProps) {
   const flow = useFlow();
   const [choice, setChoice] = useState<Choice>('improvement');
   // Review change: the new homeowner has logged nothing: $0 totals, no improvements and no finished job to sort (an
-  // empty line instead). They used to see the demo's four improvements ($18,450: AC condenser, kitchen counters, water
-  // heater, patio cover) and its Nov 12 plumbing job.
+  // empty line instead). They used to see the demo's four improvements ($18,450: windows, kitchen counters, a water
+  // filter, patio cover) and its Nov 12 plumbing job.
   const fresh = useNewUser() === 'homeowner';
   const improvements = fresh ? [] : IMPROVEMENTS;
   const emptyLine = (

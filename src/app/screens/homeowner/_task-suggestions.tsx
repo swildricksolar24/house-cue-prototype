@@ -25,8 +25,9 @@ import './_task-suggestions.css';
  */
 export type SuggestionPage = 'plan' | 'appliances' | 'budget';
 /** `about`: what it's connected to, as a tag in the Suggestions panel (Tasks, Service Plan, Rebate, Project, Manual…);
- *  `made`: the day the agent made it (YYYY-MM-DD), from which it expires (Suggestion expiry setting) */
-type Suggestion = { id: string; title: string; body: string; action: string; go: 'project' | 'service-plan' | 'savings'; pages: SuggestionPage[]; about: string; made: string; tasks?: string[] };
+ *  `made`: the day the agent made it (YYYY-MM-DD), from which it expires (Suggestion expiry setting);
+ *  `until`: the last day it's any use, in place of that (a rebate's deadline) */
+type Suggestion = { id: string; title: string; body: string; action: string; go: 'project' | 'service-plan' | 'savings'; pages: SuggestionPage[]; about: string; made: string; until?: string; tasks?: string[] };
 
 const SUGGESTIONS: Suggestion[] = [
   {
@@ -64,13 +65,14 @@ const SUGGESTIONS: Suggestion[] = [
   },
   {
     id: 'rebate-heat-pump',
-    title: 'Claim the $300 heat pump rebate?',
-    body: 'Your new heat pump qualifies, and the utility’s deadline is Jan 31. I can fill in the claim from your invoice.',
+    title: 'Replace the AC before March 31?',
+    body: 'SRP gives $400 back on a new one until then. Yours is from 2011, and most last 15–20 years.',
     action: 'View',
     go: 'savings',
     pages: ['budget'],
     about: 'Rebate',
     made: '2026-11-10',
+    until: '2027-03-31',
   },
 ];
 
@@ -104,6 +106,7 @@ export const useExpiryDays = () => {
 const renewed = () => loadJson<Record<string, string>>('session', RENEWED, {});
 /** The day it expires (YYYY-MM-DD), or null when they never do */
 const expiresOn = (s: Suggestion) => {
+  if (s.until) return s.until;
   const days = expiryDays();
   return days === 'never' ? null : addDays(renewed()[s.id] ?? s.made, Number(days));
 };
@@ -166,10 +169,10 @@ const heldAs = (s: Suggestion) => (ignored().includes(s.id) ? 'skipped' : isSnoo
 export const PAGE_LABELS: Record<SuggestionPage, string> = { plan: 'Tasks', appliances: 'Appliances', budget: 'Budget' };
 const pagesText = (s: Suggestion) => s.pages.map((p) => PAGE_LABELS[p]).join(' and ');
 
-/** Its action: Ask opens New project (`project`, its search), View the service plans (C69) or Savings (C27) */
+/** Its action: Ask opens New project (`project`, its search), View the service plans (C69) or the item in the budget */
 function useRun(project: string) {
   const flow = useFlow();
-  return (s: Suggestion) => (s.go === 'service-plan' ? flow.go('C69') : s.go === 'savings' ? flow.go('C27') : flow.go('C13', project));
+  return (s: Suggestion) => (s.go === 'service-plan' ? flow.go('C69') : s.go === 'savings' ? flow.go('C95', '?tab=budget&open=est:ac') : flow.go('C13', project));
 }
 
 function Actions({ s, project }: { s: Suggestion; project: string }) {

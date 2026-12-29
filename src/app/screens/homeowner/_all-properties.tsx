@@ -23,13 +23,13 @@ import './_all-properties.css';
 
 // Review change: Plan and Projects ('jobs') for all properties too: the menu's Plan (C11) and Projects (C40) show this
 // page, one section per property, like Appliances and Documents; each property's page has its own Plan and Projects tabs
-// Review change: Budget too (Coming Replacements and Savings)
+// Review change: Budget too (one plan of what each home will likely cost, _budget.tsx)
 export type AllKind = 'appliances' | 'documents' | 'plan' | 'jobs' | 'budget';
 
 /** Review change: each page's Explainer mode snippet */
 const EXPLAIN = { appliances: 'appliances', documents: 'documents', plan: 'tasks', jobs: 'projects', budget: 'budget' } as const;
 const TITLES: Record<AllKind, string> = { appliances: 'Appliances', documents: 'Documents', plan: 'Tasks', jobs: 'Projects', budget: 'Budget' };
-const EMPTY: Record<AllKind, string> = { appliances: 'No appliances', documents: 'No documents', plan: 'Nothing planned', jobs: 'No projects', budget: 'No replacements or savings' };
+const EMPTY: Record<AllKind, string> = { appliances: 'No appliances', documents: 'No documents', plan: 'Nothing planned', jobs: 'No projects', budget: 'Nothing planned' };
 const MOBILE_TAB = { appliances: 'house', documents: 'house', plan: 'plan', jobs: 'jobs', budget: 'house' } as const;
 
 /**

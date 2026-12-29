@@ -376,9 +376,9 @@ const DOCUMENTS: TaskLink[] = [
   { kind: 'Document', type: 'Report', id: 'inspection', title: 'Home inspection report', detail: 'Mar 2023', to: homeTab('documents') },
 ].map((d): TaskLink => ({ ...d, kind: 'Document', ref: refNumber('D', d.id) }));
 const BUDGET_ITEMS: TaskLink[] = [
-  { kind: 'Budget item', type: 'Rebate', id: 'srp-rebate', title: 'SRP AC rebate', detail: '$400 · needs the AHRI certificate', to: homeTab('budget') },
-  { kind: 'Budget item', type: 'Rebate', id: 'rheem-rebate', title: 'Rheem water heater rebate', detail: '$150 · needs proof of purchase', to: homeTab('budget') },
-  { kind: 'Budget item', type: 'Replacement', id: 'replace-water-heater', title: 'Water heater replacement', detail: 'Coming replacement · about 2028', to: homeTab('budget') },
+  { kind: 'Budget item', type: 'Rebate', id: 'srp-rebate', title: 'SRP AC rebate', detail: '$400 · needs the AHRI certificate', to: homeTab('budget', '&open=est:ac') },
+  { kind: 'Budget item', type: 'Rebate', id: 'rheem-rebate', title: 'Rheem water heater rebate', detail: '$150 · needs proof of purchase', to: homeTab('budget', '&open=est:water-heater') },
+  { kind: 'Budget item', type: 'Replacement', id: 'replace-water-heater', title: 'Water heater replacement', detail: 'Coming replacement · about 2028', to: homeTab('budget', '&open=est:water-heater') },
 ].map((b): TaskLink => ({ ...b, kind: 'Budget item', ref: refNumber('B', b.id) }));
 
 export const applianceLink = (name: string, fresh: boolean): TaskLink | undefined => {
@@ -475,12 +475,12 @@ const SAMPLE: Record<string, Sample> = {
 };
 
 /** Reminders and follow-ups for the sample homeowner */
-type Extra = Omit<CustomTask, 'created'>;
+type Extra = Omit<CustomTask, 'created'> & { history?: HistoryEntry[] };
 const SAMPLE_EXTRAS: Extra[] = [
   { id: 'fu-water-heater', title: 'Follow up on the water heater quote', type: 'Follow-up', source: 'From a quote', system: 'Water Heater', icon: 'water-heater', due: '2026-12-19', repeat: null, links: [requestLink('Q-3098')], waitingOn: 'Quote' },
   { id: 'fu-ac-tuneup', title: 'Check in after the AC tune-up', type: 'Follow-up', source: 'From a project', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2026-12-22', repeat: null, links: [SAMPLE_PROJECTS[0], SERVICE_PLANS[0]], waitingOn: 'Invoice' },
   { id: 'fu-roof-quote', title: 'Ask for a second roof coating quote', type: 'Follow-up', source: 'Suggested by the Agent', system: 'Roof', icon: 'roof', due: '2027-01-06', repeat: null, links: [requestLink('Q-3115')], waitingOn: 'Quote' },
-  { id: 'rm-insurance', title: 'Renew home insurance', type: 'Reminder', source: 'Added by you', system: '', icon: 'alert', due: '2027-01-08', repeat: { every: 1, unit: 'year', from: 'fixed' }, links: [DOCUMENTS[2]], about: 'Renewal', alerts: ['1m', '1w'], amount: 1840 },
+  { id: 'rm-insurance', title: 'Renew home insurance', type: 'Reminder', source: 'Added by you', system: '', icon: 'alert', due: '2027-01-08', repeat: { every: 1, unit: 'year', from: 'fixed' }, links: [DOCUMENTS[2]], about: 'Renewal', alerts: ['1m', '1w'], amount: 1840, history: [{ date: '2026-01-09', what: 'Done', by: you, cost: 1765 }] },
   { id: 'rm-dishwasher-warranty', title: 'Dishwasher warranty ends', type: 'Reminder', source: 'Suggested by the Agent', system: 'Dishwasher', icon: 'dishwasher', due: '2027-02-10', repeat: null, links: [DOCUMENTS[3]], notes: 'Claim anything that’s wrong before it ends.', about: 'Expiry', alerts: ['1m', '1w'] },
   { id: 'rm-srp-rebate', title: 'SRP AC rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'AC / Heat Pump', icon: 'ac-unit', due: '2027-03-31', repeat: null, links: [BUDGET_ITEMS[0]], about: 'Deadline', alerts: ['2w', '1d'] },
   { id: 'rm-rheem-rebate', title: 'Rheem water heater rebate deadline', type: 'Reminder', source: 'Suggested by the Agent', system: 'Water Heater', icon: 'water-heater', due: '2027-06-30', repeat: null, links: [BUDGET_ITEMS[1]], about: 'Deadline', alerts: ['2w', '1d'] },
@@ -987,7 +987,7 @@ export function useTasks() {
     });
   });
   const extras = [...(fresh ? [] : SAMPLE_EXTRAS), ...customTasks(fresh)].map((c) =>
-    build({ ...c, glyph: c.type === 'Follow-up' ? 'chat' : c.type === 'Reminder' ? 'notification' : c.system ? undefined : 'tasks', history: 'created' in c ? [{ date: (c as CustomTask).created, what: 'Added' as const, by: you }] : [] }),
+    build({ ...c, glyph: c.type === 'Follow-up' ? 'chat' : c.type === 'Reminder' ? 'notification' : c.system ? undefined : 'tasks', history: 'created' in c ? [{ date: (c as CustomTask).created, what: 'Added' as const, by: you }] : c.history }),
   );
   // Review change: links between tasks show on both (the other task's, unless it was unlinked there), with each task's
   // name and date as they are now; a link to a task that's gone drops off

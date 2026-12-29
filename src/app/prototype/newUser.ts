@@ -213,6 +213,7 @@ export function clearNewUser() {
   saveText('session', 'hc-new-owner-added-homes', null);
   saveText('session', 'hc-new-owner-home-types', null);
   saveText('session', 'hc-new-owner-home-nicknames', null);
+  saveText('session', 'hc-new-owner-budget', null);
   // Review change: and the Property tab's Undo history, the new homeowner's and every home's (screens/homeowner/_home-record.ts),
   // and each room page's (hc-room-undo-…, screens/homeowner/_room-materials.tsx)
   saveText('session', 'hc-new-owner-property-undo', null);

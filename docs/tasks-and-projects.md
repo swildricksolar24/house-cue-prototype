@@ -128,9 +128,9 @@ Each item a person may mention (to a pro, to support, in a message) gets a short
    - The new appliance starts fresh, linked to the Purchase project that put it in.
    - The old appliance's repeating tasks are turned off. The new one gets its own from the maintenance plan.
 6. **Budget is not a task.**
-   - A coming replacement stays a Budget item (Coming Replacements), linked to its appliance.
+   - A coming replacement stays a Budget item (an Estimate until there's a quote), linked to its appliance.
    - Hiring a pro for it makes a Purchase project, which links back to the Budget item.
-   - When that project is signed off, the item leaves Coming Replacements and the old appliance is made inactive.
+   - When that project is signed off, the item leaves the budget and the old appliance is made inactive.
 
 ## Built so far (December 17, 2026)
 
@@ -168,7 +168,7 @@ Each item a person may mention (to a pro, to support, in a message) gets a short
 - **Cost when it's done**: a task with an Amount (what you expect it to cost) asks What Did It Cost? on Mark Done (the amount filled in; empty is fine). It's kept on the Done entry in History ("Cost $210 (expected $180)"), and Details shows the amount with the last cost under it.
 - **The task page** shows Who Does It (yours over the plan's DIY or Pro) and (no Property in Details: the property picked at the top says which it is), under Remind Me, how you're reminded when it's more than in the app.
 - **Remind Me** (a task or follow-up) shows once there's a date, with the same chips as a reminder's Alerts: On the Day, 1 Day Before, 3 Days Before, 1 Week Before and Other… (a number and Hours, Days, Weeks or Months before), several at once. There's no None: one always stays picked, and a task or follow-up with none saved is reminded 1 day before. Change Schedule uses the same chips. A task's reminders and a reminder's alerts are the same list (`alerts`, codes like "1d", "12h"; an older Remind Me in days reads as one). The task page's strip says Remind Me with the next one under it.
-- **Amount on any task** (Add Details): it shows in Details when set. Only a reminder's amount shows in Budget (Bills and Renewals).
+- **Amount on any task** (Add Details): it shows in Details when set. A reminder's amount shows in Budget as a Bill; other tasks show there with their usual cost, from $50.
 - **Each type has its own Overview** (_task-kinds.tsx). Only a Task has Who Does It, Steps, Guides, Request Quotes, Do It Myself, Order Part and Get a Service Plan.
 - **A follow-up is about a pro.**
   - Details shows From, Pro (opens your conversation), Project, Waiting On (Quote, Visit date, Invoice, Warranty papers, Call back, or Other with your own word) and Last Reply ("6 days ago"), then the pro's latest words.
@@ -190,7 +190,7 @@ Each item a person may mention (to a pro, to support, in a message) gets a short
     - Payment: Pay….
     - Appointment: Add to Calendar (a calendar file).
   - Call <provider>… is under the first button.
-- **Budget starts with Bills and Renewals**: reminders with an amount, by date, with what's due in the next 12 months.
+- **A reminder with an amount is a Bill in Budget** (Budget is one plan by when).
 - **Steps are yours on any task.** Add Steps or Edit Steps lets you add, reword, reorder and remove them. A plan task starts with the plan's steps, and ticks stay with their step. The Tasks table shows "2 of 6 steps" once one is ticked.
 - **Request Quotes** (a task's actions, after Order Part) opens the pop-up with the task's steps, notes and links filled in, and links the task to the quote once it's sent or saved as a draft.
 - **Actions run from the task itself to getting help**: the main button and Mark Done, then Snooze, Skip This Time, Change Schedule and Link To; then doing it yourself (Do It Myself, Start Check-Up, Order Part), then help (Ask Another Pro, Shop Around, Call <provider>, Request Quotes, Convert to Project, Get a Service Plan); Turn Off last.
@@ -305,6 +305,20 @@ The homeowner's Quotes and Projects lists start on what's active. **Show** (Acti
 - **Search** looks through closed ones too while the list is on Active. On Closed it stays with the closed ones.
 - Closed ones are faded beside the active ones, not on their own. The choice is kept in `?list=`, so Back from a record returns to it. A picked summary box has only active ones, so Show isn't there; picking a box goes back to Active.
 - The landlord's Projects keep their own Recently Closed section, and the tenant's list its Past projects.
+
+## Budget is one plan by when (December 29, 2026)
+
+The page answers three questions: what's coming, when, and am I ready for it (`_budget-plan.ts` works it out, `_budget.tsx` shows it, `_budget-flyout.tsx`, `_budget-dialogs.tsx`).
+
+- **One list, soonest first**, under Next 3 Months, Later in the Next 12 Months, 1 to 5 Years and After. It was separate tables: Bills and Renewals, Coming Replacements, Savings.
+- **Nothing is typed twice.** Each row is the real record: Booked (a project), Quote, Bill (a reminder with an amount, a service plan), Task (usual cost from $50), Estimate (an appliance) or My Plan (added with Add to Plan). It opens that record's own flyout.
+- **Estimates go straight in and are marked.** The year is when the appliance was put in plus its usual life; the flyout says where the year and the price come from. You can Change Year or Cost, Take It Out, and Put It Back under the list. A quote for the same work takes the estimate's place, so it's never counted twice.
+- **Four boxes**: Next 12 Months, Set Aside Each Month, You Can Save, Spent This Year. The first three and the year bars filter the list or open what's behind them.
+- **Set Aside Each Month** covers the big things of the next five years in time. You type what you've put away; HouseCue says whether you're on track and never holds the money.
+- **A rebate sits on the item it lowers.** You Can Save counts them; the item says by when and offers to move it into time (Move It to March 2027), with Snooze and Ignore. The money back comes off only once the date fits.
+- **Spent This Year is a small look back**: finished projects, paid bills, tasks with a cost and My Plan items marked as paid.
+- Quotes without a price aren't counted; a line under the list says how many.
+- Coming Replacements (C71) is the same plan with only the appliances. The Savings Center (C27) and Rebate Claim (C68) use the same rebates.
 
 ## Reviews (December 22, 2026)
 

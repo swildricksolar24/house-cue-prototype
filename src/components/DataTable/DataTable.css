@@ -104,3 +104,5 @@
 .hc-mobile-shell .hc-dt--compact .hc-dt__actions:has(> :nth-child(3)) { flex-basis: 100%; }
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools:has(> .hc-dt__leading) { flex-wrap: wrap; }
 .hc-mobile-shell .hc-dt--compact .hc-dt__tools > .hc-dt__leading { flex-basis: 100%; }
+/* Review change (Budget): a heading over each group of rows (groupOf) */
+.hc-dt__table .hc-dt__group > th { padding-block: var(--hc-space-4) var(--hc-space-1); border-bottom: 0; text-align: left; font: var(--hc-type-small-semibold); color: var(--hc-text-muted); }

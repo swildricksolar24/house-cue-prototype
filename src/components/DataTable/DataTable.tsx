@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Button, type ButtonVariant } from '../Button/Button';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { Chip, ChipGroup } from '../Chip/Chip';
@@ -103,11 +103,14 @@ export type DataTableProps<R> = {
   rowKey: (row: R) => string;
   onRowClick?: (row: R) => void;
   rowClassName?: (row: R) => string | undefined;
+  /** Review change (Budget): a heading over each run of rows with the same words ("Next 3 Months"), until someone sorts the
+   *  table another way; `renderList` is told whether to show them */
+  groupOf?: (row: R) => string;
   /** More text a row can be found by (e.g. a line shown under its name) */
   searchText?: (row: R) => string;
   /** 'list' renders the found rows with `renderList` instead of a table (phones) */
   layout?: 'table' | 'list';
-  renderList?: (rows: R[], pick?: ListPick<R>) => ReactNode;
+  renderList?: (rows: R[], pick?: ListPick<R>, grouped?: boolean) => ReactNode;
   /** Classes the screen already styles its table with */
   tableClassName?: string;
   wrapClassName?: string;
@@ -210,6 +213,7 @@ export function DataTable<R>({
   rowKey,
   onRowClick,
   rowClassName,
+  groupOf,
   searchText,
   layout = 'table',
   renderList,
@@ -695,7 +699,7 @@ export function DataTable<R>({
       <div className={compactTools ? 'hc-dt hc-dt--list hc-dt--compact' : 'hc-dt hc-dt--list'}>
         {top}
         {bulkBar}
-        {none || renderList(shown, pick)}
+        {none || renderList(shown, pick, !!groupOf && !sort)}
         {closedLine}
       </div>
     );
@@ -803,9 +807,10 @@ export function DataTable<R>({
               </tr>
             </thead>
             <tbody>
-              {paged.rows.map((r) => {
+              {paged.rows.map((r, at) => {
                 const click = onRowClick ? () => onRowClick(r) : undefined;
-                return (
+                const group = groupOf && !sort ? groupOf(r) : undefined;
+                const row = (
                   <tr
                     {...rowProps?.(r)}
                     key={rowKey(r)}
@@ -833,6 +838,17 @@ export function DataTable<R>({
                       ),
                     )}
                   </tr>
+                );
+                if (!group || (at > 0 && groupOf!(paged.rows[at - 1]) === group)) return row;
+                return (
+                  <Fragment key={`group ${group}`}>
+                    <tr className="hc-dt__group">
+                      <th scope="rowgroup" colSpan={ordered.length + (selecting ? 1 : 0)}>
+                        {group}
+                      </th>
+                    </tr>
+                    {row}
+                  </Fragment>
                 );
               })}
             </tbody>
