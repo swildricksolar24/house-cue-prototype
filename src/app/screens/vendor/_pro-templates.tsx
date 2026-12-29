@@ -10,6 +10,7 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { FormDialog } from '../../shells/EditDialog';
 import '../homeowner/_project-page.css';
 import { addTemplate, deleteTemplate, nameTaken, up, updateTemplate, useTemplates, type JobTemplate } from './_pro-plan';
+import { SectionsCard } from './_pro-sections';
 import { ListCard, whenOf, whenText, type ListKind, type ListRow, type ListValues } from './_pro-plan-parts';
 import { inProSetup, ProAppMobilePage, ProAppWebPage, ProNotLivePage } from './_pro-signup';
 import { useProLink } from './_pro-standing';
@@ -43,6 +44,7 @@ function TemplateList({ list }: { list: JobTemplate[] }) {
     { key: 'steps', label: 'Your Steps', value: (t) => t.steps.length, render: (t) => t.steps.length },
     { key: 'prep', label: 'Get Ready', value: (t) => t.prep.length, render: (t) => t.prep.length },
     { key: 'work', label: 'Work Items', value: (t) => t.work.length, render: (t) => t.work.length },
+    { key: 'sections', label: 'Payment', value: (t) => t.sections?.length ?? 1, render: (t) => (t.sections?.length ? `${t.sections.length} sections` : 'One payment') },
     { key: 'used', label: 'Used', value: (t) => t.used, render: (t) => (t.used ? `${plural(t.used, 'time')} · last ${t.lastUsed}` : 'Not yet') },
   ];
   const add = <TableAddButton label="Add Template" onClick={() => setAdding(true)} compact={mobile} />;
@@ -71,7 +73,7 @@ function TemplateList({ list }: { list: JobTemplate[] }) {
       {adding && (
         <FormDialog
           title="Add Template"
-          description="The steps, get-ready list and work checklist you use for a kind of job."
+          description="The steps, get-ready list, work checklist and payment sections you use for a kind of job."
           fields={[
             { key: 'name', label: 'Template name', missingText: 'Name the template.', validate: (v) => nameError(v), field: { kind: 'text', placeholder: 'e.g. Tankless Water Heater Install' } },
             { key: 'start', label: 'Start from', otherField: false, field: { kind: 'select', options: [SUGGESTED, EMPTY_START, ...list.map((t) => t.name)] } },
@@ -91,7 +93,7 @@ function TemplateList({ list }: { list: JobTemplate[] }) {
       </ProAppMobilePage>
     );
   return (
-    <ProAppWebPage active="jobs" title="Job Templates" subtitle="The plan, get-ready list and checklist you use again on the next job like it" breadcrumb={<ConsoleBreadcrumb parent="Jobs" parentTo={link('V11')} current="Job Templates" />}>
+    <ProAppWebPage active="jobs" title="Job Templates" subtitle="The plan, get-ready list, checklist and payment sections you use again on the next job like it" breadcrumb={<ConsoleBreadcrumb parent="Jobs" parentTo={link('V11')} current="Job Templates" />}>
       {body}
     </ProAppWebPage>
   );
@@ -129,6 +131,7 @@ function TemplatePage({ t }: { t: JobTemplate }) {
       {card('step', 'Your Steps', 'What you do before the visit and after the work. They go on the homeowner’s plan.', 'No steps yet.', 'steps', (x) => x.when && whenText(x.when))}
       {card('prep', 'What They Should Get Ready', 'The homeowner ticks these off before you come.', 'Nothing for them to do.', 'prep', (x) => x.why || undefined)}
       {card('work', 'Work Checklist', 'What you mark done, and they verify, item by item.', 'No work items yet.', 'work', () => undefined)}
+      <SectionsCard list={t.sections ?? []} items={t.work} intro="How you’d like the homeowner to check and pay for the work. They agree to it on each job." onSave={(sections) => updateTemplate(t.id, (x) => ({ ...x, sections: sections.length ? sections : undefined }))} />
       <p className="hc-small hc-muted">Changes save as you make them. Jobs that already used this template stay as they are.</p>
       {dialog === 'rename' && (
         <FormDialog title="Rename Template" fields={[{ key: 'name', label: 'Template name', missingText: 'Name the template.', validate: (v) => nameError(v, t.id), field: { kind: 'text' } }]} values={{ name: t.name }} onSave={(v) => (updateTemplate(t.id, (x) => ({ ...x, name: v.name.trim() })), close())} onCancel={close} />

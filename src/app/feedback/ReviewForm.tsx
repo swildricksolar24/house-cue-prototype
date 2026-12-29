@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../components/Icon/Icon';
 import { Input, RequiredMark } from '../../components/Input/Input';
 import { FormDialog } from '../shells/EditDialog';
@@ -75,7 +75,7 @@ export function ReviewForm({ value, onChange, facts, error, onlyYou }: { /** A p
 export const answeredText = (d: Draft, facts: JobFacts) => `${answeredCount(d.answers, facts)} of ${questionsFor(facts).length} answered`;
 
 /** The form in a pop-up. Not Now closes it without a review. */
-export function ReviewDialog({ title, description, initial, facts, onlyYou, submitLabel = onlyYou ? 'Save Rating' : 'Send Review', cancelLabel = 'Not Now', onSave, onCancel }: { onlyYou?: boolean; title: string; description?: string; initial?: Draft; facts: JobFacts; submitLabel?: string; cancelLabel?: string; onSave: (d: Draft) => void; onCancel: () => void }) {
+export function ReviewDialog({ title, description, reminder, initial, facts, onlyYou, submitLabel = onlyYou ? 'Save Rating' : 'Send Review', cancelLabel = 'Not Now', onSave, onCancel }: { onlyYou?: boolean; title: string; description?: string; /** Before the form: what you told them along the way */ reminder?: ReactNode; initial?: Draft; facts: JobFacts; submitLabel?: string; cancelLabel?: string; onSave: (d: Draft) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState<Draft>(initial ?? emptyDraft);
   const [error, setError] = useState(false);
   const top = useRef<HTMLDivElement>(null);
@@ -99,6 +99,7 @@ export function ReviewDialog({ title, description, initial, facts, onlyYou, subm
       onSave={() => onSave({ ...draft, text: draft.text.trim(), privateNote: draft.privateNote.trim() })}
       onCancel={onCancel}
     >
+      {reminder}
       <div ref={top}>
         <ReviewForm value={draft} onChange={setDraft} facts={facts} error={error} onlyYou={onlyYou} />
       </div>

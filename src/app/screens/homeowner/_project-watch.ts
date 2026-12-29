@@ -4,7 +4,8 @@ import { ensureQuoteConvo, OWNER, sendMessage } from '../../messages/store';
 import { PRO_NAME } from '../../standing/store';
 import { parseLabel, projectMoney as money, PROJECT_TODAY, setProjectState, type ChangeOrder, type Project, type ScopeItem } from './_project-data';
 import { partyFor } from './_project-parts';
-import { withUpdate, type PrepItem, type ProjectState, type ProjectUpdate } from './_project-state';
+import { withUpdate, type ExtraAsk, type PrepItem, type ProjectState, type ProjectUpdate, type WorkSection } from './_project-state';
+import { sectionsKey, splitText, type Section } from './_sections';
 import { isQuiet, quietText, quietWord, withQuiet, type Quiet } from './_quiet';
 import type { Quietable } from './_quiet-ui';
 import { adviceFor } from './_quote-advice';
@@ -44,6 +45,17 @@ export const flagsOf = (p: Project) => p.mine.flags ?? {};
 export const isVerified = (p: Project, s: ScopeItem) => !!s.verifiedOn || !!p.mine.verified?.includes(s.id);
 export const allVerified = (p: Project) => p.scope.length > 0 && p.scope.every((s) => isVerified(p, s));
 
+/* The split into sections (_sections.ts) */
+/** The pro's split, waiting for your OK; [] is one payment at the end */
+export const splitAsk = (p: Project): WorkSection[] | undefined => (canSplit(p) ? p.mine.plan?.proposed : undefined);
+const splitId = (list: WorkSection[]) => `split:${sectionsKey(list)}`;
+/** Until something's been paid, while there's work to do */
+export const canSplit = (p: Project) => canWrite(p) && !p.payDirect && !!p.price && (p.phase === 2 || p.stage === 'in-progress') && !p.mine.paid?.length && !p.mine.early?.length;
+/** A finished section that's yours to check, then pay. The last one is paid when you sign off */
+export const sectionNow = (p: Project): Section | undefined => (p.stage === 'in-progress' ? p.sections.slice(0, -1).find((s) => s.state === 'check' || s.state === 'ready') : undefined);
+/** Extra work you asked for that they haven't answered */
+export const openAsks = (p: Project): ExtraAsk[] => (p.mine.asks ?? []).filter((a) => a.state === 'asked');
+
 /** When the work should be done, and how that sits with the day you wanted it by (days to spare; under 0 is late) */
 export function finishOf(p: Project): { day?: number; label: string; spare?: number } {
   const day = p.stage === 'in-progress' ? NOW : p.phase >= 4 ? undefined : visitDay(p.visit?.when);
@@ -70,12 +82,15 @@ const changeAsk = (c: ChangeOrder) => `change:${c.label}:${c.amount}`;
 function asksOf(p: Project): string[] {
   if (p.closed || p.isQuote) return [];
   const change = waitingChange(p);
+  const section = sectionNow(p);
   const visit = p.visit || (!p.outside && p.stage !== 'scheduled') ? [] : ['visit'];
   if (p.outside) return visit;
   return [
     ...(p.mine.late ? [`late:${p.mine.late.when}`] : []),
     ...(change ? [changeAsk(change)] : []),
-    ...(p.stage === 'needs-access' ? ['access'] : p.stage === 'sign-off' ? [allVerified(p) ? 'signoff' : 'check'] : p.stage === 'disputed' ? ['fix'] : []),
+    ...(splitAsk(p) ? [splitId(splitAsk(p)!)] : []),
+    ...(section ? [`section:${section.id}:${section.state}`] : []),
+    ...(p.stage === 'needs-access' ? ['access'] : p.stage === 'sign-off' ? [allVerified(p) ? 'signoff' : 'check'] : p.stage === 'disputed' ? [p.mine.saysFixed ? 'fix-check' : 'fix'] : []),
     ...visit,
   ];
 }
@@ -136,6 +151,10 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
   const needs: Need[] = [];
   if (p.mine.late) needs.push({ id: `late:${p.mine.late.when}`, leave: `${pro} is still waiting for your answer.`, text: `Say yes or no to the new time: ${p.mine.late.when}.`, tab: 'plan', go: 'Answer' });
   if (change) needs.push({ id: changeAsk(change), leave: 'It isn’t approved, and nothing extra starts until you answer.', text: `Decide on “${change.label}”${change.amount ? `, ${money(change.amount)} more` : ''}.`, tab: 'work', go: 'Review Change' });
+  const split = splitAsk(p);
+  if (split) needs.push({ id: splitId(split), leave: 'The payment stays as you agreed it.', text: split.length ? `Say yes or no to paying in ${split.length} parts, each after you check it.` : 'Say yes or no to one payment at the end.', tab: 'payments', go: 'See the Split' });
+  const section = sectionNow(p);
+  if (section) needs.push({ id: `section:${section.id}:${section.state}`, leave: `${money(section.amount)} stays on hold until you approve it.`, text: section.state === 'ready' ? `You’ve checked ${section.name}. Approve it to pay ${money(section.amount)}.` : `${section.name} is finished. Check it, then approve ${money(section.amount)}.`, tab: 'work', go: section.state === 'ready' ? 'Approve It' : 'Check It' });
   if (limit !== undefined && p.total > limit) needs.push({ id: `limit:${p.total}`, leave: 'Your limit stays the same.', text: `The price is ${money(p.total - limit)} over your ${money(limit)} limit. Raise the limit, or talk to ${pro}.`, tab: 'payments', go: 'See Price' });
 
   if (p.outside) {
@@ -166,7 +185,7 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
         title: 'Your money is safe while this gets fixed.',
         body: `${money(p.money.held)} stays frozen. ${pro} has 2 days to come back, and HouseCue support steps in if they don’t.`,
         doing: [`Watching for ${pro}’s reply`, 'Keeping your notes and photos together, in case support needs them'],
-        needs: [{ id: 'fix', leave: 'Your payment stays frozen until you say it’s fixed.', text: p.selfRun ? 'When they’ve been back, check it again and say it’s fixed.' : 'When they’ve been back, check it again and tell me it’s fixed.', tab: 'work', go: 'See Fix Plan' }],
+        needs: [{ id: p.mine.saysFixed ? 'fix-check' : 'fix', leave: 'Your payment stays frozen until you say it’s fixed.', text: p.mine.saysFixed ? 'They say it’s fixed. Check it, then say so.' : p.selfRun ? 'When they’ve been back, check it again and say it’s fixed.' : 'When they’ve been back, check it again and tell me it’s fixed.', tab: 'work', go: 'See Fix Plan' }],
         unsure: 'whether it needs a new part. If it does, they should tell you before the 2 days are up.',
       };
     case 'sign-off':
@@ -185,7 +204,7 @@ function allOn(p: Project): Omit<Watch, 'quiet'> | undefined {
     case 'in-progress':
       return {
         health: h,
-        title: change ? 'The work is moving, but they’re waiting on you.' : late ? 'They’re working, but it’s past the day you wanted.' : 'The work is going to plan.',
+        title: section ? `${section.name} is finished, and it’s yours to check.` : change ? 'The work is moving, but they’re waiting on you.' : late ? 'They’re working, but it’s past the day you wanted.' : 'The work is going to plan.',
         body: `${done} of ${p.scope.length} items are done. ${need !== undefined && !late ? `You wanted it by ${dayText(need)}, and that still looks right.` : ''}`.trim(),
         doing: ['Checking each photo as it comes in', change ? 'Making sure nothing extra starts until you answer' : 'Watching for extra charges'],
         needs,
@@ -300,21 +319,25 @@ export function planOf(p: Project): Milestone[] {
         const ok = s.done || (when === 'before' && past(2));
         return { key: s.id, title: s.text, when: ok ? 'Done' : when === 'before' ? 'Before the visit' : 'After the work', who: pro, state: ok ? 'done' : 'upcoming' };
       });
+  // Sections with a payment of their own. Once all the work is done, signing off pays any that are left
+  const alone = p.sections.slice(0, -1).filter((s) => s.state === 'paid' || !past(3));
   const out: Milestone[] = [
     { key: 'chosen', title: `${pro} chosen`, when: p.money.events[0]?.date ?? 'Done', who: 'You', state: 'done' },
     ...(canWrite(p) ? [{ key: 'confirm', title: 'Visit time confirmed', when: past(2) || confirmed ? 'Done' : day !== undefined ? (day - DAY <= NOW ? 'Today' : dayText(day - DAY)) : 'Once it’s booked', detail: past(2) || confirmed ? undefined : 'I ask them the day before, so you’re not left waiting', who: p.selfRun ? 'You' : 'Your agent', state: past(2) || confirmed ? ('done' as const) : ('upcoming' as const) }] : []),
     ...own('before'),
     { key: 'visit', title: 'They come and start', when: p.visit?.when ?? 'Not booked', was: p.visit?.was, detail: past(2) ? undefined : q?.duration ? `Usually takes ${q.duration}` : undefined, who: pro, state: past(2) ? 'done' : at === 'needs-access' ? 'frozen' : 'now' },
+    ...alone.map((s) => ({ key: `section:${s.id}`, title: `You check ${s.name}`, when: s.state === 'paid' ? 'Done' : s.state === 'open' ? 'When it’s finished' : 'Now', detail: `${money(s.amount)} ${s.state === 'paid' ? 'paid' : 'is paid once you approve it'}`, who: 'You', state: s.state === 'paid' ? ('done' as const) : s.state === 'open' || at !== 'in-progress' ? ('upcoming' as const) : ('now' as const) })),
     { key: 'work', title: 'Work finished', when: past(3) ? 'Done' : finishOf(p).label, detail: at === 'in-progress' ? `${done} of ${p.scope.length} items done` : undefined, who: pro, state: past(3) ? 'done' : at === 'in-progress' ? 'now' : 'upcoming' },
-    ...(at === 'disputed' ? [{ key: 'fix', title: 'They come back and fix it', when: `By ${dayText(NOW + 2 * DAY)}`, detail: 'HouseCue support steps in if they don’t', who: pro, state: 'frozen' as const }] : []),
-    { key: 'check', title: p.outside ? 'You check it and mark it done' : 'You check it and sign off', when: at === 'done' ? 'Done' : at === 'sign-off' ? 'Now' : 'After the work', detail: at === 'done' ? undefined : p.payDirect ? 'Try it all before you pay them' : 'No rush. Nothing is paid until you do', who: 'You', state: at === 'done' ? 'done' : at === 'sign-off' ? 'now' : 'upcoming' },
+    ...(at === 'disputed' ? [{ key: 'fix', title: 'They come back and fix it', when: p.mine.saysFixed ? 'They say it’s done' : `By ${dayText(NOW + 2 * DAY)}`, detail: p.mine.saysFixed ? 'Payment stays frozen until you agree' : 'HouseCue support steps in if they don’t', who: pro, state: p.mine.saysFixed ? ('now' as const) : ('frozen' as const) }] : []),
+    { key: 'check', title: p.outside ? 'You check it and mark it done' : 'You check it and sign off', when: at === 'done' ? 'Done' : at === 'sign-off' ? 'Now' : 'After the work', detail: at === 'done' ? undefined : p.payDirect ? 'Try it all before you pay them' : p.sections.length ? 'No rush. The last payment waits until you do' : 'No rush. Nothing is paid until you do', who: 'You', state: at === 'done' ? 'done' : at === 'sign-off' ? 'now' : 'upcoming' },
   ];
   out.push(...own('after'));
   if (!p.payDirect && p.total) {
-    const now = Math.round(p.total * 0.9);
+    const now = Math.round((p.money.due - alone.reduce((n, s) => n + (s.state === 'paid' ? 0 : s.amount), 0)) * 0.9);
+    const last = Math.round((p.total - p.money.logged) * 0.1);
     out.push(
       { key: 'paid', title: `${money(now)} paid`, when: at === 'done' ? 'Done' : 'When you sign off', who: 'HouseCue', state: at === 'done' ? 'done' : 'upcoming' },
-      { key: 'last', title: `Last ${money(p.total - now)} paid`, when: at === 'done' && !p.money.holdback ? 'Done' : (p.money.holdback?.until ?? '30 days later'), detail: at === 'done' && !p.money.holdback ? undefined : 'I ask you first if it’s still working', who: 'HouseCue', state: at === 'done' && !p.money.holdback ? 'done' : at === 'done' ? 'now' : 'upcoming' },
+      { key: 'last', title: `Last ${money(last)} paid`, when: at === 'done' && !p.money.holdback ? 'Done' : (p.money.holdback?.until ?? '30 days later'), detail: at === 'done' && !p.money.holdback ? undefined : 'I ask you first if it’s still working', who: 'HouseCue', state: at === 'done' && !p.money.holdback ? 'done' : at === 'done' ? 'now' : 'upcoming' },
     );
   }
   return out;
@@ -381,14 +404,15 @@ export function takeOnChange(p: Project, c: ChangeOrder): ChangeTake {
   const share = p.price ? Math.round((c.amount / p.price) * 100) : 0;
   const over = limit !== undefined && after > limit;
   const why = [
+    c.yours && 'You asked for this one.',
     already && c.amount > 0 && `“${already.text}” is already on the work you agreed, so I’d ask why it costs more.`,
     !c.amount && 'They’re not charging for it, so there’s nothing to lose.',
     c.amount > 0 && c.was !== undefined && `They came down from ${money(c.was)} after I asked.`,
-    known && !already && c.amount > 0 && 'It’s a common extra for this kind of job, so it isn’t a surprise.',
-    c.amount > 0 && share > 0 && (share >= 30 ? `It adds ${share}% to the price. That’s a lot for something found partway.` : `It adds ${share}% to the price.`),
+    known && !already && !c.yours && c.amount > 0 && 'It’s a common extra for this kind of job, so it isn’t a surprise.',
+    c.amount > 0 && share > 0 && (share >= 30 && !c.yours ? `It adds ${share}% to the price. That’s a lot for something found partway.` : `It adds ${share}% to the price.`),
     limit !== undefined && c.amount > 0 && (over ? `It takes you ${money(after - limit)} over your ${money(limit)} limit.` : `You’d still be ${money(limit - after)} under your limit.`),
   ].filter((x): x is string => !!x);
-  const lean = !c.amount ? 'Approve' : over && c.asked ? 'Decline' : c.reply && !over ? 'Approve' : already || over || share >= 20 ? 'Ask First' : 'Approve';
+  const lean = !c.amount ? 'Approve' : over && c.asked ? 'Decline' : c.reply && !over ? 'Approve' : already || over || (share >= 20 && !c.yours) ? 'Ask First' : 'Approve';
   return {
     lean,
     short: lean === 'Approve' ? (c.amount ? 'It seems fair. I’d say yes.' : 'Say yes. It’s covered.') : lean === 'Decline' ? 'I’d say no, unless you want to raise your limit.' : 'I’d ask them about it before you say yes.',
@@ -471,11 +495,33 @@ export const confirmVisit = (p: Project) =>
 
 export const onTheWay = (p: Project) => proSays(p, 'On the way', 'We’re on our way.', (s) => ({ ...s, work: { ...s.work, way: true } }));
 export const arrive = (p: Project) => record(p, { by: 'pro', title: 'Arrived and started work' }, (s) => ({ ...s, late: undefined, checkin: undefined, work: { ...s.work, started: true } }));
-export const itemDone = (p: Project, item: ScopeItem, photo: boolean) => record(p, { by: 'pro', title: `Done: ${item.text}`, detail: photo ? 'With a photo' : 'No photo' }, (s) => ({ ...s, work: { ...s.work, done: { ...s.work?.done, [item.id]: { photo } } } }));
+const markItem = (p: Project, item: ScopeItem, photo: boolean) => record(p, { by: 'pro', title: `Done: ${item.text}`, detail: photo ? 'With a photo' : 'No photo' }, (s) => ({ ...s, work: { ...s.work, done: { ...s.work?.done, [item.id]: { photo } } } }));
+/** The last item of a section but the last: it's ready for them to check, and they're told */
+export function itemDone(p: Project, item: ScopeItem, photo: boolean) {
+  markItem(p, item, photo);
+  const s = p.sections.slice(0, -1).find((x) => x.items.includes(item.id));
+  if (s?.items.every((id) => id === item.id || p.scope.find((x) => x.id === id)?.proDone)) proSays(p, `Finished ${s.name}`, `${s.name} is finished and ready for you to check.`);
+}
 export const finish = (p: Project) => record(p, { by: 'pro', title: 'Marked the work done', detail: 'It’s ready for you to check' }, (s) => ({ ...s, checkin: undefined, work: { ...s.work, finished: true } }));
 export const askLater = (p: Project, when: string, why: string) => proSays(p, 'Asked to come later', `${why} Could we come ${when} instead?`, (s) => ({ ...s, late: { why, when } }));
 export const suggestChange = (p: Project, c: { label: string; amount: number; why: string }) => proSays(p, `Asked to add ${c.label}`, `${c.why} It would be ${money(c.amount)} more: ${c.label}. I won’t start it without your OK.`, (s) => ({ ...s, extra: [...(s.extra ?? []).filter((x) => x.label !== c.label), c] }));
-export const comeBack = (p: Project) => proSays(p, 'Came back', 'We’ve been back and put it right. Please check it again.');
+/** The pro's split for your OK; the same one you have now takes the ask back */
+export const proposeSplit = (p: Project, list: WorkSection[]) =>
+  proSays(
+    p,
+    list.length ? `Asked to split the work into ${list.length} sections` : 'Asked to go back to one payment',
+    list.length ? `I’d like to do this in ${list.length} parts, and be paid for each once you’ve checked it: ${splitText(list)}.` : 'Could we go back to one payment, when it’s all done and checked?',
+    (s) => ({ ...s, plan: { ...s.plan, proposed: list, wantsSections: undefined } }),
+  );
+export const takeBackSplit = (p: Project) => record(p, { by: 'pro', title: 'Took back the new payment split' }, (s) => ({ ...s, plan: { ...s.plan, proposed: undefined } }));
+/** A price for extra work you asked for: it's a change for you to approve */
+export const priceAsk = (p: Project, a: ExtraAsk, amount: number, why: string) =>
+  proSays(p, `Gave a price: ${a.text}`, `We can do that${amount ? ` for ${money(amount)} more` : ' at no extra charge'}. ${why}`.trim(), (s) => ({ ...s, asks: s.asks?.map((x) => (x.id === a.id ? { ...x, state: 'priced' as const } : x)), extra: [...(s.extra ?? []).filter((x) => x.label !== a.text), { label: a.text, amount, why, yours: true }], changes: Object.fromEntries(Object.entries(s.changes ?? {}).filter(([k]) => k !== a.text)) }));
+export const passAsk = (p: Project, a: ExtraAsk, why: string) => proSays(p, `Can’t do: ${a.text}`, `We can’t do that one this time. ${why}`.trim(), (s) => ({ ...s, asks: s.asks?.map((x) => (x.id === a.id ? { ...x, state: 'passed' as const, why } : x)) }));
+export const samplePrice = (p: Project) => Math.max(25, Math.round(((p.price ?? 150) * 0.3) / 5) * 5);
+export const replyFeedback = (p: Project, id: string, reply: string) => record(p, { by: 'pro', title: 'Answered your feedback', words: reply }, (s) => ({ ...s, proFeedback: s.proFeedback?.map((f) => (f.id === id ? { ...f, reply } : f)) }));
+
+export const comeBack = (p: Project) => proSays(p, 'Came back', 'We’ve been back and put it right. Please check it again.', (s) => ({ ...s, saysFixed: true, checkin: undefined }));
 
 /** A day after the visit, for the prototype */
 export const sampleLater = (p: Project) => `${dayText((visitDay(p.visit?.when) ?? NOW) + DAY)}, 1–3 PM`;

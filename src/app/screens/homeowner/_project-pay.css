@@ -1,0 +1,43 @@
+/* Review change (sections for review and payment): _project-pay.tsx, _project-feedback.tsx and vendor/_pro-sections.tsx */
+.hc-split { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-split > li { display: flex; align-items: flex-start; gap: var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-split > li:first-child { border-top: 0; }
+.hc-split p { margin: 0; }
+.hc-split__text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hc-split__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--hc-space-1); margin-left: auto; text-align: right; }
+.hc-split-ask { display: flex; flex-direction: column; gap: var(--hc-space-3); padding: var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-info-bg); }
+.hc-split-ask p { margin: 0; }
+
+/* A section's heading on the work checklist, and paying for it */
+.hc-section { display: flex; flex-direction: column; gap: var(--hc-space-2); }
+.hc-section + .hc-section { padding-top: var(--hc-space-4); border-top: var(--hc-hairline); }
+.hc-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hc-space-1) var(--hc-space-3); }
+.hc-section__head :is(h3, p) { margin: 0; }
+
+/* Feedback given along the way, extra work asked for, payments logged: a row each with its tools */
+.hc-given { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hc-given > li { display: flex; align-items: flex-start; gap: var(--hc-space-2) var(--hc-space-3); padding: var(--hc-space-3) 0; border-top: var(--hc-hairline); }
+.hc-given > li:first-child { border-top: 0; }
+.hc-given p { margin: 0; }
+.hc-given__text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hc-given__tools { display: inline-flex; flex: none; }
+.hc-given-note { padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-given-note p { margin: 0; }
+.hc-pa-note > .hc-given-problem { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--hc-space-2) var(--hc-space-3); }
+.hc-given-problem > p { flex: 1 1 180px; }
+/* Short, so Add Files shows without scrolling on a laptop */
+.hc-given-words.hc-given-words .hc-input__field { height: 56px; }
+.hc-given-words.hc-given-words textarea { min-height: 0; }
+
+/* The pro's form: each section's name and share, then which work goes where */
+.hc-secform { display: flex; flex-direction: column; gap: var(--hc-space-4); }
+.hc-secform p, .hc-secform h3 { margin: 0; }
+.hc-secform__block { display: flex; flex-direction: column; gap: var(--hc-space-3); }
+.hc-secform__row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 72px; gap: var(--hc-space-3); align-items: end; }
+.hc-secform__amount { min-height: 44px; display: flex; align-items: center; justify-content: flex-end; }
+.hc-secform__item { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: var(--hc-space-3); align-items: center; }
+.hc-secform__sum { display: flex; justify-content: space-between; gap: var(--hc-space-3); padding: var(--hc-space-3) var(--hc-space-4); border-radius: var(--hc-radius-md); background: var(--hc-tint); }
+.hc-secform__sum--off { background: var(--hc-warning-bg); }
+.hc-edit-dialog--mobile .hc-secform__row { grid-template-columns: minmax(0, 1fr) 84px; }
+.hc-edit-dialog--mobile .hc-secform__amount { display: none; }
+.hc-edit-dialog--mobile .hc-secform__item { grid-template-columns: minmax(0, 1fr); gap: var(--hc-space-1); }

@@ -16,10 +16,14 @@ import { usePrototype } from '../../prototype/PrototypeContext';
 import { useVendorAnswers, VendorQuestions } from '../../questions/Questions';
 import { adviceFor } from '../homeowner/_quote-advice';
 import { shortDay } from '../homeowner/_request-changes';
+import type { WorkSection } from '../homeowner/_project-state';
+import { placed } from '../homeowner/_sections';
+import '../homeowner/_project-page.css';
 import { InterestCard, OutcomeBanner, RankCard, RequestFacts } from './_pro-live-parts';
 import { sendLiveQuote, type LiveRequest } from './_pro-live';
 import { getProPlan, ProAppMobilePage, ProAppWebPage, ProCard, setProPlan } from './_pro-signup';
 import { useProLink } from './_pro-standing';
+import { SectionsCard } from './_pro-sections';
 
 /**
  * Review change (requests both sides share, _pro-live.ts): the pro's page for a homeowner's request (V10 ?request=<id>)
@@ -69,13 +73,15 @@ export function LiveQuotePage({ r }: { r: LiveRequest }) {
     note: isNew ? '' : (mine.note ?? ''),
   };
   const [v, setV] = useState(start);
+  const firstSplit = isNew ? [] : (mine.sections ?? []);
+  const [split, setSplit] = useState<WorkSection[]>(firstSplit);
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState('');
   const set = (key: keyof typeof start) => (value: string) => setV((x) => ({ ...x, [key]: value }));
   const answers = useVendorAnswers(r.ref, PRO, undefined, { warranty: v.warranty, includes: items(v.includes), excludes: items(v.excludes) });
 
   const total = amount(v.labor) + amount(v.parts) + amount(v.trip);
-  const changed = JSON.stringify(v) !== JSON.stringify(start);
+  const changed = JSON.stringify(v) !== JSON.stringify(start) || JSON.stringify(split) !== JSON.stringify(firstSplit);
   const canSend = total > 0 && !!v.day && !!v.includes.trim() && !!v.warranty;
   const [low, high] = adviceFor(p.title, p.description).range;
   const send = () => {
@@ -90,7 +96,9 @@ export function LiveQuotePage({ r }: { r: LiveRequest }) {
       warranty: v.warranty,
       warrantyMonths: WARRANTIES.find(([l]) => l === v.warranty)?.[1] ?? mine.warrantyMonths,
       note: v.note.trim() || undefined,
+      sections: split.length ? placed(split, p.scope) : undefined,
     });
+    setSplit((x) => (x.length ? placed(x, p.scope) : x));
     answers.send();
     // As it was saved, so Send Updated Quote waits for a change
     setV((x) => ({ ...x, labor: String(amount(x.labor) || ''), parts: String(amount(x.parts) || ''), trip: String(amount(x.trip) || ''), includes: items(x.includes).join(', '), excludes: items(x.excludes).join(', '), note: x.note.trim() }));
@@ -148,6 +156,7 @@ export function LiveQuotePage({ r }: { r: LiveRequest }) {
         {open ? <DatePicker label="Earliest Visit" required value={v.day} onValueChange={set('day')} error={missing(!v.day, 'Choose a day.')} /> : <Input label="Earliest Visit" required value={mine.earliest ?? 'Not given'} disabled />}
         <Select label="Warranty" required placeholder={v.warranty ? '' : 'Choose…'} options={[...new Set([...WARRANTIES.map(([l]) => l), ...(v.warranty ? [v.warranty] : [])])].map((l) => ({ value: l, label: l }))} value={v.warranty} onValueChange={set('warranty')} disabled={!open} error={missing(!v.warranty, 'Choose a warranty.')} />
       </div>
+      <SectionsCard plain list={split} items={p.scope} price={total} disabled={!open} onSave={setSplit} />
       <Input label="Note to the Homeowner" type="multiline" rows={2} placeholder="Anything that sets you apart" value={v.note} onValueChange={set('note')} disabled={!open} />
       {open && (
         <p className="hc-small hc-muted">

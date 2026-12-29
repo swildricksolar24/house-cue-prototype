@@ -19,9 +19,12 @@
 .hc-rail__row:hover { background: var(--hc-tint); }
 .hc-rail__row:disabled { color: var(--hc-text-muted); background: none; cursor: not-allowed; }
 .hc-rail__row--danger, .hc-rail__row--danger .hc-icon, .hc-rail__danger.hc-button { color: var(--hc-danger); }
-.hc-rail__note { margin-left: auto; color: var(--hc-text-muted); white-space: nowrap; }
+.hc-rail__text { display: flex; flex-direction: column; min-width: 0; }
+/* A project's rows are under headings: Payment, Your Pro, This Project */
+.hc-rail__group { font: var(--hc-type-small-bold); margin: 0; padding-top: var(--hc-space-2); color: var(--hc-text-muted); }
 
 /* Icons only */
 .hc-rail__strip { display: flex; flex-direction: column; align-items: center; gap: var(--hc-space-1); padding: var(--hc-space-2) 0; border: var(--hc-hairline); border-radius: var(--hc-radius-lg); background: var(--hc-card); }
 .hc-rail__strip > * { flex: none; }
+.hc-rail__line { width: 28px; border-top: var(--hc-hairline); }
 .hc-rail__over { position: absolute; top: 0; right: 0; width: 280px; border-radius: var(--hc-radius-lg); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }

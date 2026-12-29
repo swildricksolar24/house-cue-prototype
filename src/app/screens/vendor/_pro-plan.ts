@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { plural } from '../../format';
 import { scopeFor, setProjectState, type Project } from '../homeowner/_project-data';
-import type { PlanStep, PrepItem, ProPlan } from '../homeowner/_project-state';
-import { prepOf, record, suggestedPrep as prepSuggested } from '../homeowner/_project-watch';
+import type { PlanStep, PrepItem, ProPlan, WorkSection } from '../homeowner/_project-state';
+import { placed, splitError } from '../homeowner/_sections';
+import { canSplit, prepOf, proposeSplit, record, suggestedPrep as prepSuggested } from '../homeowner/_project-watch';
 
 /**
  * Review change (the plan both sides share): what the pro changes on a job's plan, visit prep and work checklist
@@ -60,12 +61,18 @@ export const canPlan = (p: Project) => p.phase >= 2 && !p.closed;
 /* ---------------- Templates ---------------- */
 
 export type TemplateStep = Omit<PlanStep, 'done'>;
-export type JobTemplate = { id: string; name: string; steps: TemplateStep[]; prep: PrepItem[]; work: { id: string; text: string }[]; used: number; lastUsed?: string };
+export type JobTemplate = { id: string; name: string; steps: TemplateStep[]; prep: PrepItem[]; work: { id: string; text: string }[]; /** How it's split for review and payment, by its own work items' ids; none is one payment */ sections?: WorkSection[]; used: number; lastUsed?: string };
 
 const rows = (...texts: string[]) => texts.map((text) => ({ id: newId('t'), text }));
 const step = (when: PlanStep['when'], text: string): TemplateStep => ({ id: newId('t'), text, when });
 const prep = (text: string, why: string): PrepItem => ({ id: newId('t'), text, why });
 
+/** Its work in two sections: what's paid once the tank is flushed, and the rest */
+function flushWork(): Pick<JobTemplate, 'work' | 'sections'> {
+  const work = [...rows(...scopeFor('Water heater flush')), ...rows('Test the relief valve', 'Point out the water and gas shut-offs')];
+  const ids = work.map((x) => x.id);
+  return { work, sections: [{ id: newId('sec'), name: 'Drain and Flush', items: ids.slice(0, 2), share: 40 }, { id: newId('sec'), name: 'Refill and Test', items: ids.slice(2), share: 60 }] };
+}
 /** The sample pro's own (placeholder) */
 const samples = (): JobTemplate[] => [
   {
@@ -73,7 +80,7 @@ const samples = (): JobTemplate[] => [
     name: 'Water Heater Flush',
     steps: [step('before', 'Load the flush pump and a spare anode rod'), step('after', 'Message them after 2 days to check for drips')],
     prep: [...suggested('Water heater flush').prep, prep('Leave the side gate unlocked', 'The hose drains to the yard.')],
-    work: [...rows(...scopeFor('Water heater flush')), ...rows('Test the relief valve', 'Point out the water and gas shut-offs')],
+    ...flushWork(),
     used: 14,
     lastUsed: 'Nov 12',
   },
@@ -126,7 +133,7 @@ export const useTemplates = () => useSyncExternalStore((l) => (listeners.add(l),
 export const updateTemplate = (id: string, f: (t: JobTemplate) => JobTemplate) => write(readAll().map((t) => (t.id === id ? f(t) : t)));
 export const deleteTemplate = (id: string) => write(readAll().filter((t) => t.id !== id));
 export function addTemplate(name: string, start: 'suggested' | 'empty' | JobTemplate): JobTemplate {
-  const lists = start === 'empty' ? { steps: [], prep: [], work: [] } : start === 'suggested' ? suggested(name) : { steps: start.steps, prep: start.prep, work: start.work };
+  const lists = start === 'empty' ? { steps: [], prep: [], work: [] } : start === 'suggested' ? suggested(name) : { steps: start.steps, prep: start.prep, work: start.work, sections: start.sections };
   const t: JobTemplate = { id: newId('template'), name: name.trim(), ...lists, used: 0 };
   write([t, ...readAll()]);
   return t;
@@ -135,10 +142,13 @@ export const nameTaken = (name: string, except?: string) => readAll().some((t) =
 
 /** A job's lists as a template: under a new name, or over one you have */
 export function saveAsTemplate(p: Project, to: { id: string } | { name: string }): JobTemplate {
+  const work = rows(...p.scope.map((s) => s.text));
+  const split = p.mine.plan?.proposed ?? p.sections;
   const lists = {
     steps: (p.mine.plan?.steps ?? []).map(({ text, when }) => step(when, text)),
     prep: prepOf(p).map((x) => prep(x.text, x.why)),
-    work: rows(...p.scope.map((s) => s.text)),
+    work,
+    sections: split.length ? placed(split, p.scope).map(({ name, share, items }) => ({ id: newId('sec'), name, share, items: items.map((id) => work[p.scope.findIndex((s) => s.id === id)].id) })) : undefined,
   };
   if ('id' in to) {
     updateTemplate(to.id, (t) => ({ ...t, ...lists }));
@@ -156,15 +166,20 @@ export function additions(p: Project, t: JobTemplate) {
     steps: canPlan(p) ? t.steps.filter((s) => s.when === 'after' || p.phase === 2).filter(lacks(p.mine.plan?.steps ?? [])) : [],
     prep: canPrep(p) ? t.prep.filter(lacks(prepOf(p))) : [],
     work: canWork(p) ? t.work.filter(lacks(p.scope)) : [],
+    // They agree to it first, so it's an ask; not over a split that's there already
+    sections: canSplit(p) && !p.sections.length && !p.mine.plan?.proposed && t.sections && !splitError(placed(t.sections, t.work)) ? placed(t.sections, t.work) : [],
   };
 }
 export const additionsText = (a: ReturnType<typeof additions>) =>
-  [a.steps.length && plural(a.steps.length, 'step'), a.prep.length && `${plural(a.prep.length, 'thing')} to get ready`, a.work.length && `${plural(a.work.length, 'work item')}`].filter(Boolean).join(', ');
+  [a.steps.length && plural(a.steps.length, 'step'), a.prep.length && `${plural(a.prep.length, 'thing')} to get ready`, a.work.length && `${plural(a.work.length, 'work item')}`, a.sections.length && `${a.sections.length} sections for payment`].filter(Boolean).join(', ');
 
 export function applyTemplate(p: Project, t: JobTemplate) {
   const a = additions(p, t);
   if (!additionsText(a)) return;
-  change(
+  const work = a.work.map((s) => ({ ...s, id: newId('item') }));
+  const first = { ...a, sections: [] };
+  const added = additionsText(first);
+  if (added) change(
     p,
     'Filled in the plan',
     (x) => ({
@@ -172,10 +187,18 @@ export function applyTemplate(p: Project, t: JobTemplate) {
       offered: true,
       steps: [...(x.steps ?? []), ...a.steps.map((s) => ({ ...s, id: newId('step') }))],
       prep: a.prep.length ? [...prepNow(p, x), ...a.prep.map((s) => ({ ...s, id: newId('prep') }))] : x.prep,
-      items: [...(x.items ?? []), ...a.work.map((s) => ({ ...s, id: newId('item') }))],
+      items: [...(x.items ?? []), ...work],
     }),
-    `Added ${additionsText(a)}`,
+    `Added ${added}`,
   );
+  else closeOffer(p);
+  if (a.sections.length) {
+    // The template's items, as they are on this job
+    const here = [...p.scope, ...work];
+    const on = (id: string) => here.find((x) => same(x.text, t.work.find((w) => w.id === id)?.text ?? ''))?.id;
+    const list = a.sections.map((s, i) => ({ ...s, id: `${newId('sec')}-${i}`, items: s.items.flatMap((id) => on(id) ?? []) }));
+    proposeSplit(p, placed(list, here));
+  }
   updateTemplate(t.id, (x) => ({ ...x, used: x.used + 1, lastUsed: 'Nov 18' }));
 }
 export const closeOffer = (p: Project) => quietly(p, (x) => ({ ...x, offered: true }));

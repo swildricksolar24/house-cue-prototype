@@ -33,9 +33,10 @@ const NEXT_MAX = 3;
 /** What it costs, and where the money is now */
 function priceOf(p: Project): [string, string?] {
   if (!p.price) return p.budget ? [p.budget, 'Budget'] : [p.closed ? 'Not recorded' : 'Not set yet'];
-  if (p.payDirect) return [money(p.total), 'You pay them directly'];
+  if (p.payDirect) return [money(p.total), p.money.logged ? `${money(p.money.logged)} paid, ${money(Math.max(0, p.total - p.money.logged))} left` : 'You pay them directly'];
   if (p.money.frozen) return [money(p.total), `${money(p.money.held)} frozen until it’s fixed`];
   if (p.stage === 'done') return [money(p.total), p.money.holdback ? `${money(p.money.holdback.amount)} still held, until ${p.money.holdback.until}` : 'Paid'];
+  if (p.money.paidToPro) return [money(p.total), `${money(p.total - p.money.logged - p.money.due)} approved, ${money(p.money.held)} still held`];
   return [money(p.total), p.money.held ? `${p.money.held === p.total ? 'Held' : `${money(p.money.held)} held`}, not paid yet` : undefined];
 }
 

@@ -6,7 +6,8 @@ import { OTHER_JOBS, reports, type ProjectStage } from './_jobs';
 import { TENANT_JOB_DETAILS, type TenantJobDetails } from './_tenant-job-details';
 import { OWNER_PAST_JOBS, ownerWording, type TenantJob } from './_tenant-jobs';
 import { PRO_INFO } from './_property-alerts-vendors';
-import { getProjectState, setProjectState, useProjectStates, type ProjectState } from './_project-state';
+import { getProjectState, setProjectState, useProjectStates, type ProjectState, type WorkSection } from './_project-state';
+import { sectionsNow, splitText, type Section } from './_sections';
 import { projectRefOf, quoteRefOf } from './_record-refs';
 import { listJoin } from '../../format';
 import { prosForKinds, prosForWork, type Outreach } from './_finding-pros';
@@ -82,6 +83,8 @@ export type ProjectQuote = {
   duration: string;
   deposit: string;
   payment: string;
+  /** How they'd split the work for review and payment */
+  sections?: WorkSection[];
   note?: string;
 };
 export type ScopeItem = {
@@ -95,9 +98,11 @@ export type ScopeItem = {
   verifiedOn?: string;
   /** The pro put it on the list after you chose them, at no extra charge */
   added?: boolean;
+  /** Extra work you approved, and what it added to the price */
+  extra?: number;
 };
 /** Extra work the pro asked for. `was`: its price before your agent questioned it; `reply`: what they said */
-export type ChangeOrder = { label: string; amount: number; status: 'Approved' | 'Waiting on you' | 'Declined'; why?: string; asked?: boolean; was?: number; reply?: string };
+export type ChangeOrder = { label: string; amount: number; status: 'Approved' | 'Waiting on you' | 'Declined'; why?: string; asked?: boolean; was?: number; reply?: string; /** You asked for it */ yours?: boolean };
 export type MoneyEvent = { id: string; date: string; title: string; detail?: string; amount?: number; state: 'done' | 'now' | 'upcoming' | 'frozen' };
 export type ProjectPhoto = { id: string; label: string; phase: 'Reported' | 'Before' | 'During' | 'After'; by: string; video?: boolean };
 export type ProjectFile = { id: string; name: string; kind: 'Quote' | 'Invoice' | 'Receipt' | 'Warranty' | 'Brief' | 'Change order'; date: string; by: string };
@@ -181,8 +186,11 @@ export type Project = {
   changeOrders: ChangeOrder[];
   /** The price with the changes you approved */
   total: number;
-  money: { events: MoneyEvent[]; method: string; paidToPro: number; held: number; holdback?: { amount: number; until: string }; fee: number; frozen?: boolean };
-  invoice?: { no: string; date: string; lines: { label: string; amount: number }[]; total: number; status: 'Paid' | 'Due when you sign off' | 'Frozen' };
+  /** How it's split for review and payment, once you agreed; empty is one payment at the end */
+  sections: Section[];
+  /** `due`: what signing off pays; `logged`: what you paid them yourself, outside HouseCue */
+  money: { due: number; logged: number; events: MoneyEvent[]; method: string; paidToPro: number; held: number; holdback?: { amount: number; until: string }; fee: number; frozen?: boolean };
+  invoice?: { no: string; date: string; lines: { label: string; amount: number }[]; total: number; status: 'Paid' | 'Part paid' | 'Due when you sign off' | 'Frozen' };
   warranty?: { label: string; until: string };
   photos: ProjectPhoto[];
   files: ProjectFile[];
@@ -443,6 +451,13 @@ type Base = {
 };
 /** When you wanted a sample project finished by */
 const SAMPLE_NEED: Record<string, string> = { ac: '2026-11-21', 'ra-front-door': '2026-11-19', 'ra-faucet': '2026-11-20', 'smoke-test': '2026-12-01' };
+/** How a sample's pro split the work */
+const SAMPLE_SECTIONS: Record<string, WorkSection[]> = {
+  'ra-front-door': [
+    { id: 'hinge', name: 'Find It and Fix the Hinge', items: ['s0', 's1'], share: 40 },
+    { id: 'edge', name: 'Top Edge and Final Fit', items: ['s2', 's3'], share: 60 },
+  ],
+};
 /** A sample job from My projects (the shared sample jobs, the homeowner's past jobs) */
 function fromSample(j: TenantJob): Base {
   const job = ownerWording(j);
@@ -619,7 +634,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   if (own)
     quotes = quotes.map((q) =>
       q.pro === PRO_NAME
-        ? { ...q, status: q.status === 'waiting' ? ('in' as const) : q.status, price: own.price, revisedFrom: own.from, lines: own.lines, includes: own.includes, excludes: own.excludes, earliest: own.earliest, warranty: own.warranty, warrantyMonths: own.warrantyMonths, note: own.note, validUntil: q.validUntil ?? 'Nov 30' }
+        ? { ...q, status: q.status === 'waiting' ? ('in' as const) : q.status, price: own.price, revisedFrom: own.from, lines: own.lines, includes: own.includes, excludes: own.excludes, earliest: own.earliest, warranty: own.warranty, warrantyMonths: own.warrantyMonths, sections: own.sections, payment: own.sections?.length ? `Through HouseCue, in ${own.sections.length} parts, each after you check it: ${splitText(own.sections)}` : q.payment, note: own.note, validUntil: q.validUntil ?? 'Nov 30' }
         : q,
     );
   quotes = quotes.map((q) => (mine.declinedQuotes?.includes(q.pro) && q.status === 'in' ? { ...q, status: 'declined' as const } : q));
@@ -642,7 +657,9 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   if (mine.work?.finished && stage === 'in-progress') stage = 'sign-off';
   if (mine.fixed && stage === 'disputed') stage = 'sign-off';
   if (mine.signedOff && stage === 'sign-off') stage = 'done';
-  if (mine.problem && !mine.fixed && stage === 'sign-off') stage = 'disputed';
+  // Reported while they're still working: the rest of the work isn't done
+  const early = !!mine.problem && !mine.fixed && stage === 'in-progress';
+  if (mine.problem && !mine.fixed && (stage === 'sign-off' || early)) stage = 'disputed';
   if (mine.cancelled) stage = 'declined';
   // A quote until a vendor is chosen; a project that never asked for quotes has no Q number
   const isQuote = QUOTE_STAGES.includes(stage) || (stage === 'declined' && !vendor);
@@ -687,13 +704,14 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   if (mine.approved && stage === 'quoting' && !mine.chosen) next = 'Approved by you just now · your agent is asking pros';
 
   // The work: what the chosen quote covers, ticked off by the pro as they go
-  const proDoneAll = stage === 'sign-off' || stage === 'done' || stage === 'disputed';
+  const proDoneAll = stage === 'sign-off' || stage === 'done' || (stage === 'disputed' && !early);
+  const working = stage === 'in-progress' || early;
   const scope: ScopeItem[] = scopeFor(b.title).map((text, i, all) => ({
         id: `s${i}`,
         text,
-        proDone: yours ? undefined : proDoneAll ? (stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'before you signed off') : mine.work ? 'Today' : 'Yesterday') : stage === 'in-progress' && ((b.stage === 'in-progress' && i < Math.ceil(all.length / 2)) || mine.work?.done?.[`s${i}`]) ? 'Today' : undefined,
+        proDone: yours ? undefined : proDoneAll ? (stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'before you signed off') : mine.work ? 'Today' : 'Yesterday') : working && ((b.stage === 'in-progress' && i < Math.ceil(all.length / 2)) || mine.work?.done?.[`s${i}`]) ? 'Today' : undefined,
         // As the pro sent it; on a sample, the first, third and last have one
-        photo: yours ? !!mine.myPhotos?.[`s${i}`] : mine.proof?.[`s${i}`] === 'sent' || (mine.work?.done?.[`s${i}`]?.photo ?? ((proDoneAll || stage === 'in-progress') && (i === 0 || i === all.length - 1 || i === 2))),
+        photo: yours ? !!mine.myPhotos?.[`s${i}`] : mine.proof?.[`s${i}`] === 'sent' || (mine.work?.done?.[`s${i}`]?.photo ?? ((proDoneAll || working) && (i === 0 || i === all.length - 1 || i === 2))),
         verifiedOn: stage === 'done' && !mine.signedOff ? b.paidOn : undefined,
       }));
   if (!yours)
@@ -708,48 +726,77 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     return { ...c, amount: pushed?.amount ?? c.amount, was: pushed?.amount !== undefined && pushed.amount !== c.amount ? c.amount : undefined, asked: !!pushed, reply: pushed?.reply, status: mine.changes?.[c.label] ?? 'Waiting on you' };
   });
 
+  // Extra work you approved is on the checklist, so you verify it like the rest
+  if (!yours)
+    for (const c of changeOrders.filter((x) => x.status === 'Approved')) {
+      const id = `x:${c.label}`;
+      const did = mine.work?.done?.[id];
+      scope.push({ id, text: c.label, extra: c.amount, proDone: did || proDoneAll ? 'Today' : undefined, photo: mine.proof?.[id] === 'sent' || !!did?.photo });
+    }
+
   // Money: held on your card when you book, paid to the pro when you sign off (90% now, 10% after 30 days)
-  const method = 'Visa ending 4242';
+  const method = mine.card ?? 'Visa ending 4242';
   const total = (price ?? 0) + changeOrders.filter((c) => c.status === 'Approved').reduce((s, c) => s + c.amount, 0);
+  // Sections you approved are paid as you go: 90% then, 10% with the rest of the last 10%
+  const verified = new Set([...(mine.verified ?? []), ...scope.filter((s) => s.verifiedOn).map((s) => s.id)]);
+  // What you paid them yourself isn't covered, and comes off what's held
+  const logged = b.outside ? (mine.payments ?? []).reduce((n, x) => n + x.amount, 0) : 0;
+  const owed = Math.max(0, total - logged);
+  const sections = price && vendor && !yours && !payDirect ? sectionsNow(mine.plan?.sections ?? chosenQuote?.sections ?? SAMPLE_SECTIONS[b.id] ?? [], { scope, price: Math.max(0, price - logged), total: owed, verified, paid: mine.paid ?? [], done: stage === 'done' }) : [];
+  const early90 = [...sections.filter((s) => mine.paid?.includes(s.id)), ...(sections.length ? [] : (mine.early ?? []).map((amount, i) => ({ id: `early${i}`, name: 'work you’d checked', amount })))].map((s) => ({ ...s, now: Math.round(s.amount * 0.9), fee: Math.round(s.amount * 0.05) }));
+  const gross = early90.reduce((n, s) => n + s.amount, 0);
+  const paidNow = early90.reduce((n, s) => n + s.now, 0);
+  const paidFees = early90.reduce((n, s) => n + s.fee, 0);
+  const due = Math.max(0, owed - gross);
   const events: MoneyEvent[] = [];
   let paidToPro = 0;
   let held = 0;
   let holdback: Project['money']['holdback'];
-  const fee = price ? Math.round(total * 0.05) : 0;
+  const fee = price ? Math.round(owed * 0.05) : 0;
   const bookedOn = stage === 'done' ? shiftLabel(b.paidOn, -7) : b.direct && b.source === 'saved' ? TODAY_LABEL : 'Nov 14';
   if (price && !payDirect && stage !== 'declined' && PHASE_OF[stage] >= 2) {
     events.push({ id: 'approved', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `You approved ${money(price)}`, detail: b.direct ? `Agreed with ${vendor ?? 'the pro'}` : `${vendor ?? 'The pro'}’s quote`, amount: price, state: 'done' });
+    if (logged) events.push({ id: 'logged', date: 'Before', title: `You paid ${money(logged)} yourself`, detail: 'Before payment protection started, so it isn’t covered', amount: logged, state: 'done' });
+    const parts: MoneyEvent[] = early90.map((s) => ({ id: s.id, date: TODAY_LABEL, title: `${money(s.now - s.fee)} paid to ${vendor} for ${s.name}`, detail: `You approved it. That’s 90%, less HouseCue’s ${money(s.fee)} fee (paid by the pro, not you). The other ${money(s.amount - s.now)} waits until 30 days after the job.`, amount: s.now, state: 'done' }));
     if (stage === 'done' || mine.signedOff) {
       const paidDay = mine.signedOff ? TODAY_LABEL : (b.paidOn ?? 'Oct 28');
-      const now = Math.round(total * 0.9);
+      const now = Math.round(owed * 0.9);
       const until = shiftLabel(paidDay, 30);
       const holdbackDone = !mine.signedOff && laterThanToday(until) === false;
-      events.push({ id: 'hold', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `Held on your ${method}`, detail: 'Not charged until you sign off', amount: total, state: 'done' });
-      events.push({ id: 'charged', date: paidDay, title: `Charged ${money(total)}`, detail: `You signed off · receipt sent by email`, amount: total, state: 'done' });
-      events.push({ id: 'paid', date: paidDay, title: `${money(now - fee)} paid to ${vendor}`, detail: `90% of the price, less HouseCue’s ${money(fee)} fee (paid by the pro, not you)`, amount: now - fee, state: 'done' });
-      events.push({ id: 'holdback', date: until, title: holdbackDone ? `${money(total - now)} released to ${vendor}` : `${money(total - now)} held until ${until}`, detail: 'The last 10% waits 30 days, in case something comes back', amount: total - now, state: holdbackDone ? 'done' : 'now' });
-      paidToPro = holdbackDone ? total - fee : now - fee;
-      holdback = holdbackDone ? undefined : { amount: total - now, until };
-      held = holdbackDone ? 0 : total - now;
+      events.push({ id: 'hold', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `Held on your ${method}`, detail: gross ? 'Charged as you approved the work' : 'Not charged until you sign off', amount: owed, state: 'done' });
+      events.push(...parts);
+      events.push({ id: 'charged', date: paidDay, title: `Charged ${gross ? 'the last ' : ''}${money(due)}`, detail: `You signed off · receipt sent by email`, amount: due, state: 'done' });
+      events.push({ id: 'paid', date: paidDay, title: `${money(now - paidNow - (fee - paidFees))} paid to ${vendor}`, detail: `90% of ${gross ? 'the rest' : 'the price'}, less HouseCue’s ${money(fee - paidFees)} fee (paid by the pro, not you)`, amount: now - paidNow - (fee - paidFees), state: 'done' });
+      events.push({ id: 'holdback', date: until, title: holdbackDone ? `${money(owed - now)} released to ${vendor}` : `${money(owed - now)} held until ${until}`, detail: 'The last 10% waits 30 days, in case something comes back', amount: owed - now, state: holdbackDone ? 'done' : 'now' });
+      paidToPro = (holdbackDone ? owed - fee : now - fee) + (mine.tip ?? 0);
+      holdback = holdbackDone ? undefined : { amount: owed - now, until };
+      held = holdbackDone ? 0 : owed - now;
+      if (mine.tip) events.push({ id: 'tip', date: TODAY_LABEL, title: `${money(mine.tip)} tip to ${vendor}`, detail: 'All of it goes to them. HouseCue takes no fee.', amount: mine.tip, state: 'done' });
     } else if (stage === 'disputed') {
-      events.push({ id: 'hold', date: bookedOn, title: `${money(total)} held on your ${method}`, state: 'done' });
-      events.push({ id: 'frozen', date: TODAY_LABEL, title: `${money(total)} frozen`, detail: mine.problem ? `You reported: “${mine.problem}”. Nothing is paid until it’s sorted out.` : 'The door still sticks after the repair. Nothing is paid until it’s sorted out.', amount: total, state: 'frozen' });
-      held = total;
+      const frozen = owed - paidNow;
+      events.push({ id: 'hold', date: bookedOn, title: `${money(owed)} held on your ${method}`, state: 'done' });
+      events.push(...parts);
+      events.push({ id: 'frozen', date: TODAY_LABEL, title: `${money(frozen)} frozen`, detail: mine.problem ? `You reported: “${mine.problem}”. Nothing is paid until it’s sorted out.` : 'The door still sticks after the repair. Nothing is paid until it’s sorted out.', amount: frozen, state: 'frozen' });
+      paidToPro = paidNow - paidFees;
+      held = frozen;
     } else {
-      events.push({ id: 'hold', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `${money(total)} held on your ${method}`, detail: 'Not charged yet. It’s paid to the pro only when you sign off.', amount: total, state: 'now' });
-      events.push({ id: 'verify', date: 'After the visit', title: 'You check the work and sign off', detail: 'Verify each item on the checklist first', state: 'upcoming' });
-      events.push({ id: 'pay', date: 'When you sign off', title: `90% paid to ${vendor ?? 'the pro'}`, detail: 'The last 10% 30 days later', state: 'upcoming' });
-      held = total;
+      events.push({ id: 'hold', date: mine.chosen ? TODAY_LABEL : bookedOn, title: `${money(owed)} held on your ${method}`, detail: gross ? `${money(due)} of it isn’t charged yet. It’s paid only as you approve the work.` : sections.length ? 'Not charged yet. Each section is paid only when you approve it.' : 'Not charged yet. It’s paid to the pro only when you sign off.', amount: owed, state: gross ? 'done' : 'now' });
+      events.push(...parts);
+      sections.filter((s) => s.state !== 'paid').forEach((s, i, all) => events.push({ id: `next-${s.id}`, date: s.state === 'open' ? 'When it’s done' : 'Now', title: `${money(s.amount)} for ${s.name}`, detail: i === all.length - 1 ? 'Paid when you check it all and sign off' : 'Paid when you’ve checked it and approve it', state: s.state === 'open' ? 'upcoming' : 'now' }));
+      if (!sections.length && due) events.push({ id: 'verify', date: 'After the visit', title: 'You check the work and sign off', detail: 'Verify each item on the checklist first', state: 'upcoming' });
+      events.push({ id: 'pay', date: 'When you sign off', title: sections.length ? 'The last 10% waits 30 days' : `90% ${gross ? 'of the rest ' : ''}paid to ${vendor ?? 'the pro'}`, detail: sections.length ? 'In case something comes back' : 'The last 10% 30 days later', state: 'upcoming' });
+      paidToPro = paidNow - paidFees;
+      held = due;
     }
   }
   const invoice: Project['invoice'] =
-    price && !payDirect && (stage === 'sign-off' || stage === 'done' || stage === 'disputed') && chosenQuote
+    price && !payDirect && proDoneAll && chosenQuote
       ? {
           no: `INV-${20400 + (hash(b.id) % 500)}`,
           date: stage === 'done' && !mine.signedOff ? (b.paidOn ?? 'Oct 28') : 'Nov 17',
           lines: [...chosenQuote.lines, ...changeOrders.filter((c) => c.status === 'Approved').map((c) => ({ label: `Change order: ${c.label}`, amount: c.amount }))],
           total,
-          status: stage === 'done' ? 'Paid' : stage === 'disputed' ? 'Frozen' : 'Due when you sign off',
+          status: stage === 'done' ? 'Paid' : stage === 'disputed' ? 'Frozen' : gross ? 'Part paid' : 'Due when you sign off',
         }
       : undefined;
   // A vendor who isn't on HouseCue: only what they gave you, which is yours to add
@@ -768,9 +815,10 @@ export function buildProject(b: Base, mine: ProjectState): Project {
   const files: ProjectFile[] = [
     ...quotes.filter((q) => !b.direct && q.price && q.status !== 'waiting').map((q) => ({ id: `q-${q.pro}`, name: `Quote from ${q.pro} · ${money(q.price!)}`, kind: 'Quote' as const, date: b.details.reported.replace(/^Today.*/, TODAY_LABEL), by: q.pro })),
     ...(b.source !== 'saved' ? [{ id: 'brief', name: 'Job brief you shared with pros', kind: 'Brief' as const, date: b.details.reported, by: 'Your agent' }] : []),
-    ...changeOrders.map((c, i) => ({ id: `co${i}`, name: `Change order: ${c.label} · +${money(c.amount)}`, kind: 'Change order' as const, date: 'Today', by: vendor ?? 'The pro' })),
+    ...changeOrders.map((c, i) => ({ id: `co${i}`, name: `Change order: ${c.label} · ${c.amount ? `+${money(c.amount)}` : 'no charge'}`, kind: 'Change order' as const, date: 'Today', by: vendor ?? 'The pro' })),
     ...(invoice ? [{ id: 'inv', name: `Invoice ${invoice.no} · ${money(invoice.total)}`, kind: 'Invoice' as const, date: invoice.date, by: vendor ?? 'The pro' }] : []),
     ...(stage === 'done' && price && !payDirect ? [{ id: 'rcpt', name: `Receipt · ${money(total)} · ${method}`, kind: 'Receipt' as const, date: mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), by: 'HouseCue' }] : []),
+    ...(mine.payments ?? []).filter((x) => x.files?.length).map((x) => ({ id: `pay-${x.id}`, name: `Receipt · ${money(x.amount)} · ${x.how}`, kind: 'Receipt' as const, date: shiftLabel(isoLabel(x.date), 0), by: 'You' })),
     ...(warranty ? [{ id: 'war', name: `Warranty · ${warranty.label}, until ${warranty.until}`, kind: 'Warranty' as const, date: mine.signedOff ? TODAY_LABEL : (b.paidOn ?? ''), by: vendor ?? 'The pro' }] : []),
   ];
 
@@ -820,7 +868,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     quoteRef,
     source: b.source,
     stage,
-    phase: stage === 'declined' ? -1 : PHASE_OF[stage],
+    phase: stage === 'declined' ? -1 : early ? PHASE_OF['in-progress'] : PHASE_OF[stage],
     status: status.label,
     tone: status.tone,
     next,
@@ -848,7 +896,7 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     declineReason: b.details.reason,
     homeId: 'palm',
     pro,
-    visit: vendor && when && PHASE_OF[stage] >= 2 ? { when, kind: b.upkeep ? 'Upkeep' : 'Repair', was: mine.movedFrom, status: stage === 'in-progress' ? 'On site' : mine.work?.way && stage === 'scheduled' ? 'On the way' : stage === 'needs-access' ? 'Missed' : PHASE_OF[stage] >= 4 ? 'Done' : 'Booked' } : undefined,
+    visit: vendor && when && PHASE_OF[stage] >= 2 ? { when, kind: b.upkeep ? 'Upkeep' : 'Repair', was: mine.movedFrom, status: working ? 'On site' : mine.work?.way && stage === 'scheduled' ? 'On the way' : stage === 'needs-access' ? 'Missed' : PHASE_OF[stage] >= 4 ? 'Done' : 'Booked' } : undefined,
     quotes,
     quotesDue: b.quotesDue,
     quotesAsked: b.quotesAsked,
@@ -858,7 +906,8 @@ export function buildProject(b: Base, mine: ProjectState): Project {
     total,
     scope,
     changeOrders,
-    money: { events, method, paidToPro, held, holdback, fee, frozen: stage === 'disputed' },
+    sections,
+    money: { due, logged, events, method, paidToPro, held, holdback, fee, frozen: stage === 'disputed' },
     invoice,
     warranty,
     photos,
@@ -878,6 +927,8 @@ export function parseLabel(s?: string): Date | null {
   if (!m) return null;
   return new Date(Date.UTC(m[3] ? Number(m[3]) : 2026, MONTHS.indexOf(m[1]), Number(m[2])));
 }
+/** "2026-11-18" as "Nov 18" */
+export const isoLabel = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 /** How many days ago a request was made ("Nov 15", "2 days ago", "Today, 8:15 AM"); null when it isn't a date */
 export function daysOld(reported: string): number | null {
   if (/^today|hours? ago/i.test(reported)) return 0;
@@ -935,10 +986,10 @@ export function applyProjectState(row: TenantJob, s?: ProjectState): TenantJob {
   if (s.declined) return { ...j, status: 'Declined', tone: 'neutral', kind: 'closed', stage: 'declined', next: 'Declined by you today', when: 'Today' };
   // The work moved on: the pro's on site, or it's yours to check
   const vendor = j.vendor ?? s.chosen;
-  if (!s.signedOff && !(s.problem && !s.fixed) && (s.work?.finished || (s.fixed && !s.signedOff))) return { ...j, vendor, status: 'Check the work', tone: 'warning', kind: 'open', stage: 'sign-off', next: 'Done today', when: 'Today' };
-  if (!s.signedOff && !s.problem && s.work?.started) return { ...j, vendor, status: 'Pro on site', tone: 'info', kind: 'open', stage: 'in-progress', next: 'On site now', when: 'Today' };
+  if (!s.signedOff && !(s.problem && !s.fixed) && (s.work?.finished || (s.fixed && j.stage !== 'in-progress' && !s.work?.started))) return { ...j, vendor, status: 'Check the work', tone: 'warning', kind: 'open', stage: 'sign-off', next: 'Done today', when: 'Today' };
+  if (!s.signedOff && (!s.problem || s.fixed) && s.work?.started) return { ...j, vendor, status: 'Pro on site', tone: 'info', kind: 'open', stage: 'in-progress', next: 'On site now', when: 'Today' };
   if (s.signedOff) return { ...j, vendor, status: 'Done', tone: 'success', kind: 'closed', stage: 'done', next: s.doneDirect ? 'Marked done by you today' : 'Signed off and paid today', when: 'Today' };
-  if (s.problem) return { ...j, vendor, status: 'Problem reported', tone: 'danger', kind: 'open', stage: 'disputed', next: 'Payment frozen' };
+  if (s.problem && !s.fixed) return { ...j, vendor, status: 'Problem reported', tone: 'danger', kind: 'open', stage: 'disputed', next: 'Payment frozen' };
   if (s.chosen && !j.vendor) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', vendor: s.chosen, next: s.booked?.when ?? 'Visit booked', when: s.booked?.when, href: undefined };
   if (s.booked && (j.kind === 'visit' || j.stage === 'needs-access')) return { ...j, status: 'Visit booked', tone: 'info', kind: 'visit', stage: 'scheduled', next: s.booked.when, when: s.booked.when };
   if (s.approved && (j.stage === 'approval' || j.stage === 'waiting-tenant')) return { ...j, status: 'Getting quotes', tone: 'info', kind: 'open', stage: 'quoting', next: 'Approved by you today' };

@@ -10,6 +10,7 @@ import { PRO_NAME, recordView, sentQuote } from '../../standing/store';
 import { AgentFeedbackDialog, type FeedbackOn } from './_agent-feedback';
 import { MoreQuotesDialog, RecommendProDialog } from './_more-quotes';
 import type { QuoteActions } from './_pro-flyout';
+import { splitText } from './_sections';
 import { projectMoney as money, setProjectState, type Project, type ProjectQuote } from './_project-data';
 import type { ProjectEdit } from './_project-edits';
 import { messagePro, partyFor, slotsFor } from './_project-parts';
@@ -138,7 +139,7 @@ export function useQuoteDesk(p: Project, edit: ProjectEdit | undefined, { onBook
               <ul className="hc-proj-dialog-list">
                 <ChooseNotes p={p} q={picked} />
                 <li className="hc-medium">
-                  <Icon name="credit-card" size={20} /> {picked.inNetwork ? `${money(picked.price!)} is held on your ${CARD}, not charged. It’s paid after you check the work and sign off.` : `${picked.deposit}.`}
+                  <Icon name="credit-card" size={20} /> {picked.inNetwork ? `${money(picked.price!)} is held on your ${CARD}, not charged. ${picked.sections?.length ? `It’s paid in ${picked.sections.length} parts, each after you check it: ${splitText(picked.sections)}.` : 'It’s paid after you check the work and sign off.'}` : `${picked.deposit}.`}
                 </li>
                 {others > 0 && (
                   <li className="hc-medium">

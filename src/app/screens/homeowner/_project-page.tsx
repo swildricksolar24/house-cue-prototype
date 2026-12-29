@@ -54,20 +54,24 @@ import {
   type Next,
   type NextButton,
 } from './_project-parts';
-import { withLog, withUpdate } from './_project-state';
+import { withLog, withUpdate, type ProFeedback } from './_project-state';
 import { isQuiet } from './_quiet';
 import { QuietList } from './_quiet-ui';
 import {
   allVerified as checkedAll,
   arrive,
   askLater,
+  canSplit,
   canWrite,
   comeBack,
+  coverEnded,
   draftSay,
   effectOf,
   finish,
   itemDone,
   onTheWay,
+  openAsks,
+  proposeSplit,
   quietables,
   quietNeed,
   readyFor,
@@ -75,7 +79,9 @@ import {
   record,
   sampleChange,
   sampleLater,
+  sectionNow,
   sendSay,
+  splitAsk,
   suggestChange,
   underWay,
   waitingChange,
@@ -83,6 +89,9 @@ import {
   type Say,
 } from './_project-watch';
 import { InviteDialog, joinedNext, OwnUpdate, ProtectDialog, TrackingCard, TrackingQuestions, TrackingWork, VendorDialog } from './_project-outside';
+import { ExtraAsksCard, ExtraWorkDialog, FeedbackSoFar, ProFeedbackDialog } from './_project-feedback';
+import { CardDialog, EarlyDialog, earlyMost, LoggedCard, LogPaymentDialog, SectionDialog, SectionPill, SplitCard, TipDialog } from './_project-pay';
+import { suggestSections } from './_sections';
 import { AgentCheck, ChangeCard, FixCard, PriceCard, RightCard } from './_project-work';
 import { requestKinds } from './_request-quotes';
 import { bestVendors } from './_vendor-picker';
@@ -105,6 +114,9 @@ import './C79-portfolio-dashboard.css';
  * its update. The pro moves the work along from their job page (vendor/_pro-live-work.tsx), or the helper menu does. A project booked directly (Book Again, a service plan) has no quote. If the vendor
  * falls through, Pick Another Vendor reopens the quote. A project always has a pro: to do the work yourself, Convert to Task
  * (_convert-project.tsx) cancels the visit and closes it. Opened from a property (from=property) it stays in that property.
+ * Review change (sections, payments and feedback): the work can be split into sections, each checked and paid on its own
+ * (_sections.ts, _project-pay.tsx); feedback to the pro and extra work you ask for are in _project-feedback.tsx. Actions are
+ * under Payment, Your Pro and This Project.
  * Review change (Tracking Only): with a vendor who isn't on HouseCue, Overview leads with what it doesn't do and inviting them
  * (_project-outside.tsx), the stepper and Conversations are left out, and the work is yours to check with your own photos.
  */
@@ -113,7 +125,7 @@ import './C79-portfolio-dashboard.css';
 
 const WANTS = ['Come Back and Fix It', 'Money Back for That Part', 'Someone Else to Finish It'];
 
-type Dialog = null | 'edit' | 'deadline' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again' | 'say' | 'goals' | 'access' | 'back' | 'agent-feedback' | 'convert' | 'invite' | 'vendor' | 'protect';
+type Dialog = null | 'edit' | 'deadline' | 'flag' | 'signoff' | 'problem' | 'rate' | 'cancel' | 'reschedule' | 'again' | 'say' | 'goals' | 'access' | 'back' | 'agent-feedback' | 'convert' | 'invite' | 'vendor' | 'protect' | 'section' | 'early' | 'tip' | 'card' | 'log-payment' | 'pro-feedback' | 'extra-work';
 
 export function ProjectPage({ project: raw }: { project: Project }) {
   const { device } = usePrototype();
@@ -167,6 +179,14 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const flagCount = Object.keys(flags).length;
   const allVerified = checkedAll(p);
   const total = p.total;
+  // What signing off pays: less any section you've paid already
+  const due = p.money.due;
+  const signOff = due ? `Sign Off and Pay ${money(due)}` : 'Sign Off';
+  const section = sectionNow(p);
+  const split = splitAsk(p);
+  const early = earlyMost(p);
+  const [editingFeedback, setEditingFeedback] = useState<ProFeedback | undefined>();
+  const [problemNote, setProblemNote] = useState('');
   const change = waitingChange(p);
   // Your agent writes to the pro: you see the message first, unless you told it to go ahead
   // It goes in the chat, which opens so you see it there
@@ -193,7 +213,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     record(p, { by: 'you', title: `${answer} the change: ${label}` }, (s) => ({ ...s, changes: { ...(s.changes ?? {}), [label]: answer } }));
     say(answer === 'Approved' ? 'Approved. The pro can carry on.' : 'Declined. The pro finishes the work you agreed.');
   };
-  const isFixed = () => (record(p, { by: 'you', title: 'Said it’s fixed', detail: 'Ready to check again' }, (s) => ({ ...s, fixed: true, flags: {}, verified: [], checkin: undefined })), goTab('work'), say('Good. Check the work again, then sign off.'));
+  const isFixed = () => (record(p, { by: 'you', title: 'Said it’s fixed', detail: 'Ready to check again' }, (s) => ({ ...s, fixed: true, saysFixed: undefined, flags: {}, verified: (s.verified ?? []).filter((id) => p.sections.some((x) => x.state === 'paid' && x.items.includes(id))), checkin: undefined })), goTab('work'), say(p.phase < 4 ? 'Good. They can carry on. Check the work so far again.' : 'Good. Check the work again, then sign off.'));
 
   // Prototype: the pro's side of it, for the helper menu (Copperwick can do it from their job page, V12)
   const toDo = p.scope.find((s) => !s.proDone);
@@ -209,9 +229,10 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     ...(booked && !p.mine.late && !p.mine.work?.way ? [{ label: 'Pro Runs Late', onClick: () => (askLater(p, sampleLater(p), 'An earlier job is taking longer than we planned.'), say(`${p.pro!.name} asked to come later.`)) }] : []),
     ...(p.stage === 'in-progress' && toDo ? [{ label: 'Pro Finishes an Item', onClick: () => (itemDone(p, toDo, true), say(`Done: ${toDo.text}.`)) }] : []),
     ...(p.stage === 'in-progress' && !change && !p.mine.extra ? [{ label: 'Pro Asks for More', onClick: () => (suggestChange(p, sampleChange(p)), say(`${p.pro!.name} asked to add something.`)) }] : []),
+    ...(canSplit(p) && !split && !p.sections.length ? [{ label: 'Pro Splits the Payment', onClick: () => (proposeSplit(p, suggestSections(p.scope, p.scope.length > 4 ? 3 : 2)), say(`${p.pro!.name} asked to split the payment.`)) }] : []),
     // Not while a charge is waiting on you: nothing's left open when you sign off
-    ...(p.stage === 'in-progress' && !change ? [{ label: 'Pro Finishes the Work', onClick: () => (finish(p), say(`${p.pro!.name} says it’s done.`)) }] : []),
-    ...(p.stage === 'disputed' ? [{ label: 'Pro Comes Back', onClick: () => (comeBack(p), say(`${p.pro!.name} came back to fix it.`)) }] : []),
+    ...(p.stage === 'in-progress' && !change && !openAsks(p).length ? [{ label: 'Pro Finishes the Work', onClick: () => (finish(p), say(`${p.pro!.name} says it’s done.`)) }] : []),
+    ...(p.stage === 'disputed' && !p.mine.saysFixed ? [{ label: 'Pro Comes Back', onClick: () => (comeBack(p), say(`${p.pro!.name} came back to fix it.`)) }] : []),
   ]);
   const messageMain = () => p.pro && messagePro(p, p.pro.name, p.pro.trade);
   // A vendor not on HouseCue is phoned or emailed; the rest have a chat
@@ -230,7 +251,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     const left = p.quotes.some((q) => q.price && q.pro !== name && (q.status === 'not-chosen' || q.status === 'in'));
     set((s) =>
       withLog(
-        { ...s, requote: true, chosen: undefined, booked: undefined, cancelled: false, work: undefined, plan: undefined, late: undefined, extra: undefined, pushed: undefined, changes: undefined, proof: undefined, checkin: undefined, movedFrom: undefined, verified: undefined, flags: undefined, right: undefined, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], invited: left ? s.invited : [...(s.invited ?? []), ...bestVendors(false, requestKinds(p), p.priorities, [...p.quotes.map((q) => q.pro), ...(name ? [name] : [])], 1).map((x) => ({ name: x.name, by: 'agent' as const }))] },
+        { ...s, requote: true, asks: undefined, proFeedback: undefined, card: undefined, chosen: undefined, booked: undefined, cancelled: false, work: undefined, plan: undefined, late: undefined, extra: undefined, pushed: undefined, changes: undefined, proof: undefined, checkin: undefined, movedFrom: undefined, verified: undefined, flags: undefined, right: undefined, declinedQuotes: [...(s.declinedQuotes ?? []), ...(name ? [name] : [])], invited: left ? s.invited : [...(s.invited ?? []), ...bestVendors(false, requestKinds(p), p.priorities, [...p.quotes.map((q) => q.pro), ...(name ? [name] : [])], 1).map((x) => ({ name: x.name, by: 'agent' as const }))] },
         'You reopened the quote',
         name && `${name}’s visit was cancelled`,
       ),
@@ -242,6 +263,25 @@ export function ProjectPage({ project: raw }: { project: Project }) {
 
   /* ---- What's next: the one thing to do now ---- */
   const markDone = () => (record(p, { by: 'you', title: 'Marked the work done' }, (s) => ({ ...s, work: { started: true, finished: true }, signedOff: true, doneDirect: true })), say('Marked done. Rate them while it’s fresh; only you see it.'), setDialog('rate'));
+  // Something they asked you, before or during the work
+  const askedNow: Next = change
+    ? {
+        ask: `change:${change.label}:${change.amount}`,
+        icon: 'dollar-sign',
+        tone: 'action',
+        title: change.amount ? (change.yours ? `${change.label}: ${money(change.amount)} more` : `${p.pro?.name} wants to add ${money(change.amount)}`) : `${p.pro?.name} can add this at no charge`,
+        body: change.yours ? <>You asked for this, and {p.pro?.name} gave a price. {change.why} It isn’t added until you approve it.</> : <>{change.label}. {change.why} Nothing extra starts until you answer.</>,
+        main: { label: 'Review Change', tab: 'work', onClick: () => goTab('work') },
+        second: { label: 'Message the Pro', onClick: messageMain },
+      }
+    : {
+        ask: watchOn(p)?.needs.find((n) => n.id.startsWith('split:'))?.id ?? watchOn(p)?.quiet.find((n) => n.id.startsWith('split:'))?.id,
+        icon: 'dollar-sign',
+        tone: 'action',
+        title: split?.length ? `${p.pro?.name} would like to be paid in ${split.length} parts` : `${p.pro?.name} would like one payment at the end`,
+        body: split?.length ? <>You’d check each part before it’s paid. The price stays the same.</> : <>You’d check it all, then pay when you sign off.</>,
+        main: { label: 'See the Split', tab: 'payments', onClick: () => goTab('payments') },
+      };
   const next: Next = (() => {
     switch (p.stage) {
       case 'scheduled':
@@ -268,6 +308,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             main: { label: 'That Works', onClick: takeLater },
             second: { label: 'Pick Another Time', onClick: () => setDialog('reschedule') },
           };
+        if (change || split) return askedNow;
         if (p.mine.work?.way) return { icon: 'service', tone: 'wait', title: `${p.pro?.name} is on the way`, body: <>{p.mine.access ? `They have how to get in: ${p.mine.access.how.toLowerCase()}.` : 'Say how they get in, if you won’t be home.'}</>, main: { label: 'Message the Pro', onClick: messageMain }, second: p.mine.access ? undefined : { label: 'Say How They Get In', icon: 'home', onClick: () => setDialog('access') } };
         return {
           icon: 'calendar',
@@ -280,21 +321,22 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       case 'needs-access':
         return { ask: 'access', icon: 'warning', tone: 'problem', title: 'The pro couldn’t get in', body: 'Pick a new time so they can come back.', main: { label: 'Reschedule', onClick: () => setDialog('reschedule') }, second: { label: 'Message the Pro', onClick: messageMain } };
       case 'in-progress':
-        if (change)
+        if (change || split) return askedNow;
+        if (section)
           return {
-            ask: `change:${change.label}:${change.amount}`,
-            icon: 'dollar-sign',
+            ask: `section:${section.id}:${section.state}`,
+            icon: 'checklist',
             tone: 'action',
-            title: change.amount ? `${p.pro?.name} wants to add ${money(change.amount)}` : `${p.pro?.name} can add this at no charge`,
-            body: <>{change.label}. {change.why} Nothing extra starts until you answer.</>,
-            main: { label: 'Review Change', tab: 'work', onClick: () => goTab('work') },
-            second: { label: 'Message the Pro', onClick: messageMain },
+            title: section.state === 'ready' ? `You’ve checked ${section.name}. Approve it to pay.` : `${section.name} is finished. Check it.`,
+            body: section.state === 'ready' ? <>{money(section.amount)} is paid from the hold on your card: 90% now, 10% in 30 days. The rest stays on hold.</> : <>Verify each of its items, or flag what isn’t right. Then approve it, and {money(section.amount)} is paid.</>,
+            main: section.state === 'ready' ? { label: `Approve and Pay ${money(section.amount)}`, onClick: () => setDialog('section') } : { label: 'Check the Work', tab: 'work', onClick: () => goTab('work') },
+            second: { label: 'Something’s Wrong', icon: 'warning', onClick: () => setDialog('problem') },
           };
         return {
           icon: 'service',
           tone: 'wait',
           title: `${p.pro?.name ?? 'The pro'} is working on it`,
-          body: <>{doneCount} of {p.scope.length} items done so far. You’ll check each one when they finish.</>,
+          body: <>{doneCount} of {p.scope.length} items done so far. {p.sections.length ? 'You check each section when it’s finished.' : 'You’ll check each one when they finish.'}</>,
           main: { label: 'See the Work', tab: 'work', onClick: () => goTab('work') },
           second: { label: 'Message the Pro', onClick: messageMain },
         };
@@ -303,18 +345,18 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           ask: allVerified ? 'signoff' : 'check',
           icon: 'checklist',
           tone: 'action',
-          title: allVerified ? 'Everything is verified. Sign off to pay.' : `Check the work: ${verifiedCount} of ${p.scope.length} verified`,
-          body: allVerified ? <>{money(total)} is paid from the hold on your card: 90% now, 10% in 30 days.</> : <>{p.scope.every((s) => s.photo) ? 'The pro marked every item done, with photos.' : 'The pro marked every item done, but not all have a photo.'} Verify each one, or flag what isn’t right. Nothing is paid until you sign off.</>,
-          main: allVerified ? { label: `Sign Off and Pay ${money(total)}`, onClick: () => setDialog('signoff') } : { label: 'Check the Work', tab: 'work', onClick: () => goTab('work') },
+          title: allVerified ? (due ? 'Everything is verified. Sign off to pay.' : 'Everything is verified. Sign off to finish.') : `Check the work: ${verifiedCount} of ${p.scope.length} verified`,
+          body: allVerified ? (due ? <>{money(due)} is paid from the hold on your card: 90% now, 10% in 30 days.</> : <>It’s all paid already. Signing off closes the job and starts the warranty.</>) : <>{p.scope.every((s) => s.photo) ? 'The pro marked every item done, with photos.' : 'The pro marked every item done, but not all have a photo.'} Verify each one, or flag what isn’t right. {p.money.paidToPro ? 'The rest is paid when you sign off.' : 'Nothing is paid until you sign off.'}</>,
+          main: allVerified ? { label: signOff, onClick: () => setDialog('signoff') } : { label: 'Check the Work', tab: 'work', onClick: () => goTab('work') },
           second: { label: 'Something’s Wrong', icon: 'warning', onClick: () => setDialog('problem') },
         };
       case 'disputed':
         return {
-          ask: 'fix',
+          ask: p.mine.saysFixed ? 'fix-check' : 'fix',
           icon: 'warning',
           tone: 'problem',
-          title: 'Payment frozen while it’s sorted out',
-          body: <>{p.mine.problem ? `You reported: “${p.mine.problem}”. ` : ''}{p.pro?.name ?? 'The pro'} has 2 days to come back and fix it. {money(p.money.held)} stays on hold.</>,
+          title: p.mine.saysFixed ? `${p.pro?.name ?? 'The pro'} says it’s fixed. Check it.` : 'Payment frozen while it’s sorted out',
+          body: <>{p.mine.problem ? `You reported: “${p.mine.problem}”. ` : ''}{p.mine.saysFixed ? 'Say it’s fixed, or that it’s still wrong.' : `${p.pro?.name ?? 'The pro'} has 2 days to come back and fix it.`} {money(p.money.held)} stays on hold.</>,
           main: { label: 'See Fix Plan', tab: 'work', onClick: () => goTab('work') },
           second: { label: 'Message the Pro', onClick: messageMain },
         };
@@ -323,8 +365,8 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           icon: 'success',
           tone: 'done',
           title: p.mine.rating ? `Done. You rated ${p.pro?.name} ${p.mine.rating} stars.` : p.mine.doneDirect ? 'Done' : 'Done and paid',
-          body: p.mine.doneDirect ? <>You marked it done. Keep their invoice and warranty in Documents.</> : <>{p.warranty ? `Covered by ${p.warranty.label}, until ${p.warranty.until}.` : ''} {p.money.holdback ? `${money(p.money.holdback.amount)} goes to the pro on ${p.money.holdback.until}.` : ''}</>,
-          main: p.mine.rating || !p.pro ? { label: 'See Payments', tab: 'payments', onClick: () => goTab('payments') } : { label: `Rate ${p.pro.name}`, onClick: () => setDialog('rate') },
+          body: p.mine.doneDirect ? <>{p.outside && p.price && p.money.logged < total ? `${money(total - p.money.logged)} of the price isn’t logged as paid yet. ` : 'You marked it done. '}Keep their invoice and warranty in Documents.</> : <>{p.warranty ? `Covered by ${p.warranty.label}, until ${p.warranty.until}.` : ''} {p.money.holdback ? `${money(p.money.holdback.amount)} goes to the pro on ${p.money.holdback.until}.` : ''}</>,
+          main: p.mine.rating || !p.pro ? { label: 'See Payments', tab: 'payments', onClick: () => goTab('payments') } : { label: 'Leave a Review', onClick: () => setDialog('rate') },
           second: p.pro && !p.outside && !p.joined ? { label: 'Book Again', onClick: () => setDialog('again') } : undefined,
         };
       // Cancelled (or declined): pick another vendor from its quote, or bring it back
@@ -373,7 +415,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         ['schedule', 'Stage', p.phase < 0 ? (p.mine.cancelled ? 'Cancelled' : 'Declined') : p.outside ? p.status : phaseLabel(p, at), p.phase < 0 ? undefined : p.outside ? 'Tracking only' : `Step ${at + 1} of ${PHASES.length}`],
         ['account', p.outside ? 'Vendor' : 'Pro', p.pro?.name ?? 'Not chosen yet', p.outside ? 'Not on HouseCue' : p.pro ? [p.pro.rating && `★ ${p.pro.rating}`, p.pro.trade].filter(Boolean).join(' · ') : undefined],
         ['calendar', 'Visit', p.visit?.when ?? 'Not booked', p.visit?.status],
-        ['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.payDirect ? 'You pay them directly' : p.stage === 'done' ? 'Paid' : p.money.held ? 'Held, not charged' : undefined) : undefined],
+        ['dollar-sign', p.price || p.added ? 'Price' : 'Budget', p.price ? money(total) : p.added ? 'Not set yet' : (p.budget ?? '—'), p.price ? (p.payDirect ? (p.money.logged ? `${money(p.money.logged)} paid so far` : 'You pay them directly') : p.stage === 'done' ? 'Paid' : p.money.paidToPro ? `${money(p.money.held)} still held` : p.money.held ? 'Held, not charged' : undefined) : undefined],
         // The quote's deadline carries over, and can still change
         p.needBy || !p.closed ? ['flag', 'Deadline', p.needBy ? shortDay(p.needBy) : 'Not set', p.priority === 'High' ? 'High priority' : undefined, p.closed ? undefined : { label: p.needBy ? 'Change the deadline' : 'Add a deadline', onClick: () => setDialog('deadline') }] : ['clock', p.added ? 'Added' : 'Reported', p.reported],
       ]}
@@ -491,6 +533,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
               />
             )}
           </dl>
+          <FeedbackSoFar p={p} onEdit={p.phase >= 2 && !p.closed ? (f) => (setEditingFeedback(f), setDialog('pro-feedback')) : undefined} />
           {/* Message is in Actions, on every tab */}
           {p.quoteRef && (
             <div className="hc-proj-row">
@@ -592,25 +635,51 @@ export function ProjectPage({ project: raw }: { project: Project }) {
     <AfterCard p={p} padding={mobile ? 'medium' : 'large'} onGood={() => (record(p, { by: 'you', title: 'Said it’s still working' }, (s) => ({ ...s, stillGood: true })), say('Good to hear. Your agent keeps the warranty date for you.'))} onBack={() => setDialog('back')} />
   );
 
-  const actionRows: ActionRow[] = [
-    ...reach.slice(1),
+  // Paying: from the hold for a pro on HouseCue, or a log of what you paid them yourself
+  const afterCheck = 'After you check the work';
+  const payRow = (): ActionRow[] => {
+    if (!p.pro || p.phase < 2) return [];
+    const row = (label: string, icon: IconName, d: Dialog, blocked?: string) => [{ label, icon, onClick: () => setDialog(d), blocked, group: 'Payment' }];
+    if (p.outside) return row('Log a Payment', 'dollar-sign', 'log-payment');
+    if (p.payDirect || !p.price) return [];
+    if (p.stage === 'done') return p.mine.tip ? [] : row('Add a Tip', 'dollar-sign', 'tip');
+    if (p.stage === 'sign-off') return allVerified ? [] : row('Pay the Pro', 'dollar-sign', 'signoff', flagCount ? `${flagCount} flagged` : undefined);
+    if (p.stage === 'disputed') return row('Pay the Pro', 'dollar-sign', null, 'Frozen until it’s fixed');
+    if (section) return section.state === 'ready' ? [] : row('Pay the Pro', 'dollar-sign', null, afterCheck);
+    return row('Pay the Pro', 'dollar-sign', 'early', early > 0 ? undefined : afterCheck);
+  };
+  const reviewWhen = p.outside ? 'After the work is done' : 'After you sign off';
+  const canReport = canWrite(p) && !p.payDirect && (p.stage === 'in-progress' || p.stage === 'sign-off');
+  const YOURS = p.outside ? 'Your Vendor' : 'Your Pro';
+  const pastRows: ActionRow[] = [
+    ...reach.slice(1).map((r) => ({ ...r, group: YOURS })),
     // The other thing to do now, unless it's a row of its own below
     ...(next.second?.icon ? [next.second as ActionRow] : []),
+    ...payRow(),
+    ...(p.price && !p.payDirect && p.phase >= 2 && !p.closed && p.stage !== 'disputed' && p.money.held ? [{ label: 'Change the Card', icon: 'credit-card' as IconName, onClick: () => setDialog('card'), group: 'Payment' }] : []),
+    ...(canWrite(p) && p.phase >= 2 && !p.closed ? [{ label: 'Give Feedback to the Pro', icon: 'review' as IconName, onClick: () => (setEditingFeedback(undefined), setDialog('pro-feedback')), group: YOURS }] : []),
+    // There from the start, so you know it's coming
+    ...(p.pro && p.phase >= 2 ? [{ label: myReview ? 'See or Edit Your Review' : 'Leave a Review', icon: 'star' as IconName, blocked: p.stage === 'done' ? undefined : reviewWhen, onClick: () => setDialog('rate'), group: YOURS }] : []),
+    ...(canWrite(p) && (p.phase === 2 || p.stage === 'in-progress') ? [{ label: 'Ask for Extra Work', icon: 'plus' as IconName, onClick: () => setDialog('extra-work'), group: YOURS }] : []),
+    ...(canReport ? [{ label: 'Something’s Wrong', icon: 'warning' as IconName, onClick: () => setDialog('problem'), group: YOURS }] : []),
+    ...(p.stage === 'done' && canWrite(p) && !p.mine.cameBack ? [{ label: p.warranty && !coverEnded(p) ? 'Report a Warranty Problem' : 'Report a Problem', icon: 'warning' as IconName, onClick: () => setDialog('back'), group: YOURS }] : []),
+    ...(p.stage === 'done' && p.pro && !p.outside && !p.joined ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => setDialog('again'), group: YOURS }] : []),
     ...(p.quoteRef ? [{ label: `See Quote ${p.quoteRef}`, icon: 'quote' as IconName, onClick: seeQuote }] : []),
     ...(p.visit && p.phase < 4 ? [{ label: 'Reschedule the Visit', icon: 'calendar' as IconName, onClick: () => setDialog('reschedule') }] : []),
     // Nobody else says so while you pay them yourself: not on HouseCue, or joined with nothing on hold
     ...(underWay(p) && p.payDirect ? [{ label: 'Mark the Work Done', icon: 'check' as IconName, onClick: markDone }] : []),
     ...(p.outside && !p.closed && p.mine.network !== 'checking' ? [{ label: p.mine.network ? 'Send the Invite Again' : 'Invite Them to HouseCue', icon: 'share' as IconName, onClick: () => setDialog('invite') }] : []),
     ...(underWay(p) && p.pro && !p.selfRun ? [{ label: p.outside ? 'Set Deadline and Limit' : 'Set Goals', icon: 'flag' as IconName, onClick: () => setDialog('goals') }] : []),
-    ...(p.scope.length && (p.phase >= 3 || p.outside) && !p.mine.doneDirect ? [{ label: p.stage === 'done' ? 'See the Work' : 'Check the Work', icon: 'checklist' as IconName, tab: 'work', onClick: () => goTab('work') }] : []),
+    ...(p.scope.length && (p.phase >= 3 || p.outside) && !p.mine.doneDirect ? [{ label: p.stage === 'sign-off' || section ? 'Check the Work' : 'See the Work', icon: 'checklist' as IconName, tab: 'work', onClick: () => goTab('work') }] : []),
     { label: 'Add Photos or Files', icon: 'document' as IconName, tab: 'documents', onClick: () => goTab('documents') },
     ...(!p.closed ? [{ label: 'Edit Project', icon: 'edit' as IconName, onClick: () => setDialog('edit') }] : []),
-    ...(myReview ? [{ label: 'See or Edit Your Review', icon: 'star' as IconName, onClick: () => setDialog('rate') }] : []),
-    ...(p.stage === 'done' && p.pro && !p.outside && !p.joined ? [{ label: 'Book Again', icon: 'service' as IconName, onClick: () => setDialog('again') }] : []),
     // To do it yourself: a project always has a pro
     ...(canBecomeTask(p) ? [{ label: 'Convert to Task…', icon: 'checklist' as IconName, onClick: () => setDialog('convert') }] : []),
     ...(!p.closed && p.phase === 2 ? [{ label: p.added ? 'Cancel the Project' : 'Cancel the Visit', icon: 'delete' as IconName, onClick: () => setDialog('cancel'), danger: true }] : []),
   ];
+  // Payment, then the pro, then everything else; the other thing to do now stays above them
+  const GROUPS = ['Payment', YOURS, 'This Project'];
+  const actionRows = pastRows.map((r) => (r.group || r === next.second ? r : { ...r, group: 'This Project' })).sort((a, b) => GROUPS.indexOf(a.group ?? '') - GROUPS.indexOf(b.group ?? ''));
   const rail: Rail = { main: next.main, message: reach[0], rows: actionRows, tab: params.get('tab') ?? 'overview' };
 
   const overview = (
@@ -642,13 +711,16 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const untried = rightChecks(p).filter((c) => !p.mine.right?.includes(c.text)).length;
   const canCheck = p.stage === 'sign-off' || p.stage === 'in-progress';
   const changes = p.changeOrders.map((c) => <ChangeCard key={c.label} p={p} c={c} padding={mobile ? 'medium' : 'large'} onAnswer={(a) => answerTheChange(c.label, a)} onAsk={() => speak('change', c.label)} onFeedback={tellAgent} />);
+  // By section, when the work is split into them
+  const groups = p.sections.length ? p.sections.map((x) => ({ id: x.id, section: x, items: p.scope.filter((s) => x.items.includes(s.id)) })) : [{ id: 'all', section: undefined, items: p.scope }];
   const workTab = (
     <div className="hc-proj-stack">
       {p.stage === 'disputed' && (
-        <FixCard p={p} padding={mobile ? 'medium' : 'large'} onFixed={isFixed} onCheckIn={() => speak('checkin')} onSupport={() => (record(p, { by: 'you', title: 'Asked HouseCue support to step in' }, (s) => ({ ...s, support: true })), say('HouseCue support has your notes and photos. They’ll be in touch today.'))} />
+        <FixCard p={p} padding={mobile ? 'medium' : 'large'} onFixed={isFixed} onStillWrong={() => (record(p, { by: 'you', title: 'Said it’s still wrong', detail: 'Payment stays frozen.' }, (s) => ({ ...s, saysFixed: undefined })), tellVendors(p, ['It’s still not right. Please come back and look again.']), say('They’ve been told it’s still wrong. Payment stays frozen.'))} onCheckIn={() => speak('checkin')} onSupport={() => (record(p, { by: 'you', title: 'Asked HouseCue support to step in' }, (s) => ({ ...s, support: true })), say('HouseCue support has your notes and photos. They’ll be in touch today.'))} />
       )}
       {/* One waiting on you comes before the checklist */}
       {change && changes}
+      <ExtraAsksCard p={p} padding={mobile ? 'medium' : 'large'} />
       {p.outside || p.mine.doneDirect ? (
         <TrackingWork p={p} padding={mobile ? 'medium' : 'large'} mark={(s, ok) => <ScopeMark s={s} verified={ok} flagged={false} large />} />
       ) : p.scope.length > 0 ? (
@@ -662,8 +734,20 @@ export function ProjectPage({ project: raw }: { project: Project }) {
             <span className="hc-small hc-muted">From {p.pro ? `${p.pro.name}’s` : 'the'} quote</span>
           </div>
           {progress(verifiedCount, p.scope.length, `${doneCount} of ${p.scope.length} done by the pro · ${verifiedCount} verified by you${flagCount ? ` · ${flagCount} flagged` : ''}`)}
+          {groups.map((g) => (
+          <div key={g.id} className="hc-section" role={g.section ? 'group' : undefined} aria-label={g.section?.name}>
+          {g.section && (
+            <div className="hc-section__head">
+              <h3 className="hc-medium-semibold">
+                {g.section.name} · {money(g.section.amount)}
+              </h3>
+              <SectionPill s={g.section} />
+            </div>
+          )}
           <ol className="hc-proj-checklist">
-            {p.scope.map((s, i) => {
+            {g.items.map((s) => {
+              const i = p.scope.indexOf(s);
+              const paid = g.section?.state === 'paid';
               const ok = verifiedIds.has(s.id);
               const flag = flags[s.id];
               return (
@@ -677,6 +761,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
                       {s.proDone ? `Pro marked it done ${s.proDone}` : p.phase >= 2 ? 'Not done yet' : 'When the pro does it'}
                       {ok ? ` · Verified by you ${s.verifiedOn ?? 'today'}` : ''}
                       {s.added ? ` · Added by ${p.pro?.name ?? 'the pro'}, no extra charge` : ''}
+                      {s.extra !== undefined ? ` · Extra work you approved${s.extra ? `, ${money(s.extra)}` : ''}` : ''}
                     </p>
                     {flag && (
                       <p className="hc-small hc-proj-item__flag">
@@ -690,7 +775,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
                     )}
                     {s.proDone && canCheck && !ok && !flag && !p.selfRun && <AgentCheck p={p} s={s} onAskPhoto={() => speak('photo', s.id)} />}
                   </div>
-                  {s.proDone && canCheck && !s.verifiedOn && (
+                  {s.proDone && canCheck && !s.verifiedOn && !paid && (
                     <div className="hc-proj-item__actions">
                       {ok ? (
                         <Button variant="tertiary" size="small" onClick={() => unverify(s)}>
@@ -718,18 +803,34 @@ export function ProjectPage({ project: raw }: { project: Project }) {
               );
             })}
           </ol>
+          {g.section && p.stage === 'in-progress' && (g.section.state === 'ready' || g.section.state === 'check') && (
+            <div className="hc-proj-signoff">
+              <p className="hc-medium">
+                {g.section === p.sections[p.sections.length - 1] ? `The last section is paid when you sign off, once ${p.pro?.name ?? 'the pro'} says it’s all done.` : g.section.state === 'ready' ? `You’ve checked it all. Approve it, and ${money(g.section.amount)} is paid from the hold: 90% now, 10% in 30 days.` : `Verify its items, then approve it to pay ${money(g.section.amount)}. The rest stays on hold.`}
+              </p>
+              {g.section !== p.sections[p.sections.length - 1] && (
+                <div className="hc-proj-row">
+                  <Button disabled={g.section !== section || g.section.state !== 'ready'} onClick={() => setDialog('section')}>
+                    Approve and Pay {money(g.section.amount)}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+          </div>
+          ))}
           {p.stage === 'sign-off' && (
             <div className="hc-proj-signoff">
               <p className="hc-medium">
                 {allVerified
-                  ? `All ${p.scope.length} verified. Sign off and ${money(total)} is paid from the hold: 90% now, 10% in 30 days.`
+                  ? `All ${p.scope.length} verified. ${due ? `Sign off and ${money(due)} is paid from the hold: 90% now, 10% in 30 days.` : 'It’s all paid already.'}`
                   : flagCount
                     ? `${flagCount} flagged. Tell the pro with Something’s Wrong, and they come back to fix it. Nothing is paid meanwhile.`
                     : `Verify the other ${p.scope.length - verifiedCount} to sign off, or sign off anyway if you’re happy.`}
               </p>
               <div className="hc-proj-row">
                 <Button onClick={() => setDialog('signoff')} disabled={flagCount > 0}>
-                  {allVerified ? `Sign Off and Pay ${money(total)}` : 'Sign Off Anyway'}
+                  {allVerified ? signOff : 'Sign Off Anyway'}
                 </Button>
                 <Button variant="secondary" onClick={() => setDialog('problem')}>
                   Something’s Wrong
@@ -768,10 +869,15 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   );
 
   /* ---- Payments ---- */
+  const splitCard = <SplitCard p={p} padding={mobile ? 'medium' : 'large'} onSay={say} />;
   const paymentsTab = (
     <div className="hc-proj-stack">
+      {/* One waiting on you comes first */}
+      {split && splitCard}
       {p.pro && p.phase >= 0 && <PriceCard p={p} padding={mobile ? 'medium' : 'large'} onLimit={() => setDialog('goals')} onFeedback={tellAgent} />}
-      <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-pay">
+      {p.outside && p.phase >= 2 && <LoggedCard p={p} padding={mobile ? 'medium' : 'large'} onLog={() => setDialog('log-payment')} onSay={say} />}
+      {!split && splitCard}
+      {!p.outside && <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-pay">
         {p.payDirect ? (
           <h2 id="hc-proj-pay" className="hc-large-bold">
             Payment
@@ -821,7 +927,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
         ) : (
           <p className="hc-medium hc-muted">{noMoney}</p>
         )}
-      </Card>
+      </Card>}
       {p.invoice && (
         <Card padding={mobile ? 'medium' : 'large'} gap={3} aria-labelledby="hc-proj-inv">
           <div className="hc-proj-card-head">
@@ -987,9 +1093,24 @@ export function ProjectPage({ project: raw }: { project: Project }) {
   const tabsEl = <PageTabs tabs={tabs} label="Project sections" side={(panel) => <ActionsColumn rail={rail}>{panel}</ActionsColumn>} />;
 
   /* ---- Pop-ups ---- */
-  const close = () => (setDialog(null), setFlagging(null), setSaying(null));
+  const close = () => (setDialog(null), setFlagging(null), setSaying(null), setEditingFeedback(undefined), setProblemNote(''));
+  const done = (m: string) => (close(), say(m));
   const dialogEl = (() => {
     switch (dialog) {
+      case 'section':
+        return section && <SectionDialog p={p} s={section} onDone={done} onCancel={close} />;
+      case 'early':
+        return <EarlyDialog p={p} onDone={done} onCancel={close} />;
+      case 'tip':
+        return <TipDialog p={p} onDone={done} onCancel={close} />;
+      case 'card':
+        return <CardDialog p={p} onDone={done} onCancel={close} />;
+      case 'log-payment':
+        return <LogPaymentDialog p={p} onDone={done} onCancel={close} />;
+      case 'pro-feedback':
+        return <ProFeedbackDialog p={p} was={editingFeedback} onProblem={canReport ? (note) => (setProblemNote(note), setDialog('problem')) : undefined} onDone={done} onCancel={close} />;
+      case 'extra-work':
+        return <ExtraWorkDialog p={p} onDone={done} onCancel={close} />;
       case 'say':
         return saying && <SayDialog p={p} say={saying} onSend={(words) => (close(), sent(saying, words), saying.kind === 'back' && set((s) => ({ ...s, cameBack: saying.on })))} onCancel={close} />;
       case 'goals':
@@ -1079,17 +1200,17 @@ export function ProjectPage({ project: raw }: { project: Project }) {
       case 'signoff':
         return (
           <FormDialog
-            title={`Sign off and pay ${money(total)}?`}
+            title={due ? `Sign off and pay ${money(due)}?` : 'Sign off?'}
             description={allVerified ? `You verified all ${p.scope.length} items.` : `You verified ${verifiedCount} of ${p.scope.length}. Signing off says you’re happy with all of it.`}
             fields={[]}
             values={{}}
-            submitLabel={`Sign Off and Pay ${money(total)}`}
-            onSave={() => (record(p, { by: 'you', title: `Signed off and paid ${money(total)}` }, (s) => ({ ...s, signedOff: true })), close(), say(`Signed off. ${money(Math.round(total * 0.9))} goes to ${p.pro?.name ?? 'the pro'} now.`), p.pro && setDialog('rate'))}
+            submitLabel={signOff}
+            onSave={() => (record(p, { by: 'you', title: due ? `Signed off and paid ${money(due)}` : 'Signed off' }, (s) => ({ ...s, signedOff: true })), close(), say(due ? `Signed off. ${money(Math.round(due * 0.9))} goes to ${p.pro?.name ?? 'the pro'} now.` : 'Signed off.'), p.pro && setDialog('rate'))}
             onCancel={close}
           >
             <ul className="hc-proj-dialog-list">
               <li className="hc-medium">
-                <Icon name="dollar-sign" size={20} /> {money(Math.round(total * 0.9))} is paid to the pro now; {money(total - Math.round(total * 0.9))} in 30 days, in case something comes back.
+                <Icon name="dollar-sign" size={20} /> {due ? `${money(Math.round(due * 0.9))} is paid to the pro now. ` : ''}{money(total - p.money.logged - Math.round((total - p.money.logged) * 0.9))} {due < total - p.money.logged ? 'in all waits 30 days' : 'waits 30 days'}, in case something comes back.
               </li>
               <li className="hc-medium">
                 <Icon name="shield" size={20} /> {chosen?.warranty ?? 'The warranty'} starts today.
@@ -1138,10 +1259,10 @@ export function ProjectPage({ project: raw }: { project: Project }) {
                 },
               },
             ]}
-            values={{ note: Object.values(flags).join('. '), wants: p.mine.wants ?? WANTS[0] }}
+            values={{ note: problemNote || Object.values(flags).join('. '), wants: p.mine.wants ?? WANTS[0] }}
             submitLabel="Freeze Payment and Tell the Pro"
             submitVariant="destructive"
-            onSave={(v) => (record(p, { by: 'you', title: 'Reported a problem', detail: `${v.wants}. Payment is frozen.`, words: v.note }, (s) => ({ ...s, problem: v.note, wants: v.wants, fixed: false, support: undefined, checkin: undefined })), canWrite(p) && tellVendors(p, [`Something’s wrong: ${v.note}. They’d like: ${v.wants.toLowerCase()}. Payment is frozen until it’s sorted out.`]), goTab('work'), close(), say('Payment frozen. The pro has been asked to come back.'))}
+            onSave={(v) => (record(p, { by: 'you', title: 'Reported a problem', detail: `${v.wants}. Payment is frozen.`, words: v.note }, (s) => ({ ...s, problem: v.note, wants: v.wants, fixed: false, saysFixed: undefined, support: undefined, checkin: undefined })), canWrite(p) && tellVendors(p, [`Something’s wrong: ${v.note}. They’d like: ${v.wants.toLowerCase()}. Payment is frozen until it’s sorted out.`]), goTab('work'), close(), say('Payment frozen. The pro has been asked to come back.'))}
             onCancel={close}
           />
         );
@@ -1150,6 +1271,7 @@ export function ProjectPage({ project: raw }: { project: Project }) {
           <ReviewDialog
             title={myReview ? `Your review of ${p.pro?.name}` : `How did ${p.pro?.name ?? 'the pro'} do?`}
             description={`${p.title} · ${p.ref}`}
+            reminder={!myReview && <FeedbackSoFar p={p} />}
             initial={myReview && draftOf(myReview)}
             facts={{ quote: !!p.quoteRef }}
             onlyYou={myReview ? myReview.private : p.payDirect}

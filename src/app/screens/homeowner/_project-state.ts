@@ -14,7 +14,15 @@ export type ProjectUpdate = { by: 'you' | 'agent' | 'pro'; title: string; detail
 /** The pro's own steps on the plan, what they want ready before they come, and work they added to the checklist at no charge */
 export type PlanStep = { id: string; text: string; when: 'before' | 'after'; done?: boolean };
 export type PrepItem = { id: string; text: string; why: string };
-export type ProPlan = { steps?: PlanStep[]; /** Unset: HouseCue's list for this kind of work */ prep?: PrepItem[]; items?: { id: string; text: string }[]; /** The template offer was closed, or one was used */ offered?: boolean };
+/** One part of the job: its checklist items, by id, and its share of the price, in percent (_sections.ts) */
+export type WorkSection = { id: string; name: string; items: string[]; share: number };
+export type ProPlan = { /** How the job is split for review and payment, as agreed; none is one payment at the end */ sections?: WorkSection[]; /** The pro's split, waiting for your OK */ proposed?: WorkSection[]; /** You asked them to split it */ wantsSections?: boolean; steps?: PlanStep[]; /** Unset: HouseCue's list for this kind of work */ prep?: PrepItem[]; items?: { id: string; text: string }[]; /** The template offer was closed, or one was used */ offered?: boolean };
+/** A payment you made yourself, outside HouseCue */
+export type LoggedPayment = { id: string; amount: number; /** YYYY-MM-DD */ date: string; how: string; what?: string; files?: TaskAttachment[] };
+/** How it's going, for the pro: private, and not part of their score */
+export type ProFeedback = { id: string; how: 'Great' | 'Okay' | 'Not Great'; picks: string[]; note?: string; files?: TaskAttachment[]; reply?: string };
+/** Extra work you asked for: waiting for a price, priced (it's a change order now), or they can't do it */
+export type ExtraAsk = { id: string; text: string; note?: string; files?: TaskAttachment[]; state: 'asked' | 'priced' | 'passed'; why?: string };
 export type ProjectState = {
   approved?: boolean;
   declined?: boolean;
@@ -70,7 +78,21 @@ export type ProjectState = {
   /** They asked to come later; it's open until you answer */
   late?: { why: string; when: string };
   /** Extra work the pro asked for */
-  extra?: { label: string; amount: number; why: string }[];
+  extra?: { label: string; amount: number; why: string; /** You asked for it */ yours?: boolean }[];
+  /** Extra work you asked for */
+  asks?: ExtraAsk[];
+  /* ---- Review change (payments and feedback, _project-pay.tsx and _project-feedback.tsx) ---- */
+  /** Sections you approved and paid before the end, by id */
+  paid?: string[];
+  /** With no sections: what you paid early, for work you'd verified */
+  early?: number[];
+  /** The card it's held on, when you changed it */
+  card?: string;
+  tip?: number;
+  /** Payments you made yourself (a vendor who isn't on HouseCue) */
+  payments?: LoggedPayment[];
+  /** What you told the pro along the way, newest last */
+  proFeedback?: ProFeedback[];
   /** Change orders your agent questioned: asked, then what they said and the price now */
   pushed?: Record<string, { amount?: number; reply?: string }>;
   /** What you're aiming for (the finish date is the deadline). Only you see the limit; the pro sees the checks */
@@ -89,6 +111,8 @@ export type ProjectState = {
   /** What would put a problem right; `fixed`: the pro came back, so it's yours to check again */
   wants?: string;
   fixed?: boolean;
+  /** The pro says they've been back and fixed it: yours to check */
+  saysFixed?: boolean;
   support?: boolean;
   /** After it's done: still fine, or what came back */
   stillGood?: boolean;

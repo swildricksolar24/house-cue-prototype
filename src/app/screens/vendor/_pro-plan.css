@@ -15,3 +15,4 @@
 .hc-plan-offer > div:first-child { flex: 1 1 220px; min-width: 0; }
 .hc-plan-offer p { margin: 0; }
 .hc-plan-tag { white-space: nowrap; }
+.hc-plan-adds .hc-small-bold { font: var(--hc-type-small-bold); }

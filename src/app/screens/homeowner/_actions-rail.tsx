@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BottomActions } from '../../../components/BottomActions/BottomActions';
 import { Button } from '../../../components/Button/Button';
@@ -18,7 +18,8 @@ import './_actions-rail.css';
  */
 /** `tab`: it only opens that tab, so it's left out while you're on it. `blocked`: why it can't be used yet ("2 subtasks pending") */
 export type RailAction = { label: string; onClick: () => void; icon?: IconName; tab?: string; blocked?: string };
-export type ActionRow = RailAction & { icon: IconName; danger?: boolean };
+/** `group`: the heading it's under; rows with none come first */
+export type ActionRow = RailAction & { icon: IconName; danger?: boolean; group?: string };
 export type Rail = {
   /** The next step */
   main?: RailAction;
@@ -44,15 +45,34 @@ function shown({ main: m, message: msg, rows, tab }: Rail) {
 }
 
 function Rows({ rows, onPick }: { rows: ActionRow[]; onPick?: () => void }) {
+  const id = useId();
   if (!rows.length) return null;
+  return (
+    <>
+      {[...new Set(rows.map((r) => r.group ?? ''))].map((g, i) => (
+        <div key={g} role={g ? 'group' : undefined} aria-labelledby={g ? `${id}-${i}` : undefined}>
+          {g && (
+            <h3 id={`${id}-${i}`} className="hc-small-bold hc-rail__group">
+              {g}
+            </h3>
+          )}
+          <RowList rows={rows.filter((r) => (r.group ?? '') === g)} onPick={onPick} />
+        </div>
+      ))}
+    </>
+  );
+}
+function RowList({ rows, onPick }: { rows: ActionRow[]; onPick?: () => void }) {
   return (
     <ul className="hc-rail__rows">
       {rows.map((r) => (
         <li key={r.label}>
           <button type="button" className={['hc-rail__row hc-focus-ring', r.danger && 'hc-rail__row--danger'].filter(Boolean).join(' ')} disabled={!!r.blocked} onClick={() => (onPick?.(), r.onClick())}>
             <Icon name={r.icon} size={20} />
-            <span className="hc-medium">{r.label}</span>
-            {r.blocked && <span className="hc-small hc-rail__note">{r.blocked}</span>}
+            <span className="hc-rail__text">
+              <span className="hc-medium">{r.label}</span>
+              {r.blocked && <span className="hc-small">{r.blocked}</span>}
+            </span>
           </button>
         </li>
       ))}
@@ -121,7 +141,12 @@ function SlimRail({ rail }: { rail: Rail }) {
         <Button variant="tertiary" icon="panel-expand" aria-label="Show all actions" title="Show All Actions" aria-expanded={open} onClick={() => setOpen(true)} />
         {main && icon(main, 'primary')}
         {message && icon(message, 'secondary')}
-        {rows.map((r) => icon(r, 'tertiary', r.danger))}
+        {rows.map((r, i) => (
+          <Fragment key={r.label}>
+            {i > 0 && r.group !== rows[i - 1].group && <span className="hc-rail__line" aria-hidden />}
+            {icon(r, 'tertiary', r.danger)}
+          </Fragment>
+        ))}
       </div>
       {open && (
         <div className="hc-rail__over">

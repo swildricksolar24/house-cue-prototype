@@ -1,3 +1,4 @@
+import type { WorkSection } from '../screens/homeowner/_project-state';
 import { createSignal, loadJson, saveJson } from '../prototype/store';
 
 /**
@@ -10,6 +11,8 @@ import { createSignal, loadJson, saveJson } from '../prototype/store';
 export const PRO_NAME = 'Copperwick Pipe Co.';
 
 export type SentQuote = {
+  /** How they'd split the work for review and payment; none is one payment at the end */
+  sections?: WorkSection[];
   price: number;
   lines: { label: string; amount: number }[];
   includes: string[];
